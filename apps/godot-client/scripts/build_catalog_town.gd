@@ -196,8 +196,7 @@ func _refinery_rows(town: int) -> Array:
 			for option: Dictionary in eligible:
 				best = maxi(best, int(option["gain"]))
 			var gain := "best field +%d slots (+%d per garrisoned tile)" % [best, eligible[0]["per_tile"]] if not eligible.is_empty() else "+%d slots per garrisoned field tile" % BuildCatalogRefinery.SLOTS_PER_TILE
-			var choose := "Its one eligible field is chosen for you." if eligible.size() == 1 else ("Choose from %d fields." % eligible.size() if eligible.size() > 1 else "")
-			var text := ("Processes one %s field within %d land tiles of this town, linked by your land. %s" % [resource, BuildCatalogRefinery.REACH, choose]).strip_edges()
+			var text := "Processes one linked %s field." % resource
 			var made := r.row(id, "Build %s" % name, text, r.chained(type, reason == "", reason if reason != "" else "Unavailable", r.line(type, gain)))
 			made["refinery_town"] = town
 			out.append(made)
@@ -205,7 +204,7 @@ func _refinery_rows(town: int) -> Array:
 			var has := st.town_has(town, [type])
 			var resource := String(BuildCatalogRefinery.NAMES[BuildCatalogRefinery.FIELDS[BuildCatalogRefinery.BOOSTERS.find_key(type)]])
 			var reason := blocked if blocked != "" else ("This town already has a %s" % name if has else (tech_why if tech_why != "" else st.slot_reason(type)))
-			var text := "One per town. Each tile this town's %s refineries process gives +%d slots instead of +%d." % [resource, BuildCatalogRefinery.SLOTS_PER_TILE + BuildCatalogRefinery.BOOSTER_SLOTS_PER_TILE, BuildCatalogRefinery.SLOTS_PER_TILE]
+			var text := "One per town. +%d slots per %s tile instead of +%d." % [BuildCatalogRefinery.SLOTS_PER_TILE + BuildCatalogRefinery.BOOSTER_SLOTS_PER_TILE, resource, BuildCatalogRefinery.SLOTS_PER_TILE]
 			out.append(r.row(id, "Build %s" % name, text, r.chained(type, reason == "", reason if reason != "" else "Unavailable", r.line(type, "+1 slot per processed tile"))))
 	return out
 

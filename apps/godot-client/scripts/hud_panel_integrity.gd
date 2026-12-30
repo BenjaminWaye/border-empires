@@ -134,9 +134,9 @@ func _hero(column: VBoxContainer, rounded: int, econ_pct: int, shape_pct: int, g
 	head.add_child(left)
 	head.add_child(_pill(econ_pct))
 	hero.add_child(head)
-	var copy := "Great shape: no more open sides than the most compact empire your size." if shape_pct >= 100 else "Too many sides of your land face open ground. Grow into one fat blob, not long thin lines."
+	var copy := "Great shape." if shape_pct >= 100 else "Too many open sides."
 	if penalty_pct > 0:
-		copy += " Only %d%% of your land is garrisoned: −%d%% until you garrison %d%%." % [garrison_pct, penalty_pct, roundi(MIN_GARRISON * 100.0)]
+		copy += " %d%% garrisoned: −%d%% until %d%%." % [garrison_pct, penalty_pct, roundi(MIN_GARRISON * 100.0)]
 	copy += " You're earning the full income and growth bonus." if rounded >= 100 else " Your income and growth bonus scales with this score."
 	hero.add_child(text(copy))
 	var label := ("Hide weak tiles" if show_weak else "Show weak tiles") + (" (%d)" % weak.size() if weak.size() > 0 else "")

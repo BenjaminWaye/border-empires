@@ -337,7 +337,7 @@
    "tech": null,
    "category": "military",
    "sortRank": 3,
-   "detail": "Fortify this tile — pick a tier. A Palisade (1.35x) needs no tech; Forts (2.5x and up) stop failed attacks from costing the origin tile.",
+   "detail": "Palisade 1.35x, Fort 2.5x and up.",
    "art": {
     "url": "/overlays/fort-ring-overlay-closed.svg",
     "crop": [
@@ -354,7 +354,7 @@
    "tech": "crystal-lattices",
    "category": "military",
    "sortRank": 3,
-   "detail": "Casts the Aether abilities you have unlocked, and shields you from others'. Extends local vision by 10 and protects your own tiles within 20 tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its shots, which comes back 24h later. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.",
+   "detail": "Casts Aether abilities, blocks hostile ones within 20 tiles. +10 vision.",
    "art": {
     "url": "/overlays/observatory-overlay.svg",
     "crop": [
@@ -371,7 +371,7 @@
    "tech": "leatherworking",
    "category": "military",
    "sortRank": 3,
-   "detail": "Adds an offensive staging point. Does not extend reach — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
+   "detail": "Attack 1.6x, up to 2x.",
    "art": {
     "url": "/overlays/siege-battery-overlay.svg",
     "crop": [
@@ -388,7 +388,7 @@
    "tech": "agriculture",
    "category": "resource",
    "sortRank": 2,
-   "detail": "Hydrogardens do not boost fish output.",
+   "detail": "+2 FOOD slots.",
    "art": {
     "url": "/overlays/farm-hydroponic-overlay-1.svg",
     "crop": [
@@ -405,7 +405,7 @@
    "tech": "irrigation",
    "category": "infrastructure",
    "sortRank": 0,
-   "detail": "Each of your Hydrogardens within 10 tiles gains +2 FOOD slots. Can go on any empty land tile you hold — no town, support or resource tile needed.",
+   "detail": "+2 FOOD slots per Hydrogarden within 10 tiles.",
    "art": {
     "url": "/overlays/town-district/hydroworks.svg",
     "crop": [
@@ -422,7 +422,7 @@
    "tech": null,
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Town folk farm a plain support tile: +1 FOOD slot. No tech or upkeep. Not on resource tiles.",
+   "detail": "+1 FOOD slot.",
    "art": {
     "url": "/overlays/town-district/farm-plot.svg",
     "crop": [
@@ -439,7 +439,7 @@
    "tech": "agriculture",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Hyperfeed stock turns this Farm Plot into a Hydrogarden Plot: 3 FOOD slots in all, +2 near Hydroworks. Keeps its FOOD while upgrading.",
+   "detail": "3 FOOD slots in all, +2 near Hydroworks.",
    "art": {
     "url": "/overlays/town-district/hydrogarden-plot.svg",
     "crop": [
@@ -456,7 +456,7 @@
    "tech": "trade",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +10% town coin production, and +40 instant coin on completion (stacks with other Manufactories).",
+   "detail": "+8 coin/day, +10% town coin, +40 coin at once.",
    "art": {
     "url": "/overlays/town-district/manufactory.svg",
     "crop": [
@@ -473,7 +473,7 @@
    "tech": "pottery",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants an instant +50,000 population burst on completion, plus +10% ongoing population growth.",
+   "detail": "+50,000 people at once, +10% growth.",
    "art": {
     "url": "/overlays/town-district/incubation-engine.svg",
     "crop": [
@@ -490,7 +490,7 @@
    "tech": null,
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +40,000 population per connected Incubation Engine and cuts this town's tier-upgrade coin cost by 50%.",
+   "detail": "+40,000 people per linked Incubation Engine. Town upgrades −50% coin.",
    "art": {
     "url": "/overlays/town-district/census-hall.svg",
     "crop": [
@@ -507,7 +507,7 @@
    "tech": "coinage",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Raises the coin bonus of every connected Manufactory from +10% to +35% per copy.",
+   "detail": "Linked Manufactories: +10% → +35% coin each.",
    "art": {
     "url": "/overlays/town-district/clearing-house.svg",
     "crop": [
@@ -524,7 +524,7 @@
    "tech": "aeronautics",
    "category": "military",
    "sortRank": 1,
-   "detail": "Build a Sky Dock on empty garrisoned land. Bombard enemy tiles within 30 tiles for crystal.",
+   "detail": "Bombards enemy tiles within 30 tiles.",
    "art": {
     "url": "/overlays/town-district/sky-dock.svg",
     "crop": [
@@ -541,7 +541,7 @@
    "tech": "plastics",
    "category": "infrastructure",
    "sortRank": 1,
-   "detail": "Late-game power node. Sky and monument structures in its radius stay online.",
+   "detail": "Powers sky and monument structures nearby.",
    "art": {
     "url": "/overlays/town-district/ambaric-transformer.svg",
     "crop": [
@@ -558,7 +558,7 @@
    "tech": null,
    "category": "military",
    "sortRank": 3,
-   "detail": "Build a lighter fortification on this border or dock tile. Weaker than a full fort, but coin-only.",
+   "detail": "Weaker than a fort, coin only.",
    "art": {
     "url": "/overlays/palisade-ring-overlay-closed.svg",
     "crop": [
@@ -575,7 +575,7 @@
    "tech": null,
    "category": "infrastructure",
    "sortRank": 3,
-   "detail": "Build a Relay Beacon on this border or dock tile. First 5 Relay Beacons build instantly (50 manpower each, no FOOD slot cost); 6th onward requires 1 FOOD upkeep. Grants a smaller attack bonus than a full Siege Battery.",
+   "detail": "Extends your reach.",
    "art": {
     "url": "/overlays/relay-beacon-overlay.svg",
     "crop": [
@@ -592,7 +592,7 @@
    "tech": "workshops",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Refine (default): supplies 1 Umbrite slot for 30 coin/day. Can be switched to Sell off later: uses 1 Umbrite slot and pays 8 coin/day.",
+   "detail": "+1 Umbrite slot for 30 coin/day.",
    "art": {
     "url": "/overlays/town-district/umbrite-works.svg",
     "crop": [
@@ -609,7 +609,7 @@
    "tech": "alchemy",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Refine (default): supplies 1 Titanium slot for 30 coin/day. Can be switched to Sell off later: uses 1 Titanium slot and pays 8 coin/day.",
+   "detail": "+1 Titanium slot for 30 coin/day.",
    "art": {
     "url": "/overlays/town-district/titanium-works.svg",
     "crop": [
@@ -626,7 +626,7 @@
    "tech": "crystal-lattices",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Refine (default): supplies 1 Crystal slot for 40 coin/day. Can be switched to Sell off later: uses 1 Crystal slot and pays 10 coin/day.",
+   "detail": "+1 Crystal slot for 40 coin/day.",
    "art": {
     "url": "/overlays/town-district/aether-condenser.svg",
     "crop": [
@@ -643,7 +643,7 @@
    "tech": "ledger-keeping",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Enables the road network itself — towns only share their connected-town income bonus with each other if at least one has a Trade Nexus built.",
+   "detail": "Linked towns boost each other's coin.",
    "art": {
     "url": "/overlays/town-district/trade-nexus.svg",
     "crop": [
@@ -660,7 +660,7 @@
    "tech": "organized-supply",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Manpower depot. Adds +600 manpower cap plus 10% of this town's terrain-adjusted base capacity, or 35% if a Reserve Lattice is in this town's connected network.",
+   "detail": "+600 manpower cap, plus 10% of the town's base (35% with a linked Reserve Lattice).",
    "art": {
     "url": "/overlays/town-district/ancillary-depot.svg",
     "crop": [
@@ -677,7 +677,7 @@
    "tech": "census-records",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Sealed biota dome. Covers 1 of this town's sedative biota slot, so a City, Great City or Monumental City needs that many fewer from your biota sites. Stacks: build one per slot the town needs.",
+   "detail": "Covers 1 biota slot for this town.",
    "art": {
     "url": "/overlays/town-district/vivarium.svg",
     "crop": [
@@ -694,7 +694,7 @@
    "tech": "harborcraft",
    "category": "infrastructure",
    "sortRank": 1,
-   "detail": "Build on a garrisoned dock tile. Adds +5 coin / day per connected owned dock.",
+   "detail": "+5 coin/day per linked dock.",
    "art": {
     "url": "/overlays/harbor-exchange-overlay.svg",
     "crop": [
@@ -711,7 +711,7 @@
    "tech": "global-trade-networks",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on a town support tile. Mustering hub: boosts outpost muster speed within 50 tiles, and adds +24 manpower per batch empire-wide for every connected Ancillary Factory.",
+   "detail": "+24 manpower per batch per linked Ancillary Factory. Faster mustering within 50 tiles.",
    "art": {
     "url": "/overlays/town-district/neural-works.svg",
     "crop": [
@@ -728,7 +728,7 @@
    "tech": "urban-mintworks",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Golden Ledger, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Imperial Exchange",
    "art": {
     "url": "/overlays/town-district/imperial-exchange-part-1.svg",
     "crop": [
@@ -745,7 +745,7 @@
    "tech": "urban-mintworks",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Counting Engine, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Imperial Exchange",
    "art": {
     "url": "/overlays/town-district/imperial-exchange-part-2.svg",
     "crop": [
@@ -762,7 +762,7 @@
    "tech": "urban-mintworks",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Sovereign Seal, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Imperial Exchange",
    "art": {
     "url": "/overlays/town-district/imperial-exchange-part-3.svg",
     "crop": [
@@ -779,7 +779,7 @@
    "tech": "world-engine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build The Long Barrel, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Sovereign Siege Engine",
    "art": {
     "url": "/overlays/town-district/sovereign-siege-engine-part-1.svg",
     "crop": [
@@ -796,7 +796,7 @@
    "tech": "world-engine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Fracture Core, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Sovereign Siege Engine",
    "art": {
     "url": "/overlays/town-district/sovereign-siege-engine-part-2.svg",
     "crop": [
@@ -813,7 +813,7 @@
    "tech": "world-engine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Sky-Marking Array, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Sovereign Siege Engine",
    "art": {
     "url": "/overlays/town-district/sovereign-siege-engine-part-3.svg",
     "crop": [
@@ -830,7 +830,7 @@
    "tech": "aegis-dome",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Shield Lattice, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Aegis Dome",
    "art": {
     "url": "/overlays/town-district/aegis-dome-part-1.svg",
     "crop": [
@@ -847,7 +847,7 @@
    "tech": "aegis-dome",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Ward Anchor, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Aegis Dome",
    "art": {
     "url": "/overlays/town-district/aegis-dome-part-2.svg",
     "crop": [
@@ -864,7 +864,7 @@
    "tech": "aegis-dome",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Aegis Crown, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Aegis Dome",
    "art": {
     "url": "/overlays/town-district/aegis-dome-part-3.svg",
     "crop": [
@@ -881,7 +881,7 @@
    "tech": "astral-dock",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Launch Cradle, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Astral Dock",
    "art": {
     "url": "/overlays/town-district/astral-dock-part-1.svg",
     "crop": [
@@ -898,7 +898,7 @@
    "tech": "astral-dock",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Orbital Array, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Astral Dock",
    "art": {
     "url": "/overlays/town-district/astral-dock-part-2.svg",
     "crop": [
@@ -915,7 +915,7 @@
    "tech": "astral-dock",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Aether Sail, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Astral Dock",
    "art": {
     "url": "/overlays/town-district/astral-dock-part-3.svg",
     "crop": [
@@ -932,7 +932,7 @@
    "tech": "demographic-registry",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Census Engine, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Census Directorate",
    "art": {
     "url": "/overlays/town-district/census-directorate-part-1.svg",
     "crop": [
@@ -949,7 +949,7 @@
    "tech": "demographic-registry",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Registry Vault, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Census Directorate",
    "art": {
     "url": "/overlays/town-district/census-directorate-part-2.svg",
     "crop": [
@@ -966,7 +966,7 @@
    "tech": "demographic-registry",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Levy Charter, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Census Directorate",
    "art": {
     "url": "/overlays/town-district/census-directorate-part-3.svg",
     "crop": [
@@ -983,7 +983,7 @@
    "tech": "grand-levy-doctrine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Muster Klaxon, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Titanium Levy",
    "art": {
     "url": "/overlays/town-district/titanium-levy-part-1.svg",
     "crop": [
@@ -1000,7 +1000,7 @@
    "tech": "grand-levy-doctrine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Titanium Standard, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Titanium Levy",
    "art": {
     "url": "/overlays/town-district/titanium-levy-part-2.svg",
     "crop": [
@@ -1017,7 +1017,7 @@
    "tech": "grand-levy-doctrine",
    "category": "monument",
    "sortRank": 0,
-   "detail": "Build the Levy Writ, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "detail": "1 of 3 parts · Titanium Levy",
    "art": {
     "url": "/overlays/town-district/titanium-levy-part-3.svg",
     "crop": [
@@ -1034,7 +1034,7 @@
    "tech": "urban-mintworks",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Imperial Exchange after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/imperial-exchange-overlay.svg",
     "crop": [
@@ -1051,7 +1051,7 @@
    "tech": "world-engine",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Sovereign Siege Engine after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/sovereign-siege-engine-overlay.svg",
     "crop": [
@@ -1068,7 +1068,7 @@
    "tech": "aegis-dome",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Aegis Dome after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/aegis-dome-overlay.svg",
     "crop": [
@@ -1085,7 +1085,7 @@
    "tech": "astral-dock",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Astral Dock after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/astral-dock-overlay.svg",
     "crop": [
@@ -1102,7 +1102,7 @@
    "tech": "demographic-registry",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Census Directorate after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/census-directorate-overlay.svg",
     "crop": [
@@ -1119,7 +1119,7 @@
    "tech": "grand-levy-doctrine",
    "category": "monument",
    "sortRank": 1,
-   "detail": "Place the final Titanium Levy after finishing three parts.",
+   "detail": "Needs all 3 parts.",
    "art": {
     "url": "/overlays/titanium-levy-overlay.svg",
     "crop": [
@@ -1136,7 +1136,7 @@
    "tech": "civil-service",
    "category": "infrastructure",
    "sortRank": 1,
-   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 20 tiles by its tier's step (Town/City/Great City/Monumental City each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
+   "detail": "Towns within 20 tiles need less FOOD.",
    "art": {
     "url": "/overlays/town-district/ministry-hall.svg",
     "crop": [
@@ -1153,7 +1153,7 @@
    "tech": "radar",
    "category": "military",
    "sortRank": 1,
-   "detail": "Resonance grid. Blocks enemy sky bombardment within 30 tiles and reveals the attack origin.",
+   "detail": "Blocks bombardment within 30 tiles.",
    "art": {
     "url": "/overlays/town-district/resonance-grid.svg",
     "crop": [
@@ -1170,7 +1170,7 @@
    "tech": "masonry",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Military-industrial structure. Grants +1.5% attack / +3% defense per copy, empire-wide. No per-town limit, but cost rises with each one you own.",
+   "detail": "+1.5% attack, +3% defense, empire-wide.",
    "art": {
     "url": "/overlays/town-district/titanium-weapons-factory.svg",
     "crop": [
@@ -1187,7 +1187,7 @@
    "tech": "leatherworking",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Military-industrial structure. Grants +3% attack / +1.5% defense per copy, empire-wide. No per-town limit, but cost rises with each one you own.",
+   "detail": "+3% attack, +1.5% defense, empire-wide.",
    "art": {
     "url": "/overlays/town-district/umbrite-weapons-factory.svg",
     "crop": [
@@ -1204,7 +1204,7 @@
    "tech": "conveyor-networks",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Network amplifier. Each Ancillary Depot in this town's connected network adds 35% of its town's terrain-adjusted base capacity to your manpower cap, instead of 10%. One per connected-town network.",
+   "detail": "Linked Ancillary Depots give 35% of their town's base instead of 10%.",
    "art": {
     "url": "/overlays/town-district/reserve-lattice.svg",
     "crop": [
@@ -1221,7 +1221,7 @@
    "tech": "remade-concordat",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Raises manpower regeneration across your whole empire: +50 manpower per batch, plus +24 more if a Neural Works is in this town's connected network. Stacks: build as many as the town has room for.",
+   "detail": "+50 manpower per batch, +24 more with a linked Neural Works.",
    "art": {
     "url": "/overlays/town-district/ancillary-factory.svg",
     "crop": [
@@ -1238,7 +1238,7 @@
    "tech": "port-infrastructure",
    "category": "infrastructure",
    "sortRank": 99,
-   "detail": "Upgrade a Harbor Exchange into a Lockworks Port with stronger dock-route income and storage.",
+   "detail": "More dock coin and storage.",
    "art": null
   },
   "build_cultivation_estate": {
@@ -1246,7 +1246,7 @@
    "tech": "frontier-concessions",
    "category": "resource",
    "sortRank": 2,
-   "detail": "Build on this sedative biota deposit. House-supplied intoxicants keep the civilians of large towns dependent and in place.",
+   "detail": "+2 biota slots.",
    "art": {
     "url": "/overlays/cultivation-estate-overlay.svg",
     "crop": [
@@ -1263,7 +1263,7 @@
    "tech": "trade",
    "category": "resource",
    "sortRank": 2,
-   "detail": "Build on this precursor salvage deposit. Finite Concordance components, fitted to House arms or shipped to the Court.",
+   "detail": "+1% attack and defense while it holds loads (up to +10%). Ship a load to the Court for an Imperial delivery.",
    "art": {
     "url": "/overlays/reclamation-works-overlay.svg",
     "crop": [
@@ -1397,18 +1397,18 @@
  },
  "variants": {
   "build_fortification": {
-   "PALISADE": "Upgrade this Palisade to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
-   "FORT": "Upgrade this Fort to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
-   "TITANIUM_BASTION": "Upgrade this Titanium Bastion to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
-   "THUNDER_BASTION": "Upgrade this Thunder Bastion to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots."
+   "PALISADE": "Upgrade this Palisade.",
+   "FORT": "Upgrade this Fort.",
+   "TITANIUM_BASTION": "Upgrade this Titanium Bastion.",
+   "THUNDER_BASTION": "Upgrade this Thunder Bastion."
   },
   "build_siege_camp": {
-   "SIEGE_BATTERY": "Upgrade this Siege Battery to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.",
-   "SIEGE_TOWER": "Upgrade this Siege Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.",
-   "DREAD_TOWER": "Upgrade this Dread Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots."
+   "SIEGE_BATTERY": "Upgrade this Siege Battery.",
+   "SIEGE_TOWER": "Upgrade this Siege Tower.",
+   "DREAD_TOWER": "Upgrade this Dread Tower."
   },
-  "build_siege_camp_beacon": "Turn this Relay Beacon into a siege structure — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
-  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +35% town coin production, and +40 instant coin on completion (stacks with other Manufactories)."
+  "build_siege_camp_beacon": "Replaces this Relay Beacon. Attack 1.6x, up to 2x.",
+  "build_manufactory_clearing": "+8 coin/day, +35% town coin, +40 coin at once."
  },
  "structures": {
   "PALISADE": {
@@ -3570,32 +3570,7 @@
   }
  },
  "effects": {
-  "OBSERVATORY": "+10 vision",
-  "SKY_DOCK": "30-tile bombard range • 200 crystal + 5k coin/shot • 20m cooldown",
-  "AMBARIC_TRANSFORMER": "powers nearby late structures",
-  "RESONANCE_GRID": "blocks bombardment within 30 tiles",
-  "MINISTRY_HALL": "reduces local town FOOD-slot demand",
-  "HYDROWORKS": "every Hydrogarden within 10 tiles gains +2 FOOD slots",
-  "TITANIUM_WEAPONS_FACTORY": "Arsenal District concentration amplifies all factories assigned to this town • +1.5% attack / +3% defense per copy",
-  "UMBRITE_WEAPONS_FACTORY": "Arsenal District concentration amplifies all factories assigned to this town • +3% attack / +1.5% defense per copy",
-  "MANUFACTORY": "+10% town coin production (stacks)",
-  "MANUFACTORY_CLEARING": "+35% town coin production (stacks)",
-  "INCUBATION_ENGINE": "+50,000 population burst on completion (one-time)",
-  "CENSUS_HALL": "+40,000 population per connected Incubation Engine • −50% town upgrade cost",
-  "CLEARING_HOUSE": "connected Manufactory coin bonus: +10% → +35% per copy",
-  "TRADE_NEXUS": "+50/40/30% town coin for the first 3 connected towns",
-  "NEURAL_WORKS": "amplifies every Ancillary Factory in this connected-town network (+24 manpower per batch each) • boosts outpost muster within 50 tiles • one per connected-town network",
-  "RESERVE_LATTICE": "changes connected Ancillary Depots to +600 cap and +35% of local terrain-adjusted base capacity • one per connected-town network",
-  "ANCILLARY_FACTORY": "+50 manpower per batch empire-wide, +24 per batch if a Neural Works is in this town's connected network",
-  "HARBOR_EXCHANGE": "+1440 coin/day per connected dock",
-  "ANCILLARY_DEPOT": "+600 manpower cap plus +10% of this town's terrain-adjusted base capacity • +35% instead when covered by a Reserve Lattice network",
-  "VIVARIUM": "covers 1 of this town's sedative biota slot, so it needs one less from biota sites",
-  "HYDROGARDEN": "+2 FOOD slot",
-  "FARM_PLOT": "+1 FOOD slot",
-  "HYDROGARDEN_PLOT": "+3 FOOD slots",
-  "MONUMENT_FINAL": "build 3 parts first",
-  "CULTIVATION_ESTATE": "Supplies 2 biota slots. Each slot lets a City, Great City or Monumental City give one more tier of manpower.",
-  "RECLAMATION_WORKS": "+1% attack and defense while it holds loads (up to +10%). Ship a load to the Court for an Imperial delivery."
+  "MONUMENT_FINAL": "build 3 parts first"
  },
  "monumentParts": [
   {

@@ -13,7 +13,8 @@ const DOABLE := ["waystation", "town_ungarrisoned", "town_upgrade", "manifest", 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
 ## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix: the button only goes there. `builds`: also ask towns for a building to start
 ## (slow: a town's whole build list). `drones`: how many a flight plan could send now; never where to.
-static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool, drones := 0) -> Array:
+## `beacon`: {index, manpower} of a Relay Beacon that adds reach, or {}; offered with `builds` only.
+static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool, drones := 0, beacon := {}) -> Array:
 	var player := session.player
 	var now := session.now_ms()
 	var width := session.world.width
@@ -43,11 +44,53 @@ static func suggestions(session: LiveSession, rows: Array, needs: Array, incomin
 		var target := BuildCatalogSlotTarget.find(session, rows)
 		if target.get("kind", "") == "build":
 			out.append({"kind": "build", "title": "Build at %s" % target["town"], "sub": "Open build plot", "focus": target["focus"]})
+	if builds and idle and not beacon.is_empty() and int(beacon["manpower"]) <= manpower:
+		out.append({"kind": "beacon", "title": "Build a Relay Beacon", "sub": "%s manpower" % HudScreenBase.num(int(beacon["manpower"])), "at": int(beacon["index"])})
 	if not garrison.is_empty():
 		out.append(garrison)
+	var land := open_land(session, manpower, each)
+	if land.has("site"):
+		out.append({"kind": "garrison", "title": "Garrison your %s" % land["name"], "sub": "%s manpower" % HudScreenBase.num(each), "focus": int(land["site"])})
+	if int(land["expand"]) > 0:
+		out.append({"kind": "expand", "title": "%s in reach" % _plural(int(land["expand"]), "open tile"), "sub": "%s manpower to spend" % HudScreenBase.num(manpower)})
 	if drones > 0:
 		out.append({"kind": "explore", "title": "%s ready" % _plural(drones, "drone"), "sub": "Explore the map"})
 	return out
+
+
+## openLandForState (client-visit-done-spend.ts): {expand: unclaimed tiles in reach the pool can claim and garrison,
+## site, name: a held deposit or dock in reach without a garrison}. Walks our reach, not every known tile.
+static func open_land(session: LiveSession, manpower: float, each: float) -> Dictionary:
+	var out := {"expand": 0}
+	if manpower < each:
+		return out
+	var world := session.world
+	var planned := HudScreenTownsData.garrisoning(session.player)
+	for spot: String in session.reach:
+		var index := world.index_of(int(spot.get_slice(",", 0)), int(spot.get_slice(",", 1)))
+		if not session.tiles.has(index) or world.terrain[index] != WorldData.TERRAIN_LAND:
+			continue
+		var state := session.tile(index)
+		if bool(state.get("fogged", false)):
+			continue
+		var owner := String(state.get("ownerId", ""))
+		if owner == "":
+			if String(state.get("reachOwnerId", "")) in ["", session.self_id] and manpower >= TileActionCosts.expand_cost(session, world, index) + each:
+				out["expand"] += 1
+		elif not out.has("site") and owner == session.self_id and String(state.get("ownershipState", "")) == "FRONTIER" \
+				and not state.has("town") and not state.has("townName") and not planned.has(spot):
+			var name := _site_name(state)
+			if name != "":
+				out["site"] = index
+				out["name"] = name
+	return out
+
+
+static func _site_name(state: Dictionary) -> String:
+	if state.has("dockId"):
+		return "dock"
+	var resource := String(state.get("resource", ""))
+	return {"FARM": "grain", "GEMS": "crystal"}.get(resource, resource.to_lower().replace("_", " "))
 
 
 ## The town with most plots to garrison, and as many of them as the pool pays for.
@@ -80,7 +123,9 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 		"flag": return {"icon": "flag", "word": "Flag", "sub": place}
 		"food": return {"icon": "food", "word": "Food", "sub": row["sub"]}
 		"build": return {"icon": "build", "word": "Build", "sub": title.trim_prefix("Build ")}
-		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
+		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").trim_prefix("your ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
+		"beacon": return {"icon": "build", "word": "Build", "sub": "Relay Beacon"}
+		"expand": return {"icon": "expand", "word": "Expand", "sub": title.trim_suffix(" in reach")}
 		"explore": return {"icon": "explore", "word": "Explore", "sub": title.trim_suffix(" ready")}
 		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
 		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
@@ -100,25 +145,25 @@ static func still_seen(seen: Dictionary, rows: Array, started: bool) -> Dictiona
 	var current := rows.map(key)
 	var out := {}
 	for one: String in seen:
-		if one in current and not (started and (one.begins_with("build|") or one.begins_with("garrison|"))):
+		if one in current and not (started and (one.begins_with("build|") or one.begins_with("beacon|") or one.begins_with("garrison|"))):
 			out[one] = true
 	return out
 
 
 ## Only the building comes from the last slow check: its other rows may be done by now.
 static func with_build(rows: Array, slow: Array) -> Array:
-	var is_last := func(row: Dictionary) -> bool: return row["kind"] in ["garrison", "explore"]
+	var is_last := func(row: Dictionary) -> bool: return row["kind"] in ["garrison", "expand", "explore"]
 	var out := rows.filter(func(row: Dictionary) -> bool: return not is_last.call(row))
-	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] == "build"))
+	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] in ["build", "beacon"]))
 	out.append_array(rows.filter(is_last))
 	return out
 
 
 ## Whether to ask towns for a building now: once the player has been through everything else. One already found
-## (`builds`) is offered ahead of a garrison, so it is checked again before that. Drones come after both.
+## (`builds`) is offered ahead of a garrison, so it is checked again before that. Open land and drones come after both.
 static func build_check_due(rows: Array, builds: Array, seen: Dictionary) -> bool:
-	var found := builds.any(func(row: Dictionary) -> bool: return row["kind"] == "build")
-	return rows.all(func(row: Dictionary) -> bool: return row["kind"] == "explore" or seen.has(key(row)) or (found and row["kind"] == "garrison"))
+	var found := builds.any(func(row: Dictionary) -> bool: return row["kind"] in ["build", "beacon"])
+	return rows.all(func(row: Dictionary) -> bool: return row["kind"] in ["expand", "explore"] or seen.has(key(row)) or (found and row["kind"] == "garrison"))
 
 
 ## What the player's muster flags hold, and draw from the pool a minute (client-muster-drain.ts).

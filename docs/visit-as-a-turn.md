@@ -153,13 +153,20 @@ return.
   - Pressed early, it shows the manpower left and up to three things the
     player can do now, each one tap away, with "I'm done anyway" always
     beside them. Attacks and stopped flags come first, then a FOOD fix, the
-    agenda's actions, a building to start, plots to garrison and, last,
-    scout drones left to send.
+    agenda's actions, a building to start, a Relay Beacon that adds reach,
+    plots and held deposits or docks to garrison, open land in reach and,
+    last, scout drones left to send.
+  - It must not light up while the pool can still buy something (owner
+    2026-12-29: it said "I'm done" over 1,454 of 1,386 manpower). A beacon
+    opens the placement preview, which the player can move and must confirm.
+    Open land is only counted ("12 open tiles"): tapping shows the map at
+    home, not a tile.
   - It only lists what the player can afford and has room for, on their own
-    land. Drones left are the exception (owner 2026-12-29): the button says
-    "Explore" while any can still be sent, and opens an empty flight plan. It
-    never says where to explore, expand or attack: that is the player's to
-    work out. A flag left on Hold is a choice, not a suggestion.
+    land. Open land in reach and drones left are the exceptions
+    (owner 2026-12-29): the button says "Explore" while any can still be
+    sent, and opens an empty flight plan. It never says where to explore,
+    expand or attack: that is the player's to work out. A flag left on Hold
+    is a choice, not a suggestion.
   - With nothing left, or after "I'm done anyway", it signs the visit off:
     when to come back, what came of this visit and what happens while away.
   - Pressing it changes nothing in the game: no reward, no streak, and orders

@@ -23,6 +23,26 @@ describe("I'm done suggestions", () => {
   });
 
   // Regression (fast playtest run 10, pt-techtree): the button said "I'm done" with 8 drones never sent.
+  // Regression (owner, 2026-12-29): "I'm done" lit up gold over 1,454 of 1,386 manpower with land and beacons to buy.
+  it("offers a Relay Beacon, a held deposit and open land before saying it is done", () => {
+    const rows = doneSuggestions(input({ manpower: 1_454, beaconManpower: 80, site: { x: 3, y: 4, name: "grain" }, openLand: 12, drones: 2 }));
+    expect(rows.map((row) => row.kind)).toEqual(["beacon", "garrison", "expand", "explore"]);
+    expect(rows[0]).toMatchObject({ title: "Build a Relay Beacon", sub: "80 manpower" });
+    expect(rows[1]).toMatchObject({ title: "Garrison your grain", focus: { x: 3, y: 4 } });
+    // Never which tile: where to expand is the player's to work out.
+    expect(rows[2]).toMatchObject({ title: "12 open tiles in reach" });
+    expect(rows[2]?.focus).toBeUndefined();
+    expect(rows.slice(0, 3).map(doneFace)).toEqual([
+      { icon: "build", word: "Build", sub: "Relay Beacon" }, { icon: "garrison", word: "Garrison", sub: "grain" }, { icon: "expand", word: "Expand", sub: "12 open tiles" }
+    ]);
+  });
+
+  it("offers open land again once some of it was claimed", () => {
+    const seen = doneSuggestions(input({ openLand: 12 })).map(doneKey);
+    expect(stillSeen(seen, doneSuggestions(input({ openLand: 12 })), false)).toEqual(seen);
+    expect(stillSeen(seen, doneSuggestions(input({ openLand: 9 })), false)).toEqual([]);
+  });
+
   it("offers the drones left last, without saying where to send them", () => {
     const rows = doneSuggestions(input({ drones: 8, plots: [{ town: "Orikhall", x: 2, y: 2, count: 6 }] }));
     expect(rows.map((row) => row.kind)).toEqual(["garrison", "explore"]);

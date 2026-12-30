@@ -227,8 +227,8 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
     </div>`;
 };
 
-const OUTPUT_NOTE = "These are the town's terrain-adjusted base outputs. Support tiles and structures can improve the coin rate further.";
-const BASE_OUTPUT_NOTE = "These are the town's terrain-adjusted base outputs. Coin production and manpower gains begin once the town is garrisoned; support tiles and structures can then improve the coin rate further.";
+const OUTPUT_NOTE = "Build on its plots for more.";
+const BASE_OUTPUT_NOTE = "Starts once garrisoned.";
 
 /** Ungarrisoned is the state that costs the player: it gets a warning, not the closing footnote. */
 const garrisonNoteHtml = (garrison: TownCaptureGarrisonStatus | undefined, food: string | undefined): string => {

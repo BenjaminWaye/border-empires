@@ -17,11 +17,11 @@ const WELL := Color("16130e")
 const LINE := Color("3a3125")
 ## id, name, line, attacks, mode, focus (musterOrderChoices).
 const CHOICES := [
-	["stay", "Stay", "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.", false, "HOLD", "NONE"],
-	["hold", "Hold the border", "Stays here and retakes enemy frontier within 3 steps. Never attacks settled land.", true, "HOLD", "BORDER"],
-	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, nearest first, then holds. Works while you are away, until the flag is 2 days old.", true, "ADVANCE", "NONE"],
-	["towns", "Take towns", "Pushes toward the nearest enemy town you know of. With none, digs into one enemy House's land to find one.", true, "ADVANCE", "TOWNS"],
-	["losses", "Inflict losses", "Hits one House's muster flags, relay beacons and supply lines first, digging into its land to find them.", true, "ADVANCE", "LOSSES"],
+	["stay", "Stay", "Attacks nothing on its own.", false, "HOLD", "NONE"],
+	["hold", "Hold the border", "Retakes enemy frontier within 3 steps.", true, "HOLD", "BORDER"],
+	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, then holds. Works while you are away, until the flag is 2 days old.", true, "ADVANCE", "NONE"],
+	["towns", "Take towns", "Pushes on toward enemy towns.", true, "ADVANCE", "TOWNS"],
+	["losses", "Inflict losses", "Hits one House's flags, beacons and supply lines first.", true, "ADVANCE", "LOSSES"],
 ]
 const PRESETS := [["normal", "Normal", 1.0], ["extra", "Extra", 1.5], ["double", "Double", 2.0]]
 const HOUSE_REACH := 10

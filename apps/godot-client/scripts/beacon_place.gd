@@ -166,11 +166,11 @@ func confirm(index: int) -> Array:
 ## relayBeaconStartTile: the best of bestRelayBeaconSites (limit 5) that
 ## placement accepts, else the accepted tile nearest `toward`.
 func start_tile(toward: int) -> int:
+	var best := best_site(toward)
+	if best >= 0:
+		return best
 	var tx := toward % world.width
 	var ty := toward / world.width
-	for site: Array in _best_sites(toward):
-		if valid(int(site[0])):
-			return int(site[0])
 	var fallback := -1
 	var near := 0
 	for at: int in session.tiles:
@@ -181,6 +181,14 @@ func start_tile(toward: int) -> int:
 			fallback = at
 			near = distance
 	return fallback
+
+
+## The best site near `toward` that would add reach, or -1 (start_tile falls back to any accepted tile).
+func best_site(toward: int) -> int:
+	for site: Array in _best_sites(toward):
+		if valid(int(site[0])):
+			return int(site[0])
+	return -1
 
 
 ## isRelayBeaconSiteCandidate: placement's rule, except an own town or dock

@@ -73,20 +73,20 @@ export const converterStructureMenuEntries = (tile: Tile, deps: ConverterMenuDep
 
 export const converterStructureDetailText = (actionId: string, tile: Tile): string | undefined => {
   if (actionId === "upgrade_umbrite_works")
-    return "Upgrade this Umbrite Works into a High-Yield Umbrite Works with 20% higher Refine output (45 coin/day upkeep) and 20% higher Sell off payout (12 coin/day). Still supplies exactly 1 Umbrite slot.";
+    return "+20% output for 45 coin/day.";
   if (actionId === "upgrade_titanium_works")
-    return "Upgrade this Titanium Works into a High-Yield Titanium Works with 20% higher Refine output (45 coin/day upkeep) and 20% higher Sell off payout (12 coin/day). Still supplies exactly 1 Titanium slot.";
+    return "+20% output for 45 coin/day.";
   if (actionId === "upgrade_aether_condenser")
-    return "Upgrade this Aether Condenser into a High-Yield Aether Condenser with 20% higher output (60 coin/day upkeep). Still provides exactly 1 Crystal slot.";
+    return "+20% output for 60 coin/day.";
   if (actionId === "enable_converter_structure")
-    return "Enable this structure. It resumes occupying resource slots, paying upkeep, and providing bonuses.";
+    return "Turns on: uses slots and upkeep.";
   if (actionId === "disable_converter_structure")
-    return "Disable this structure. It stops occupying resource slots, stops paying upkeep, and stops providing bonuses until you enable it again.";
+    return "Turns off: no slots, no upkeep, no bonus.";
   if (actionId === "set_converter_structure_mode") {
     const currentMode = converterModeOf(tile.economicStructure);
     return currentMode === "SYNTHESIZE"
-      ? "Sell off this structure's slot: stop Refining (coin into the resource) and instead pay out coin per day from the occupied slot. Costs nothing to upkeep while in Sell Off mode. A 60-minute cooldown starts on the flip."
-      : "Refine again: start turning coin into the resource again instead of selling the slot off. Costs its normal coin upkeep while in Refine mode. A 60-minute cooldown starts on the flip.";
+      ? "Uses the slot, pays coin each day. 60-minute cooldown."
+      : "Pays coin, gives the slot. 60-minute cooldown.";
   }
   return undefined;
 };

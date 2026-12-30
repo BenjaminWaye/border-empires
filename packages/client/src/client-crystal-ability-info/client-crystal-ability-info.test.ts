@@ -33,10 +33,15 @@ describe("crystal ability tech previews", () => {
     expect(html).toContain("Aether Bridge");
     expect(html).not.toContain(">Cost<");
     expect(html).toContain("8m");
-    expect(html).toContain("Target coastal land");
-    expect(html).toContain("across up to 10 sea tiles");
-    // Regression (fix check 2026-12-24): a player bought the tech for landings an enemy tower then blocked.
-    expect(html).toMatch(/can.{1,6}t land on a rival.{1,6}s land covered by their active Aether Tower/);
+    expect(html).toContain("A coast not shielded by an enemy Aether Tower.");
+    expect(html).toContain("up to 10 sea tiles");
+    // The shield line above: regression (fix check 2026-12-24): a player bought the tech for landings an enemy tower then blocked.
+  });
+
+  it("aims each monument's ability at its own monument", () => {
+    const deps = { formatCooldownShort: (ms: number) => `${ms}` };
+    expect(renderCrystalAbilityInfoOverlay("aegis_lock", deps)).toContain("25 tiles around your Aegis Dome.");
+    expect(renderCrystalAbilityInfoOverlay("astral_dock_launch", deps)).toContain("Your powered Astral Dock.");
   });
 
   it("maps Signal Fires to the Aether Purge preview", () => {

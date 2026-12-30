@@ -266,7 +266,7 @@ func biota_alert(status: Dictionary, list: Array) -> Control:
 ## BIOTA_EXPLAINER: what sedative biota is and how it is supplied.
 func explainer() -> String:
 	var network: Dictionary = BuildCatalogState.data().get("networks", {}).get("LUXURY_BIOTA", {})
-	return "Sedative biota (❋) is a map resource that %s. A %s on one you have settled supplies %d slots; a Vivarium on this town's support tiles covers %d." % [HABITAT, network.get("buildingName", "Cultivation Estate"), SLOTS_PER_SITE, VIVARIUM_SLOTS]
+	return "Sedative biota (❋): a %s on it gives %d slots; a Vivarium by this town covers %d." % [network.get("buildingName", "Cultivation Estate"), SLOTS_PER_SITE, VIVARIUM_SLOTS]
 
 
 ## biotaFixButtonHtml: the fix as the primary button.

@@ -120,36 +120,8 @@ try {
       const n = S.RESOURCE_NETWORKS[resource];
       networks[resource] = { building: n.building, buildingName: n.buildingName, tech: n.tech, effect: n.effect, action: S.networkBuildAction(resource) };
     }
-    const pct = (mult) => Math.round((mult - 1) * 100);
-    const batch = (perMinute) => S.manpowerPerBatch(perMinute);
-    // The cost line's effect text after "cost • time • " (client-tile-action-logic.ts and its row modules).
-    const effects = {
-      OBSERVATORY: `+${consts.OBSERVATORY_VISION_BONUS} vision`,
-      SKY_DOCK: `${consts.SKY_DOCK_BOMBARD_RADIUS}-tile bombard range • 200 crystal + 5k coin/shot • 20m cooldown`,
-      AMBARIC_TRANSFORMER: "powers nearby late structures",
-      RESONANCE_GRID: "blocks bombardment within 30 tiles",
-      MINISTRY_HALL: "reduces local town FOOD-slot demand",
-      HYDROWORKS: `every Hydrogarden within 10 tiles gains +${S.HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots`,
-      TITANIUM_WEAPONS_FACTORY: "Arsenal District concentration amplifies all factories assigned to this town • +1.5% attack / +3% defense per copy",
-      UMBRITE_WEAPONS_FACTORY: "Arsenal District concentration amplifies all factories assigned to this town • +3% attack / +1.5% defense per copy",
-      MANUFACTORY: `+${pct(D.manufactoryGoldProductionMultiplier(1, false))}% town coin production (stacks)`,
-      MANUFACTORY_CLEARING: `+${pct(D.manufactoryGoldProductionMultiplier(1, true))}% town coin production (stacks)`,
-      INCUBATION_ENGINE: `+${S.INCUBATION_ENGINE_INSTANT_POPULATION_BURST.toLocaleString("en-US")} population burst on completion (one-time)`,
-      CENSUS_HALL: "+40,000 population per connected Incubation Engine • −50% town upgrade cost",
-      CLEARING_HOUSE: `connected Manufactory coin bonus: +${pct(D.manufactoryGoldProductionMultiplier(1, false))}% → +${pct(D.manufactoryGoldProductionMultiplier(1, true))}% per copy`,
-      TRADE_NEXUS: "+50/40/30% town coin for the first 3 connected towns",
-      NEURAL_WORKS: `amplifies every Ancillary Factory in this connected-town network (+${batch(S.NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} manpower per batch each) • boosts outpost muster within 50 tiles • one per connected-town network`,
-      RESERVE_LATTICE: `changes connected Ancillary Depots to +${S.ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} cap and +${Math.round(S.ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% of local terrain-adjusted base capacity • one per connected-town network`,
-      ANCILLARY_FACTORY: `+${batch(S.ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch empire-wide, +${batch(S.NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} per batch if a Neural Works is in this town's connected network`,
-      HARBOR_EXCHANGE: "+1440 coin/day per connected dock",
-      ANCILLARY_DEPOT: `+${S.ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap plus +10% of this town's terrain-adjusted base capacity • +${Math.round(S.ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% instead when covered by a Reserve Lattice network`,
-      VIVARIUM: `covers ${S.VIVARIUM_BIOTA_SLOTS} of this town's sedative biota ${S.VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so it needs one less from biota sites`,
-      HYDROGARDEN: `+${S.TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} FOOD slot`,
-      FARM_PLOT: `+${S.FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} FOOD ${S.FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT === 1 ? "slot" : "slots"}`,
-      HYDROGARDEN_PLOT: `+${S.FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT} FOOD ${S.FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT === 1 ? "slot" : "slots"}`,
-      MONUMENT_FINAL: "build 3 parts first"
-    };
-    for (const network of Object.values(networks)) effects[network.building] = network.effect;
+    // What the cost line adds after "cost • time". The row's own text says what a building gives (owner, 2026-12-29).
+    const effects = { MONUMENT_FINAL: "build 3 parts first" };
     // What a standing building gives (structureModifiersFor; the town screen's Built-here "Gives").
     const modifiers = {};
     for (const type of [...Object.keys(structures), "FORT", "OBSERVATORY", "SIEGE_BATTERY"]) {

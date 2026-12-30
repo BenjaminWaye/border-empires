@@ -235,13 +235,13 @@ func _confirm(card: Dictionary, picked: String) -> Control:
 func _status(card: Dictionary, picked: String) -> Control:
 	var text := "Tap a focus to preview it\nConfirm locks it until your next refill"
 	if card["unfed"]:
-		text = "This town is unfed: it earns no Coin and does not grow until it is fed."
+		text = "Unfed: no Coin or growth."
 	elif card["paused"]:
-		text = "Growth is paused here; Coin and MP still change."
+		text = "Growth is paused here."
 	elif float(card["locked_ms"]) > 0.0:
 		text = "Focus set for this refill" + ("\nPreview only" if picked != "" else "")
 	elif picked != "":
-		text = "Confirm switches within a minute\nand locks it until your next refill"
+		text = "Confirm locks it until your next refill"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(K.spectral(text, 11, HudKit.TAN, true))

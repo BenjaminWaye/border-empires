@@ -43,7 +43,7 @@ describe("march waiting on a fight", () => {
 describe("march that stopped for want of a route", () => {
   it("says why the flag is back on Hold", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", amount: 519, marchStopped: { x: 410, y: 300, at: 0 } })).toBe(
-      "Holding 519 manpower. The march on (410, 300) stopped: no land route from here. Clear returns the manpower."
+      "Holding 519 manpower. No route to (410, 300)."
     );
   });
 });
@@ -51,7 +51,7 @@ describe("march that stopped for want of a route", () => {
 describe("flag awaiting orders", () => {
   it("says the flag is waiting and still holding manpower", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", amount: 80.6, awaitingOrders: { at: 0, x: 7, y: 6 } })).toBe(
-      "Awaiting orders. Holding 80 manpower; Clear returns it."
+      "Awaiting orders. Holding 80 manpower."
     );
   });
 });

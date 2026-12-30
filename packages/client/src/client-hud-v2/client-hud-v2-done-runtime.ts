@@ -9,7 +9,8 @@ import { doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion }
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { AFC_SCOUT_ACTION_ID, dispatchAfcScoutAction } from "../client-scout-drone/client-scout-drone-picking.js";
-import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
+import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
 import { noteGuideGaugeTapped } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
@@ -69,9 +70,9 @@ const stale = (cache: { at: number } | undefined, maxAge: number, nowMs: number)
 
 /** Only the building comes from the last slow check: its other rows may be done by now. */
 const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestion[] = []): DoneSuggestion[] => {
-  const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "explore";
+  const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "expand" || row.kind === "explore";
   const last = rows.filter(isLast);
-  return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build"), ...last];
+  return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build" || row.kind === "beacon"), ...last];
 };
 
 const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
@@ -80,10 +81,10 @@ const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: n
   if (!suggestions || stale(suggestions, CHECK_MAX_AGE_MS, nowMs)) {
     const towns = myTowns(deps, nowMs);
     const cheap = doneSuggestionsForState(deps.state, towns, flags, nowMs);
-    const hasBuild = builds?.rows.some((row) => row.kind === "build") ?? false;
+    const hasBuild = builds?.rows.some((row) => row.kind === "build" || row.kind === "beacon") ?? false;
     // The slow town check waits until the player has been through everything else; a building already found is offered
-    // ahead of a garrison, so it is checked again before that. Drones come after both.
-    const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
+    // ahead of a garrison, so it is checked again before that. Open land and drones come after both.
+    const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || row.kind === "expand" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
     if (due && !anyway && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
       builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
     }
@@ -125,12 +126,32 @@ const signOff = (deps: HudV2Deps): void => {
   requestPersonalActivity(deps.state, deps);
 };
 
+/** Leaves any screen or panel: what the map shows next would hide under it, and the tap would seem to do nothing. */
+const backToMap = (deps: HudV2Deps): void => {
+  if (screen.id) closeScreen(deps, { toMap: true });
+  if (deps.state.activePanel) deps.setActivePanel(null);
+};
+
+/** Open land in reach: the map, at home. Which tile to take is the player's to work out. */
+const showHome = (deps: HudV2Deps): void => {
+  backToMap(deps);
+  deps.actionFlow.hideTileActionMenu();
+  const home = deps.state.homeTile;
+  if (home) focusCamera(deps, home.x, home.y);
+  deps.renderHud();
+};
+
+/** The placement overlay on the best site: the player can move it, and nothing is spent before Confirm. */
+const placeBeacon = (deps: HudV2Deps): void => {
+  backToMap(deps);
+  deps.actionFlow.hideTileActionMenu();
+  startRelayBeaconPlacement(deps);
+};
+
 /** Drones left: a flight plan with no stops yet. Where to send them is the player's to work out. */
 const openFlightPlan = (deps: HudV2Deps): void => {
   const { state } = deps;
-  // The flight plan's dock hides under a screen or panel, so the tap would seem to do nothing.
-  if (screen.id) closeScreen(deps, { toMap: true });
-  if (state.activePanel) deps.setActivePanel(null);
+  backToMap(deps);
   // One map pick at a time: these would take the next tap. Each one's own sheet goes with it.
   state.garrisonMany.active = false;
   if (state.buildingPlacement.active) {
@@ -183,18 +204,21 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   if (open && !waiting) write(DONE_SHEET_ID, sheetHtml(deps, rows, nowMs), true);
 };
 
+const MAP_ACTIONS: Readonly<Record<string, (deps: HudV2Deps) => void>> = { explore: openFlightPlan, expand: showHome, beacon: placeBeacon };
+
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
 export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void): boolean => {
   const action = target.closest<HTMLElement>("[data-hud-v2-done]")?.dataset.hudV2Done;
-  if (!action || action === "explore") {
+  const onMap = action ? MAP_ACTIONS[action] : undefined;
+  if (!action || onMap) {
     const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;
     if (next) seen.add(next);
     // The button is the middle of the gauge: pressed while it says Manifest or Build, it goes there, and the guide's
     // "Tap your manpower gauge" stayed on for minutes (fast playtest run 10, pt-warlord).
     if (target.closest(".hud-v2-face")) noteGuideGaugeTapped();
     if (target.closest(".hud-v2-done-row")) closeDoneSheet();
-    if (action !== "explore") return false;
-    openFlightPlan(deps);
+    if (!onMap) return false;
+    onMap(deps);
     repaint();
     return true;
   }

@@ -30,7 +30,7 @@ export const biotaMissingText = (status: Pick<BiotaTownStatus, "missingCap" | "m
 
 const { glyph, buildingName } = RESOURCE_NETWORKS.LUXURY_BIOTA;
 /** What sedative biota is and how it is supplied; habitat as networkBiomePriority (resource-network-biomes.ts). */
-export const BIOTA_EXPLAINER = `Sedative biota (${glyph}) is a map resource that grows in grassland, plains, jungle and marsh. A ${buildingName} on one you have settled supplies ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium on this town's support tiles covers ${VIVARIUM_BIOTA_SLOTS}.`;
+export const BIOTA_EXPLAINER = `Sedative biota (${glyph}): a ${buildingName} on it gives ${BIOTA_SLOTS_PER_SITE} slots; a Vivarium by this town covers ${VIVARIUM_BIOTA_SLOTS}.`;
 
 type Need = { received: number; needed: number };
 const shareOf = (s: Need | undefined): number => (!s || s.needed <= 0 ? 1 : Math.min(1, s.received / s.needed));

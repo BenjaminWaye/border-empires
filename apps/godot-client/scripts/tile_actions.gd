@@ -34,7 +34,7 @@ const TOWER_SUPPRESSION := {
 }
 const TOWER_MESSAGES := {"suppress_tower": "SUPPRESS_AETHER_TOWER", "hijack_tower": "HIJACK_AETHER_TOWER"}
 const ABANDON_TEXT := "Give this tile up. The land goes neutral; anything built on it (fort, Aether Tower, economic structure) stays standing and is picked up by whoever claims the tile next. Siege Batteries and Relay Beacons are razed, and any mustered manpower is returned to your pool."
-const EXPLORE_TEXT := "Send your scout drone to look this way. It reveals land around it as it flies and claims nothing."
+const EXPLORE_TEXT := "Send a drone this way. It claims nothing."
 
 var session: LiveSession
 var world: WorldData
@@ -380,7 +380,7 @@ func _waystation(state: Dictionary, owner: String) -> Array:
 	if not (waystation is Dictionary) or bool(waystation.get("activated", false)):
 		return []
 	var row := _row("waystation", "Activate", "", "act", "" if owner == session.self_id else "Claim this tile to activate")
-	row["description"] = "Unlock the crates and collect one random waystation reward. The cache is beamed away afterwards."
+	row["description"] = "One random reward."
 	if owner == session.self_id:
 		row["recommended"] = true
 	return [row]

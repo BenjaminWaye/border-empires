@@ -162,7 +162,7 @@ describe("menuOverviewForTile", () => {
     expect(lines.some((line) => line.html.includes("Town is fed and producing"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Towns produce gold when fed."))).toBe(false);
     expect(lines.some((line) => line.html === "Connected towns 0")).toBe(false);
-    expect(lines.some((line) => line.html.includes("Connect this town to other towns to gain bonus coin production."))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Link to other towns for more coin."))).toBe(true);
     // Gold now renders inside the stat grid's own card, not a separate
     // "Production:" prose line — see client-tile-menu-view-manpower-food.test.ts.
     expect(lines.some((line) => line.kind === "statgrid" && line.html.includes("Coin production"))).toBe(true);
@@ -301,13 +301,13 @@ describe("menuOverviewForTile", () => {
       }
     );
 
-    expect(lines.some((line) => line.html.includes("Neutral town. Claim and garrison this tile to start its economy."))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Neutral town. Garrison to start its economy."))).toBe(true);
     expect(lines.some((line) => line.html.includes("Population 18,400"))).toBe(true);
     expect(lines.some((line) => line.html.includes("Growth 0/m"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Next size: never."))).toBe(false);
     expect(lines.some((line) => line.html.includes("Town is unfed"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Support 0/0"))).toBe(false);
-    expect(lines.some((line) => line.html.includes("Connect this town to other towns"))).toBe(false);
+    expect(lines.some((line) => line.html.includes("Link to other towns"))).toBe(false);
     expect(lines.some((line) => line.kind === "section" && line.html === "Upkeep")).toBe(false);
     expect(lines.some((line) => line.html.includes("Town:") && line.html.includes("0.10/m"))).toBe(false);
   });
@@ -348,11 +348,11 @@ describe("menuOverviewForTile", () => {
       }
     );
 
-    expect(lines.some((line) => line.html.includes("Garrison this tile to activate the town's economy"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Garrison to start its economy."))).toBe(true);
     expect(lines.some((line) => line.html.includes("Population 16,000"))).toBe(true);
     expect(lines.some((line) => line.html.includes("Support 0/0"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Town is unfed"))).toBe(false);
-    expect(lines.some((line) => line.html.includes("Connect this town to other towns"))).toBe(false);
+    expect(lines.some((line) => line.html.includes("Link to other towns"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Growth"))).toBe(false);
     expect(lines.some((line) => line.html.includes("Next size:"))).toBe(false);
     // Frontier-with-town should NOT also show the generic "Frontier land is visible control..."
@@ -495,7 +495,7 @@ describe("menuOverviewForTile", () => {
     );
 
     expect(lines.some((line) => line.html.includes("Support 2/6"))).toBe(false);
-    expect(lines.some((line) => line.html.includes("Connect this town to other towns"))).toBe(false);
+    expect(lines.some((line) => line.html.includes("Link to other towns"))).toBe(false);
     expect(lines.some((line) => line.html.includes("connected towns:"))).toBe(false);
   });
 
@@ -547,12 +547,12 @@ describe("menuOverviewForTile", () => {
 
   it("calls out inactive support structures", () => {
     const lines = menuOverviewForTile(settledSupportTile("inactive"), deps);
-    expect(lines.some((line) => line.html.includes("currently contributes no output or upkeep"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Switched off."))).toBe(true);
   });
 
   it("distinguishes overloaded recovery from generic inactivity", () => {
     const lines = menuOverviewForTile(settledSupportTile("inactive", Date.now() + 60_000), deps);
-    expect(lines.some((line) => line.html.includes("disabled while recovering from overload"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Off: recovering from overload"))).toBe(true);
   });
 
   it("calls out recent capture shock separately from overload recovery", () => {
@@ -573,25 +573,25 @@ describe("menuOverviewForTile", () => {
       deps
     );
 
-    expect(lines.some((line) => line.html.includes("Recently captured."))).toBe(true);
-    expect(lines.some((line) => line.html.includes("capture shock"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Just captured"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("until the timer ends"))).toBe(true);
     expect(lines.some((line) => line.html.includes("recovering from overload"))).toBe(false);
   });
 
   it("calls out synths shut down by missing upkeep until manually enabled", () => {
     const lines = menuOverviewForTile(settledSupportTile("inactive", undefined, "upkeep"), deps);
-    expect(lines.some((line) => line.html.includes("must be manually re-enabled"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Off: coin ran out"))).toBe(true);
   });
 
   it("calls out manually disabled synths", () => {
     const lines = menuOverviewForTile(settledSupportTile("inactive", undefined, "manual"), deps);
-    expect(lines.some((line) => line.html.includes("manually disabled"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Switched off."))).toBe(true);
   });
 
   it("describes active observatories and their crystal upkeep", () => {
     const lines = menuOverviewForTile(settledObservatoryTile("active"), deps);
     expect(lines.some((line) => line.html.includes("Observatory"))).toBe(true);
-    expect(lines.some((line) => line.html.includes("protects its owner's nearby tiles from hostile Aether abilities"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Shield up."))).toBe(true);
     expect(lines.some((line) => line.kind === "section" && line.html === "Upkeep")).toBe(true);
     expect(lines.some((line) => line.html.includes("Observatory:") && line.html.includes("43.2/day"))).toBe(true);
   });
@@ -676,8 +676,8 @@ describe("menuOverviewForTile", () => {
 
   it("calls out removal as disabling structure income, upkeep, and effects", () => {
     const lines = menuOverviewForTile(settledSupportTile("removing"), deps);
-    expect(lines.some((line) => line.html.includes("Removal is underway"))).toBe(true);
-    expect(lines.some((line) => line.html.includes("effects are currently disabled"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Being removed"))).toBe(true);
+    expect(lines.some((line) => line.html.includes("switched off"))).toBe(true);
   });
 
   it("shows area-effect modifiers in the overview", () => {
@@ -784,7 +784,7 @@ describe("menuOverviewForTile", () => {
     );
 
     expect(lines.some((line) => line.html === "Connected docks 0")).toBe(false);
-    expect(lines.some((line) => line.html.includes("Connect this dock to other docks to gain bonus coin production."))).toBe(true);
+    expect(lines.some((line) => line.html.includes("Link to other docks for more coin."))).toBe(true);
   });
 
   it("hides settled-resource development copy once the tile is already producing", () => {
@@ -950,7 +950,7 @@ describe("menuOverviewForTile", () => {
     expect(progress?.title).toBe("Removing Relay Beacon");
     expect(progress?.remainingLabel).toBe("0:27");
     expect(progress?.cancelLabel).toBe("Cancel removal");
-    expect(progress?.note).toContain("Income, upkeep, and structure effects are paused");
+    expect(progress?.note).toContain("Switched off while removing");
     expect(progress?.progress).toBeCloseTo(0.1, 2); // no startedAt: flat 30s removal window
   });
 
@@ -972,7 +972,7 @@ describe("menuOverviewForTile", () => {
     );
 
     expect(progress?.title).toBe("Removing Fort");
-    expect(progress?.note).toContain("Defense from this fort is disabled");
+    expect(progress?.note).toContain("No defense while removing");
   });
 
   it("adds a recent-capture timer to the tile heading when a structure is in capture shock", () => {

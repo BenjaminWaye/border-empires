@@ -29,9 +29,9 @@ export const removalTarget = (tile: Tile, me: string): RemovalTarget | undefined
 
 /** What removing it costs, one short line each. Never hide a penalty: a stripped salvage field and a beacon's reach go too. */
 export const removalConsequences = (tile: Tile, target: RemovalTarget): string[] => [
-  `It stops working when removal starts and is gone ${buildTimeLabel(target.durationMs)} later; with your build slots full, it waits in the queue.`,
+  `Takes ${buildTimeLabel(target.durationMs)}. With full build slots it waits in the queue.`,
   ...(target.kind === "RECLAMATION_WORKS" && (tile.economicStructure?.salvageLoadsShipped ?? 0) > 0
-    ? ["The salvage field is partly stripped, so removing it ruins the field for good."]
+    ? ["This ruins the salvage field for good."]
     : []),
   ...(target.kind === "RELAY_BEACON" ? ["Its reach goes with it."] : []),
   "Building it again costs the full price."
