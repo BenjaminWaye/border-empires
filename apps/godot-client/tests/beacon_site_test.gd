@@ -45,5 +45,8 @@ static func _road_gap(check: Callable, session: LiveSession) -> void:
 	for y in range(20, 23):
 		session.tiles[y * W + 35]["ownershipState"] = "FRONTIER"
 	check.call(ChargeRoadGap.gap(charge, session, session.world) == 1, "road gap: one tile only claimed")
+	session.init["mapMeta"] = {"dockPairs": [{"ax": 34, "ay": 21, "bx": 36, "by": 21}]}
+	check.call(ChargeRoadGap.gap(charge, session, session.world) == 0, "road gap: a dock's sea lane carries the road")
+	session.init.erase("mapMeta")
 	session.tiles[21 * W + 40]["town"] = {"populationTier": "SETTLEMENT"}
 	check.call(ChargeRoadGap.gap(charge, session, session.world) == 0, "road gap: no count while a town is too small")

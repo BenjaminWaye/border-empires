@@ -29,8 +29,8 @@ export type RanksInput = {
   longestRoad?: LiveLongestRoad | null | undefined;
 };
 
-// A whole world of Houses fits: ranks 11-22 hid the ones a fighter was looking for (fast playtest run 13, pt-predator).
-export const STANDINGS_CAP = 40;
+// A whole world of Houses fits (SIMULATION_MAX_SEASON_PLAYERS): ranks 11-22 hid the ones a fighter was looking for (fast playtest run 13, pt-predator).
+export const STANDINGS_CAP = 120;
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

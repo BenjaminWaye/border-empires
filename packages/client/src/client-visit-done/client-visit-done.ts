@@ -4,6 +4,7 @@
 // expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
 
+import { AMBARIC_TRANSFORMER_TECH_ID } from "@border-empires/shared";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
 import type { AgendaItem, AgendaKind } from "../client-visit-agenda/client-visit-agenda.js";
 
@@ -138,6 +139,9 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
   const current = new Set(rows.map(doneKey));
   return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison|expand)\|/.test(key)));
 };
+
+/** Manifests held. The Ambaric Transformer that some of them bring along is no Manifest of its own. */
+export const manifestCount = (techIds: readonly string[]): number => techIds.filter((id) => id !== AMBARIC_TRANSFORMER_TECH_ID).length;
 
 let heldAtStart: { visit: number; count: number } | undefined;
 

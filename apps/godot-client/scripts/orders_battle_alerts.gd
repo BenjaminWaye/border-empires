@@ -191,8 +191,7 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 				(_batch["towns"] as Dictionary).erase(index)
 			if not _mine.has(index) and not _batch.is_empty() and _is_attacker(String(_theirs.get(index, ""))):
 				_batch["taken"] = int(_batch["taken"]) + 1
-				if BattleTally.town_name(session.tile(index)) != "":
-					_batch["won"][index] = BattleTally.town_name(session.tile(index))
+				BattleTally.note_won(_batch, index, BattleTally.town_name(session.tile(index)))
 			_mine[index] = true
 		elif _mine.erase(index) and owner != "":
 			var name := session.name_of(owner)
@@ -246,7 +245,7 @@ func warning_text() -> String:
 	var parts: Array = [who]
 	if int(_batch["taken"]) > 0:
 		var won: Array = (_batch["won"] as Dictionary).values()
-		parts.append(("%d" % int(_batch["taken"]) if won.is_empty() else BattleTally.text(won, int(_batch["taken"]))) + " taken")
+		parts.append(("%d" % int(_batch["taken"]) if won.is_empty() else BattleTally.text(won, int(_batch["taken"]) - int(_batch.get("rewon", 0)))) + " taken")
 	if int(_batch["lost"]) > 0:
 		parts.append(_lost_text())
 	if count > 0:

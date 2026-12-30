@@ -98,6 +98,8 @@ describe("battle warning banner", () => {
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · Mythelaerie and 1 tile taken · 1 lost");
     recordOwnTileLosses(store, state, [{ x: 1, y: 1, newOwnerId: "rival", townName: "Mythelaerie" }], NOW);
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 2 taken · Mythelaerie and 1 tile lost");
+    win(1, "Mythelaerie");
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · Mythelaerie and 1 tile taken · 2 lost");
   });
 
   it("batches a burst of Planetary Defense captures into one terse alert focused on the latest tile", () => {

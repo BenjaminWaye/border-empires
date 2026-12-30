@@ -35,6 +35,7 @@ static func gap(charge: Dictionary, session: Object, world: WorldData) -> int:
 		if not _garrisoned(state, session.self_id) or not tier in TOWN_TIERS:
 			return 0
 		ends.append(index)
+	var lanes := OrdersMarchRoute._links(session, world, [])
 	var seen := {}
 	var reached: Array[int] = [ends[0]]
 	for missing in GAP_MAX + 1:
@@ -49,14 +50,16 @@ static func gap(charge: Dictionary, session: Object, world: WorldData) -> int:
 			seen[index] = true
 			if index == ends[1]:
 				return missing
+			var around: Array = lanes.get(index, []).duplicate()
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
-					var near := world.index_of(posmod(index % world.width + dx, world.width), posmod(index / world.width + dy, world.height))
-					if seen.has(near) or not session.explored.has(near) or world.terrain[near] != WorldData.TERRAIN_LAND:
-						continue
-					if _garrisoned(session.tile(near), session.self_id):
-						reached.append(near)
-					else:
-						next.append(near)
+					around.append(world.index_of(posmod(index % world.width + dx, world.width), posmod(index / world.width + dy, world.height)))
+			for near: int in around:
+				if seen.has(near) or not session.explored.has(near) or world.terrain[near] != WorldData.TERRAIN_LAND:
+					continue
+				if _garrisoned(session.tile(near), session.self_id):
+					reached.append(near)
+				else:
+					next.append(near)
 		reached = next
 	return 0

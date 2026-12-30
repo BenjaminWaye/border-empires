@@ -287,8 +287,9 @@ func _perimeter_garrison(variant: String) -> String:
 		for dx in range(-radius, radius + 1):
 			if dx == 0 and dy == 0:
 				continue
-			var at: Dictionary = st.session.tile(st.world.index_of(posmod(here.x + dx, st.world.width), posmod(here.y + dy, st.world.height)))
-			if String(at.get("ownerId", "")) == st.me() and String(at.get("ownershipState", "")) == "FRONTIER" and not at.get("town") and not at.get("dockId") and not at.get("resource"):
+			var near := st.world.index_of(posmod(here.x + dx, st.world.width), posmod(here.y + dy, st.world.height))
+			var at: Dictionary = st.session.tile(near)
+			if String(at.get("ownerId", "")) == st.me() and String(at.get("ownershipState", "")) == "FRONTIER" and not at.get("town") and not at.get("dockId") and not at.get("resource") and TileActionCosts.in_reach(st.session, st.world, near):
 				waiting += 1
 	return " • then garrisons %d %s around it (%d manpower)" % [waiting, "tile" if waiting == 1 else "tiles", waiting * st.settle_manpower()] if waiting > 0 else ""
 

@@ -1,4 +1,4 @@
-import { structureBuildGoldCost, structureCostDefinition } from "@border-empires/shared";
+import { structureBuildGoldCost, structureCostDefinition, type NaturalWonderType } from "@border-empires/shared";
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { hasManifestBuildSite } from "./client-manifest-build-sites.js";
@@ -9,7 +9,7 @@ type ManifestFitState = Pick<ClientState,
 >;
 
 /** Relics that act as an Aether Tower. */
-const AETHER_CASTER_WONDERS: ReadonlySet<string> = new Set(["WATCHTOWER_ENGINE", "CONCORDANCE_RESONATOR"]);
+const AETHER_CASTER_WONDERS: ReadonlySet<string> = new Set<NaturalWonderType>(["WATCHTOWER_ENGINE"]);
 
 export const createManifestFitInput = (
   state: ManifestFitState,

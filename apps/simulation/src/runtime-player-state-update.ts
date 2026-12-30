@@ -135,7 +135,7 @@ export function emitPlayerStateUpdate(
       ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
       ...(player.afcUpgradeRuleset && context.hasActiveOwnedAfc ? { afcUpgradeInstallAllowed: context.hasActiveOwnedAfc(player.id) } : {}),
       // Only sent with a Manifest or upgrade before, so "Current delivery: 4" stood after four more farms (run 13, pt-techtree).
-      ...(player.afcUpgradeRuleset && context.settledTilesForPlayer && context.tiles ? { afcInstallationPreviews: afcInstallationPreviews(player, context.settledTilesForPlayer(playerId), context.tiles) } : {}),
+      ...(player.afcUpgradeRuleset && context.settledTilesForPlayer && context.tiles ? { afcInstallationPreviews: afcInstallationPreviews(player, () => context.settledTilesForPlayer!(playerId), context.tiles) } : {}),
       type: "PLAYER_UPDATE",
       ...takeLandingNotice(context.lastRespawnNoticeFor?.(playerId)),
       ...mapHintFields(context, playerId),

@@ -177,7 +177,8 @@ export const promptAttackEffortForTarget = (
           marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]),
           integrityAfterCaptureLine(state, [tile])
         ],
-        facts: [campRewardNote(state, [tile]),
+        facts: [
+          campRewardNote(state, [tile]),
           attackFlagFillNote(state, origin, tile, commitManpower),
           attackFlagHoldsNote(state, origin, tile, commitManpower),
           nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor)
@@ -435,7 +436,8 @@ const promptPlainAttackConfirm = (
           launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
           marchingFlagDrainNote(state, strikesFor(targets, spends, deps))
         ],
-        facts: [campRewardNote(state, targets),
+        facts: [
+          campRewardNote(state, targets),
           first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
           first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
           growthLine

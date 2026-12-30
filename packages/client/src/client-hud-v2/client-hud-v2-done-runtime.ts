@@ -6,7 +6,7 @@ import { ownedRelayBeaconCount } from "../client-relay-beacon-food-slot/client-r
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
 import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
-import { doneKey, manifestsThisVisit, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
+import { doneKey, manifestCount, manifestsThisVisit, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { AFC_SCOUT_ACTION_ID, dispatchAfcScoutAction } from "../client-scout-drone/client-scout-drone-picking.js";
@@ -152,7 +152,7 @@ const renderRecap = (deps: HudV2Deps, nowMs: number): void => {
     forecast = { at: nowMs, value: visitForecast(forecastInputForState(state, myTowns(deps, nowMs), nowMs)) };
   }
   const dash = state.activityDashboard;
-  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me, manifestsThisVisit(visitStartedAt(), state.techIds.length))
+  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me, manifestsThisVisit(visitStartedAt(), manifestCount(state.techIds)))
     : nowMs - signedOffAt >= RESULTS_WAIT_MS ? [] : undefined;
   const opening = el.hidden;
   el.hidden = false;
@@ -245,7 +245,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const needs = trackerNeeds({ afcReady: 0, flags, manpowerCap: state.manpowerCap });
   const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
   if (!waiting) {
-    manifestsThisVisit(visitStartedAt(), state.techIds.length);
+    manifestsThisVisit(visitStartedAt(), manifestCount(state.techIds));
     if (sheet === "todo" && rows.length === 0) signOff(deps);
     // The recap stays up until the player leaves it, whatever turns up to do meanwhile: it is being read.
     forgetSeen(rows, state.activeDevelopmentProcessCount);

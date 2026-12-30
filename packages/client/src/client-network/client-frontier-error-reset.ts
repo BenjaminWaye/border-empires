@@ -84,3 +84,10 @@ export const markRefusedAttack = (state: Pick<ClientState, "tiles" | "me">, erro
   const tile = /launch tile is under attack/i.test(errorMessage) && targetKey ? state.tiles.get(targetKey) : undefined;
   if (tile?.ownerId && tile.ownerId !== state.me) showActionMarker(tile.x, tile.y, ATTACK_NOT_SENT_LABEL);
 };
+
+/** A refused attack or claim that raises "Action blocked": marks its target on the map too, unless the player's own fight holds that tile. */
+export const refusalNeedsAlert = (state: Parameters<typeof ownFightHoldsTile>[0] & Parameters<typeof markRefusedAttack>[0], errorCode: string, errorMessage: string, targetKey: string): boolean => {
+  if (ownFightHoldsTile(state, errorCode, targetKey)) return false;
+  markRefusedAttack(state, errorMessage, targetKey);
+  return true;
+};

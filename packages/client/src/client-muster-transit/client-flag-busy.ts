@@ -27,4 +27,8 @@ export const busyFlagLimit = (flag: BusyFlag, nowMs = Date.now()): number => {
   return Number.POSITIVE_INFINITY;
 };
 
+/** Said in place of a fill time: the flag has the troops, its own fights hold them (review of PR 3437: "Flag fills in ~1m"). */
+export const FLAG_BUSY_NOTE = "Flag waits for its own fight to end";
+export const flagBusyFor = (flag: BusyFlag, needed: number): boolean => busyFlagLimit(flag) < needed;
+
 export const resetBusyFlags = (): void => busyByFlag.clear();

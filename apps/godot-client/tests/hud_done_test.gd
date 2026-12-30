@@ -115,6 +115,7 @@ static func _results(check: Callable) -> void:
 	]
 	check.call(HudDoneData.results(cards, 100.0, "me") == ["+12 tiles", "−1 tile", "1 town taken", "1 built"], "I'm done: what came of this visit")
 	check.call(HudDoneData.results(cards, 100.0, "me", 4).has("4 Manifests"), "I'm done: Manifests count too")
+	check.call(HudDoneData.manifest_count(["trade", "urban-mintworks", "plastics"]) == 2, "I'm done: a Transformer that came along is no Manifest")
 	check.call([[1.0, 3], [1.0, 5], [2.0, 5], [2.0, 6]].map(func(at: Array) -> int: return HudDoneData.manifests_this_visit(at[0], at[1])) == [0, 2, 0, 1], "I'm done: Manifests count from what the visit began with")
 	check.call(HudDoneData.results(cards, 1000.0, "me").is_empty(), "I'm done: nothing from before the visit")
 	var fights := [

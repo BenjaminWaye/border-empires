@@ -100,8 +100,14 @@ const coversMark = (plate: Placed, marks: readonly Mark[]): boolean =>
     mark.y - (mark.halfHeight ?? 0) < plate.y && mark.y + (mark.halfHeight ?? 0) > plate.y - PLATE_H * plate.scale);
 
 type Mark = { key: string; x: number; y: number; halfWidth?: number; halfHeight?: number };
-/** The box of an action marker's label ("Beaten back · -60 MP"), above its tile (client-action-markers.css). */
-const MARKER_LABEL = { lift: 30, halfWidth: 60, halfHeight: 14 };
+/** The box of an action marker's label ("Beaten back · -60 MP"), above its tile, estimated from its text: client-action-markers.css wraps it at 230px, and a win's plate is larger. */
+export const markerLabelBox = (label: string, win = false): { lift: number; halfWidth: number; halfHeight: number } => {
+  const style = win ? { charPx: 10.5, linePx: 21, padX: 32, padY: 18 } : { charPx: 7.2, linePx: 16, padX: 20, padY: 8 };
+  const natural = label.length * style.charPx + style.padX;
+  const lines = Math.max(1, Math.ceil((natural - style.padX) / (230 - style.padX)));
+  const halfHeight = (lines * style.linePx + style.padY) / 2;
+  return { lift: 18 + halfHeight, halfWidth: Math.min(230, natural) / 2, halfHeight };
+};
 
 /** Pick which plates to draw: highest rank first (ties by tile key, so panning doesn't flip them), dropping any that would overlap one already placed. */
 export const placeNameplates = (candidates: readonly Placed[]): Placed[] => {
@@ -183,15 +189,16 @@ export function createTownNameplates(
       const marked = new Set((state.onboardingHighlightTiles ?? []).map((tile) => `${tile.x},${tile.y}`));
       const marks: Mark[] = [];
       // What happened in a fight beside a town lay behind the town's name (fast playtest run 14, pt-warlord).
-      const labelled = new Set(pendingActionMarkers().filter((marker) => marker.startedAt !== undefined).map((marker) => `${marker.x},${marker.y}`));
+      const labelled = new Map(pendingActionMarkers().filter((marker) => marker.startedAt !== undefined).map((marker) => [`${marker.x},${marker.y}`, markerLabelBox(marker.label, marker.win)]));
       for (const { wx, wy, wk, px, py, vis, t } of state.authSessionReady && !state.profileSetupRequired ? tiles : []) {
         if (marked.has(wk)) {
           const spot = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
           marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY });
         }
-        if (labelled.has(wk)) {
+        const label = labelled.get(wk);
+        if (label) {
           const spot = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
-          marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY - MARKER_LABEL.lift, halfWidth: MARKER_LABEL.halfWidth, halfHeight: MARKER_LABEL.halfHeight });
+          marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY - label.lift, halfWidth: label.halfWidth, halfHeight: label.halfHeight });
         }
         if (vis !== "visible") continue;
         const plate = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);

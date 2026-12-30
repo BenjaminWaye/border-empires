@@ -103,6 +103,8 @@ describe("siegeTierOptionsForTile", () => {
     put(2, 3, { resource: "FARM" }); // follows its own switch
     put(3, 2, { ownerId: "ai-1" });
     put(6, 3, {}); // outside the perimeter
+    put(3, 4, {}); // out of reach: the server garrisons nothing there (review of PR 3437)
+    state.serverReach = new Set(["4,3", "5,5", "2,3", "6,3"]);
     const cost = (label: string): string | undefined => fortTierOptionsForTile(state, tileAt()).find((entry) => entry.label === label)?.cost;
     expect(cost("Fort")).toContain(`then garrisons 2 tiles around it (${2 * state.settleManpowerCost} manpower)`);
     expect(cost("Palisade")).toContain("then garrisons 1 tile around it");

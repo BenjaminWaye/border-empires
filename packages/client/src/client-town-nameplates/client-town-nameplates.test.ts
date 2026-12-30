@@ -7,7 +7,7 @@ let threeActive = false;
 vi.mock("../client-renderer-mode.js", () => ({ isTrue3DRendererActive: () => threeActive }));
 const showCaptureCard = vi.hoisted(() => vi.fn());
 vi.mock("../client-town-capture/client-town-capture.js", () => ({ showTownCaptureOverlay: showCaptureCard }));
-const { createTownNameplates, placeNameplates } = await import("./client-town-nameplates.js");
+const { createTownNameplates, markerLabelBox, placeNameplates } = await import("./client-town-nameplates.js");
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { setFoodFixLabel, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
 import { announceTownCapture, hasUnreadTownCapture, resetUnreadTownCapturesForTests } from "../client-town-capture/client-town-capture-pending.js";
@@ -360,6 +360,13 @@ describe("a plate over a tile the guide marks", () => {
     expect(draw()).toBe(true);
     resetActionMarkers();
     expect(draw()).toBe(false);
+  });
+  // Review of PR 3437: every label was taken for a 120px one, so a long one's end stayed under the plate.
+  it("clears as much as the label takes", () => {
+    const long = markerLabelBox("Attack not sent · launch tile under attack");
+    expect(long.halfWidth).toBe(115);
+    expect(long.halfHeight).toBeGreaterThan(markerLabelBox("Lost").halfHeight);
+    expect(markerLabelBox("Town won", true).halfWidth).toBeGreaterThan(markerLabelBox("Town won").halfWidth);
   });
   it("stays when the mark is its own town", () => {
     const own = mount(false, undefined, [{ x: 1, y: 0 }]);

@@ -3,7 +3,7 @@ extends RefCounted
 ## The cards beside the Ranks race (.v2r-aside in client-hud-v2-ranks.ts):
 ## "Your closest path", the Longest Road holder and the Standings list.
 
-const STANDINGS_CAP := 40  # a whole world of Houses fits
+const STANDINGS_CAP := 120  # a whole world of Houses fits
 const BAR := Color(0.165, 0.141, 0.106)
 const HOVER := Color(0.133, 0.11, 0.075)
 

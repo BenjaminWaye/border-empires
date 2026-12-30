@@ -1,13 +1,13 @@
 // How many tiles a Charter of Passage's road still lacks. A road that looks finished on the map can miss one tile
 // under a name label, and the card said only "No unbroken road yet" (fast playtest run 14, pt-oldphone). It counts
 // the tiles, never says where they are (owner rule: no pointing players to places). The server decides whether the
-// road is held (house-charge-held.ts); this is the same walk over the land the player has explored.
+// road is held (house-charge-held.ts); this is the same walk, docks' sea lanes included, over the land the player has explored.
 //
 // Cached for the last map the panel drew. Derived only, never persisted (docs/agents/state-and-persistence-discipline.md).
 import { WORLD_HEIGHT, WORLD_WIDTH, type HouseChargeView } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
-type RoadState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "tilesRevision">>;
+type RoadState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "tilesRevision" | "dockPairs">>;
 
 /** Past this many missing tiles there is no road yet to speak of, and the walk stops. */
 export const ROAD_GAP_MAX = 20;
@@ -25,6 +25,12 @@ export const charterRoadGap = (charge: HouseChargeView, state: RoadState, width 
   const from = keyOf(first.key);
   const to = keyOf(second.key);
   for (const end of [from, to]) if (!garrisoned(end) || !ROAD_TOWN_TIERS.has(state.tiles.get(end)?.town?.populationTier ?? "")) return undefined;
+  const lanes = new Map<string, string[]>();
+  for (const { ax, ay, bx, by } of state.dockPairs ?? []) {
+    const [a, b] = [`${ax},${ay}`, `${bx},${by}`];
+    lanes.set(a, [...(lanes.get(a) ?? []), b]);
+    lanes.set(b, [...(lanes.get(b) ?? []), a]);
+  }
   const seen = new Set<string>();
   let reached = [from];
   for (let missing = 0; missing <= ROAD_GAP_MAX && reached.length > 0; missing += 1) {
@@ -36,8 +42,9 @@ export const charterRoadGap = (charge: HouseChargeView, state: RoadState, width 
       seen.add(key);
       if (key === to) return missing > 0 ? missing : undefined;
       const tile = state.tiles.get(key)!;
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const near = `${(tile.x + dx + width) % width},${(tile.y + dy + height) % height}`;
+      const around = [...(lanes.get(key) ?? [])];
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) around.push(`${(tile.x + dx + width) % width},${(tile.y + dy + height) % height}`);
+      for (const near of around) {
         if (seen.has(near) || state.tiles.get(near)?.terrain !== "LAND") continue;
         (garrisoned(near) ? reached : next).push(near);
       }

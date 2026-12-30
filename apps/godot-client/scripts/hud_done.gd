@@ -288,7 +288,7 @@ func _render() -> void:
 
 
 func _manifests() -> int:
-	return HudDoneData.manifests_this_visit(HudScreenChronicleLapsed.sitting_started(), HudScreenBase.as_array(game.session.player.get("techIds")).size())
+	return HudDoneData.manifests_this_visit(HudScreenChronicleLapsed.sitting_started(), HudDoneData.manifest_count(HudScreenBase.as_array(game.session.player.get("techIds"))))
 
 
 ## The forecast reads every tile: only when the last check says something may have changed (`_shown_key` is cleared).

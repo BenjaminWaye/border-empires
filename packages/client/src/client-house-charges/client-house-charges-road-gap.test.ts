@@ -33,6 +33,13 @@ describe("how many tiles a Charter's road lacks (fast playtest run 14, pt-oldpho
     expect(charterRoadGap(charter(), state)).toBe(1);
   });
 
+  // Review of PR 3437: the server's road also runs over docks.
+  it("follows a dock's sea lane, as the server's road does", () => {
+    const state = strip([6], [4]);
+    expect(charterRoadGap(charter(), state)).toBeUndefined();
+    expect(charterRoadGap(charter(), { ...state, dockPairs: [{ ax: 5, ay: 5, bx: 3, by: 5 }] })).toBe(1);
+  });
+
   it("gives no count it cannot stand by", () => {
     expect(charterRoadGap(charter(), strip([]))).toBeUndefined();
     expect(charterRoadGap(charter(), strip([], [4]))).toBeUndefined();

@@ -205,13 +205,18 @@ func _guide_marks() -> Dictionary:
 	for marker: Dictionary in game.orders.battle._markers if game != null else []:
 		if String(marker["label"]) != "":
 			var near := WorldWrap.near(Vector3(int(marker["index"]) % world.width, 0.0, int(marker["index"]) / world.width))
-			out[int(marker["index"])] = result_box(project(ground_at(near.x + 0.5, near.z + 0.5)))
+			out[int(marker["index"])] = result_box(project(ground_at(near.x + 0.5, near.z + 0.5)), String(marker["label"]))
 	return out
 
 
-## The pill OrdersBattle draws over the tile at `at`.
-static func result_box(at: Vector2) -> Rect2:
-	return Rect2(at - Vector2(60, 44), Vector2(120, 28))
+## The pill OrdersBattle draws over the tile at `at` (its _draw_pill).
+static func result_box(at: Vector2, label: String) -> Rect2:
+	var prize := OrdersBattle.is_prize(label)
+	var font: Font = HudKit.title_font if prize else HudKit.body_font
+	var points := 17 if prize else 13
+	var wrap := minf(OrdersBattle.PILL_WIDTH, ceilf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x) + 1.0)
+	var size := Vector2(wrap + 18.0, font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, wrap, points).y + 6.0)
+	return Rect2(at - Vector2(size.x * 0.5, 18.0 + size.y), size)
 
 
 ## coversMark (client-town-nameplates.ts): a plate over a marked tile other than its own town's steps aside.

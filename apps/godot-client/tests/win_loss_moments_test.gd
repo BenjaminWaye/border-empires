@@ -297,14 +297,20 @@ static func _route_change(check: Callable, session: LiveSession) -> void:
 static func _fort_garrison(check: Callable) -> void:
 	var session := TownParityTest._session()
 	var at := TownParityTest._at(20, 20)
-	for spot: Array in [[20, 20, "SETTLED", ""], [21, 20, "FRONTIER", ""], [22, 22, "FRONTIER", ""], [19, 20, "FRONTIER", "FARM"], [23, 20, "FRONTIER", ""]]:
+	for spot: Array in [[20, 20, "SETTLED", ""], [21, 20, "FRONTIER", ""], [22, 22, "FRONTIER", ""], [19, 20, "FRONTIER", "FARM"], [23, 20, "FRONTIER", ""], [20, 21, "FRONTIER", ""]]:
 		var tile := {"ownerId": TownParityTest.ME, "ownershipState": spot[2]}
 		if spot[3] != "":
 			tile["resource"] = spot[3]
 		session.tiles[TownParityTest._at(spot[0], spot[1])] = tile
+	for key: String in ["21,20", "22,22", "19,20", "23,20"]:  # not 20,21: the server garrisons nothing out of reach
+		session.reach[key] = true
 	var costs := {}
 	for tier: Dictionary in BuildCatalogRules.new(BuildCatalogState.new(session), at).fort_tiers():
 		costs[tier["variant"]] = tier["cost"]
 	check.call(String(costs.get("FORT", "")).contains("then garrisons 2 tiles around it (40 manpower)"), "a Fort's card says what it garrisons around it")
 	check.call(String(costs.get("PALISADE", "")).contains("then garrisons 1 tile around it (20 manpower)"), "a Palisade reaches one tile")
+	var batch := {"won": {}}
+	for again in 2:
+		BattleTally.note_won(batch, 7, "Lothlenvale")
+	check.call(int(batch["rewon"]) == 1 and (batch["won"] as Dictionary).size() == 1, "a town won twice is one town")
 	session.free()

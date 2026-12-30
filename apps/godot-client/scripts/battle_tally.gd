@@ -14,3 +14,14 @@ static func town_name(tile: Dictionary) -> String:
 	if not town is Dictionary:
 		return ""
 	return String(town.get("name", "")) if String(town.get("name", "")) != "" else "a town"
+
+
+## A town taken from the attackers. Won, lost and won again is one town, not "Lothlenvale and 1 tile".
+static func note_won(batch: Dictionary, index: int, name: String) -> void:
+	if name == "":
+		return
+	var ever: Dictionary = batch.get_or_add("ever_won", {})
+	if ever.has(index):
+		batch["rewon"] = int(batch.get("rewon", 0)) + 1
+	ever[index] = true
+	batch["won"][index] = name

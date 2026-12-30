@@ -209,6 +209,11 @@ static func _plural(count: int, one: String) -> String:
 	return "%s %s%s" % [HudScreenBase.num(count), one, "" if count == 1 else "s"]
 
 
+## manifestCount: the Ambaric Transformer some Manifests bring along is no Manifest of its own.
+static func manifest_count(tech_ids: Array) -> int:
+	return tech_ids.size() - tech_ids.count("plastics")
+
+
 static var _held_visit := -1.0
 static var _held_count := 0
 

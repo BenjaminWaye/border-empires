@@ -1,7 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 
 export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
-  createdAt: 1798637648000,
+  createdAt: 1798651146472,
   introducedIn: "2026.12.30",
   title: "Messages that match what happens",
   why: "A few cards and alerts said something else than what the game then did.",

@@ -125,6 +125,8 @@ func explain(message: String) -> String:
 	if near.is_empty():
 		return MusterFill.blocked_text(needed, "")
 	var flag := int(near["flag"])
+	if _busy_limit(flag, session.tile(flag).get("muster", {})) < needed:
+		return MusterFill.blocked_text(needed, "Flag waits for its own fight to end")
 	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0)), MarchNotes.base_rate(float(session.player.get("manpowerCap", 0)), float(session.player.get("manpower", 0)))))
 
 

@@ -37,6 +37,8 @@ export type BattleWarningBatch = {
   takenCount: number;
   /** Towns among them the player still holds, by tile key: a town won back while its owner sat in Diplomacy went unsaid (fast playtest run 14, pt-grandparent). */
   takenTowns: Map<string, string>;
+  townsEverTaken: Set<string>;
+  townsRetaken: number;
   focusX: number;
   focusY: number;
   lastEventAt: number;
@@ -78,7 +80,7 @@ const resetForPlayer = (store: BattleWarningStore, me: string | undefined): void
 
 const noteEvent = (store: BattleWarningStore, attacker: BattleAttacker, x: number, y: number, nowMs: number): BattleWarningBatch => {
   const current = store.batch && nowMs - store.batch.lastEventAt <= BATTLE_WARNING_HOLD_MS ? store.batch : undefined;
-  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, lostTowns: new Map(), takenCount: 0, takenTowns: new Map(), focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
+  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, lostTowns: new Map(), takenCount: 0, takenTowns: new Map(), townsEverTaken: new Set(), townsRetaken: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
   // Latest attacker first, so the banner names whoever is hitting you now.
   batch.attackers = [attacker, ...batch.attackers.filter((entry) => entry.id !== attacker.id)];
   batch.focusX = x;
@@ -162,7 +164,11 @@ export const recordTilesTakenBack = (
     batch.lostTowns.delete(`${x},${y}`);
     if (!batch.attackers.some((entry) => entry.id === from)) continue;
     batch.takenCount += 1;
-    if (previous?.town && previous.town.populationTier !== "SETTLEMENT") batch.takenTowns.set(`${x},${y}`, previous.town.name || "a town");
+    if (!previous?.town || previous.town.populationTier === "SETTLEMENT") continue;
+    // Won, lost and won again is one town, not "Lothlenvale and 1 tile".
+    if (batch.townsEverTaken.has(`${x},${y}`)) batch.townsRetaken += 1;
+    batch.townsEverTaken.add(`${x},${y}`);
+    batch.takenTowns.set(`${x},${y}`, previous.town.name || "a town");
   }
 };
 
@@ -224,7 +230,7 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   const [latest] = batch.attackers;
   const who = latest ? (batch.attackers.length > 1 ? `${latest.name} +${batch.attackers.length - 1}` : latest.name) : "Unknown";
   const parts = [who];
-  if (batch.takenCount > 0) parts.push(batch.takenTowns.size > 0 ? `${townsAndTiles([...batch.takenTowns.values()], batch.takenCount)} taken` : `${batch.takenCount} taken`);
+  if (batch.takenCount > 0) parts.push(batch.takenTowns.size > 0 ? `${townsAndTiles([...batch.takenTowns.values()], batch.takenCount - batch.townsRetaken)} taken` : `${batch.takenCount} taken`);
   if (batch.lostCount > 0) parts.push(lostText(batch));
   if (incoming > 0) parts.push(`${incoming} incoming`);
   return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY };
