@@ -16,7 +16,7 @@ import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/c
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { AI_ENVOY_FEALTY_NOTE, AI_ENVOY_OATH_CONFIRM, aiEnvoyLine } from "./client-ai-envoy-copy.js";
-import { aiEnvoyProposal, envoyCounters, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
+import { aiEnvoyProposal, envoyCounters, envoyPriceNote, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
 export const AI_ENVOY_CARD_CLASS = "ai-envoy";
@@ -29,6 +29,8 @@ export type AiEnvoyCardDeps = {
   /** "Write to them" on a human House's card. */
   writeTo: (envoy: AiEnvoyHousePayload) => void;
   showOnMap: (x: number, y: number) => void;
+  /** The next Manifest's price while one can be commissioned. */
+  nextManifestCost?: () => number | undefined;
   /** The player's own attacks are under way: the card waits for them (AI_ENVOY_FIGHT_HOLD_MS at most). */
   fighting?: () => boolean;
   /** Test override of AI_ENVOY_SETTLE_MS. */
@@ -116,8 +118,8 @@ export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): strin
 const asksNothing = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal): boolean =>
   envoy.voice === "DEMAND" && (proposal.kind === "truce" || proposal.kind === "none");
 
-export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView): string => {
-  const note = noteFor(proposal);
+export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView, priceNote?: string): string => {
+  const note = noteFor(proposal) ?? priceNote;
   const traits = [envoy.temperament, envoy.attitude].filter((trait): trait is string => Boolean(trait));
   return `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
     ${headHtml(envoy, view, `${envoy.noble.name} · ${envoy.noble.title}`)}
@@ -147,7 +149,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
   const view = { color, crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId), color) };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
-  overlay.innerHTML = envoy.kind === "AI" && proposal ? aiEnvoyCardHtml(envoy, proposal, view) : envoy.kind === "HOUSE" ? houseCardHtml(envoy, view) : "";
+  overlay.innerHTML = envoy.kind === "AI" && proposal ? aiEnvoyCardHtml(envoy, proposal, view, envoyPriceNote(proposal, cardDeps.state.gold, cardDeps.nextManifestCost?.())) : envoy.kind === "HOUSE" ? houseCardHtml(envoy, view) : "";
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== "Escape") return;
     event.preventDefault();
