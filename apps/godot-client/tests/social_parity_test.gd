@@ -139,7 +139,8 @@ static func _seen_first(check: Callable) -> void:
 	social.session.self_id = "me"
 	envoy.state = social
 	# The server sends it right after INIT, before this node is in the scene: the session keeps it.
-	social.session._on_message("HOUSES_SAW_YOU", {"houseIds": ["ai-1", "me", "barbarian-1", "ai-1"]})
+	social.session._on_message("HOUSES_SAW_YOU", {"houseIds": ["ai-1", "me", "barbarian-1", "ai-1"], "directions": {"ai-1": "northeast"}})
+	check.call(SocialEnvoyCard.direction_text({"targetPlayerId": "ai-1"}, social.session.houses_saw_us) == "Somewhere to the northeast" and SocialEnvoyCard.direction_text({"targetPlayerId": "ai-1", "anchor": {}}, social.session.houses_saw_us) == "", "a House that saw us first says roughly which way it lies")
 	envoy._ready()
 	check.call(envoy._queue == ["ai-1"] and not envoy.seen_owners.has("ai-1"), "a House that saw us first is asked about once, with no place (%s)" % [envoy._queue])
 	envoy._note_seen_by(["ai-2", "ai-3", "ai-4", "ai-5"])

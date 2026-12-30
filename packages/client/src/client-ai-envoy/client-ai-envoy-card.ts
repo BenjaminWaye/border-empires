@@ -7,6 +7,7 @@
 // to Diplomacy. Show on map closes the card the same way and moves the camera
 // to where the player met the House. Every answer is reported
 // (AI_ENVOY_ANSWER): counted, and a refused demand costs that AI's goodwill.
+import { houseDirection } from "./client-ai-envoy-contact.js";
 import { noteEnvoyAccepted } from "./client-ai-envoy-accepted.js";
 import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPayload } from "@border-empires/shared";
 
@@ -85,13 +86,19 @@ const noteFor = (proposal: AiEnvoyProposal): string | undefined =>
 
 type CardView = { color: string; crestHtml: string };
 
+/** For a House that saw the player first: roughly which way it lies (owner, 2026-12-30). One already seen has Show on map. */
+const whereHtml = (envoy: AiEnvoyPayload): string => {
+  const direction = envoy.anchor ? undefined : houseDirection(envoy.targetPlayerId);
+  return direction ? `<p class="ae-where">Somewhere to the ${direction}</p>` : "";
+};
+
 const headHtml = (envoy: AiEnvoyPayload, view: CardView, subtitle: string): string => `<p class="ae-eyebrow">First contact</p>
     <div class="ae-head">
       <span class="ae-crest house-emblem" aria-hidden="true">${view.crestHtml}</span>
-      <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p></div>
+      <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p>${whereHtml(envoy)}</div>
     </div>`;
 
-/** Only for a House the player has seen: one that saw them first doesn't say where it is. */
+/** Only for a House the player has seen: one that saw them first only gives a direction. */
 const mapButtonHtml = (envoy: AiEnvoyPayload): string => envoy.anchor ? `<button type="button" class="ae-map" data-ae-map>Show on map</button>` : "";
 
 /** A human House's card: who they are, and Write to them in place of a speech. */

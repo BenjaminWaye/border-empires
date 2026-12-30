@@ -4,14 +4,16 @@ import { AI_ENVOY_MAX_SHOWN } from "@border-empires/shared";
 import { aiScoutRoutes } from "./ai-scout-flights.js";
 import { createHouseSightings } from "./house-sightings.js";
 
-const setup = (options: { visibleTo?: string[]; subscribed?: boolean } = {}) => {
+const setup = (options: { visibleTo?: string[]; subscribed?: boolean; bases?: Record<string, [number, number]> } = {}) => {
   const me = { id: "me", isAi: false, allies: new Set(["friend"]) } as unknown as DomainPlayer;
   const others = ["human-2", "friend", "ai-1", "barbarian-1"].map((id) => ({ id, isAi: id.startsWith("ai-"), allies: new Set<string>() }) as unknown as DomainPlayer);
   const tiles = new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me" } as DomainTileState], ["6,5", { x: 6, y: 5, terrain: "LAND", ownerId: "ai-1" } as DomainTileState]]);
+  for (const [ownerId, [x, y]] of Object.entries(options.bases ?? {})) tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId, afc: { ownerId, status: "active" } } as unknown as DomainTileState);
   const messages: Array<Record<string, unknown>> = [];
   const sightings = createHouseSightings({
     tiles: () => tiles,
     players: () => new Map([me, ...others].map((player) => [player.id, player])),
+    afcTileKeys: (id) => (options.bases?.[id] ? [options.bases[id].join(",")] : []),
     isVisible: (id) => options.visibleTo?.includes(id) ?? false,
     emitPlayerMessage: (_command, payload) => messages.push(payload),
     isPlayerSubscribed: () => options.subscribed ?? true
@@ -35,6 +37,14 @@ describe("house sightings", () => {
     for (const viewer of ["human-2", "ai-1", "human-2", "friend", "barbarian-1", "me"]) sightings.onTileSighted(viewer, "5,5");
     expect(me.seenByHouseIds).toEqual(["human-2", "ai-1"]);
     expect(messages).toEqual([{ type: "HOUSES_SAW_YOU", houseIds: ["human-2"] }, { type: "HOUSES_SAW_YOU", houseIds: ["human-2", "ai-1"] }]);
+  });
+
+  it("says which way each House's base lies, and nothing for one without a base", () => {
+    const { sightings, messages } = setup({ bases: { me: [100, 100], "ai-1": [140, 60] } });
+    sightings.arm();
+    sightings.onTileSighted("ai-1", "5,5");
+    sightings.onTileSighted("human-2", "5,5");
+    expect(messages.at(-1)).toEqual({ type: "HOUSES_SAW_YOU", houseIds: ["ai-1", "human-2"], directions: { "ai-1": "northeast" } });
   });
 
   it("notes a House already watching ground the player just took", () => {

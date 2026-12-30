@@ -17,6 +17,7 @@ export * from "./diplomacy-betrayal/diplomacy-betrayal.js";
 export * from "./alliance-fealty/alliance-fealty.js";
 export * from "./alliance-fealty/fealty-pricing.js";
 export * from "./ai-envoy/ai-envoy.js";
+export * from "./compass-direction/compass-direction.js";
 export * from "./muster-config.js";
 export * from "./manpower-refill.js";
 export * from "./landing-manpower-reserve.js";

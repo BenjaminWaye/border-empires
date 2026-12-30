@@ -31,7 +31,7 @@ func _ready() -> void:
 	state.session.raw.connect(_on_raw)
 	for index: int in state.session.tiles:
 		_note(index, true)
-	_note_seen_by(state.session.houses_saw_us)
+	_note_seen_by(state.session.houses_saw_us.get("houseIds"))
 
 
 func _on_tiles(indices: PackedInt32Array) -> void:

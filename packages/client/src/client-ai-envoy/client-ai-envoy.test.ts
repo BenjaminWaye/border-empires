@@ -437,6 +437,21 @@ describe("envoy card", () => {
     expect(card()?.textContent).toContain("House Coppergate");
     expect(card()?.querySelector("[data-ae-accept]")).not.toBeNull();
     expect(card()?.querySelector("[data-ae-map]")).toBeNull();
+    expect(card()?.querySelector(".ae-where")).toBeNull();
+  });
+
+  it("gives such a House's rough direction, but not one whose land is in sight, and nothing it doesn't know", () => {
+    const where = (extra: Record<string, unknown>, direction: unknown): string | null | undefined => {
+      resetAiEnvoyCardsForTests();
+      setAiEnvoyCardDeps(cardDeps());
+      const { anchor: _anchor, ...unplaced } = envoy();
+      receiveAiEnvoyMessage({ type: "HOUSES_SAW_YOU", houseIds: [unplaced.targetPlayerId], directions: { [unplaced.targetPlayerId]: direction } });
+      receiveAiEnvoyMessage({ ...unplaced, ...extra });
+      return card()?.querySelector(".ae-where")?.textContent;
+    };
+    expect(where({}, "northeast")).toBe("Somewhere to the northeast");
+    expect(where({ anchor: { x: 1, y: 1 } }, "northeast")).toBeUndefined();
+    expect(where({}, "<b>up</b>")).toBeUndefined();
   });
 
   it("ignores a malformed envoy", () => {

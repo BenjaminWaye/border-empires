@@ -1,5 +1,5 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { AI_ENVOY_MAX_SHOWN, HOUSES_SAW_YOU_MESSAGE_TYPE, type HousesSawYouPayload } from "@border-empires/shared";
+import { AI_ENVOY_MAX_SHOWN, compassDirection, HOUSES_SAW_YOU_MESSAGE_TYPE, WORLD_HEIGHT, WORLD_WIDTH, type CompassDirection, type HousesSawYouPayload } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { isAiControlledActor } from "../runtime-player-factory.js";
 import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
@@ -7,7 +7,7 @@ import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 // First contact from the other side (owner decision 2026-12-27): when another House sees a player's land first, its
 // first-contact card comes to that player. This records who has seen whom (`seenByHouseIds`, in every snapshot) and
 // tells the player's client, which asks the gateway for the card as it does for a House it sees itself. The message
-// names no place, and any House that sees the land counts, human or AI, so it says neither where nor what they are.
+// names no place, only which way that House's base lies (owner decision 2026-12-30), and any House that sees the land counts, human or AI, so it says neither where nor what they are.
 //
 // A House sees land two ways: a tile comes into its sight (every coverage 0→1 edge), or a tile already in its sight
 // becomes the player's. Nothing counts before the runtime is armed (the first tick): boot rebuilds all coverage, and
@@ -26,6 +26,7 @@ export const renderHouseSightingPrometheusLines = (): string[] => [
 export type HouseSightingsDeps = {
   readonly tiles: () => ReadonlyMap<string, DomainTileState>;
   readonly players: () => ReadonlyMap<string, DomainPlayer>;
+  readonly afcTileKeys: (playerId: string) => Iterable<string>;
   readonly isVisible: (playerId: string, x: number, y: number) => boolean;
   readonly emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
   readonly isPlayerSubscribed?: (playerId: string) => boolean;
@@ -44,6 +45,26 @@ export type HouseSightings = {
 export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings => {
   let armed = false;
 
+  const baseOf = (playerId: string): DomainTileState | undefined => {
+    for (const key of deps.afcTileKeys(playerId)) {
+      const tile = deps.tiles().get(key);
+      if (tile?.afc) return tile;
+    }
+    return undefined;
+  };
+
+  const directionsFor = (player: DomainPlayer, houseIds: readonly string[]): Record<string, CompassDirection> => {
+    const home = baseOf(player.id);
+    const out: Record<string, CompassDirection> = {};
+    if (!home) return out;
+    for (const id of houseIds) {
+      const base = baseOf(id);
+      const direction = base && compassDirection(home, base, WORLD_WIDTH, WORLD_HEIGHT);
+      if (direction) out[id] = direction;
+    }
+    return out;
+  };
+
   /** The whole list each time: the gateway replays the latest message to a second tab or a quick reconnect. */
   const send = (player: DomainPlayer): void => {
     // A House knocked off the planet sends no envoys until it lands again.
@@ -52,7 +73,8 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
       return house !== undefined && house.knockOut === undefined;
     });
     if (houseIds.length === 0) return;
-    const payload: HousesSawYouPayload = { type: HOUSES_SAW_YOU_MESSAGE_TYPE, houseIds };
+    const directions = directionsFor(player, houseIds);
+    const payload: HousesSawYouPayload = { type: HOUSES_SAW_YOU_MESSAGE_TYPE, houseIds, ...(Object.keys(directions).length > 0 ? { directions } : {}) };
     deps.emitPlayerMessage({ commandId: `houses-saw-you:${player.id}`, playerId: player.id }, payload);
   };
 
