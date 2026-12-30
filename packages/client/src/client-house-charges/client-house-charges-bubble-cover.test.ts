@@ -72,6 +72,6 @@ describe("House Charges bubble steps aside for sheets and popups", () => {
 
   it("is wired into the HUD frame's bubble hide flag", () => {
     const hud = readFileSync(new NodeUrl("../client-hud-v2/client-hud-v2.ts", import.meta.url), "utf8");
-    expect(hud).toMatch(/const bubbleHidden = [^;]*houseChargesBubbleCovered\(document\);/);
+    expect(hud).toMatch(/const bubbleHidden = [^;]*houseChargesBubbleCovered\(document, deps\.state\);/);
   });
 });

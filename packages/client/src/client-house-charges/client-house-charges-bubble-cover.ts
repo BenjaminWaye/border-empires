@@ -6,20 +6,32 @@
 // over all of #hud), over a "Change empire?" confirm sheet and under/over the Town Captured card. It now also
 // steps aside for those: the notice gate's modals (client-notice-gate.ts), the open Tracker list and any
 // full-screen card, on screen or waiting.
-import { noticeModalOpen } from "../client-notice-gate/client-notice-gate.js";
+import type { ClientState } from "../client-state/client-state.js";
+import { mapSheetOpen, noticeModalOpen } from "../client-notice-gate/client-notice-gate.js";
 import { activeFullscreenCard, queuedFullscreenCardCount } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 
-/** Surfaces the bubble must never draw over: the tile sheet, the Build list, the open Tracker list. */
-const COVERING_SELECTORS = ["#hud-v2-tile:not([hidden])", "#hud-v2-build:not([hidden])", ".hud-v2-tracker .v2c-track-line-open"] as const;
-/** Shown and hidden with an inline display (client-capture-effects.ts; the placement bar, client-afc-recovery.ts). */
-const INLINE_DISPLAY_IDS = ["capture-card", "placement-overlay"] as const;
+/** The open Tracker list, which the bubble must never draw over. */
+const TRACKER_LIST_SELECTOR = ".hud-v2-tracker .v2c-track-line-open";
+
+type MapWorkState = Pick<ClientState, "outgoingMusterAttacksByTile" | "crystalTargeting" | "aetherWallTargeting" | "marchOriginPicking" | "musterMarchTargeting" | "scoutDronePicking">;
+
+/** True while the player's own strikes on someone are under way. */
+export const ownFightUnderWay = (state: Pick<ClientState, "outgoingMusterAttacksByTile">, nowMs: number): boolean =>
+  [...state.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > nowMs);
+
+/** Busy on the map itself: picking a tile, or watching a fight. The cards sat on the very City under attack, twice (playtest 2026-12-30). */
+export const busyOnMap = (state: MapWorkState, nowMs: number): boolean =>
+  state.crystalTargeting.active || state.aetherWallTargeting.active || state.marchOriginPicking.active ||
+  state.musterMarchTargeting.active || state.scoutDronePicking.active || ownFightUnderWay(state, nowMs);
 
 const shownInline = (el: HTMLElement | null): boolean => el !== null && el.style.display !== "" && el.style.display !== "none";
 
 /** True while a sheet, popup or modal the bubble would cover is open. */
-export const houseChargesBubbleCovered = (doc: Document): boolean =>
-  COVERING_SELECTORS.some((selector) => doc.querySelector(selector) !== null) ||
-  INLINE_DISPLAY_IDS.some((id) => shownInline(doc.getElementById(id))) ||
+export const houseChargesBubbleCovered = (doc: Document, state?: MapWorkState): boolean =>
+  (state !== undefined && busyOnMap(state, Date.now())) ||
+  doc.querySelector(TRACKER_LIST_SELECTOR) !== null ||
+  shownInline(doc.getElementById("capture-card")) ||
+  mapSheetOpen(doc) ||
   noticeModalOpen(doc) ||
   activeFullscreenCard() !== undefined ||
   queuedFullscreenCardCount() > 0;

@@ -9,6 +9,8 @@
 
 import type { ClientState } from "../client-state/client-state.js";
 import type { IntegrityDropNotice } from "../client-integrity-drop/client-integrity-drop-cause.js";
+import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
+import { noticePressRecent } from "../client-notice-gate/client-notice-gate.js";
 import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
 import "./client-hud-v2-integrity-tip.css";
 
@@ -66,12 +68,15 @@ export const syncIntegrityDropTip = (doc: Document, notice: IntegrityDropNotice 
   if (!slot) return;
   const chip = doc.querySelector<HTMLElement>('#hud-v2-bar [data-hud-v2-chip="integrity"]');
   const host = slot.parentElement;
-  const show = Boolean(chip && host) && integrityDropTipVisible(notice, ctx);
+  // It hangs over the ribbon: "Victory race" opened Integrity when it arrived under the finger (playtest 2026-12-30).
+  const arriving = slot.hidden || slot.dataset.tipAt !== String(notice?.at);
+  const show = Boolean(chip && host) && !(arriving && noticePressRecent(ctx.nowMs)) && integrityDropTipVisible(notice, ctx);
   const key = show && notice ? String(notice.at) : "";
   if (slot.dataset.tipAt !== key) {
     slot.innerHTML = show && notice ? integrityDropTipHtml(notice) : "";
     slot.dataset.tipAt = key;
   }
+  if (show && arriving) settleFreshPopup(slot);
   slot.hidden = !show;
   if (!show || !chip || !host) return;
   const chipBox = chip.getBoundingClientRect();

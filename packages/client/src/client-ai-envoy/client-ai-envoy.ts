@@ -2,6 +2,8 @@
 // replies. Sightings are noted by the tile sync (client-gateway-sync.ts), asked
 // about one at a time (client-ai-envoy-contact.ts) and shown as a card
 // (client-ai-envoy-card.ts).
+import { busyOnMap } from "../client-house-charges/client-house-charges-bubble-cover.js";
+import { mapSheetOpen } from "../client-notice-gate/client-notice-gate.js";
 import { HOUSES_SAW_YOU_MESSAGE_TYPE, type AiEnvoyPayload } from "@border-empires/shared";
 
 
@@ -77,10 +79,8 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
       openDiplomacyForPlayer(gameState, house.targetPlayerId);
       renderHud();
     },
-    fighting: () => {
-      const now = Date.now();
-      return [...gameState.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > now);
-    },
+    // Also while a tile's sheet or a placement is open: an introduction took the taps meant for it (playtest 2026-12-30).
+    busy: () => busyOnMap(gameState, Date.now()) || mapSheetOpen(document),
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
       const sheet = document.getElementById("tile-action-menu");

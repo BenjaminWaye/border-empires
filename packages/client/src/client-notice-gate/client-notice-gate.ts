@@ -10,6 +10,8 @@ const MODAL_SELECTORS = [
   "body.hud-v2-screen-open", // a full HUD screen (Manifest, Diplomacy, Chronicle, ...)
   ".break-pact-overlay", // confirm sheets ("Change empire?", break pact)
   ".diplomacy-trade-overlay", // a deal being drafted
+  ".effort-confirm-overlay", // an attack or march being set up
+  ".muster-orders-overlay", // a flag's orders
   "#discovery-tip-overlay" // a tip card the player opened from its pin
 ] as const;
 /** Shown and hidden with an inline display: the HUD panel host (House Charges, Economy, ...) and the profile editor. */
@@ -24,6 +26,16 @@ const shownInline = (el: HTMLElement | null): boolean => el !== null && el.style
 export const noticeModalOpen = (doc: Document): boolean =>
   MODAL_SELECTORS.some((selector) => doc.querySelector(selector) !== null) ||
   INLINE_DISPLAY_IDS.some((id) => shownInline(doc.getElementById(id)));
+
+/** What the player reads or places on the map itself: the tile sheet, the Build list, the placement bar. */
+const MAP_SHEET_SELECTORS = ["#hud-v2-tile:not([hidden])", "#hud-v2-build:not([hidden])"] as const;
+
+/**
+ * True while one of those is open. Apart from noticeModalOpen: a tile sheet can stay open for minutes, and what the
+ * player just won (Town Captured) should not wait for it. House introductions and the House Charges cards do.
+ */
+export const mapSheetOpen = (doc: Document): boolean =>
+  MAP_SHEET_SELECTORS.some((selector) => doc.querySelector(selector) !== null) || shownInline(doc.getElementById("placement-overlay"));
 
 let pressing = false;
 let lastPressAt = Number.NEGATIVE_INFINITY;

@@ -1,3 +1,4 @@
+import { POPUP_TAPS_ENTRY } from "./client-changelog-popup-taps.js";
 import { WAYSTATION_BOTH_FINDS_ENTRY } from "./client-changelog-waystation-both-finds.js";
 import { RUN11_CLARITY_ENTRY } from "./client-changelog-run11-clarity.js";
 import { RUN12_CLARITY_ENTRY } from "./client-changelog-run12-clarity.js";
@@ -273,5 +274,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   VISIT_RECAP_ENTRY,
   FIRST_CONTACT_ENTRY,
-  RUN13_MESSAGES_ENTRY
+  RUN13_MESSAGES_ENTRY,
+  POPUP_TAPS_ENTRY
 ];

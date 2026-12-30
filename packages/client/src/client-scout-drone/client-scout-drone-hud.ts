@@ -15,6 +15,8 @@ import { depositIconKey, resourceIconHtml } from "../client-resource-icons/clien
 import type { ClientState } from "../client-state/client-state.js";
 import { isMapUnobstructed } from "../client-map-unobstructed/client-map-unobstructed.js";
 import { activeFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
+import { noticesHeld } from "../client-notice-gate/client-notice-gate.js";
 import { hudPanelOpen } from "./client-scout-drone-panel-open.js";
 import { renderScoutDroneDock, scoutClock, type ScoutDockDeps } from "./client-scout-drone-dock.js";
 import { canPlanScoutFlight, scoutChargesReady } from "./client-scout-drone-plan.js";
@@ -288,6 +290,7 @@ const renderCard = (state: ClientState, deps: ScoutHudDeps, nowMs: number): bool
     };
     countUp(el.querySelector<HTMLElement>(".srs-chip.is-explored b"), report.explored ?? 0);
   }
+  if (el.style.display !== "flex") settleFreshPopup(el);
   el.style.display = "flex";
   return true;
 };
@@ -338,7 +341,9 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const report = state.scoutDroneReport;
   // Only when its card can actually show: not while planning or with the next drone up (scoutReportCardVisible).
   const cardCanShow = !state.scoutDronePicking.active && !(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt);
-  if (report?.viewed === false && mapUp && cardCanShow && document.visibilityState !== "hidden") {
+  // Nor while the player taps or a confirm sheet is open: it took the taps meant for them (playtest 2026-12-30).
+  const reportHeld = report?.viewed === false && noticesHeld(document, Date.now());
+  if (!reportHeld && report?.viewed === false && mapUp && cardCanShow && document.visibilityState !== "hidden") {
     report.viewed = true;
     report.at = nowMs;
     if (report.id) {
@@ -349,7 +354,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // Only on a live session: the send path reports an auth error otherwise, and this retries on every render.
   if (state.scoutReportUnacked && state.connection === "initialized" && deps.send({ type: "SCOUT_REPORT_SEEN", id: state.scoutReportUnacked })) state.scoutReportUnacked = undefined;
   syncScoutCampLeadRelease(state, deps.send);
-  const card = mapUp ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
+  const card = mapUp && !reportHeld ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
   renderScoutRefillNotice(state, nowMs, mapUp);
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
@@ -372,7 +377,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // Closing a tile's sheet draws no HUD of its own, so the pill came back only when something else did, seconds
   // later (fast playtest run 4, pt-explorer): keep looking while a sheet or screen is all that hides it.
   const covered = state.authSessionReady && (state.tileActionMenu.visible || hudPanelOpen(state));
-  const keepLooking = Boolean(pill || card || waiting || covered);
+  const keepLooking = Boolean(pill || card || waiting || covered || reportHeld);
   if (keepLooking && !ticker) {
     ticker = setInterval(() => {
       if (current) renderScoutDroneHud(current.state, current.deps);

@@ -462,7 +462,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const nowMs = Date.now();
     // Before the off-screen return, so the bubble also goes away on sign-out, the lobby and other waits.
     // The tile sheet, Build list and popups also hide it: the cards drew over their titles and buttons.
-    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document);
+    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document, deps.state);
     if (onScreen && deps.state.me) celebrateFoundRegions(deps.state);
     syncHouseChargesBubble(deps.state, nowMs, bubbleHidden, () => {
       deps.setActivePanel("charges");
