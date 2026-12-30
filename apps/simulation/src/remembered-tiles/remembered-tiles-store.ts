@@ -2,12 +2,14 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import type { RememberedTileWire } from "@border-empires/sim-protocol";
 
 import { withoutRetiredTileFields } from "../retired-tile-fields/retired-tile-fields.js";
+import { isBarbarianOwner } from "../runtime-encirclement-application.js";
 import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom, townWireFields, type TileOverlays } from "../tile-overlay-fields/tile-overlay-fields.js";
 
 /**
  * Server-side memory of what stood on a tile when it left a player's vision:
  * resources (farmland, fish, ...), towns, structures (waystations, forts, ...),
- * docks and the owner then.
+ * docks and the owner then. Bare land another House garrisoned is kept too, so its
+ * border still stands on the map after a reload (fast playtest run 15).
  *
  * Before this existed that memory lived only in the open browser tab (the FOG
  * delta freezes the client's copy of the tile). A reload -- every server
@@ -25,8 +27,8 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
  *
  * Bounds: per player, at most REMEMBERED_STRUCTURES_PER_PLAYER_MAX tiles with
  * a town/structure/dock and REMEMBERED_RESOURCES_PER_PLAYER_MAX resource-only
- * tiles, each oldest capture first, so a sweep over farmland cannot push out
- * towns. Across all players at most REMEMBERED_TILES_TOTAL_MAX, evicting from
+ * tiles and REMEMBERED_TERRITORY_PER_PLAYER_MAX bare tiles of a House's land, each oldest
+ * capture first, so a sweep over farmland cannot push out towns. Across all players at most REMEMBERED_TILES_TOTAL_MAX, evicting from
  * the largest memory. A Sovereign Siege Engine is passed over by both caps while
  * anything else can go: once it has fired, every House keeps it on the map in
  * fog for the rest of the game (worldbreaker-reveal.ts). Every eviction counts in rememberedTilesEvictedTotal().
@@ -34,6 +36,7 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
  */
 export const REMEMBERED_STRUCTURES_PER_PLAYER_MAX = 1_000;
 export const REMEMBERED_RESOURCES_PER_PLAYER_MAX = 1_000;
+export const REMEMBERED_TERRITORY_PER_PLAYER_MAX = 1_500;
 export const REMEMBERED_TILES_TOTAL_MAX = 40_000;
 
 /** Persisted shape: the tile fields the fog draws, substructures as objects (like mapTile). */
@@ -49,7 +52,9 @@ export type RememberedTilesSnapshotEntry = RememberedTileRecord & { playerId: st
 
 export type RememberedTilesStats = { players: number; tiles: number; evictedTotal: number };
 
-type Kind = "structures" | "resources";
+type Kind = "structures" | "resources" | "territory";
+/** Least worth keeping first: what the global cap evicts. */
+const EVICTION_ORDER = ["territory", "resources", "structures"] as const satisfies readonly Kind[];
 type PlayerMemory = Record<Kind, Map<string, RememberedTileRecord>>;
 type PendingLeave = { playerId: string; tileKey: string; record: RememberedTileRecord };
 
@@ -72,7 +77,15 @@ const hasStructure = (tile: Partial<DomainTileState>): boolean => {
 /** True when the fog would draw something on this tile beyond bare ground. */
 export const hasRememberableContent = (tile: Partial<DomainTileState>): boolean => Boolean(tile.resource) || hasStructure(tile);
 
-const kindOf = (record: RememberedTileRecord): Kind => (hasStructure(record) ? "structures" : "resources");
+/** Another House's garrisoned land: its border is drawn on. Claims come and go, and Insurgents have no border to keep. */
+const isRivalTerritory = (tile: Partial<DomainTileState>, viewerId: string): boolean =>
+  tile.ownershipState === "SETTLED" && Boolean(tile.ownerId) && tile.ownerId !== viewerId && !isBarbarianOwner(tile.ownerId!);
+
+const isRememberable = (tile: Partial<DomainTileState>, viewerId: string): boolean => hasRememberableContent(tile) || isRivalTerritory(tile, viewerId);
+
+const kindOf = (record: RememberedTileRecord): Kind => (hasStructure(record) ? "structures" : record.resource ? "resources" : "territory");
+
+const memorySize = (memory: PlayerMemory): number => memory.structures.size + memory.resources.size + memory.territory.size;
 
 const recordFrom = (tile: DomainTileState): RememberedTileRecord => {
   const overlays = overlaySubstructuresFrom(tile);
@@ -118,7 +131,7 @@ export const rememberedTileWire = (record: RememberedTileRecord, viewerId: strin
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object";
 
-export type RememberedTilesLimits = { structuresPerPlayer: number; resourcesPerPlayer: number; total: number };
+export type RememberedTilesLimits = { structuresPerPlayer: number; resourcesPerPlayer: number; territoryPerPlayer: number; total: number };
 
 export class RememberedTilesStore {
   private readonly byPlayer = new Map<string, PlayerMemory>();
@@ -131,6 +144,7 @@ export class RememberedTilesStore {
     this.limits = {
       structuresPerPlayer: limits.structuresPerPlayer ?? REMEMBERED_STRUCTURES_PER_PLAYER_MAX,
       resourcesPerPlayer: limits.resourcesPerPlayer ?? REMEMBERED_RESOURCES_PER_PLAYER_MAX,
+      territoryPerPlayer: limits.territoryPerPlayer ?? REMEMBERED_TERRITORY_PER_PLAYER_MAX,
       total: limits.total ?? REMEMBERED_TILES_TOTAL_MAX
     };
   }
@@ -147,7 +161,7 @@ export class RememberedTilesStore {
       this.forget(viewerId, tileKey);
       return;
     }
-    if (!tile || !hasRememberableContent(tile)) {
+    if (!tile || !isRememberable(tile, viewerId)) {
       // Seen bare: whatever was remembered there before is out of date.
       this.pending.delete(pendingKey);
       this.forget(viewerId, tileKey);
@@ -182,10 +196,10 @@ export class RememberedTilesStore {
     this.flush();
     const memory = this.byPlayer.get(playerId);
     if (!memory) return [];
-    return [...memory.structures.values(), ...memory.resources.values()].map((record) => rememberedTileWire(record, playerId, revealResource));
+    return [...memory.structures.values(), ...memory.resources.values(), ...memory.territory.values()].map((record) => rememberedTileWire(record, playerId, revealResource));
   }
 
-  /** What `playerId` remembers standing on `tileKey` ("x,y") as they last saw it, if anything. */
+  /** What `playerId` remembers standing on `tileKey` ("x,y") as they last saw it, if anything; bare land is nothing. */
   recall(playerId: string, tileKey: string): RememberedTileRecord | undefined {
     this.flush();
     const memory = this.byPlayer.get(playerId);
@@ -201,7 +215,7 @@ export class RememberedTilesStore {
       const { playerId, ...stored } = entry as RememberedTilesSnapshotEntry;
       // Memory saved before a system was removed can hold only that (e.g. a watchtower site): nothing left to draw.
       const record = withoutRetiredTileFields(stored);
-      if (!hasRememberableContent(record)) continue;
+      if (!isRememberable(record, playerId)) continue;
       this.put(playerId, `${record.x},${record.y}`, record);
     }
   }
@@ -211,7 +225,7 @@ export class RememberedTilesStore {
     this.flush();
     for (const [playerId, memory] of [...this.byPlayer]) {
       if (isPlayer(playerId)) continue;
-      this.total -= memory.structures.size + memory.resources.size;
+      this.total -= memorySize(memory);
       this.byPlayer.delete(playerId);
     }
   }
@@ -223,6 +237,7 @@ export class RememberedTilesStore {
       const memory = this.byPlayer.get(playerId)!;
       for (const record of memory.structures.values()) entries.push({ playerId, ...record });
       for (const record of memory.resources.values()) entries.push({ playerId, ...record });
+      for (const record of memory.territory.values()) entries.push({ playerId, ...record });
     }
     return entries;
   }
@@ -236,13 +251,13 @@ export class RememberedTilesStore {
     this.forget(playerId, tileKey); // a tile lives in one kind at a time; re-insert keeps Map order oldest-capture-first
     let memory = this.byPlayer.get(playerId);
     if (!memory) {
-      memory = { structures: new Map(), resources: new Map() };
+      memory = { structures: new Map(), resources: new Map(), territory: new Map() };
       this.byPlayer.set(playerId, memory);
     }
     const kind = kindOf(record);
     memory[kind].set(tileKey, record);
     this.total += 1;
-    const cap = kind === "structures" ? this.limits.structuresPerPlayer : this.limits.resourcesPerPlayer;
+    const cap = this.limits[`${kind}PerPlayer`];
     while (memory[kind].size > cap) this.evictOldest(memory, kind);
     while (this.total > this.limits.total) this.evictFromLargest();
   }
@@ -261,26 +276,27 @@ export class RememberedTilesStore {
     evictedTotal += 1;
   }
 
-  // Rare (only past the global cap): an O(players) scan for the largest memory, resources before structures.
+  // Rare (only past the global cap): an O(players) scan for the largest memory, bare land first, structures last.
   private evictFromLargest(): void {
     let largest: PlayerMemory | undefined;
     let largestSize = 0;
     for (const memory of this.byPlayer.values()) {
-      const size = memory.structures.size + memory.resources.size;
+      const size = memorySize(memory);
       if (size > largestSize) {
         largest = memory;
         largestSize = size;
       }
     }
     if (!largest) return;
-    this.evictOldest(largest, largest.resources.size > 0 ? "resources" : "structures");
+    const from = largest;
+    this.evictOldest(from, EVICTION_ORDER.find((kind) => from[kind].size > 0) ?? "structures");
   }
 
   private forget(playerId: string, tileKey: string): void {
     const memory = this.byPlayer.get(playerId);
     if (!memory) return;
-    if (memory.structures.delete(tileKey) || memory.resources.delete(tileKey)) this.total -= 1;
-    if (memory.structures.size === 0 && memory.resources.size === 0) this.byPlayer.delete(playerId);
+    if (memory.structures.delete(tileKey) || memory.resources.delete(tileKey) || memory.territory.delete(tileKey)) this.total -= 1;
+    if (memorySize(memory) === 0) this.byPlayer.delete(playerId);
   }
 }
 

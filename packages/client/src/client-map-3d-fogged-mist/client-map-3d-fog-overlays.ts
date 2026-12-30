@@ -18,6 +18,7 @@ import { FOG_OVERLAY_RENDER_ORDERS, FOG_TINT_RENDER_ORDERS } from "../client-map
 import { FOGGED_WASH_OPACITY } from "../client-unexplored-storm/client-unexplored-storm-palette.js";
 import type { ShoreFringe } from "../client-map-3d-shore/client-map-3d-shore-sand.js";
 import { applyFoggedEdgeClip, applyFoggedEdgeClipToOverlay, type FoggedEdgeUniforms } from "./client-map-3d-fogged-edge-clip.js";
+import { createRememberedBorderOverlay } from "./client-map-3d-remembered-border.js";
 import { applyFoggedMistHaze, type FoggedMistHazeMode, type FoggedMistHazeUniforms } from "./client-map-3d-fogged-mist-haze.js";
 
 /** How far the fog overlays' hill drapes ride over the dome (rise + drape clearance). */
@@ -28,6 +29,8 @@ export type FogOverlays = {
   readonly fogDarkenOverlay: OwnershipOverlay;
   /** The last-witnessed owner's tint on remembered land. */
   readonly fogOwnershipOverlay: OwnershipOverlay;
+  /** The outline of another House's remembered land. */
+  readonly rememberedBorderOverlay: OwnershipOverlay;
   /** Carries both out over the beach fringe, evenly (no waterline fade). */
   readonly extendOntoShore: (fringe: ShoreFringe) => void;
 };
@@ -73,6 +76,7 @@ export const FOG_HILL_MIST_PASS_ORDER_STEP = 0.0025;
 export const createFogOverlays = (scene: Scene, maxTiles: number, edgeUniforms: FoggedEdgeUniforms, hazeUniforms: FoggedMistHazeUniforms): FogOverlays => {
   const fogDarkenOverlay = createOwnershipOverlay(scene, maxTiles, { settled: FOGGED_WASH_OPACITY, frontier: FOGGED_WASH_OPACITY }, undefined, { settled: "normal", frontier: "normal" }, FOG_OVERLAY_RENDER_ORDERS);
   const fogOwnershipOverlay = createOwnershipOverlay(scene, maxTiles, { settled: 0.4, frontier: 0.12 }, undefined, { settled: "multiply", frontier: "multiply" }, FOG_TINT_RENDER_ORDERS);
+  const rememberedBorderOverlay = createRememberedBorderOverlay(scene, maxTiles);
   // Both end on the fogged mist's organic edge just past the tiles in sight, not on a square tile edge.
   applyFoggedEdgeClipToOverlay(fogDarkenOverlay, edgeUniforms, "alpha");
   applyFoggedEdgeClipToOverlay(fogOwnershipOverlay, edgeUniforms, "multiply");
@@ -84,5 +88,5 @@ export const createFogOverlays = (scene: Scene, maxTiles: number, edgeUniforms: 
     fogDarkenOverlay.extendOntoShore(fringe);
     fogOwnershipOverlay.extendOntoShore(fringe);
   };
-  return { fogDarkenOverlay, fogOwnershipOverlay, extendOntoShore };
+  return { fogDarkenOverlay, fogOwnershipOverlay, rememberedBorderOverlay, extendOntoShore };
 };

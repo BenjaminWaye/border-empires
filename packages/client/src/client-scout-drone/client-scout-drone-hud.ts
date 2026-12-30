@@ -27,6 +27,7 @@ import { scoutReportChipPlaces } from "./client-scout-drone-find-places.js";
 import { noteCaptureCardAutoHidden } from "../client-capture-effects/client-capture-ghost-tap.js";
 import { renderScoutRefillNotice, scoutRefillChargeLabel, syncScoutRefillPulse } from "./client-scout-drone-refill-notice.js";
 import "./client-scout-drone-hud.css";
+import "../client-map-box/client-map-box.css";
 
 export type ScoutHudDeps = ScoutDockDeps & {
   /** Centres the camera on a tile (focusCameraOnTile); `select: false` leaves the selection alone. */
@@ -155,6 +156,8 @@ let ticker: ReturnType<typeof setInterval> | undefined;
 let current: { state: ClientState; deps: ScoutHudDeps } | undefined;
 /** When a full-screen card covered the HUD (undefined while none does): the report's 90 s pause under it. */
 let coveredSince: number | undefined;
+/** Whether a card or screen covered the HUD last time: a report read before a tile sheet still goes when a screen opens from it. */
+let screenWasOver = false;
 
 /** Nothing else holds the bottom slot, the House can send a drone, and it is the first days this season. */
 const scoutOfferSlotOpen = (state: ClientState, nowMs: number): boolean =>
@@ -322,12 +325,16 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
   // One the player has had time to read goes when they open a screen themselves: it came back after every one of
   // them (fast playtest run 12, five of six players).
-  if (cardOver && coveredSince === undefined && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && nowMs - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
+  if (cardOver && !screenWasOver && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && (coveredSince ?? nowMs) - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
     state.scoutDroneReport = undefined;
     state.scoutFindFocus = undefined;
   }
+  screenWasOver = cardOver;
   const shown = state.scoutDroneReport;
-  if (cardOver) coveredSince ??= nowMs;
+  // On a phone the report waits for an open tile sheet: it lay over the sheet's title and its ✕, so closing the report
+  // closed the sheet instead (fast playtest run 16, pt-techtree). Its time stands still meanwhile, as under a card.
+  const sheetOver = document.body.classList.contains("hud-v2-compact") && document.querySelector("#hud-v2-tile:not([hidden])") !== null;
+  if (cardOver || sheetOver) coveredSince ??= nowMs;
   else if (coveredSince !== undefined) {
     if (shown && shown.viewed !== false && shown.at <= coveredSince && coveredSince - shown.at < SCOUT_REPORT_CARD_MS) shown.at += nowMs - coveredSince;
     coveredSince = undefined;
@@ -338,7 +345,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const report = state.scoutDroneReport;
   // Only when its card can actually show: not while planning or with the next drone up (scoutReportCardVisible).
   const cardCanShow = !state.scoutDronePicking.active && !(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt);
-  if (report?.viewed === false && mapUp && cardCanShow && document.visibilityState !== "hidden") {
+  if (report?.viewed === false && mapUp && !sheetOver && cardCanShow && document.visibilityState !== "hidden") {
     report.viewed = true;
     report.at = nowMs;
     if (report.id) {
@@ -349,7 +356,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // Only on a live session: the send path reports an auth error otherwise, and this retries on every render.
   if (state.scoutReportUnacked && state.connection === "initialized" && deps.send({ type: "SCOUT_REPORT_SEEN", id: state.scoutReportUnacked })) state.scoutReportUnacked = undefined;
   syncScoutCampLeadRelease(state, deps.send);
-  const card = mapUp ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
+  const card = mapUp && !sheetOver ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
   renderScoutRefillNotice(state, nowMs, mapUp);
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
@@ -361,6 +368,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   if (!cardOver) {
     const focusPhase = state.scoutDronePicking.active ? "plan" : pill && !offering ? "flight" : card ? "report" : "";
     document.body.classList.toggle("scout-focus", focusPhase !== "");
+    document.body.classList.toggle("scout-report-up", card); // the small bubbles wait (client-map-box.css)
     // On a phone the flight pill sits beside the search lens, which stays up only in flight (client-scout-drone-dock.css).
     document.body.classList.toggle("scout-flying", pill && !offering);
   }
@@ -368,7 +376,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // full-screen card it keeps ticking only for a drone in the air or a report still to show, so either comes
   // back once the card closes; a report that timed out before the card opened does not keep it going.
   const reportWaiting = Boolean(shown && (shown.viewed === false || (coveredSince !== undefined && coveredSince - shown.at < SCOUT_REPORT_CARD_MS)));
-  const waiting = cardOver && (Boolean(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt) || reportWaiting);
+  const waiting = (cardOver || sheetOver) && (Boolean(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt) || reportWaiting);
   // Closing a tile's sheet draws no HUD of its own, so the pill came back only when something else did, seconds
   // later (fast playtest run 4, pt-explorer): keep looking while a sheet or screen is all that hides it.
   const covered = state.authSessionReady && (state.tileActionMenu.visible || hudPanelOpen(state));

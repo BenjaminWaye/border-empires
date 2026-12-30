@@ -172,11 +172,20 @@ func proposal(card: Dictionary) -> Dictionary:
 	else:
 		fields["durationHours"] = TRUCE_HOURS
 	var gold := int(floor(float(state.session.player.get("gold", 0))))
-	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept %dh truce" % TRUCE_HOURS, "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
+	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept %dh truce" % TRUCE_HOURS, "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields, "price": price,
 		"cost": "Free" if price == 0 else ("They pay %s coin" % HudScreenBase.num(-price) if price < 0 else "%s coin" % HudScreenBase.num(price))}
 	if price > gold:
 		out["blocked"] = "Needs %s coin · you have %s coin" % [HudScreenBase.num(price), HudScreenBase.num(gold)]
 	return out
+
+
+## envoyPriceNote (client-ai-envoy-proposal.ts): the coin left, once the price takes the next Manifest out of reach.
+static func price_note(offer: Dictionary, gold: float, manifest_cost: float) -> String:
+	var price := int(offer.get("price", 0))
+	var have := int(floor(gold))
+	if price <= 0 or manifest_cost < 0.0 or have < manifest_cost or have - price >= manifest_cost:
+		return ""
+	return "Leaves %s coin · next Manifest %s coin" % [HudScreenBase.num(have - price), HudScreenBase.num(int(manifest_cost))]
 
 
 func _build(card: Dictionary) -> void:
@@ -229,7 +238,7 @@ func _build(card: Dictionary) -> void:
 			_box.add_child(speech)
 		if offer["kind"] == "fealty":
 			_box.add_child(_text(FEALTY_NOTE, 12, Color(0.94, 0.88, 0.78, 0.86)))
-		var note := String(offer.get("reason", offer.get("blocked", "")))
+		var note := String(offer.get("reason", offer.get("blocked", price_note(offer, float(session.player.get("gold", 0)), HudScreenChronicleAway._next_manifest_cost(session)))))
 		if note != "":
 			_box.add_child(_text(note, 12, Color("f2b38a")))
 	var actions := HudKit.column(8)

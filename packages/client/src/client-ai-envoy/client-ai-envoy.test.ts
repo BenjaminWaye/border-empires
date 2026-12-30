@@ -6,7 +6,7 @@ import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, AI_ENVOY_OATH_CONFIRM, aiEnvoyLine } from "./client-ai-envoy-copy.js";
-import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
+import { aiEnvoyProposal, envoyPriceNote, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import { AI_ENVOY_CARD_CLASS, AI_ENVOY_FIGHT_HOLD_MS, AI_ENVOY_FIGHT_RECHECK_MS, AI_ENVOY_GAP_MS, AI_ENVOY_SETTLE_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
@@ -60,6 +60,15 @@ describe("envoy proposal", () => {
     expect(proposal.kind === "truce" && proposal.payload).toEqual({
       type: "TRUCE_REQUEST", targetPlayerName: "House Coppergate", targetPlayerId: "ai-3", durationHours: 12, terms: termsForPrice(14)
     });
+  });
+
+  it("says what the price leaves once it takes the next Manifest out of reach", () => {
+    const note = (price: number, gold: number, manifest: number | undefined) => envoyPriceNote(aiEnvoyProposal(envoy({ prices: { truce12: price, alliance: 40 } }), gold), gold, manifest);
+    expect(note(1, 10, 10)).toBe("Leaves 9 coin · next Manifest 10 coin");
+    expect(note(1, 50, 10)).toBeUndefined(); // still covered
+    expect(note(1, 9, 10)).toBeUndefined(); // was not covered before either
+    expect(note(1, 10, undefined)).toBeUndefined();
+    expect(note(-5, 10, 10)).toBeUndefined();
   });
 
   it("says so when the player can't afford it", () => {

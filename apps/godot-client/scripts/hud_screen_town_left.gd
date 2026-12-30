@@ -38,7 +38,7 @@ func build() -> VBoxContainer:
 	var biota := extras.biota_status()
 	var steps := extras.steps(biota) if extras.unruly_note(biota) != "" else []
 	column.add_child(_name_row(town, terrain))
-	column.add_child(_growth(town, extras.food_fix(), extras.explainer()))
+	column.add_child(_growth(town, extras, biota))
 	var alert := extras.biota_alert(biota, steps)
 	if alert != null:
 		column.add_child(alert)
@@ -121,7 +121,8 @@ func _row(left: String, right: String, color := HudKit.TAN) -> Control:
 	return row
 
 
-func _growth(town: Dictionary, food_fix: Control, biota_what: String) -> Control:
+func _growth(town: Dictionary, extras: HudScreenTownExtras, biota: Dictionary) -> Control:
+	var food_fix := extras.food_fix()
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	var next := T.milestone(town)
@@ -144,14 +145,23 @@ func _growth(town: Dictionary, food_fix: Control, biota_what: String) -> Control
 		box.add_child(_row(T.eta(town, now), T.rate(town, now), HudKit.AMBER if stalled else HudKit.TAN))
 	var biota_note := HudScreenTownUpgradeRules.growth_note(BuildCatalogState.new(session), index, population, target, String(next[0]) if not next.is_empty() else "")
 	if biota_note != "":
-		_fold(box, "❋ " + biota_note, biota_what)
+		var acts: Array[Control] = []
+		if " needs " in biota_note:  # one town's own need; a shared shortfall names no town to fix
+			var steps := extras.steps(biota)
+			var made := extras.fix(steps)
+			if not made.is_empty():
+				acts.append(extras.fix_button(made))
+			var where := extras.where_button(steps, made)
+			if where != null:
+				acts.append(where)
+		_fold(box, "❋ " + biota_note, extras.explainer(), acts)
 	if food_fix != null:
 		box.add_child(food_fix)
 	return K.pad(box, [6, 12, 6, 12] if phone else [10, 18, 10, 18])
 
 
-## growthBiotaHtml's fold: tapping the line shows or hides what biota is under it.
-static func _fold(box: Container, title: String, body: String) -> void:
+## growthBiotaHtml's fold: tapping the line shows or hides what biota is, and the first step towards it.
+static func _fold(box: Container, title: String, body: String, acts: Array[Control] = []) -> void:
 	var line := K.spectral(title, 13, HudKit.AMBER, true)
 	line.mouse_filter = Control.MOUSE_FILTER_STOP
 	line.custom_minimum_size.y = 32
@@ -160,9 +170,14 @@ static func _fold(box: Container, title: String, body: String) -> void:
 	what.visible = false
 	line.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-			what.visible = not what.visible)
+			what.visible = not what.visible
+			for act in acts:
+				act.visible = what.visible)
 	box.add_child(line)
 	box.add_child(what)
+	for act in acts:
+		act.visible = false
+		box.add_child(act)
 
 
 func _stats(tile: Dictionary, town: Dictionary, man: Dictionary, unruly: String) -> Control:

@@ -151,11 +151,16 @@ static func travel_minutes(route: Array) -> float:
 	return seconds / 60.0
 
 
-## marchStrikeNote.
-static func strike_line(fill_minutes: float, route: Array) -> String:
+## marchStrikeMs, in minutes.
+static func strike_minutes(fill_minutes: float, route: Array) -> float:
 	var crossing := travel_minutes(route)
 	var fights := route.filter(func(step: Array) -> bool: return step[0] == "FIGHT").size()
-	var total := crossing + fill_minutes if fights > 1 else maxf(crossing, fill_minutes)
+	return crossing + fill_minutes if fights > 1 else maxf(crossing, fill_minutes)
+
+
+## marchStrikeNote.
+static func strike_line(fill_minutes: float, route: Array) -> String:
+	var total := strike_minutes(fill_minutes, route)
 	return "Strikes in ~%s, %d %s away%s" % [duration_text(int(ceil(total))), route.size(), "tile" if route.size() == 1 else "tiles", " · " + FILL_WHILE_ATTACKABLE if fill_minutes > 0.0 else ""]
 
 

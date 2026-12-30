@@ -70,6 +70,16 @@ export const aiEnvoyProposal = (envoy: AiEnvoyAiPayload, playerGold: number): Ai
   return { kind: "none", reason: envoy.truceRefusal ?? `${envoy.houseName} takes no deal right now.` };
 };
 
+/**
+ * What a deal's price costs the player next: the coin left, once it no longer covers the Manifest it covered before.
+ * A 1-coin truce took a new House from 10 coin to 9, one short of its first Manifest (fast playtest run 16, two players).
+ */
+export const envoyPriceNote = (proposal: AiEnvoyProposal, playerGold: number, manifestCost: number | undefined): string | undefined => {
+  if (manifestCost === undefined || !("price" in proposal) || proposal.price <= 0 || proposal.blocked) return undefined;
+  const left = Math.floor(playerGold) - proposal.price;
+  return Math.floor(playerGold) >= manifestCost && left < manifestCost ? `Leaves ${coin(left)} · next Manifest ${coin(manifestCost)}` : undefined;
+};
+
 type PendingOffer = { id: string; fromPlayerId: string };
 
 /**

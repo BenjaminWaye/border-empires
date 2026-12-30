@@ -13,6 +13,8 @@ import { requestHouseThreadOpen } from "../client-house-threads/client-house-thr
 import { hideTileActionMenu } from "../client-selected-actions/client-selected-actions.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
+import { fightResultShowing } from "../client-action-markers/client-action-markers.js";
+import { commissionableManifestCost, ownedWithPending } from "../client-hud-v2/client-hud-v2-manifest.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteHouseDirections, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
@@ -69,6 +71,7 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
   setAiEnvoyCardDeps({
     state: gameState,
     sendGameMessage,
+    nextManifestCost: () => commissionableManifestCost(gameState.techCatalog, ownedWithPending(gameState.techIds, gameState.pendingTechUnlockId), new Set(gameState.techChoices)),
     openDeal: (envoy, kind) =>
       openDiplomacyTradeScreen({ targetName: envoy.houseName, targetPlayerId: envoy.targetPlayerId, kind, durationHours: 12 }, diplomacyTradeDepsFor(gameState, sendGameMessage)),
     // The House's deal in Diplomacy, opened on its Messages tab (client-house-threads).
@@ -79,7 +82,7 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
     },
     fighting: () => {
       const now = Date.now();
-      return [...gameState.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > now);
+      return [...gameState.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > now) || fightResultShowing(now);
     },
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).

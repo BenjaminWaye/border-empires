@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { repairZeroGrossIncomeSettlements } from "./runtime-gross-income-repair.js";
 import { createAiRuntimePlayer, createHumanRuntimePlayer } from "./runtime-player-factory.js";
+import { domainCatalogForPlayer } from "./tech-domain-bridge/tech-domain-catalogs.js";
 import type { RuntimePlayer } from "./runtime-types.js";
 
 // Regression coverage for the "AI 6"-"AI 20" frozen-player bug: player
@@ -24,6 +25,14 @@ describe("repairZeroGrossIncomeSettlements", () => {
     expect(players.get("ai-10")?.isAi).toBe(true);
     expect(result.aiPlayerIds).toEqual(["ai-10"]);
     expect(result.repaired).toBe(1);
+  });
+
+  // Regression (fast playtest run 16): a House that landed just before a restart was rebuilt from its tiles without the
+  // season's upgrade rules, so every AFC upgrade it chose failed with "domain not found".
+  it("gives a rebuilt House the season's AFC upgrade rules", () => {
+    const players = new Map<string, RuntimePlayer>();
+    repairZeroGrossIncomeSettlements({ players, hasTerritory: () => true, afcUpgradeRuleset: "afc-v1", ensureGrossIncomeSettlementForPlayer: alwaysEnsureSettled }, ["newcomer"]);
+    expect(domainCatalogForPlayer(players.get("newcomer")!).some((domain) => domain.id === "afc-exchequer-1")).toBe(true);
   });
 
   it("self-heals an existing ai-<n> player that was previously mis-repaired as isAi: false, without resetting its state", () => {

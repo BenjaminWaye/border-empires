@@ -101,6 +101,12 @@ export const actionMarkerOpacity = (marker: ShownActionMarker, nowMs: number): n
   return Math.max(0, Math.min(1, fadeInto * fadeOut));
 };
 
+/** How long the word on a fight has the map to itself before an unasked card may cover it. */
+export const FIGHT_RESULT_READ_MS = 6_000;
+/** A fight just ended and its result ("Camp taken", "Victory", "Beaten back") is on the map, or about to be. */
+export const fightResultShowing = (nowMs: number): boolean =>
+  markers.some((marker) => (marker.win || marker.label.startsWith(LOST_FIGHT_LABEL) || marker.label.startsWith("Victory")) && nowMs - (marker.startedAt ?? marker.queuedAt) < FIGHT_RESULT_READ_MS);
+
 /** Test helper. */
 export const resetActionMarkers = (): void => {
   markers.length = 0;

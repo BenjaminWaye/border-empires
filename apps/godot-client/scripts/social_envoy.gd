@@ -139,6 +139,8 @@ var _quiet_until := 0
 
 ## A card over a fight hid how it ended: it waits for the player's own strikes, this long at most (AI_ENVOY_FIGHT_HOLD_MS).
 const FIGHT_HOLD_MS := 180000
+## The word on how it ended has the map to itself this long (FIGHT_RESULT_READ_MS).
+const RESULT_READ_MS := 6000.0
 var _fight_until := 0.0
 var _holding := false
 var _held_since := 0
@@ -159,7 +161,7 @@ func current() -> Dictionary:
 
 
 func _held_by_fight() -> bool:
-	if state.session.now_ms() >= _fight_until:
+	if state.session.now_ms() >= _fight_until + RESULT_READ_MS:
 		return false
 	if not _holding:
 		_holding = true

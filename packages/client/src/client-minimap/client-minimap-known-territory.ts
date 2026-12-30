@@ -14,3 +14,7 @@ export const isMiniMapAlliedTile = (tile: KnownTile | undefined, alliedOwnerIds:
 /** Whether the minimap tints this known tile in its owner's colour: an owned tile in sight, or any known allied tile. */
 export const miniMapTintsOwner = (tile: KnownTile, alliedOwnerIds: ReadonlySet<string> | undefined): boolean =>
   Boolean(tile.ownerId) && (!tile.fogged || isMiniMapAlliedTile(tile, alliedOwnerIds));
+
+/** Another House's garrisoned land out of sight: tinted and outlined over the dimmed ground, as on the main map. */
+export const isMiniMapRememberedRival = (tile: (KnownTile & { ownershipState?: string | undefined }) | undefined, me: string | undefined, alliedOwnerIds: ReadonlySet<string> | undefined): boolean =>
+  Boolean(me !== undefined && tile?.fogged && tile.ownerId && tile.ownerId !== me && !tile.ownerId.startsWith("barbarian") && tile.ownershipState === "SETTLED" && !isMiniMapAlliedTile(tile, alliedOwnerIds));

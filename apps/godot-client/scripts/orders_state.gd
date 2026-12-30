@@ -43,6 +43,7 @@ var _dev_hold_until := 0.0
 var _claim_hold_until := 0.0
 ## The Expand To planner (OrdersRoute) and driver (OrdersWaypoints).
 var route: OrdersRoute
+var march_eta: OrdersMarchEta
 var expansions: OrdersWaypoints
 
 
@@ -51,6 +52,7 @@ func setup(live: LiveSession, world_data: WorldData) -> void:
 	world = world_data
 	expansions = OrdersWaypoints.new(self)
 	route = expansions.route
+	march_eta = OrdersMarchEta.new(session, world)
 	walls = session.init.get("activeAetherWalls", []) if session.init.get("activeAetherWalls") is Array else []
 	bridges = session.init.get("activeAetherBridges", []) if session.init.get("activeAetherBridges") is Array else []
 	session.raw.connect(_on_raw)
@@ -132,9 +134,10 @@ func _held_by_orders(muster: Dictionary) -> bool:
 
 
 ## The flag's status line (client-side-panel-html.ts musterStatusText).
-func flag_status(index: int) -> String:
+## `timed`: with the time of a march's strike, as the tracker and the Manpower panel show it.
+func flag_status(index: int, timed := false) -> String:
 	var muster: Dictionary = flags.get(index, {})
-	var status := _base_status(index, muster)
+	var status := _base_status(index, muster) + (march_eta.note(index, muster, bridges) if timed else "")
 	var skipped: Variant = muster.get("unfundableTarget")
 	if not (skipped is Dictionary):
 		return status
@@ -156,6 +159,8 @@ func _base_status(index: int, muster: Dictionary) -> String:
 	if bool(muster.get("inFlight", false)):
 		var count := int(muster.get("inFlightCount", 1))
 		var suffix := " (%d actions active)" % count if count > 1 else ""
+		if not muster.has("fightX") and mode == "MARCH" and muster.has("targetX"):
+			return "Marching toward (%d, %d)%s." % [int(muster["targetX"]), int(muster["targetY"]), suffix]
 		if not muster.has("fightX"):
 			return "Fighting nearby%s." % suffix
 		var fight := index_of(muster, "fightX", "fightY")
@@ -180,6 +185,8 @@ func _base_status(index: int, muster: Dictionary) -> String:
 			return "Not enough manpower for the nearest target — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)) and mode == "MARCH" and muster.has("targetX"):
 			return "Planning the march to (%d, %d) — %ds." % [int(muster["targetX"]), int(muster["targetY"]), left]
+		if bool(muster.get("noTargetInRange", false)) and focus == "TOWNS":
+			return "No enemy town in range — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)):
 			return "No target within range — retrying in %ds." % left
 		return "Planning next move — %ds." % left
