@@ -20,6 +20,7 @@ import {
   PASSIVE_INCOME_MULT,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   TOWN_BASE_GOLD_PER_MIN,
+  townEarnsCoin,
   townFoodUpkeepPerMinute,
   townModifierTotalsFromCounts,
   townPopulationMultiplier,
@@ -54,6 +55,7 @@ const fallbackTownGoldPerMinute = (input: {
   populationTier: string;
   connectedTownBonus: number;
   manufactoryCount: number;
+  hasTradeNexus: boolean;
   clearingHouseActive: boolean;
   // Manufactory-style attribution (see economy-network-converter-support.ts /
   // live-town-summary.ts): gold/minute from active EXCHANGE-mode converters
@@ -67,7 +69,7 @@ const fallbackTownGoldPerMinute = (input: {
   terrainGoldMultiplier: number;
 }): number => {
   if (input.isSettlement) return SETTLEMENT_BASE_GOLD_PER_MIN * input.terrainGoldMultiplier * PASSIVE_INCOME_MULT;
-  if (!input.isFed) return 0;
+  if (!input.isFed || !townEarnsCoin({ manufactories: input.manufactoryCount, hasTradeNexus: input.hasTradeNexus, converterCoin: input.converterGoldPerMinute })) return 0;
   const ratios = townSupportCoinRatios(input.support);
   return plainTownCoinPerMinute(input.terrainGoldMultiplier, ratios.inner) * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
     tierMultiplier: townPopulationMultiplier(input.populationTier),
@@ -233,6 +235,7 @@ export const buildSnapshotTileDetail = (
           connectedTownBonus:
             typeof parsedTown?.connectedTownBonus === "number" ? parsedTown.connectedTownBonus : 0,
           manufactoryCount: supportStructures.manufactoryCount,
+          hasTradeNexus: (supportStructures.aggregateCounts.TRADE_NEXUS ?? 0) > 0,
           clearingHouseActive: supportStructures.clearingHouseActive,
           converterGoldPerMinute: supportStructures.converterGoldPerMinute,
           firstThreeTownGoldMult,

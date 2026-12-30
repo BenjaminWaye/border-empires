@@ -10,11 +10,13 @@ import {
   plainTownCoinPerMinute,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   townCoinBonusMultiplier,
+  townEarnsCoin,
   townFlatCoinPerMinute,
   townFoodUpkeepPerMinute,
   townPopulationMultiplier
 } from "@border-empires/game-domain";
-import { EMPIRE_INTEGRITY_INCOME_LABEL, townFocusMultipliers, biotaBlend, biotaShareMet, converterModeOf, isInnerSupportRing, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townSupportCoinRatios, TOWN_ADMINISTRATION_LABEL, townAdministrationCoinPerMinute, townTerrainModifiers, type TownSupportCounts } from "@border-empires/shared";
+import { townCostRows } from "../town-costs/town-costs.js";
+import { EMPIRE_INTEGRITY_INCOME_LABEL, townFocusMultipliers, biotaBlend, biotaShareMet, converterModeOf, isInnerSupportRing, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townSupportCoinRatios, townTerrainModifiers, type TownSupportCounts } from "@border-empires/shared";
 import { converterOutputPerMinute, structureUpkeepPerMinute } from "./player-update-economy-converters.js";
 import {
   buildConnectedTownNetworkForPlayer,
@@ -221,6 +223,7 @@ const townCoinForPlayer = (
         : false;
     });
   const { goldMult: firstThreeTownMult } = firstThreeTownMultipliersForTile(player, firstThreeTownKeys, tileKey);
+  if (!townEarnsCoin({ manufactories: manufactoryCount, hasTradeNexus: hasSupportedStructure(player.id, tile, "TRADE_NEXUS", tiles, false, dormantEconomicStructureKeys), converterCoin: converterGoldPerMinute })) return { coin: 0, plain: 0 };
   const ratios = townSupportCoinRatios(support);
   const plain = focusCoinMult * plainTownCoinPerMinute(terrainGoldMultiplier, ratios.inner) * incomeMultiplier * PASSIVE_INCOME_MULT;
   // Bonuses add up on the plain coin (town-coin.ts); they never multiply each other.
@@ -430,9 +433,9 @@ export const buildPlayerUpdateEconomySnapshot = (
     }
   }
 
-  // The accrual path charges the same amount (runtime-upkeep-accrual.ts).
-  const townCount = summary.ownedTownTierByTile.size;
-  addBucket(goldSinks, TOWN_ADMINISTRATION_LABEL, townAdministrationCoinPerMinute(townCount), { count: townCount });
+  const grossGold = [...goldSources.values()].reduce((sum, bucket) => sum + bucket.amountPerMinute, 0) * integrityEconMult;
+  // The accrual path charges the same rows (runtime-upkeep-accrual.ts).
+  for (const row of townCostRows(summary.ownedTownTierByTile.values(), grossGold)) addBucket(goldSinks, row.label, row.coinPerMinute, { count: row.count });
 
   const upkeepPerMinute = {
     food: Number([...foodSinks.values()].reduce((sum, bucket) => sum + bucket.amountPerMinute, 0).toFixed(6)),

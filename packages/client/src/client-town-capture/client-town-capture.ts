@@ -1,5 +1,5 @@
 import { manpowerPerBatch, manpowerRegenWeightForSettlementIndex, terrainAdjustedTownManpower, townTerrainModifiers, type TownTerrainProfileId } from "@border-empires/shared";
-import { SETTLEMENT_BASE_GOLD_PER_MIN, TOWN_BASE_GOLD_PER_MIN, townPopulationMultiplier } from "@border-empires/game-domain";
+import { SETTLEMENT_BASE_GOLD_PER_MIN, TOWN_BASE_GOLD_PER_MIN, townPopulationMultiplier, townUpkeepPerDay } from "@border-empires/game-domain";
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
 import { townCharacterLabelForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
@@ -181,8 +181,8 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
           </div>
           <div class="town-capture-stat">
             <div class="town-capture-stat-label">Coin Production</div>
-            <div class="town-capture-stat-value town-capture-stat-positive">+${(goldProductionBase * 1440).toFixed(1)}<span class="town-capture-stat-suffix">/day</span></div>
-            <div class="town-capture-stat-detail">${(standardGoldProductionBase * 1440).toFixed(1)} standard base · ${terrainPercent(terrain.goldMultiplier)} terrain</div>
+            <div class="town-capture-stat-value${isSettlement ? " town-capture-stat-positive" : ""}">${isSettlement ? "+" : ""}${(goldProductionBase * 1440).toFixed(1)}<span class="town-capture-stat-suffix">/day</span></div>
+            <div class="town-capture-stat-detail">${isSettlement ? "" : `Once it has a Manufactory · upkeep ${townUpkeepPerDay(info.populationTier)}/day from now`}</div>
           </div>
           <div class="town-capture-stat">
             <div class="town-capture-stat-label">Manpower Cap</div>

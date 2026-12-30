@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MS_PER_TILE, FORT_TIER_LADDER, SIEGE_TIER_LADDER, SIPHON_UNTIL_CANCELLED_ENDS_AT, structureBuildDurationMs, structureBuildDurationMsForManpowerCost, WORLD_WIDTH } from "@border-empires/shared";
-import { SETTLEMENT_BASE_GOLD_PER_MIN, STARTING_CAPITAL_MANPOWER_CAP, STARTING_CAPITAL_MANPOWER_REGEN_PER_MINUTE, SIPHON_CRYSTAL_COST, TOWN_BASE_GOLD_PER_MIN, TOWN_MANPOWER_BY_TIER } from "@border-empires/game-domain";
+import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, SETTLEMENT_BASE_GOLD_PER_MIN, STARTING_CAPITAL_MANPOWER_CAP, STARTING_CAPITAL_MANPOWER_REGEN_PER_MINUTE, SIPHON_CRYSTAL_COST, TOWN_BASE_GOLD_PER_MIN, TOWN_MANPOWER_BY_TIER } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { SimulationRuntime } from "./runtime.js";
 import { createPlayersFromRecoveredState } from "../runtime-hydration.js";
@@ -4671,6 +4671,9 @@ describe("simulation runtime", () => {
           // plus METROPOLIS's +3 tier step (townFoodSlotDemandForTier) — 10 FISH
           // tiles (2 slots each = 20) cover all 4 towns' demand (7+4+4+4=19)
           // with a slot to spare.
+          // Each town makes coin once it has a coin building (1 FOOD slot each).
+          ...[0, 10, 20, 30].map((x) => ({ x, y: 11, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const, economicStructure: { ownerId: "player-1", type: "MANUFACTORY" as const, status: "active" as const } })),
+          ...[101, 111, 121].map((x) => ({ x, y: 10, terrain: "LAND" as const, resource: "FISH" as const, ownerId: "player-1", ownershipState: "SETTLED" as const })),
           { x: 1, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
           { x: 11, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
           { x: 21, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
@@ -4705,7 +4708,7 @@ describe("simulation runtime", () => {
     const recoveredPlayer = recovered.exportState().players.find((player) => player.id === "player-1");
 
     expect(recoveredPlayer?.ownedTownTileKeys).toEqual(["10,10", "20,10", "30,10", "0,10"]);
-    expect(recoveredPlayer?.incomePerMinute).toBeCloseTo(11 / 288); // 13.2 at METROPOLIS's 2.1 multiplier; 11.0 now that a Monumental City with no sedative biota earns a Town's coin (biota-town-output.ts)
+    expect(recoveredPlayer?.incomePerMinute).toBeCloseTo((11 + 4 * 2 * 0.1) / 288 + 4 * MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN); // 13.2 at METROPOLIS's 2.1 multiplier; 11.0 now that a Monumental City with no sedative biota earns a Town's coin (biota-town-output.ts)
   });
 
   it("emits reveal updates and revealed empire stats through player messages", async () => {
@@ -5478,10 +5481,8 @@ describe("simulation runtime", () => {
 
       const [centerDelta] = runtime.exportTilesInAreaForPlayer("player-1", 1, 0, 0, { fullVisibility: true });
       const town = centerDelta?.townJson ? (JSON.parse(centerDelta.townJson) as { goldPerMinute?: number }) : undefined;
-      // TOWN_BASE_GOLD_PER_MIN * supportRatio(1) * tierMult(1) — no Manufactory
-      // 1.5x multiplier applied, since the dormant Manufactory doesn't count.
-      // Before the fix this was TOWN_BASE_GOLD_PER_MIN * 1.5.
-      expect(town?.goldPerMinute).toBeCloseTo(TOWN_BASE_GOLD_PER_MIN, 6);
+      // The dormant Manufactory doesn't count, so the town has no working coin building and makes none.
+      expect(town?.goldPerMinute).toBe(0);
     });
   });
 

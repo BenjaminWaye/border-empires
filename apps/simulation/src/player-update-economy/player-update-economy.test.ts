@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, manufactoryGoldProductionMultiplier } from "@border-empires/game-domain";
+import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, manufactoryGoldProductionMultiplier, plainTownCoinPerMinute } from "@border-empires/game-domain";
 
 import { buildPlayerUpdateEconomySnapshot, hasSupportedStructure, refreshTownEconomyFields, supportSummaryForTown, townGoldPerMinuteForPlayer } from "./player-update-economy.js";
 import { createEmptyPlayerRuntimeSummary, applyTileToPlayerSummary, type PlayerRuntimeSummary } from "../player-runtime-summary.js";
@@ -15,6 +15,10 @@ const makePlayer = (): DomainPlayer => ({
   allies: new Set<string>(),
   mods: { attack: 1, defense: 1, income: 1, vision: 1 },
   strategicResources: { FOOD: 10 }
+});
+
+const manufactoryTile = (ownerId: string, x: number, y: number): DomainTileState => ({
+  x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", economicStructure: { ownerId, type: "MANUFACTORY", status: "active" }
 });
 
 const summaryForTiles = (tiles: ReadonlyMap<string, DomainTileState>) => {
@@ -125,11 +129,10 @@ describe("buildPlayerUpdateEconomySnapshot", () => {
 
     const economy = buildPlayerUpdateEconomySnapshot(player, summaryForTiles(tiles), tiles);
 
-    // 6 was the pre-gold-rescope figure; TOWN_BASE_GOLD_PER_MIN is now cut
-    // 288x.
-    expect(economy.incomePerMinute).toBe(0.020834);
+    // Only the town whose plot holds the Nexus has a coin building; the other makes no coin of its own yet.
+    expect(economy.incomePerMinute).toBe(0.010417);
     expect(economy.economyBreakdown.GOLD.sources).toContainEqual(
-      expect.objectContaining({ label: "Towns", amountPerMinute: 0.020834, count: 2 })
+      expect.objectContaining({ label: "Towns", amountPerMinute: 0.010417 })
     );
   });
 
@@ -153,6 +156,7 @@ describe("buildPlayerUpdateEconomySnapshot", () => {
         town: { type: "FARMING", populationTier: populationTier ?? "TOWN", name }
       };
       tiles.set(`${x},10`, tile);
+      tiles.set(`${x + 1},10`, manufactoryTile(player.id, x + 1, 10)); // a town makes coin once it has a coin building
     }
     const summary: PlayerRuntimeSummary = {
       ...createEmptyPlayerRuntimeSummary(),
@@ -169,13 +173,12 @@ describe("buildPlayerUpdateEconomySnapshot", () => {
 
     const economy = buildPlayerUpdateEconomySnapshot(player, summary, tiles);
 
-    // 15.4 was the pre-gold-rescope figure (town/settlement base gold income
-    // is cut 288x); 13.2 is the
-    // §upgrade-bonus-rebalance figure reflecting METROPOLIS's halved-per-tier
-    // townPopulationMultiplier (2.1, was 3.2).
-    expect(economy.incomePerMinute).toBeCloseTo(13.2 / 288, 5);
+    // 13.2: three towns with the first-three bonus and a Monumental City (x2.1) without it; each town's Manufactory adds
+    // 10% of its plain coin and its flat share.
+    const expected = (13.2 + 4 * 2 * 0.1) / 288 + 4 * MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN;
+    expect(economy.incomePerMinute).toBeCloseTo(expected, 5);
     expect(economy.economyBreakdown.GOLD.sources).toContainEqual(
-      expect.objectContaining({ label: "Towns", amountPerMinute: expect.closeTo(13.2 / 288, 5), count: 4 })
+      expect.objectContaining({ label: "Towns", amountPerMinute: expect.closeTo(expected, 5), count: 4 })
     );
   });
 
@@ -301,16 +304,16 @@ describe("townGoldPerMinuteForPlayer — manufactory stacking", () => {
     baseWithNoManufactory * manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * manufactoryCount;
 
   it("1 active Manufactory grants +10% town gold production (baseline, must not regress)", () => {
-    const { player, townTile, tiles: noManufactoryTiles, fedTownKeys: noManufactoryFed } = buildTownWithManufactory(0);
-    const baseWithNoManufactory = townGoldPerMinuteForPlayer(player, townTile, townTile.town!, noManufactoryTiles, noManufactoryFed);
+    const { player, townTile } = buildTownWithManufactory(0);
+    const baseWithNoManufactory = plainTownCoinPerMinute(1, 1); // with none it makes nothing (townEarnsCoin)
     const { tiles, fedTownKeys } = buildTownWithManufactory(1);
     const withOneManufactory = townGoldPerMinuteForPlayer(player, townTile, townTile.town!, tiles, fedTownKeys);
     expect(withOneManufactory).toBeCloseTo(expectedGoldPerMinute(baseWithNoManufactory, 1), 6);
   });
 
   it("5 active Manufactory in the support ring grant +50% town gold production, not +10% and not capped", () => {
-    const { player, townTile, tiles: noManufactoryTiles, fedTownKeys: noManufactoryFed } = buildTownWithManufactory(0);
-    const baseWithNoManufactory = townGoldPerMinuteForPlayer(player, townTile, townTile.town!, noManufactoryTiles, noManufactoryFed);
+    const { player, townTile } = buildTownWithManufactory(0);
+    const baseWithNoManufactory = plainTownCoinPerMinute(1, 1); // with none it makes nothing (townEarnsCoin)
     const { tiles, fedTownKeys } = buildTownWithManufactory(5);
     const withFiveManufactory = townGoldPerMinuteForPlayer(player, townTile, townTile.town!, tiles, fedTownKeys);
     expect(withFiveManufactory).toBeCloseTo(expectedGoldPerMinute(baseWithNoManufactory, 5), 6);
@@ -382,7 +385,7 @@ describe("refreshTownEconomyFields", () => {
         incubationEngineActive: false,
       }
     };
-    const tiles = new Map<string, DomainTileState>([["10,10", tile]]);
+    const tiles = new Map<string, DomainTileState>([["10,10", tile], ["11,10", manufactoryTile(player.id, 11, 10)]]);
     const fedTownKeys = new Set<string>(["10,10"]);
 
     const refreshed = refreshTownEconomyFields(tile.town!, tile, player, tiles, fedTownKeys);
@@ -439,7 +442,7 @@ describe("buildPlayerUpdateEconomySnapshot — integrityEconMult", () => {
   const player = makePlayer();
 
   it("default mult=1 produces identical output to explicit mult=1 (parity)", () => {
-    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)]]);
+    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)], ["11,10", manufactoryTile("player-1", 11, 10)]]);
     const summary = summaryForTiles(tiles);
     const base = buildPlayerUpdateEconomySnapshot(player, summary, tiles);
     const explicit = buildPlayerUpdateEconomySnapshot(player, summary, tiles, undefined, 1);
@@ -448,7 +451,7 @@ describe("buildPlayerUpdateEconomySnapshot — integrityEconMult", () => {
   });
 
   it("high mult scales up incomePerMinute", () => {
-    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)]]);
+    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)], ["11,10", manufactoryTile("player-1", 11, 10)]]);
     const summary = summaryForTiles(tiles);
     const base = buildPlayerUpdateEconomySnapshot(player, summary, tiles, undefined, 1);
     const boosted = buildPlayerUpdateEconomySnapshot(player, summary, tiles, undefined, 1.25);
@@ -473,7 +476,7 @@ describe("buildPlayerUpdateEconomySnapshot — integrityEconMult", () => {
   });
 
   it("low mult (< 1) reduces incomePerMinute", () => {
-    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)]]);
+    const tiles = new Map<string, DomainTileState>([["10,10", makeSettledTownTile(10, 10)], ["11,10", manufactoryTile("player-1", 11, 10)]]);
     const summary = summaryForTiles(tiles);
     const base = buildPlayerUpdateEconomySnapshot(player, summary, tiles, undefined, 1);
     const reduced = buildPlayerUpdateEconomySnapshot(player, summary, tiles, undefined, 0.8);

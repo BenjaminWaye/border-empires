@@ -41,7 +41,10 @@ describe("buildPlayerSubscriptionSnapshot", () => {
         // (4 slots for a TOWN — two FISH tiles). Placed away from the town so
         // it doesn't change supportCurrent/supportMax (a §5 v1 global pool).
         { x: 30, y: 30, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-        { x: 31, y: 30, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" }
+        { x: 31, y: 30, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
+        { x: 32, y: 30, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
+        // A town makes coin once it has a working coin building.
+        { x: 11, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructureJson: JSON.stringify({ type: "MANUFACTORY", status: "active", ownerId: "player-1" }) }
       ],
       players: [
         {
@@ -50,7 +53,7 @@ describe("buildPlayerSubscriptionSnapshot", () => {
           allies: [],
           vision: 1,
           visionRadiusBonus: 0,
-          territoryTileKeys: ["10,10", "30,30", "31,30"]
+          territoryTileKeys: ["10,10", "11,10", "30,30", "31,30", "32,30"]
         }
       ],
       pendingSettlements: [],
@@ -711,9 +714,9 @@ describe("buildPlayerSubscriptionSnapshot", () => {
     // JSON, which in turn recomputes connectedTownCount/connectedTownBonus
     // from the real (single-town, no network) tile set instead of trusting
     // the fixture's inconsistent stored values. 1 active Manufactory with an
-    // active Clearing House: 0.006944 * 1.35 + flat bonus 4/1440 (see the
+    // active Clearing House: 0.006944 * 1.35 + flat bonus 2/1440 (see the
     // live-town-summary.ts duplicate-formula fix).
-    expect(town?.goldPerMinute).toBeCloseTo(0.012153, 5);
+    expect(town?.goldPerMinute).toBeCloseTo(0.010764, 5);
     expect(snapshot.player).toEqual(
       expect.objectContaining({
         economyBreakdown: expect.objectContaining({

@@ -135,7 +135,7 @@ func _figures() -> Array:
 	var suffix := "[font_size=11][color=#f0e0c899]%s[/color][/font_size]"
 	return [
 		["Population", _figure(info["population"], info["max"]), ""],
-		["Coin Production", green % ("+%.1f" % (gold * 1440.0) + suffix % "/day"), "%.1f standard base · %s terrain" % [standard * 1440.0, percent(terrain["goldMultiplier"])]],
+		["Coin Production", green % ("+%.1f" % (gold * 1440.0) + suffix % "/day") if tier == "SETTLEMENT" else "%.1f" % (gold * 1440.0) + suffix % "/day", "" if tier == "SETTLEMENT" else "Once it has a Manufactory · upkeep %d/day from now" % HudScreenTownsData.upkeep_per_day(tier)],
 		["Manpower Cap", green % ("+" + locale(float(manpower.get("cap", 0.0)))), "%s terrain" % percent(terrain["manpowerCapacityMultiplier"])],
 		["Manpower Regen", green % ("+%d" % int(round(HudScreenTownText.per_batch(regen))) + suffix % " per batch"), "%s terrain" % percent(terrain["manpowerRegenerationMultiplier"])],
 	]

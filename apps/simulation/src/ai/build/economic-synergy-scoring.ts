@@ -136,7 +136,9 @@ const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCan
   const out: SynergyCandidate[] = [];
   // Coin bonuses add up on a town's plain coin (town-coin.ts), so one build's gain does not grow with the others.
 
-  const manufactoryGain = manufactoryPerCopy(town.clearingHouseInReach) * town.baseGoldWeight;
+  // The first one also starts the town's own coin (townEarnsCoin).
+  const startsCoin = town.manufactories === 0 ? 1 + town.connectedTownBonus : 0;
+  const manufactoryGain = (startsCoin + manufactoryPerCopy(town.clearingHouseInReach)) * town.baseGoldWeight;
   out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx), gain: manufactoryGain });
 
   const manufactoriesInReach = town.manufactories + town.connectedTownCount * ctx.averageManufactoriesPerTown;

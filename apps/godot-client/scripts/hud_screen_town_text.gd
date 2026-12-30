@@ -128,6 +128,8 @@ static func coin_note(town: Dictionary) -> String:
 	if not town["isFed"]:
 		return "Unfed"
 	var plots := plot_note(town)
+	if plots == "":
+		plots = D.no_coin_note(town)
 	return "Fed · %s" % plots if plots != "" else "Fed"
 
 

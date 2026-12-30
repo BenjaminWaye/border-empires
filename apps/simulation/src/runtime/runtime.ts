@@ -1458,7 +1458,7 @@ export class SimulationRuntime {
   repairZeroGrossIncomeSettlements(playerIds: Iterable<string>): GrossIncomeRepairResult {
     return repairZeroGrossIncomeSettlementsImpl(
       {
-        players: this.state.players, afcUpgradeRuleset: this.afcUpgradeRuleset,
+        players: this.state.players, afcUpgradeRuleset: this.afcUpgradeRuleset, techGrantContext: () => this.progressionCommandContext(),
         hasTerritory: (playerId) => (this.playerSummaries.get(playerId)?.territoryTileKeys.size ?? 0) > 0,
         ensureGrossIncomeSettlementForPlayer: (playerId, commandId) =>
           this.ensureGrossIncomeSettlementForPlayer(playerId, commandId)
@@ -1642,7 +1642,7 @@ export class SimulationRuntime {
       lastActiveAtMsByPlayer: this.lastActiveAtMsByPlayer,
       playerSummaries: this.playerSummaries,
       cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player),
-      cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player),
+      cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player), lastEconomySnapshot: (playerId) => this.economyCaches.economySnapshotCacheByPlayer.get(playerId),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       onUpkeepNettedWhileIncomePaused: this.onUpkeepNettedWhileIncomePaused,
       trackSyncMainThreadTask: this.trackSyncMainThreadTask

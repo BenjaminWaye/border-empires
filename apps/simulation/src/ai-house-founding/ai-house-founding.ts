@@ -1,5 +1,5 @@
 import { isAfcFootprintClear } from "@border-empires/shared";
-import type { DomainTileState } from "@border-empires/game-domain";
+import { STARTING_MODULE_TECH_ID, type DomainTileState } from "@border-empires/game-domain";
 import { prepareAfcLandingFootprint } from "../afc-landing-footprint/afc-landing-footprint.js";
 import { clearBarbariansAroundAfcLanding } from "../afc-landing-footprint/afc-landing-barbarian-clear.js";
 import { liveTile } from "../afc-landing-footprint/afc-landing-live-tile.js";
@@ -44,7 +44,7 @@ export const landFoundingAiAfc = (ctx: RuntimeRespawnContext, playerId: string):
   const clearedBarbarians = clearBarbariansAroundAfcLanding(ctx, tile.x, tile.y, commandId);
   const clearedWaystations = clearWaystationsAroundAfcLanding(ctx, playerId, tile.x, tile.y, commandId);
   const now = ctx.now();
-  const afcTile: DomainTileState = { ...site, ownershipState: "SETTLED", afc: { ownerId: playerId, status: "active", activatedAt: now, landedAt: now } };
+  const afcTile: DomainTileState = { ...site, ownershipState: "SETTLED", afc: { ownerId: playerId, status: "active", activatedAt: now, landedAt: now, modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] } };
   ctx.replaceTileState(tileKey, afcTile, commandId);
   const [landed, ...others] = [afcTile, ...flattened, ...clearedBarbarians, ...clearedWaystations].map((entry) => ctx.tileDeltaFromState(liveTile(ctx, entry)));
   // A tile's first delta leaves out fields it lacks, and a replay reads that as unchanged: say the town is gone.

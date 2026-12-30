@@ -12,6 +12,8 @@ import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
 
 const start = lastManpowerRefillAtMs("buyer", 100 * MANPOWER_REFILL_WINDOW_MS);
+/** One Town's upkeep over the hour these tests run, taken from the treasury beside what its Coin pledge takes. */
+const HOURLY_TOWN_UPKEEP = 2 / 24;
 /**
  * `openEnded`: agreements saved before deals had terms (no expiresAt). Deals
  * are binding for their term, so only these can still be ended by hand.
@@ -23,6 +25,7 @@ function fixture(allResources = false, buyerFarms = 12, isAi = false, openEnded:
   for (const [id, offset] of [["seller", 10], ["buyer", 40]] as const) {
     for (let y=offset-1;y<=offset+1;y++) for (let x=offset-1;x<=offset+1;x++) tiles.push(land(x,y,id));
     tiles.find(t=>t.x===offset&&t.y===offset)!.town={ name:id,type:"MARKET",populationTier:"TOWN" };
+    tiles.find(t=>t.x===offset+1&&t.y===offset+1)!.economicStructure={ ownerId:id,type:"MANUFACTORY",status:"active" }; // a town makes Coin once it has one
     for (let x=0;x<(id === "buyer" ? buyerFarms : 12);x++) tiles.push({ ...land(offset+x,80,id),resource:"FARM" });
   }
   for (const [index, resource] of (allResources ? NETWORK_RESOURCES : ["LUXURY_BIOTA"] as const).entries()) tiles.push({
@@ -78,7 +81,7 @@ describe("resource trades in the production runtime",()=>{
       f.setNow(at);
       f.runtime.applyPassiveIncome(at, Infinity);
     }
-    const buyerEarned = baseline.player("buyer").points - 97;
+    const buyerEarned = baseline.player("buyer").points - 97 + HOURLY_TOWN_UPKEEP;
     const transferred = Math.min(1, buyerEarned);
     expect(transferred).toBeGreaterThan(0);
     expect(paid.player("buyer").points).toBeCloseTo(baseline.player("buyer").points - transferred);
@@ -92,7 +95,7 @@ describe("resource trades in the production runtime",()=>{
     paid.setNow(expiresAt + 3_600_000);
     paid.runtime.applyPassiveIncome(expiresAt + 3_600_000, Infinity);
     const after = paid.player("seller");
-    expect(after.points - before.points).toBeCloseTo(Math.min(before.incomePerMinute * 60, Math.max(0, (before.storageCap?.GOLD ?? Infinity) - before.points)));
+    expect(after.points - before.points + HOURLY_TOWN_UPKEEP).toBeCloseTo(Math.min(before.incomePerMinute * 60, Math.max(0, (before.storageCap?.GOLD ?? Infinity) - before.points)));
   });
   it("starts paying from a human's return without drawing on inactive or pre-deal time", async () => {
     const f = fixture();
@@ -334,7 +337,7 @@ describe("resource trades in the production runtime",()=>{
     expect(slots.used.LUXURY_BIOTA).toBe(0);
   });
   it("uses imported FOOD to wake dormant domestic industry without creating a stockpile",async()=>{
-    const f=fixture(false,5),before=f.player("buyer");
+    const f=fixture(false,6),before=f.player("buyer");
     const ownBefore=buildPlayerSubscriptionSnapshot("buyer",f.runtime.exportVisibleStateForPlayer("buyer"),{tilesAlreadyVisible:true}).player!;
     expect(ownBefore.dormantStructures?.some(row=>row.key==="39,39:economicStructure")).toBe(true);
     await f.pay("trade",{FOOD:1});
@@ -342,7 +345,7 @@ describe("resource trades in the production runtime",()=>{
     expect(f.player("buyer").strategicResources.FOOD ?? 0).toBe(before.strategicResources.FOOD ?? 0);
     const ownAfter=buildPlayerSubscriptionSnapshot("buyer",f.runtime.exportVisibleStateForPlayer("buyer"),{tilesAlreadyVisible:true}).player!;
     expect(ownAfter.dormantStructures?.some(row=>row.key==="39,39:economicStructure")).toBe(false);
-    expect(ownAfter.resourceSlots?.supply.FOOD).toBe(6);
+    expect(ownAfter.resourceSlots?.supply.FOOD).toBe(7);
   });
 
   // Deals are binding, as in Civ: neither House can end one before its term; only war or expiry does.
@@ -390,7 +393,7 @@ describe("resource trades in the production runtime",()=>{
       payloadJson: JSON.stringify({ proposerId: "buyer", targetId: "seller", proposerPays: { gold: 0, coinPerHour: 1 }, targetPays: { gold: 0 }, coinTermHours: 12 }) });
     const at = start + 3_600_000;
     for (const f of [paid, baseline]) { f.setNow(at); f.runtime.applyPassiveIncome(at, Infinity); }
-    const transferred = Math.min(1, baseline.player("buyer").points - 100);
+    const transferred = Math.min(1, baseline.player("buyer").points - 100 + HOURLY_TOWN_UPKEEP);
     expect(transferred).toBeGreaterThan(0);
     expect(paid.player("buyer").points).toBeCloseTo(baseline.player("buyer").points - transferred);
     expect(paid.player("seller").points).toBeCloseTo(baseline.player("seller").points + transferred);

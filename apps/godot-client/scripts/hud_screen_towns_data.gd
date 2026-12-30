@@ -296,13 +296,29 @@ static func rows(session: LiveSession, preview := {}) -> Array:
 			"sort_manpower": manpower_per_refill(shown, key, biome, biota_towns) if garrisoned else 0.0,
 			"fed": fed, "garrisoned": garrisoned,
 			"warning": "Not garrisoned" if not garrisoned else ("" if fed else "Unfed"),
-			"plots": plots,
+			"plots": plots if plots != "" else no_coin_note(live["town"]),
 			"slots": open_slots(session, index, me),
 			"paused": town.get("isFed") == false or (float(town["populationGrowthPerMinute"]) if number(town.get("populationGrowthPerMinute")) else 0.0) <= 0.0,
 			"locked": locked_in_ms(live["town"], now),
 			"active": shown_focus(live["town"]),
 		})
 	return out
+
+
+## TOWN_UPKEEP_PER_DAY (server-game-constants.ts): coin a garrisoned town costs a day.
+const UPKEEP_PER_DAY := {"TOWN": 2, "CITY": 6, "GREAT_CITY": 18, "METROPOLIS": 36}
+
+
+static func upkeep_per_day(tier: String) -> int:
+	return int(UPKEEP_PER_DAY.get(tier, 0))
+
+
+## Why a fed town with every plot garrisoned still makes no coin: it has no working coin building yet; "" when it earns or isn't known.
+static func no_coin_note(town: Dictionary) -> String:
+	var tier := String(town.get("populationTier", ""))
+	if town.get("isFed") == false or upkeep_per_day(tier) == 0 or not number(town.get("goldPerMinute")) or float(town["goldPerMinute"]) > 0.0001:
+		return ""
+	return "No coin building · −%d/day" % upkeep_per_day(tier)
 
 
 static func sort_rows(list: Array, key: String, descending: bool) -> Array:
