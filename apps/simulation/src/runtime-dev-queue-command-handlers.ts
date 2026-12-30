@@ -6,6 +6,7 @@
 // runtime-dev-queue-build-reservation.ts for the MP/slot reservation logic
 // a BUILD entry now holds while queued (§ queued-buildings-mp-reimbursement).
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
+import { DEV_QUEUE_NO_SLOT_YET } from "@border-empires/shared";
 import {
   devQueueCancel,
   devQueueEnqueue,
@@ -87,7 +88,8 @@ export const handleDevQueueEnqueueCommand = (context: RuntimeDevQueueCommandCont
   if (isReservableBuildEntry(payload.kind, payload.structureType)) {
     const extraSlotDemand = reservedSlotDemandForQueue(summary.devQueue);
     const reservation = context.estimateBuildReservation(command.playerId, payload.structureType, payload.x, payload.y, extraSlotDemand, payload.tier);
-    if (!reservation.ok) { context.rejectCommand(command, reservation.code, reservation.message); return; }
+    // Its own code: an online client keeps the entry and sends the build when a slot frees, so nothing has failed yet.
+    if (!reservation.ok) { context.rejectCommand(command, reservation.code === "INSUFFICIENT_SLOT" ? DEV_QUEUE_NO_SLOT_YET : reservation.code, reservation.message); return; }
     reservedOverflow = context.applyManpowerReservation(command.playerId, reservation.manpowerCost);
     reservedManpower = reservation.manpowerCost;
     reservedSlotRequirements = reservation.slotRequirements;

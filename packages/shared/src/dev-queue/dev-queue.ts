@@ -148,3 +148,10 @@ export const devQueueTierForIndex = (index: number): "queued" | "planned" =>
 /** 0-indexed position within its own tier (unchanged if not found, i.e. negative). */
 export const devQueueTierRelativeIndex = (index: number): number =>
   index < 0 || index < DEV_QUEUE_SERVER_CAP ? index : index - DEV_QUEUE_SERVER_CAP;
+
+/**
+ * Refusal of a queue entry whose slots aren't free yet. Not a failed build: the online client still holds the entry
+ * and sends the build once a slot frees, so it raises no alert ("Construction failed" showed while both Manufactories
+ * went up, fast playtest run 13, pt-techtree).
+ */
+export const DEV_QUEUE_NO_SLOT_YET = "DEV_QUEUE_NO_SLOT_YET";

@@ -427,6 +427,13 @@ static func _agenda(check: Callable) -> void:
 	session.own_towns[_at(25, 25)] = true
 	session.player["resourceSlots"].erase("bonusSupply")
 	check.call(String(upgrade.call()["title"]).ends_with(" once they have biota"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	# Regression (run 13, pt-techtree): the captured town's card left out what Founding Concession saves.
+	var domains: Variant = session.player.get("domainIds")
+	session.player["domainIds"] = []
+	var full := TownCaptureWatch.core_discount(session)
+	session.player["domainIds"] = ["afc-exchequer-1"]
+	check.call(full == 0 and TownCaptureWatch.core_discount(session) == 2, "Founding Concession saves a new town 2 FOOD slots")
+	session.player["domainIds"] = domains if domains != null else []
 	# Regression (run 12, pt-oldphone): "Research Census Office" opened a locked page needing two more Manifests.
 	session.tech_catalog = [{"id": "c", "name": "Census", "tier": 3, "prereqIds": ["b"]}, {"id": "b", "name": "Corps", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
 	check.call(HudScreenTownExtras.first_open_tech(session, "c") == {"tech": "a", "name": "Reserve", "of": 3}, "the first Manifest on the way to a locked one")
