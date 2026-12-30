@@ -140,6 +140,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page keeps its Train buttons in place while you train several",
     "The March sheet says how long the march takes, also when your manpower doesn't cover it yet",
     "The Integrity warning says what the drop costs in coin a day and what to do about it",
+    "The Chronicle opens with how your regiments' battles went while you were away, and what they cost",
+    "Automatic garrisons wait while a flag of yours is marching, so they no longer spend the manpower the march needs",
     "On the staging server only, to try it out"
   ]
 };

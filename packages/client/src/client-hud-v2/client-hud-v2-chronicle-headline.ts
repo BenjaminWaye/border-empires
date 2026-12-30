@@ -10,6 +10,7 @@
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
 import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
+import { ownBattles, ownBattlesLine } from "./client-hud-v2-chronicle-battles.js";
 import { openMarchParts, type OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { awayDurationText, awayNewsSince, awayNewsUntil, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
@@ -235,7 +236,9 @@ export const chronicleHeadlineHtml = (seen: ChronicleHeadlineInput): string => {
   // A march that fell short comes right after what was won: until 2026-12-29 nothing said it had not arrived.
   const won = tally.campsTaken + tally.buildingsCompleted + tally.waystationsActivated + tally.tilesGained + tally.townsTaken > 0 ? 1 : 0;
   const attackCost = input.timeline.cards.reduce((sum, card) => sum + (card.occurredAt > input.awaySince ? ownAttackCost(card, input.me) : 0), 0);
-  const events = [...news.slice(0, won), ...openMarchParts(input.openMarches ?? [], attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
+  // How the fights went, right after what they won; only while the player's army is regiments.
+  const battles = input.regiments ? ownBattlesLine(ownBattles(input.timeline.cards, input.me, input.awaySince)) : undefined;
+  const events = [...news.slice(0, won), ...(battles ? [[{ text: battles }]] : []), ...openMarchParts(input.openMarches ?? [], battles ? 0 : attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(input.welcomeBack, input.nameOf), ...manifestLine(input)] : []).map((text): HeadlinePart[] => [{ text }]);
   const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];

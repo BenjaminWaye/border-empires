@@ -34,7 +34,7 @@ import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { createSummaryCacheMirror } from "./runtime-summary-cache-mirror.js";
-import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js";
+import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js"; import { marchHoldsAutoGarrisons } from "../regiments/regiment-march-priority.js";
 import { EventEmitter } from "node:events";
 import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import { regimentsEnabled, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
@@ -2592,8 +2592,8 @@ export class SimulationRuntime {
   /** Tick hook (docs/waypoint-client-planning-plan.md §4): drains one leg per drain-eligible player with a non-empty waypoint queue. */ tickWaypointDrain(): void { tickWaypointDrainImpl({ scheduler: this.waypointDrainScheduler, playerIdsWithWaypointQueue: () => [...this.playerSummaries].filter(([, s]) => s.waypointQueue.length > 0).map(([id]) => id), drainForPlayer: (playerId) => this.tryDrainWaypointQueue(playerId) }); }
   private tryDrainWaypointQueue(playerId: string): void { tryDrainWaypointQueueImpl(this.waypointQueueCommandContext(), playerId); }
 
-  /** Once per territory-automation tick: auto-settle (gated by autoSettle prefs, shared auto-settle-prefs.ts), then auto-improve (runtime-auto-improve.ts). Both only remove the click. */
-  private runAutoSettleForPlayer(playerId: string, nowMs: number): number {
+  /** Once per territory-automation tick: auto-settle (gated by autoSettle prefs, shared auto-settle-prefs.ts), then auto-improve (runtime-auto-improve.ts). Both only remove the click, and wait for a march (regiment-march-priority.ts). */
+  private runAutoSettleForPlayer(playerId: string, nowMs: number): number { if (marchHoldsAutoGarrisons({ players: this.state.players, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, tiles: this.state.tiles }, playerId)) return 0;
     const started = this.autoSettleEligibilityRuntime().runTickForOwner(playerId, nowMs);
     runAutoImproveForPlayer({ players: this.state.players, structureContext: () => this.structureCommandContext(), improvableTilesByOwner: this.ownerIndexes.improvableTilesByOwner, hasAvailableDevelopmentSlot: (id) => this.hasAvailableDevelopmentSlot(id) }, playerId, nowMs);
     return started;

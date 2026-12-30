@@ -15,7 +15,7 @@ const reportDetailHtml = (detail: string): string => escapeHtml(detail)
   .replace(/Plundered[\s\S]*?(?= Lost |$)/g, '<span class="muster-report-gain">$&</span>')
   .replace(/Lost [\d,.]+ manpower\./g, '<span class="muster-report-loss">$&</span>');
 export const musterReportsHtml = (view: MusterReportsView | undefined): string => {
-  if (!view?.reports.length) return '<div class="tile-menu-empty">No combat reports yet. This flag’s battles will appear here when they resolve.</div>';
+  if (!view?.reports.length) return '<div class="tile-menu-empty">No combat reports yet. This flag’s battles will appear here when they resolve. Battles fought while you were away are in the Chronicle.</div>';
   return `<section class="muster-reports" aria-label="Recent combat" data-muster-reports-flag="${escapeHtml(view.flagKey)}">
     <div class="muster-reports-head"><span>Latest ${view.reports.length} battles</span>${view.unread ? '<button type="button" class="muster-reports-read" data-muster-reports-read>Mark as read</button>' : ''}</div>
     ${view.reports.map((report) => `<article data-muster-report-row="${escapeHtml(report.id)}" class="muster-report${report.read ? '' : ' is-unread'}">
