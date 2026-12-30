@@ -222,7 +222,7 @@ export const describeMarchWinChance = (
   // when its odds are used, else the shared rule over the known tiles.
   const besieged = serverOdds ? combatSideIsBesieged(serverOdds.defender) : townBesiegedFromKnownTiles(tile, state);
   const effort = isCommitOddsEligibleTarget(tile, Date.now())
-    ? `commits ${commit.committedManpower} manpower`
+    ? `${commit.committedManpower} manpower spent, win or lose`
     : "extra manpower doesn't change the odds here";
   return `Win chance ${winChance}%${besiegedOddsSuffix(besieged)} at (${target.x}, ${target.y}) · ${effort}`;
 };

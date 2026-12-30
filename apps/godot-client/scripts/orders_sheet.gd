@@ -186,7 +186,7 @@ func _march_win_line() -> String:
 	var left := float(march_budget()["left"])
 	var chance := model.chance(_target, left, floor_mp, now, _march_odds)
 	var besieged: bool = _march_besieged == 1 if _march_odds >= 0.0 and _march_besieged >= 0 else model.besieged(_target)
-	var effort := "commits %d manpower" % int(left) if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
+	var effort := "%d manpower spent, win or lose" % int(left) if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
 	return "Win chance %d%%%s at %s · %s%s" % [int(floor(chance * 100.0 + 0.5)), " · Besieged" if besieged else "", orders.state.at(_target), effort, _claim_note()]
 
 
