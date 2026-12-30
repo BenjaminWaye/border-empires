@@ -1,3 +1,4 @@
+import { WAYSTATION_BOTH_FINDS_ENTRY } from "./client-changelog-waystation-both-finds.js";
 import { RUN11_CLARITY_ENTRY } from "./client-changelog-run11-clarity.js";
 import { RUN12_CLARITY_ENTRY } from "./client-changelog-run12-clarity.js";
 import { SHORTER_WAITS_ENTRY } from "./client-changelog-shorter-waits.js";
@@ -250,5 +251,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SHORTER_WAITS_ENTRY,
   RUN11_CLARITY_ENTRY,
   RUN12_CLARITY_ENTRY,
-  PLOTS_FULL_ENTRY
+  PLOTS_FULL_ENTRY,
+  WAYSTATION_BOTH_FINDS_ENTRY
 ];

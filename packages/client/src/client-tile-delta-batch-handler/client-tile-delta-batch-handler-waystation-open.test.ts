@@ -1,6 +1,8 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import * as gate from "../client-waystation-activation/client-waystation-activation-gate.js";
 import { handleTileDeltaBatchMessage, type TileDeltaBatchHandlerDeps } from "./client-tile-delta-batch-handler.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -35,5 +37,18 @@ describe("handleTileDeltaBatchMessage waystation opening", () => {
     handleTileDeltaBatchMessage({ tiles: [{ ...collected, waystationJson: JSON.stringify({ activated: false }) }] }, makeDeps(state));
     expect(state.waystationOpenFxQueue).toEqual([]);
     expect(state.waystationOpenFxByKey.size).toBe(0);
+  });
+
+  // It set the selected tech but no panel, so the card closed and no Manifest opened (2026-12-29).
+  it("opens the Manifest from the card's Open", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.techCatalog = [{ id: "custody", name: "Reserve Custody Cadre" }] as unknown as typeof state.techCatalog;
+    const info = vi.spyOn(gate, "showWaystationActivationOverlayWhenClear").mockImplementation(() => {});
+    const activated = JSON.stringify({ activated: true, activatedByPlayerId: "p1", activatedAt: Date.now(), grantedEffect: "TECH", grantedTechId: "custody" });
+    handleTileDeltaBatchMessage({ tiles: [{ ...collected, waystationJson: activated }] }, makeDeps(state));
+    info.mock.calls[0]?.[0].onViewTech?.("custody");
+    expect(state).toMatchObject({ activePanel: "tech", techUiSelectedId: "custody", techDetailOpen: true });
+    info.mockRestore();
   });
 });
