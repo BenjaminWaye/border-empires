@@ -1,10 +1,11 @@
 // Playtest 2026-12-25: "I don't get to see how this will affect the town's stats" -- the plot pick showed what
 // Manufactories cost, never what they do to the town's coin.
+import { buildEffectsHtml } from "./client-hud-v2-build-effects.js";
 import { describe, expect, it } from "vitest";
 import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, manufactoryGoldProductionMultiplier, townModifierTotalsFromCounts } from "@border-empires/game-domain";
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
-import { coinPerMinuteWithManufactories, plotBuildEffectText, plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
+import { buildNoGainText, coinPerMinuteWithManufactories, plotBuildEffectText, plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
 
 type Town = NonNullable<Tile["town"]>;
 const PER_DAY = 1_440;
@@ -60,6 +61,16 @@ describe("town plot pick effect", () => {
     expect(plotBuildEffectText({ domainIds: [] }, hub(), "CENSUS_HALL", 1)).toBe("");
     // New works refine: no Sell Off coin to promise (review of #3391).
     expect(plotBuildEffectText({ domainIds: [] }, hub(), "UMBRITE_WORKS", 1)).toBe("");
+  });
+
+  // Regression (fast playtest run 13, pt-techtree): the build row said only "Need 300 manpower".
+  it("says on the build row that a Trade Nexus pays nothing here yet", () => {
+    const town = hub({ goldPerMinute: 100 / PER_DAY });
+    const noGain = (id: string) => buildNoGainText({ domainIds: [], tiles: new Map([[`${town.x},${town.y}`, town]]) }, town, id);
+    const html = buildEffectsHtml({ id: "build_trade_nexus" }, { noGain });
+    expect(html).toContain("No other town linked by garrisoned land: no extra coin yet");
+    expect(html).toContain("v2t-warn");
+    expect(buildEffectsHtml({ id: "build_manufactory" }, { noGain })).not.toContain("v2t-warn");
   });
 
   // Fast playtest run 9, pt-oldphone: 100 coin for the Manifest, then no word on whether any towns were linked.

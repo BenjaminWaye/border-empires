@@ -27,6 +27,7 @@ import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-
 import { createBriefingPendingCheck } from "../client-map-unobstructed/client-popup-gate.js";
 import { installCosmeticWear } from "../client-waystation-activation/client-waystation-cosmetic-found.js";
 import { setProfileEditOpen } from "../client-hud/client-hud-profile-edit-overlay.js";
+import { scoutReportCardVisible } from "../client-scout-drone/client-scout-drone-hud.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
 import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
@@ -43,7 +44,8 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   // Town Captured and the other full-screen cards wait while a sheet or modal is open or the player is mid-tap.
   // The return briefing comes first: "Swear fealty" used to greet a player whose town had fallen overnight (2026-12-28).
   const briefing = createBriefingPendingCheck();
-  installNoticeGate(() => isAfcModuleLandingPlaying(state.afcModuleLandings) || state.activityDashboard.open || briefing.isPending(state.activityDashboard));
+  // A flight report is read first too: an envoy opened over it in the first seconds of a visit (fast playtest run 13, pt-explorer).
+  installNoticeGate(() => scoutReportCardVisible(state, Date.now()) || isAfcModuleLandingPlaying(state.afcModuleLandings) || state.activityDashboard.open || briefing.isPending(state.activityDashboard));
   installDebugSeasonEndOverlay(state, renderHud);
   installHudV2({ state, renderHud, requestViewRefresh, wrapX, wrapY, setActivePanel, sendGameMessage, actionFlow, ownerColor: createIdentityOwnerColor(state) }); // the HUD, desktop and phone layouts; crests keep identity colours under the Diplomacy lens
   // Incoming truce/alliance offers, answered in place -- held while the map loads and while the return

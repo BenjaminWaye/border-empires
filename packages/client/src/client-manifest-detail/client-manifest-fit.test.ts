@@ -66,6 +66,14 @@ describe("manifestFit", () => {
     expect(manifestFit(tech({ unlockHydrogarden: true }), input()).notUsefulYet).toBeUndefined();
   });
 
+  // Regression (fast playtest run 13, pt-explorer): 70 coin for Aether Bridge, then no bridge and no reason.
+  it("says an Aether ability needs a tower while you hold none", () => {
+    const bridge = tech({ unlockNavalInfiltration: true });
+    expect(manifestFit(bridge, input({ ownsAetherTower: false })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet");
+    expect(manifestFit(bridge, input({ ownsAetherTower: true })).notUsefulYet).toBeUndefined();
+    expect(manifestFit(tech({ unlockForts: true }), input({ ownsAetherTower: false })).notUsefulYet ?? "").not.toContain("Aether Tower");
+  });
+
   // Regression: "You can build X right away" badged almost every Manifest,
   // because nearly every unlock can be built as soon as you take it.
   it("is not a Good pick just because its structure can be built right away", () => {

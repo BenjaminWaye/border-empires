@@ -55,6 +55,8 @@ export type ConfirmSheetInstance = {
   show: (options: BreakPactSheetOptions) => boolean;
   /** Closes this instance's open sheet without confirming. Safe to call when none is shown. */
   hide: () => void;
+  /** Backs out of this instance's open sheet, as Cancel does. Safe to call when none is shown. */
+  cancel: () => void;
 };
 
 // Every open sheet, from every instance, oldest first: Escape backs out of the top one only.
@@ -67,7 +69,7 @@ const openSheets: Array<{ cancel: () => void }> = [];
  * never stacks over a sheet the player can no longer see.
  */
 export const createConfirmSheet = (settings: { closeOthersOnShow?: boolean } = {}): ConfirmSheetInstance => {
-  let activeSheet: { teardown: () => void } | undefined;
+  let activeSheet: { teardown: () => void; cancel: () => void } | undefined;
   const hide = (): void => activeSheet?.teardown();
   const show = (options: BreakPactSheetOptions): boolean => {
     if (typeof document === "undefined" || !document.body) return false;
@@ -122,19 +124,22 @@ export const createConfirmSheet = (settings: { closeOthersOnShow?: boolean } = {
     card.querySelector<HTMLButtonElement>("[data-pact-go]")?.addEventListener("click", confirm);
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
-    activeSheet = { teardown };
+    activeSheet = { teardown, cancel };
     openSheets.push(entry);
     // Focus Cancel, not the destructive button, so a stray Enter backs out.
     card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.focus();
     return true;
   };
-  return { show, hide };
+  return { show, hide, cancel: () => activeSheet?.cancel() };
 };
 
 const pactSheet = createConfirmSheet();
 
 /** Closes the open pact sheet without confirming. Safe to call when none is shown. */
 export const hideBreakPactSheet = (): void => pactSheet.hide();
+
+/** Backs out of the open pact sheet: the player has moved on to another tile. */
+export const cancelBreakPactSheet = (): void => pactSheet.cancel();
 
 /** Shows the sheet; returns false when there is no DOM to show it in. */
 export const showBreakPactSheet = (options: BreakPactSheetOptions): boolean => pactSheet.show(options);

@@ -133,3 +133,10 @@ export const plotBuildEffectText = (state: Pick<ClientState, "domainIds"> & Part
     .flatMap((group) => group.modifiers.map((modifier) => `${modifier.statLabel} ${modifier.valueText}`))
     .join(" · ");
 };
+
+/** A Trade Nexus that would pay nothing here, said on its build row: a player spent 60 coin towards one first (fast playtest run 13, pt-techtree). */
+export const buildNoGainText = (state: Parameters<typeof plotBuildEffectText>[0], town: Tile, actionId: string): string | undefined => {
+  if (actionId !== "build_trade_nexus") return undefined;
+  const text = plotBuildEffectText(state, town, "TRADE_NEXUS", 1);
+  return plotEffectIsWarning(text) ? text : undefined;
+};

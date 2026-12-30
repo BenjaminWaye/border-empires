@@ -75,6 +75,8 @@ export type TownScreenInput = {
   plotsHtml?: string;
   /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
   canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
+  /** Why a building adds nothing to this town yet (client-hud-v2-town-plot-effect.ts). */
+  buildNoGain?: (actionId: TileActionDef["id"]) => string | undefined;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
   placed?: BuildPlacedOutcome | undefined;
   /** The picked building was already placed from this screen: once the confirmation fades, Place reads "Place another". */
@@ -237,7 +239,7 @@ const buildPanelHtml = (input: TownScreenInput): string => {
   const lead = `${workHtml}${built}`;
   // Every building type the tile could take, the ones still locked by research greyed after the rest (owner, First-15 round 1).
   const buildings = [...input.focusView.buildings, ...(input.focusView.lockedBuildings ?? [])];
-  const effects = { clearingHouse: Boolean(input.town.town?.clearingHouseActive) };
+  const effects = { clearingHouse: Boolean(input.town.town?.clearingHouseActive), noGain: input.buildNoGain };
   const list = buildListHtml({
     buildings,
     effects,

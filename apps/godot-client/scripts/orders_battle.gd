@@ -100,7 +100,7 @@ static func won_label(body: Dictionary, before: Dictionary) -> String:
 
 ## isPrizeLabel: worth more than a tile, so its marker is a gold plate (.action-marker-win).
 static func is_prize(label: String) -> bool:
-	return label.begins_with("AFC captured") or label.get_slice(" ·", 0).ends_with(" taken")
+	return label.begins_with("AFC captured") or label.begins_with("Relay Beacon destroyed") or label.get_slice(" ·", 0).ends_with(" taken")
 
 
 func mark(index: int, label: String) -> void:

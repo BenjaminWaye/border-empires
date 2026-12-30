@@ -278,6 +278,21 @@ func _afford(men: int, price: int, settles: bool) -> String:
 	return ""
 
 
+## fortPerimeterGarrisonText: the plain land you hold inside the perimeter, which the server garrisons once the fort stands.
+func _perimeter_garrison(variant: String) -> String:
+	var radius := int(MarchOdds.PERIMETER_RADIUS.get(variant, 0))
+	var here := Vector2i(index % st.world.width, index / st.world.width)
+	var waiting := 0
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			if dx == 0 and dy == 0:
+				continue
+			var at: Dictionary = st.session.tile(st.world.index_of(posmod(here.x + dx, st.world.width), posmod(here.y + dy, st.world.height)))
+			if String(at.get("ownerId", "")) == st.me() and String(at.get("ownershipState", "")) == "FRONTIER" and not at.get("town") and not at.get("dockId") and not at.get("resource"):
+				waiting += 1
+	return " • then garrisons %d %s around it (%d manpower)" % [waiting, "tile" if waiting == 1 else "tiles", waiting * st.settle_manpower()] if waiting > 0 else ""
+
+
 func fort_tiers() -> Array:
 	var ladder: Dictionary = BuildCatalogState.data().get("fortTiers", {})
 	var current := String(tile["fort"].get("variant", "FORT")) if has("fort") else ""
@@ -312,7 +327,7 @@ func fort_tiers() -> Array:
 			if reason == "":
 				reason = _afford(men, int(tier.get("gold", 0)), frontier)
 		var men_text := "free (Fortification Patterns)" if free else "%d manpower" % men
-		var cost := "%s • %s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, "" if free and st.slot_needs(variant, current).is_empty() else st.upkeep_suffix(variant)]
+		var cost := "%s • %s%s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, _perimeter_garrison(variant), "" if free and st.slot_needs(variant, current).is_empty() else st.upkeep_suffix(variant)]
 		out.append({"variant": variant, "structure": "PALISADE" if variant == "PALISADE" else "FORT", "tier": "" if variant == "PALISADE" else variant, "label": String(tier.get("label", variant)), "stat": String(tier.get("stat", "")), "cost": cost, "disabled": reason != "", "reason": reason, "tech_id": link})
 	return out
 

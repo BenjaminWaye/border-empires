@@ -13,6 +13,7 @@ static func run(check: Callable) -> void:
 	_bridge(check)
 	_later_tiers(check)
 	_marker_label(check)
+	_fort_garrison(check)
 
 
 ## client-action-marker-layer.test.ts: a march's result line stays on screen and up long enough to read.
@@ -130,8 +131,11 @@ static func _afc_taken(check: Callable) -> void:
 	session.free()
 
 
-static func _standings(rank: int) -> Dictionary:
-	return {"leaderboard": {"overall": [{"id": "p2", "rank": 1}], "selfOverall": {"id": "me", "rank": rank}}}
+static func _standings(rank: int, score := -1.0) -> Dictionary:
+	var own := {"id": "me", "rank": rank}
+	if score >= 0.0:
+		own["score"] = score
+	return {"leaderboard": {"overall": [{"id": "p2", "rank": 1}], "selfOverall": own}}
 
 
 static func _rank(check: Callable) -> void:
@@ -158,6 +162,13 @@ static func _rank(check: Callable) -> void:
 	notice.take("INIT", {}, "me", 202000)
 	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 203000)
 	check.call(notice.text(220000) == "", "rank: a reconnect starts over")
+	notice.take("INIT", {}, "me", 300000)
+	for step: Array in [[25, 300000, 82.0], [24, 301000, 85.0]]:
+		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0], step[2]), "me", step[1])
+	notice.text(313000)
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(26, 88.0), "me", 400000)
+	check.call(notice.text(460000) == "#24 → #26 · others grew faster", "rank: a fall with a higher score says why")
+	check.call(OrdersBattle.is_prize("Relay Beacon destroyed") and not OrdersBattle.is_prize("Victory"), "a destroyed beacon is a prize")
 
 
 	var board := func(order: Array) -> Dictionary:
@@ -279,3 +290,20 @@ static func _route_change(check: Callable, session: LiveSession) -> void:
 	var wire := [{"origin": {"x": 1, "y": 1}, "target": {"x": 2, "y": 1}, "action": "EXPAND"}]
 	check.call(OrdersRouteChange.from_wire(wire, func(point: Dictionary) -> int: return int(point["x"]) + 10 * int(point["y"])) == [agreed[0]], "a march waiting its turn knows the route it was ordered for")
 	session.tiles = before
+
+
+## client-fort-perimeter-garrison.ts: what a finished fort goes on to garrison is on its card.
+static func _fort_garrison(check: Callable) -> void:
+	var session := TownParityTest._session()
+	var at := TownParityTest._at(20, 20)
+	for spot: Array in [[20, 20, "SETTLED", ""], [21, 20, "FRONTIER", ""], [22, 22, "FRONTIER", ""], [19, 20, "FRONTIER", "FARM"], [23, 20, "FRONTIER", ""]]:
+		var tile := {"ownerId": TownParityTest.ME, "ownershipState": spot[2]}
+		if spot[3] != "":
+			tile["resource"] = spot[3]
+		session.tiles[TownParityTest._at(spot[0], spot[1])] = tile
+	var costs := {}
+	for tier: Dictionary in BuildCatalogRules.new(BuildCatalogState.new(session), at).fort_tiers():
+		costs[tier["variant"]] = tier["cost"]
+	check.call(String(costs.get("FORT", "")).contains("then garrisons 2 tiles around it (40 manpower)"), "a Fort's card says what it garrisons around it")
+	check.call(String(costs.get("PALISADE", "")).contains("then garrisons 1 tile around it (20 manpower)"), "a Palisade reaches one tile")
+	session.free()

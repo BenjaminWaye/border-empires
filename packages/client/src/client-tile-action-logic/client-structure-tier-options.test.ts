@@ -94,6 +94,22 @@ describe("fortTierOptionsForTile", () => {
 });
 
 describe("siegeTierOptionsForTile", () => {
+  // Regression (fast playtest run 13, pt-grandparent): a "free" Fort went on to spend about 200 manpower, unannounced.
+  it("says what the fort goes on to garrison around it", () => {
+    const state = playerState(["masonry"]);
+    const put = (x: number, y: number, overrides: Partial<Tile>): void => void state.tiles.set(`${x},${y}`, tileAt({ x, y, ownershipState: "FRONTIER", ...overrides }));
+    put(4, 3, {});
+    put(5, 5, {});
+    put(2, 3, { resource: "FARM" }); // follows its own switch
+    put(3, 2, { ownerId: "ai-1" });
+    put(6, 3, {}); // outside the perimeter
+    const cost = (label: string): string | undefined => fortTierOptionsForTile(state, tileAt()).find((entry) => entry.label === label)?.cost;
+    expect(cost("Fort")).toContain(`then garrisons 2 tiles around it (${2 * state.settleManpowerCost} manpower)`);
+    expect(cost("Palisade")).toContain("then garrisons 1 tile around it");
+    state.tiles.delete("4,3");
+    expect(cost("Palisade")).not.toContain("then garrisons");
+  });
+
   it("offers every siege tier with its own lock", () => {
     const state = playerState(["leatherworking", "siegecraft"]);
     expect(summary(siegeTierOptionsForTile(state, tileAt(), false))).toEqual([

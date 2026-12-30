@@ -11,6 +11,14 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "Scarcity Consignment's current delivery follows the deposits you garrison.",
     "A lost attack stays marked on the map as long as a win, and the \"I'm done\" summary counts attacks beaten back.",
     "A Manifest that reveals a resource says when there are no signs of it near your land.",
-    "Standings lists every House, not only the top ten and your neighbours."
+    "Standings lists every House, not only the top ten and your neighbours.",
+    "\"Ends outside your reach\" closes when you tap another tile, instead of covering its menu.",
+    "Destroying a rival's Relay Beacon gets the big gold marker, also at the end of a march.",
+    "When your rank falls although your score did not, it says others grew faster.",
+    "A Manifest for an Aether ability says so when you hold no Aether Tower to cast it from.",
+    "The Fortify card says how much manpower a new fort goes on to spend garrisoning the land around it.",
+    "A Trade Nexus that would add no coin to a town yet says so in the Build list.",
+    "Full-screen cards wait until you have read a flight report, and the \"Zoomed out all the way\" hint no longer lies over other cards.",
+    "A Manifest that brings the Ambaric Transformer along now shows the right price for the next one."
   ]
 };

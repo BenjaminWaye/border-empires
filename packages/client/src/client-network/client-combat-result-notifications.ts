@@ -26,8 +26,11 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `${town.name || "Town"} taken` : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
-/** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
-const PRIZE_LABEL = /^(AFC captured|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
+/**
+ * The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator), and a march
+ * that ends on one leads with it ("March: +3 tiles" hid a destroyed beacon in run 13, pt-warlord).
+ */
+const PRIZE_LABEL = /^(AFC captured|Relay Beacon destroyed|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
 export const isPrizeLabel = (label: string): boolean => PRIZE_LABEL.test(label);
 
 /**

@@ -12,6 +12,9 @@ const PASSED_NAME_MAX := 16
 
 var _settled := 0
 var _latest := 0
+## Our score at the settled rank and now; -1 while unknown.
+var _settled_score := -1.0
+var _score := -1.0
 var _latest_since := 0
 var _text := ""
 var _until := 0
@@ -41,9 +44,11 @@ func take(type: String, body: Dictionary, me: String, now: int) -> void:
 			return
 		_ahead_now = _houses(body["leaderboard"], me, rank)
 		_passed = _past(body["leaderboard"], rank)
+		_score = float(own_entry(body["leaderboard"], me).get("score", -1.0))
 		if _settled == 0:
 			_ahead = _ahead_now
 			_settled = rank
+			_settled_score = _score
 			_latest = rank
 			_latest_since = now
 		elif rank != _latest:
@@ -93,11 +98,14 @@ func text(now: int) -> String:
 		_ahead = _ahead_now
 		_until = now + SHOW_MS
 		_settled = _latest
+		_settled_score = _score
 		_announced = true
 	elif _latest > _settled and held >= DROP_SETTLE_MS:
 		if _announced:  # a rank we announced is corrected, or Ranks contradicts it
-			_text = "#%d → #%d" % [_settled, _latest]
+			var outgrown := _score >= 0.0 and _settled_score >= 0.0 and _score >= _settled_score
+			_text = "#%d → #%d%s" % [_settled, _latest, " · others grew faster" if outgrown else ""]
 			_until = now + SHOW_MS
 		_ahead = _ahead_now
 		_settled = _latest
+		_settled_score = _score
 	return _text if now < _until else ""

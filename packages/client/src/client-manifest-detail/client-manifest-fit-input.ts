@@ -8,6 +8,9 @@ type ManifestFitState = Pick<ClientState,
   "tiles" | "me" | "manpower" | "gold" | "resourceSlots" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "settleProgressByTile"
 >;
 
+/** Relics that act as an Aether Tower. */
+const AETHER_CASTER_WONDERS: ReadonlySet<string> = new Set(["WATCHTOWER_ENGINE", "CONCORDANCE_RESONATOR"]);
+
 export const createManifestFitInput = (
   state: ManifestFitState,
   clues: Pick<ManifestFitInput, "clueNearTerritory" | "surveyReportFor">
@@ -28,6 +31,7 @@ export const createManifestFitInput = (
       return coinAfterUnlock >= structureBuildGoldCost(type, count) && hasManifestBuildSite(type, ownedTiles);
     },
     ownsFish: ownedTiles.some((tile) => tile.resource === "FISH" && tile.ownershipState === "SETTLED"),
+    ownsAetherTower: ownedTiles.some((tile) => tile.observatory?.ownerId === state.me || AETHER_CASTER_WONDERS.has(tile.naturalWonder?.type ?? "")),
     ...clues
   };
 };
