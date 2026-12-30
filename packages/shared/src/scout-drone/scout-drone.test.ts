@@ -23,6 +23,12 @@ const world = (overrides: Partial<ScoutDroneWorld> = {}): ScoutDroneWorld => ({
 });
 
 describe("scoutDroneLine", () => {
+  // Owner, 2026-12-29: half the old 3s / 1s, so a turn's flights land sooner.
+  it("flies 1.5s per open tile and 0.5s per home tile", () => {
+    expect(SCOUT_DRONE_STEP_MS).toBe(1_500);
+    expect(SCOUT_DRONE_HOME_STEP_MS).toBe(500);
+  });
+
   it("includes both ends and steps one tile at a time", () => {
     const line = scoutDroneLine({ x: 0, y: 0 }, { x: 4, y: 2 }, W, H);
     expect(line[0]).toEqual({ x: 0, y: 0 });

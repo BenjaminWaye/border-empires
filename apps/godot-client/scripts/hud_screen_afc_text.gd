@@ -12,7 +12,7 @@ const STYLES := {"vanguard": "Vanguard · Conquest", "bastion": "Bastion · Defe
 ## key -> [wording, text]. "up": +N% over 1; "down": -N% under 1 (cheaper is
 ## minus); "add": the number; "points": N x 100; "first": a count.
 const NUMBERS := {
-	"musterMaxTilesAdd": ["add", "Muster tile cap +%s"],
+	"musterMaxTilesAdd": ["add", "Muster flags at once +%s"],
 	"dockGoldOutputMult": ["up_plus", "Dock income +%s%%"],
 	"dockConnectionBonusPerLink": ["points", "Connected dock income +%s%% per link"],
 	"manufactoryCrystalUpkeepMult": ["cut", "Manufactory crystal upkeep -%s%%"],

@@ -1,3 +1,4 @@
+import { RELAY_BEACON_BUILD_MS } from "../config.js";
 import { RESOURCE_NETWORKS } from "../resource-networks/resource-networks.js";
 import type { EconomicStructureType, FortVariant, SiegeBatteryVariant } from "../types.js";
 
@@ -400,7 +401,8 @@ export const structureBuildManpowerCostScaled = (type: BuildableStructureType, e
 // (2026-11-01; was manpower cost x 1s, and 36s/MP before 2026-10-10) and is
 // torn down in STRUCTURE_REMOVAL_MS. Manpower, not build time, is the limit:
 // a refill takes hours, a build one minute. A 0-manpower structure stays
-// instant. Build-speed effects still shorten these (buildDurationWithSpeedMult).
+// instant, and Relay Beacons have their own time (relayBeaconBuildDurationMs).
+// Build-speed effects still shorten these (buildDurationWithSpeedMult).
 // Structures only (settle, expand, attacks and muster keep their own timers).
 export const STRUCTURE_BUILD_MS = 60_000;
 export const STRUCTURE_REMOVAL_MS = 30_000;
@@ -431,11 +433,12 @@ export const structureRemovalDurationMs = (type: BuildableStructureType): number
 // D12: the first RELAY_BEACON_FIRST_TIER_COUNT beacons still pay their
 // discounted manpower (relayBeaconManpowerCost) but are placed instantly --
 // they "came down with the landing party". This is the one structure whose
-// build time does NOT follow its manpower cost; the 6th+ follow D9 as usual.
+// build time does NOT follow its manpower cost; the 6th+ take RELAY_BEACON_BUILD_MS,
+// half the flat build time (owner, 2026-12-29).
 export const relayBeaconBuildDurationMs = (existingOwnedCount: number): number =>
   existingOwnedCount < RELAY_BEACON_FIRST_TIER_COUNT
     ? 0
-    : structureBuildDurationMsForManpowerCost(relayBeaconManpowerCost(existingOwnedCount));
+    : RELAY_BEACON_BUILD_MS;
 
 export const economicStructureBuildDurationMs = (type: EconomicStructureType, existingCount = 0): number => {
   if (type === "RELAY_BEACON") return relayBeaconBuildDurationMs(existingCount);

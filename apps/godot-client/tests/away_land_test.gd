@@ -48,12 +48,42 @@ static func run(check: Callable) -> void:
 	check.call(HudScreenChronicleAway.rank_move(session) == [18, 21], "return summary: says how the rank changed")
 	HudScreenChronicleAway.record(session)
 	check.call(int(HudScreenChronicleAway._load(HudScreenChronicleAway._key(session))["latest"].get("rank", 0)) == 21, "return summary: a rank that arrives late is remembered at once")
+	# Regression (run 12, three players): "rank fell, no reason given".
+	check.call(HudScreenChronicleAway.rank_why(session) == "", "return summary: no score remembered, no reason")
+	HudScreenChronicleAway._visit["baseline"]["score"] = 120.0
+	session.leaderboard["overall"][0]["score"] = 131.0
+	check.call(HudScreenChronicleAway.rank_why(session) == "Your score 120 → 131 · other Houses grew faster", "return summary: why the rank fell (%s)" % HudScreenChronicleAway.rank_why(session))
 	HudScreenChronicleAway._visit["baseline"]["rank"] = 21
 	check.call(HudScreenChronicleAway.rank_move(session).is_empty(), "return summary: an unchanged rank says nothing")
+	# Regression (fast playtest run 11, pt-oldphone): a House on no victory path fell from #16 to #21 and wasn't told.
+	session.season_victory = []
+	HudScreenChronicleAway._visit = {}
+	HudScreenChronicleAway.record(session)
+	var kept: Dictionary = HudScreenChronicleAway._visit["latest"]
+	check.call(int(kept.get("rank", 0)) == 21 and kept["paths"].has("TOWN_CONTROL"), "return summary: a rank is remembered with no victory path, and known shares stay")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(stored))
 	HudScreenChronicleAway._visit = was
 	HudScreenChronicleAway._recorded_at = was_at
+	_kept(check, session)
 	# Regression (same run): their vassal led the victory race and Ranks didn't say so.
 	session.social = {"allies": ["vassal", "liege"], "allianceRequests": [{"fromPlayerId": "asker", "fealty": {"liegePlayerId": "me"}}], "allianceFealty": {"vassal": {"liegePlayerId": "me"}, "liege": {"liegePlayerId": "liege"}}}
 	check.call(HudScreenRanks.oath_line(session, "vassal") == "Sworn to you" and HudScreenRanks.oath_line(session, "liege") == "Your liege" and HudScreenRanks.oath_line(session, "asker") == "", "ranks: a leader bound to you is marked")
 	session.free()
+
+
+## Regression (fast playtest run 11, pt-oldphone): an app opened twice in a row lost the night's summary.
+static func _kept(check: Callable, session: LiveSession) -> void:
+	var hour := 3600000.0
+	var store := WelcomeBackStore.new()
+	session.welcome_back = {}
+	store.take(session, "WELCOME_BACK", {"at": 50.0 * hour, "elapsedMs": 9.0 * hour, "goldEarned": 90})
+	session.welcome_back = {}
+	var again := WelcomeBackStore.new()
+	again.take(session, "INIT", {})
+	check.call(int(session.welcome_back.get("goldEarned", 0)) == 90, "return summary: the night's summary survives a restart")
+	again.take(session, "WELCOME_BACK", {"at": 50.05 * hour, "elapsedMs": 0.05 * hour, "goldEarned": 1})
+	check.call(int(session.welcome_back["goldEarned"]) == 90, "return summary: a restart minutes later doesn't replace it")
+	again.take(session, "WELCOME_BACK", {"at": 53.0 * hour, "elapsedMs": 2.0 * hour, "goldEarned": 7})
+	check.call(int(session.welcome_back["goldEarned"]) == 7, "return summary: a later absence does")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(again._path()))
+	session.welcome_back = {}

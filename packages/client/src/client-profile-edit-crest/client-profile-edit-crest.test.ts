@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { CosmeticId, CrestCosmeticId, PlayerCosmeticSelection } from "@border-empires/shared";
+import { ClientMessageSchema, type CosmeticId, type CrestCosmeticId, type PlayerCosmeticSelection } from "@border-empires/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
@@ -168,7 +168,9 @@ describe("crest in the Edit Name, Colour & Crest dialog", () => {
     settleCrestSaveFromError("BAD_MSG", '[{"code":"too_small","path":["x"]}]', undefined);
     await flush();
     expect(status()).toBe("Saving…"); // another message's refusal
-    settleCrestSaveFromError("BAD_MSG", '[{"code":"too_big","maximum":24,"path":["cosmeticId"]}]', undefined);
+    // The text the gateway sends: its schema error for the message (gateway-app.ts).
+    const refused = ClientMessageSchema.safeParse({ type: "SET_COSMETIC", slot: "crest", cosmeticId: "x".repeat(25) });
+    settleCrestSaveFromError("BAD_MSG", refused.error?.message ?? "", undefined);
     await flush();
     expect(status()).toBe("Crest not saved.");
     expect(q<HTMLButtonElement>("[data-profile-edit-save]").disabled).toBe(false);

@@ -25,14 +25,14 @@ describe("relay beacon build time in the build menu", () => {
     expect(relayBeaconBuildTimeLabel(stateWithBeacons(4))).toBe("instant");
   });
 
-  it("shows the flat build minute from the sixth beacon on", () => {
-    expect(relayBeaconBuildTimeLabel(stateWithBeacons(5))).toBe("1m");
+  it("shows half the flat build minute from the sixth beacon on", () => {
+    expect(relayBeaconBuildTimeLabel(stateWithBeacons(5))).toBe("30s");
   });
 
   it("prices the settle-then-build chain with the owned-count-aware beacon cost", () => {
     expect(buildManpowerCostForState(stateWithBeacons(0), "RELAY_BEACON")).toBe(50);
     expect(buildManpowerCostForState(stateWithBeacons(5), "RELAY_BEACON")).toBe(100);
-    expect(buildDurationMsForState(stateWithBeacons(5), "RELAY_BEACON")).toBe(60_000);
+    expect(buildDurationMsForState(stateWithBeacons(5), "RELAY_BEACON")).toBe(30_000);
   });
 
   it("applies the AFC Relay Beacon and universal manpower discounts", () => {

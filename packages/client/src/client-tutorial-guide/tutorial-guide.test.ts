@@ -46,6 +46,14 @@ const card = () => document.getElementById("tutorial-guide-root");
 const cardTitle = () => card()?.querySelector(".tg-title")?.textContent ?? "";
 const checklistBubble = () => document.getElementById("onboarding-checklist-bubble");
 const click = (action: string) => (card()?.querySelector(`[data-guide-action="${action}"]`) as HTMLElement | null)?.click();
+/** Both taps of Skip guide, a second apart. */
+const endGuide = (): void => {
+  click("hide");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 1_000);
+  click("hide");
+  clock.mockRestore();
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -257,7 +265,7 @@ describe("tutorial guide in the onboarding corner", () => {
     click("skip"); // explore
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([{ x: 2, y: 0 }]);
-    click("hide");
+    endGuide();
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([]);
   });
@@ -418,6 +426,15 @@ describe("tutorial guide in the onboarding corner", () => {
     expect(skipGuide?.classList.contains("tg-btn")).toBe(true); // a button, not the old faint underlined link
     expect(skipGuide?.closest(".tg-card .tg-actions")).not.toBeNull(); // in the card's own action row: no new HUD element on crowded phones
     click("hide");
+    // Fast playtest run 11: one tap beside Skip ended the guide for the season.
+    expect(card()?.querySelector('[data-guide-action="hide"]')?.textContent).toBe("End guide?");
+    expect(readGuideProgress(EMAIL).status).toBe("active");
+    click("hide");
+    expect(card()).not.toBeNull(); // a double tap is one tap
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 1_000);
+    click("hide");
+    vi.mocked(Date.now).mockRestore();
     expect(card()).toBeNull();
     expect(readGuideProgress(EMAIL).status).toBe("dismissed");
     tickOnboardingUiGateForFrame(state, vi.fn());

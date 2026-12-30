@@ -17,7 +17,7 @@ export const HOUSE_CHARGES_HINT = "Secret goals near your landing · hold them a
 export const SCREEN_HINTS: Readonly<Record<string, string>> = {
   manifest: "Research · paid in coin",
   towns: "Food, growth and buildings",
-  afc: "Your landing base · upgrades for coin",
+  afc: "Your landing base and its upgrades",
   diplomacy: "Fealty and truces",
   ranks: "Victory race",
   chronicle: "What happened · game updates",

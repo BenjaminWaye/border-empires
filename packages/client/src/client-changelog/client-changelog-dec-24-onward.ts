@@ -1,3 +1,6 @@
+import { RUN11_CLARITY_ENTRY } from "./client-changelog-run11-clarity.js";
+import { RUN12_CLARITY_ENTRY } from "./client-changelog-run12-clarity.js";
+import { SHORTER_WAITS_ENTRY } from "./client-changelog-shorter-waits.js";
 import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
@@ -18,6 +21,7 @@ import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { PLOTS_FULL_ENTRY } from "./client-changelog-plots-full.js";
 import { FOUND_TOWNS_ENTRY } from "./client-changelog-found-towns.js";
 import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
 import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-project-part-repeats.js";
@@ -244,5 +248,9 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   GUIDE_CHARGES_ENTRY,
   ORB_EXPLORE_ENTRY,
   RUN10_CLARITY_ENTRY,
+  SHORTER_WAITS_ENTRY,
+  RUN11_CLARITY_ENTRY,
+  RUN12_CLARITY_ENTRY,
+  PLOTS_FULL_ENTRY,
   WEAR_FOUND_CREST_ENTRY
 ];

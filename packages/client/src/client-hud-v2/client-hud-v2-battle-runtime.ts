@@ -22,6 +22,7 @@ import { captureIsBattle } from "./client-hud-v2-tracker.js";
 import { breakdownMatchingOdds } from "./client-hud-v2-battle-odds.js";
 import { winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
+import { TARGET_OUT_OF_SIGHT } from "../client-queue-logic/client-queue-target-selection.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 type BattleMode = "preview" | "live" | "settling" | "result";
@@ -331,7 +332,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     // enemy's shield flag), then the chosen effort on top of them.
     const breakdown = breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
     const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes }));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, noOdds: deps.state.tiles.get(b.tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : undefined }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {

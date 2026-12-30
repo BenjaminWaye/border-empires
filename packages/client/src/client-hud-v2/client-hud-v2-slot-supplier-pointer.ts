@@ -10,6 +10,7 @@ import { structureDisplayName, structureStacksPerTown, SYNTHESIZER_FAMILY_RESOUR
 import type { ClientState } from "../client-state/client-state.js";
 import type { TileActionDef } from "../client-types.js";
 import { hasBuildTech } from "../client-afc-module-access/client-afc-module-access.js";
+import { firstOpenTech } from "./client-hud-v2-first-open-tech.js";
 import { farmPlotPointerState, farmPlotPointerTown } from "./client-hud-v2-farm-plot-pointer.js";
 
 type Supplier = { type: "AETHER_CONDENSER" | "TITANIUM_WORKS" | "UMBRITE_WORKS"; actionId: TileActionDef["id"] };
@@ -41,6 +42,20 @@ const blockedSuppliers = (state: ClientState): ReadonlySet<SlotResource> => {
   }
   cache = { key, blocked };
   return blocked;
+};
+
+/**
+ * A row short of a slot whose supplier is not researched: the Manifest that leads to it, first one first. "Need a free
+ * UMBRITE slot" said nothing of where a slot comes from (fast playtest run 12, pt-predator).
+ */
+export const slotSupplierManifestFor = (disabledReason: string | undefined): { techId: string; label: string } | undefined => {
+  const resource = SLOT_REASON.exec(disabledReason?.trim() ?? "")?.[1] as SlotResource | undefined;
+  const supplier = resource && SUPPLIERS[resource];
+  const state = farmPlotPointerState();
+  const tech = supplier && TECH_REQUIREMENTS_BY_STRUCTURE[supplier.type];
+  if (!supplier || !state || !tech || hasBuildTech(state, tech)) return undefined;
+  const first = firstOpenTech(tech, state.techIds, state.techCatalog);
+  return first && { techId: first.techId, label: `${structureDisplayName(supplier.type)}: ${first.techName}${first.of > 1 ? ` (1 of ${first.of})` : ""}` };
 };
 
 /** Where a row greyed with `disabledReason` should point; undefined unless a building the player has researched supplies that slot. */

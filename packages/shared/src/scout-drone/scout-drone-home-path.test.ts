@@ -37,7 +37,7 @@ describe("scoutDroneHomePath", () => {
   });
 
   // Review of PR #2931: a way round with fewer tiles than the route out can still be slower, over open
-  // ground at 3s a tile, than retracing over home ground at 1s; the drone then retraces.
+  // ground at 1.5s a tile, than retracing over home ground at 0.5s; the drone then retraces.
   it("takes no way round that is not faster than `maxMs`, the time retracing would take", () => {
     const fastest = flightMs(scoutDroneHomePath({ x: 20, y: 25 }, LAUNCH, world, NO_LIMIT)!);
     expect(scoutDroneHomePath({ x: 20, y: 25 }, LAUNCH, world, fastest)).toBeUndefined();

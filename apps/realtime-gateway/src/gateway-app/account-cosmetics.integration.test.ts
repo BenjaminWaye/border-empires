@@ -54,6 +54,10 @@ describe("account cosmetics integration", () => {
     owner.sock.socket.send(JSON.stringify({ type: "SET_COSMETIC", slot: "musterFlag", cosmeticId: "flag-high-noble" }));
     expect((await nextTypedMessage(owner.sock, "not owned", "ERROR")).code).toBe("COSMETIC_NOT_OWNED");
 
+    // Judged by its own id: the old-structure-name upgrade once turned it into a too-long one (BAD_MSG).
+    owner.sock.socket.send(JSON.stringify({ type: "SET_COSMETIC", slot: "crest", cosmeticId: "crest-world-engine" }));
+    expect((await nextTypedMessage(owner.sock, "crest not owned", "ERROR")).code).toBe("COSMETIC_NOT_OWNED");
+
     // Granting needs the admin token.
     const refused = await fetch(grantUrl, { method: "POST", headers: { "content-type": "application/json" }, body: grantBody });
     expect(refused.status).toBe(401);

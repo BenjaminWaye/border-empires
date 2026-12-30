@@ -54,6 +54,14 @@ const footholdDoneState = () => {
 const card = () => document.getElementById("tutorial-guide-root");
 const cardTitle = () => card()?.querySelector(".tg-title")?.textContent ?? "";
 const click = (action: string) => (card()?.querySelector(`[data-guide-action="${action}"]`) as HTMLElement | null)?.click();
+/** Both taps of Skip guide, a second apart. */
+const endGuide = (): void => {
+  click("hide");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 1_000);
+  click("hide");
+  clock.mockRestore();
+};
 const styles = () => Array.from(document.head.querySelectorAll("style")).map((s) => s.textContent).join("\n");
 const pinned = (): string[] => discoveryTipPins().map((pin) => pin.id);
 const queueTips = (state: { discoveryTipQueue: Parameters<typeof enqueueDiscoveryTip>[0] }, ...ids: Parameters<typeof enqueueDiscoveryTip>[1][]): void => {
@@ -241,7 +249,7 @@ describe("discovery tips while the guide runs", () => {
     expect(state.discoveryTipQueue).toEqual(["DOCK"]);
     expect(isDiscoveryTipSeen("TOWN", EMAIL)).toBe(true);
 
-    click("hide");
+    endGuide();
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(pinned()).toEqual(["DOCK"]);
   });

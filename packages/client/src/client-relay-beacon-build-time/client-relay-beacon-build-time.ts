@@ -1,5 +1,5 @@
 // Relay Beacon build time for the build menu. The first RELAY_BEACON_FIRST_TIER_COUNT
-// beacons a player owns are placed instantly; the rest take the flat STRUCTURE_BUILD_MS.
+// beacons a player owns are placed instantly; the rest take RELAY_BEACON_BUILD_MS.
 import {
   afcInstantBuildFor,
   relayBeaconBuildDurationMs,

@@ -69,7 +69,7 @@ export const waystationCardWontShow = (x: number, y: number): void => {
 };
 
 export const COSMETIC_FOUND_ID = "waystation-activation-cosmetic-found";
-const WEAR_ID = "waystation-activation-wear";
+export const WEAR_ID = "waystation-activation-wear";
 
 /** Adds the find's picture beside the waystation's own reward. */
 export const addCosmeticToCard = (overlay: Element, find: CosmeticFind): void => {
@@ -85,7 +85,13 @@ export const addCosmeticToCard = (overlay: Element, find: CosmeticFind): void =>
     line: find.isGuest ? "Save your empire to keep it." : "Yours to keep.",
     action: wear ? { id: WEAR_ID, label: "Wear" } : undefined
   }));
-  rewards.querySelector(`#${WEAR_ID}`)?.addEventListener("click", () => wear?.(find.cosmeticId));
+  rewards.querySelector(`#${WEAR_ID}`)?.addEventListener("click", (event) => {
+    wear?.(find.cosmeticId);
+    // A crest is only on once saved in its dialog, so its button stays.
+    if (isCrestCosmeticId(find.cosmeticId) || !(event.currentTarget instanceof HTMLButtonElement)) return;
+    event.currentTarget.textContent = "Wearing";
+    event.currentTarget.disabled = true;
+  });
 };
 
 const mountedCardFor = (key: string): Element | null => {

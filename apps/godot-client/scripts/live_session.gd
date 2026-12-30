@@ -76,6 +76,7 @@ var chronicle: Array = []
 var actions := {}
 ## The newest WELCOME_BACK the server sent (the Chronicle's "Since you last looked").
 var welcome_back := {}
+var _welcome := WelcomeBackStore.new()
 ## Houses that saw our land first (HOUSES_SAW_YOU comes right after INIT, before SocialEnvoy exists).
 var houses_saw_us: Array = []
 var reach := {}
@@ -278,9 +279,7 @@ func _take_shared(key: String, value: Variant) -> void:
 
 func _on_message(type: String, body: Dictionary) -> void:
 	afc.take(type, body)
-	if type == "WELCOME_BACK" and float(body.get("at", now_ms())) > float(welcome_back.get("at", -1.0)):
-		welcome_back = body.duplicate()
-		welcome_back["at"] = float(body.get("at", now_ms()))
+	_welcome.take(self, type, body)
 	if type == "HOUSES_SAW_YOU" and body.get("houseIds") is Array:
 		houses_saw_us = body["houseIds"]
 	raw.emit(type, body)

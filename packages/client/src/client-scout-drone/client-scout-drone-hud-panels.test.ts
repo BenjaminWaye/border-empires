@@ -10,7 +10,7 @@ import { closeDiplomacyTradeScreen, openDiplomacyTradeScreen } from "../client-d
 import { screen } from "../client-hud-v2/client-hud-v2-context.js";
 import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { createHudV2Sheet } from "../client-hud-v2/client-hud-v2-sheet.js";
-import { renderScoutDroneHud } from "./client-scout-drone-hud.js";
+import { SCOUT_REPORT_READ_MS, renderScoutDroneHud } from "./client-scout-drone-hud.js";
 
 const baseState = () => {
   const state = createInitialState();
@@ -66,6 +66,21 @@ describe("Explore pill never covers an open panel", () => {
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(true);
     closeDiplomacyTradeScreen();
+  });
+
+  // Fast playtest run 12 (five of six players): a report already read came back after every screen.
+  it.each([[SCOUT_REPORT_READ_MS, false], [SCOUT_REPORT_READ_MS - 1, true]])("a report on screen for %i ms: back after a screen closes: %s", (seenMs, back) => {
+    const state = baseState();
+    state.scoutDroneReport = { at: 1_000, explored: 5, targetX: 2, targetY: 2, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, resourcesSighted: [], planetaryDefenseTiles: 0, empiresSighted: [], finds: [] } as unknown as NonNullable<typeof state.scoutDroneReport>;
+    renderScoutDroneHud(state, deps());
+    const cardShown = (): boolean => document.getElementById("scout-report-card")?.style.display === "flex";
+    expect(cardShown()).toBe(true);
+    screen.id = "manifest";
+    renderScoutDroneHud(state, { ...deps(), now: () => 1_000 + seenMs });
+    expect(cardShown()).toBe(false);
+    screen.id = null;
+    renderScoutDroneHud(state, { ...deps(), now: () => 1_100 + seenMs });
+    expect(cardShown()).toBe(back);
   });
 
   // Fast playtest run 4 (pt-explorer): closing a tile's sheet redraws nothing, so the pill stayed away until something else did.

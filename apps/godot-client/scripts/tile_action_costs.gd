@@ -17,6 +17,7 @@ const FRONTIER_CLAIM_MS := 7500.0
 const FOREST_CLAIM_MULT := 1.5
 const HILLS_CLAIM_PENALTY_MS := 3750.0
 const STRUCTURE_BUILD_MS := 60000.0
+const BEACON_BUILD_MS := 30000.0
 const STRUCTURE_REMOVAL_MS := 30000.0
 const BEACON_FIRST_TIER_COUNT := 5
 const BEACON_FIRST_TIER_MANPOWER := 50
@@ -118,6 +119,18 @@ static func terrain_note(world: WorldData, index: int) -> String:
 	return " (Forest)" if TileTitle.forest(world, index) else (" (Hills)" if TileTitle.hills(world, index) else "")
 
 
+## routeManpowerReason (client-tile-action-neutral.ts): a route that costs more than the pool can hold says how long it is.
+## `by_sea`: its first step already crosses from a dock of ours, which the steps alone don't show.
+static func route_short(session: LiveSession, route: PackedInt32Array, total: int, by_sea := false) -> String:
+	var cap := float(session.player.get("manpowerCap", 0))
+	if cap <= 0.0 or total <= cap:
+		return "Need %d manpower" % total
+	var width := session.world.width
+	for i in range(1, route.size()):
+		by_sea = by_sea or ReachDisk.chebyshev(session.world, route[i - 1] % width, route[i - 1] / width, route[i] % width, route[i] / width) > 1
+	return "%d tiles%s · needs %s manpower" % [route.size(), "" if by_sea else " by land", HudScreenChronicleAhead._count(total)]
+
+
 ## frontierClaimCostLabelForTile: "10 manpower + 0 coin • 11s (Forest)".
 static func claim_label(world: WorldData, index: int, cost: int) -> String:
 	return "%d manpower + %d coin • %ds%s" % [cost, FRONTIER_CLAIM_COST, int(round(claim_ms(world, index) / 1000.0)), terrain_note(world, index)]
@@ -166,7 +179,7 @@ static func beacon_manpower(session: LiveSession) -> int:
 
 
 static func beacon_build_ms(session: LiveSession) -> float:
-	return 0.0 if beacon_count(session) < BEACON_FIRST_TIER_COUNT else STRUCTURE_BUILD_MS
+	return 0.0 if beacon_count(session) < BEACON_FIRST_TIER_COUNT else BEACON_BUILD_MS
 
 
 static func free_slots(session: LiveSession, resource: String) -> int:
