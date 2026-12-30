@@ -3,7 +3,7 @@ import { WAYSTATION_MANPOWER_GRANT, WAYSTATION_POP_BURST, WAYSTATION_VISION_REVE
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { resourceIconHtml } from "../client-resource-icons/client-resource-icons.js";
 import { WEAR_ID, addCosmeticToCard, takeCosmeticFoundForCard, waystationCardWontShow } from "./client-waystation-cosmetic-found.js";
-import { rewardHtml, toggleReward, type WaystationReward } from "./client-waystation-reward-html.js";
+import { rewardHtml, toggleReward, unreadMedal, type WaystationReward } from "./client-waystation-reward-html.js";
 import "./client-waystation-activation.css";
 
 export type { WaystationGrantedEffect };
@@ -38,6 +38,8 @@ export type WaystationActivationInfo = {
   onJumpToLocation: () => void;
   /** TECH only: opens the tech detail panel for grantedTechId from its details. Omit to leave that button out. */
   onViewTech?: (techId: string) => void;
+  /** Whether a dialog a popup must not cover is up (client-waystation-activation-gate.ts): a returning card waits for it. */
+  popupBlocked?: () => boolean;
 };
 
 const RESOURCE_LABEL: Record<"FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE", string> = {
@@ -138,6 +140,9 @@ export const showWaystationActivationOverlay = (info: WaystationActivationInfo):
 
 /** A tap meant for the map as the card came up doesn't close it. */
 export const WAYSTATION_CARD_TAP_GUARD_MS = 600;
+/** "Go there" shows the map: a card with something unread comes back after a look at it. */
+export const WAYSTATION_CARD_LOOK_MS = 4_000;
+const RETURN_RECHECK_MS = 400;
 
 const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close: () => void): HTMLElement | undefined => {
   const reward = rewardFor(info);
@@ -159,11 +164,29 @@ const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close:
   document.body.appendChild(overlay);
   overlay.style.display = "grid";
 
-  const mountedAt = Date.now();
+  let mountedAt = Date.now();
+  let release = close;
   const dismiss = (): void => {
     if (!overlay.isConnected) return;
     overlay.remove();
-    close();
+    release();
+  };
+  // An action on one reward took the player away with the other unread: the same card comes back, open on that one,
+  // once the screen it opened is closed (the queue's hold).
+  const comeBack = (): void => {
+    if (info.popupBlocked?.()) {
+      setTimeout(comeBack, RETURN_RECHECK_MS);
+      return;
+    }
+    enqueueFullscreenCard({ key: `waystation-return:${info.x},${info.y}`, show: (closeAgain) => {
+      const unread = unreadMedal(overlay);
+      if (!unread) return undefined;
+      release = closeAgain;
+      mountedAt = Date.now();
+      document.body.appendChild(overlay);
+      toggleReward(unread);
+      return overlay;
+    } });
   };
   // One listener: a cosmetic's picture can join the card after it opened.
   overlay.addEventListener("click", (event) => {
@@ -176,7 +199,11 @@ const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close:
     if (action) {
       if (action.id === "waystation-activation-jump") info.onJumpToLocation();
       else if (action.id === "waystation-activation-view-tech" && info.grantedTechId) info.onViewTech?.(info.grantedTechId);
-      return dismiss();
+      const unread = unreadMedal(overlay);
+      dismiss();
+      if (unread && action.id === "waystation-activation-jump") setTimeout(comeBack, WAYSTATION_CARD_LOOK_MS);
+      else if (unread) comeBack();
+      return;
     }
     if (event.target.closest("#waystation-activation-close")) return dismiss();
     if (!event.target.closest(".wsr-about") && Date.now() - mountedAt >= WAYSTATION_CARD_TAP_GUARD_MS) dismiss();
