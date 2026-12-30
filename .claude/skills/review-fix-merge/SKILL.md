@@ -143,9 +143,19 @@ for the review subagent (if omitted, it inherits the session's effort).
     Note that a merge to `develop` triggers the automatic staging deploy.
 12. **Clean up** (per `docs/agents/concurrent-agents.md`): `git fetch origin develop`, verify the merge
     commit and the PR head tip are both reachable from `origin/develop`
-    (`git merge-base --is-ancestor <head-sha> origin/develop`), remove the worktree, delete the
-    local branch, delete the remote branch, then re-check with
-    `git worktree list`, `git branch --list`, `git branch -r --list`.
+    (`git merge-base --is-ancestor <head-sha> origin/develop`). Then, from the
+    primary checkout (never from inside the worktree being removed):
+    - remove this PR's worktree with `git worktree remove <worktree path>` (no
+      `--force`; if git refuses, report what is left instead of forcing),
+    - delete the local branch (`git branch -d <head>`) and the remote branch
+      (`git push origin --delete <head>`),
+    - sweep other stale worktrees: `bash <(git show origin/develop:scripts/worktree-gc.sh) --quiet`.
+      It only removes worktrees that are merged, clean and over a day old,
+      so it is safe while other agents are working. Report its summary line.
+
+    Then re-check with `git worktree list`, `git branch --list <head>` and
+    `git branch -r --list origin/<head>`. Do not report the task done while this
+    PR's worktree or branches still exist; say which step is pending instead.
 
 ## Final report
 
