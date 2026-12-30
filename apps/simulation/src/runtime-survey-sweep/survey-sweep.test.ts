@@ -6,7 +6,7 @@ type SurveySweepPayload = {
   type: "SURVEY_SWEEP_RESULT";
   center: { x: number; y: number };
   halfExtent: number;
-  pings: Array<{ x: number; y: number; kind: "resource" | "town" }>;
+  pings: Array<{ x: number; y: number; kind: "resource" | "town"; unidentified?: true }>;
 };
 
 const makePlayer = (id: string, techIds: string[] = []) => ({
@@ -84,10 +84,10 @@ describe("survey sweep", () => {
     expect(payload.center).toEqual({ x: 0, y: 0 });
     expect(payload.halfExtent).toBe(25);
     expect(payload.pings).toEqual([
-      { x: 25, y: 0, kind: "resource" },
-      { x: 20, y: 20, kind: "resource" },
-      { x: 0, y: 24, kind: "resource" },
-      { x: 0, y: 25, kind: "resource" },
+      { x: 25, y: 0, kind: "resource", unidentified: true },
+      { x: 20, y: 20, kind: "resource", unidentified: true },
+      { x: 0, y: 24, kind: "resource", unidentified: true },
+      { x: 0, y: 25, kind: "resource", unidentified: true },
       { x: 22, y: 20, kind: "town" }
     ]);
     expect(payload.pings).not.toContainEqual({ x: 2, y: 0, kind: "resource" });

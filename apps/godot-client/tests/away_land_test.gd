@@ -48,6 +48,11 @@ static func run(check: Callable) -> void:
 	check.call(HudScreenChronicleAway.rank_move(session) == [18, 21], "return summary: says how the rank changed")
 	HudScreenChronicleAway.record(session)
 	check.call(int(HudScreenChronicleAway._load(HudScreenChronicleAway._key(session))["latest"].get("rank", 0)) == 21, "return summary: a rank that arrives late is remembered at once")
+	# Regression (run 12, three players): "rank fell, no reason given".
+	check.call(HudScreenChronicleAway.rank_why(session) == "", "return summary: no score remembered, no reason")
+	HudScreenChronicleAway._visit["baseline"]["score"] = 120.0
+	session.leaderboard["overall"][0]["score"] = 131.0
+	check.call(HudScreenChronicleAway.rank_why(session) == "Your score 120 → 131 · other Houses grew faster", "return summary: why the rank fell (%s)" % HudScreenChronicleAway.rank_why(session))
 	HudScreenChronicleAway._visit["baseline"]["rank"] = 21
 	check.call(HudScreenChronicleAway.rank_move(session).is_empty(), "return summary: an unchanged rank says nothing")
 	# Regression (fast playtest run 11, pt-oldphone): a House on no victory path fell from #16 to #21 and wasn't told.

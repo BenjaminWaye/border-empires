@@ -1,4 +1,5 @@
-// Regression (fast playtest run 11, pt-grandparent): the charter's FOOD bill was only learned after the permanent choice.
+// Regressions: the charter's FOOD bill was only learned after the permanent choice (fast playtest run 11, pt-grandparent),
+// then its count was out of date by the time of the choice (run 12, pt-oldphone).
 import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { techEntryById } from "../tech-domain-bridge/tech-domain-catalogs.js";
@@ -12,22 +13,10 @@ const player = (domainIds: string[]) => ({ id: "me", techIds: new Set([...techEn
 const charter = (tiles: DomainTileState[]): string | undefined => afcInstallationPreviews(player(["afc-dominion-1"]), tiles)["afc-dominion-2"];
 
 describe("Colonial Charter preview", () => {
-  it("says how many engines come and the FOOD slots they take", () => {
-    expect(charter([town(5, 5), mine(6, 5), town(20, 20), mine(21, 20)])).toBe("Current delivery: 2 Incubation Engines, taking 2 FOOD slots. Each town you add takes 1 FOOD slot more.");
-    expect(charter([town(5, 5), mine(6, 5)])).toContain("1 Incubation Engine, taking 1 FOOD slot.");
-  });
-
-  it("leaves out towns the charter passes over", () => {
-    const engine = mine(6, 5, { economicStructure: { ownerId: "me", type: "INCUBATION_ENGINE", status: "active" } } as Partial<DomainTileState>);
-    const passed = [
-      town(5, 5), engine, mine(4, 5), // has an engine
-      town(20, 20), // no open plot
-      town(30, 30, { populationTier: "SETTLEMENT" }), mine(31, 30),
-      town(40, 40, {}, { ownershipState: "FRONTIER" }), mine(41, 40),
-      town(50, 50, {}, { ownerId: "rival" }), mine(51, 50)
-    ];
-    passed.push(town(60, 60), mine(61, 60), mine(62, 60, { ownerId: "rival", naturalWonder: { type: "x" } } as unknown as Partial<DomainTileState>)); // only plot beside a rival's relic
-    expect(charter(passed)).toBe("Current delivery: none. Each town you add takes 1 FOOD slot more.");
+  it("states the rule per town, so it can't go stale as towns grow", () => {
+    const rule = "Each garrisoned town with an open plot and no Incubation Engine gets one, once. New towns too. Each takes 1 FOOD slot.";
+    expect(charter([town(5, 5), mine(6, 5)])).toBe(rule);
+    expect(charter([town(5, 5), mine(6, 5), town(20, 20), mine(21, 20)])).toBe(rule);
   });
 
   it("keeps the other choice's preview at that tier, and is gone once the choice is made", () => {

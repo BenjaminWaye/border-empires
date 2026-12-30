@@ -51,6 +51,8 @@ import {
 // -- e.g. openUnexploredTileActionMenu's UnexploredTileMenuDeps -- can call
 // this directly without fabricating the rest of that interface.
 export const NO_WAY_BY_LAND = "No way there by land";
+/** The route search gave up before it reached the tile (far off, or walled in): no row at all left the player guessing (fast playtest run 12, pt-warlord). */
+export const NO_WAY_FOUND = "No way found from your land";
 
 /**
  * Why a route can't be paid. One that costs more than the pool can ever hold says how long the way is: a town just
@@ -101,6 +103,7 @@ export const expandToAction = (
   const plan = planWaypoint({ x: tile.x, y: tile.y }, { state, keyFor: deps.keyFor, isInReach });
   // Nothing leads there: say so, instead of a price for a road over water that isn't there (fast playtest run 6, pt-explorer).
   if (plan.blockReason === "NO_PATH" && !plan.searchCapped) return { id, label: "Expand To", disabled: true, disabledReason: NO_WAY_BY_LAND };
+  if (plan.searchCapped) return { id, label: "Expand To", disabled: true, disabledReason: NO_WAY_FOUND };
   if (!plan.reachable) return undefined;
   return {
     id,

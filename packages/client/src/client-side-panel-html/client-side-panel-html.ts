@@ -1,4 +1,4 @@
-import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, wrappedChebyshevDistance, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
@@ -82,7 +82,7 @@ export const musterStatusText = (
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = `${musterBaseStatusText(flag, nowMs)}${arrivalText(flag)}`;
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${arrivalText(flag)}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -124,6 +124,13 @@ const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
 const heldText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "regiments">): string => {
   if (!flagsFillFromRegimentsOnly() || !flag.regiments) return `${Math.floor(flag.amount)} manpower`;
   return `${flag.regiments.length} regiment${flag.regiments.length === 1 ? "" : "s"}`;
+};
+
+/** " 4 tiles to go." while a march claims or fights its way: its figures moved with nothing to say how far it had got (run 12, pt-warlord). */
+const marchTilesToGo = (flag: Pick<ManpowerPanelMusterFlag, "mode" | "inFlight" | "fightX" | "fightY" | "targetX" | "targetY">): string => {
+  if (flag.mode !== "MARCH" || !flag.inFlight || flag.fightX === undefined || flag.fightY === undefined || flag.targetX === undefined || flag.targetY === undefined) return "";
+  const left = wrappedChebyshevDistance(flag.fightX, flag.fightY, flag.targetX, flag.targetY);
+  return left > 0 ? ` ${left} ${left === 1 ? "tile" : "tiles"} to go.` : "";
 };
 
 const musterBaseStatusText = (

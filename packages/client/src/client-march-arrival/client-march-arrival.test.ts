@@ -41,7 +41,7 @@ describe("march arrival", () => {
     const flag = { mode: "MARCH" as const, amount: 100, x: 10, y: 10, targetX: 10, targetY: 13, inFlight: true, fightX: 10, fightY: 11, fightClaim: true };
     const tiles = strip(4, { 0: "me" });
     const [marching] = withMarchArrival({ me: "me", tiles }, [flag], 90_000);
-    expect(musterStatusText(marching!, 0)).toMatch(/^Claiming \(10, 11\)\. Reaches \(10, 13\) in ~\d+s\.$/);
+    expect(musterStatusText(marching!, 0)).toMatch(/^Claiming \(10, 11\)\. 2 tiles to go\. Reaches \(10, 13\) in ~\d+s\.$/);
     expect(musterStatusText({ ...marching!, fightY: 13, fightClaim: false }, 0)).not.toContain("Reaches");
     expect(withMarchArrival({ me: "me", tiles }, [{ ...flag, mode: "HOLD" as const }, { ...flag, regiments: [] }], 90_000).some((f) => f.arrival)).toBe(false);
   });

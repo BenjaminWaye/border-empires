@@ -104,6 +104,7 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
     tiles: state.tiles.values(),
     techIds: state.techIds,
     techName: state.techCatalog.find((tech) => tech.id === techId)?.name,
+    techs: state.techCatalog,
     otherTownsSlots,
     from: town,
     plots
@@ -132,6 +133,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const upgradeShortfall = upgrade?.available
     ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier)
     : undefined;
+  const growthShortfall = upgrade && !upgrade.available ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier) : undefined;
   const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall?.kind === "town";
   const upgradeNote = townTierUpgradeNote(townKey, Date.now());
   const regions = townScreenRegions({
@@ -165,6 +167,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
     ...(biotaShort ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
     ...(upgrade && upgradeShortfall ? { upgradeBiota: { target: upgrade.targetTier, shortfall: upgradeShortfall } } : {}),
+    ...(growthShortfall ? { growthBiota: growthShortfall } : {}),
     ...(upgradeNote ? { upgradeNote } : {}),
     ...placeButtonState(placeFlash, screen.townBuildSelection, Date.now())
   });

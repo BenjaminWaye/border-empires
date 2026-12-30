@@ -18,7 +18,7 @@ export const SCREEN_HINTS: Readonly<Record<string, string>> = {
   manifest: "Research · paid in coin",
   towns: "Food, growth and buildings",
   regiments: "Your armies · where they are",
-  afc: "Your landing base · upgrades for coin",
+  afc: "Your landing base and its upgrades",
   diplomacy: "Fealty and truces",
   ranks: "Victory race",
   chronicle: "What happened · game updates",

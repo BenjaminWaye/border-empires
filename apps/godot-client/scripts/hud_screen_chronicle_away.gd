@@ -349,6 +349,9 @@ static func _snapshot(session: LiveSession, now: float) -> Dictionary:
 	var rank := HudRankNotice.own_rank(session.leaderboard, session.self_id)
 	if rank > 0:
 		out["rank"] = rank
+		var score: Variant = HudRankNotice.own_entry(session.leaderboard, session.self_id).get("score")
+		if score != null:
+			out["score"] = float(score)
 	return out
 
 
@@ -359,6 +362,20 @@ static func rank_move(session: LiveSession) -> Array:
 	var before := int(_visit["baseline"].get("rank", 0))
 	var now := HudRankNotice.own_rank(session.leaderboard, session.self_id)
 	return [] if before <= 0 or now <= 0 or before == now else [before, now]
+
+
+## rankScoreText (client-hud-v2-chronicle-progress.ts): why, as far as the scores say, or "".
+static func rank_why(session: LiveSession) -> String:
+	var move := rank_move(session)
+	var entry := HudRankNotice.own_entry(session.leaderboard, session.self_id)
+	if move.is_empty() or not _visit["baseline"].has("score") or entry.get("score") == null:
+		return ""
+	var before := float(_visit["baseline"]["score"])
+	var now := float(entry["score"])
+	var was := HudScreenTownText.fmt(before)
+	var current := HudScreenTownText.fmt(now)
+	var text := "Your score is still %s" % current if was == current else "Your score %s → %s" % [was, current]
+	return text + " · other Houses grew faster" if int(move[1]) > int(move[0]) and now >= before else text
 
 
 static func _path(key: String) -> String:
@@ -453,7 +470,14 @@ static func rank_row(s: HudScreenChronicle) -> Control:
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.add_child(s.text("Rank since your last visit", HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
 	place.add_child(s.text("#%d → #%d" % ranked, HudKit.mono_bold_font, 13, HudKit.GREEN_HI if int(ranked[1]) < int(ranked[0]) else HudKit.RED_HI, false, 1.35))
-	return _opens_ranks(s, place)
+	var why := rank_why(s.session)
+	if why == "":
+		return _opens_ranks(s, place)
+	var column := HudKit.column(2)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(place)
+	column.add_child(s.text(why, HudKit.body_regular_font, 12, HudKit.MUTED, true, 1.35))
+	return _opens_ranks(s, column)
 
 
 static func _opens_ranks(s: HudScreenChronicle, content: Control) -> Control:

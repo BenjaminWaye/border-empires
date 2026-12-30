@@ -23,6 +23,7 @@ import { breakdownMatchingOdds } from "./client-hud-v2-battle-odds.js";
 import { winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
 import { regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { TARGET_OUT_OF_SIGHT } from "../client-queue-logic/client-queue-target-selection.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 type BattleMode = "preview" | "live" | "settling" | "result";
@@ -341,7 +342,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     // Why the sheet holds Go (regiments nothing can raise) reads here too, with Confirm held.
     const held = document.querySelector<HTMLButtonElement>(`${SHEET} [data-effort-go]`)?.disabled === true;
     const notes = sheetNotes([`${SHEET} [data-effort-fill]`, `${SHEET} [data-effort-gate]:not([hidden])`].map((selector) => document.querySelector(selector)?.textContent).filter(Boolean).join("\n"));
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held }));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held, noOdds: deps.state.tiles.get(b.tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : undefined }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {
