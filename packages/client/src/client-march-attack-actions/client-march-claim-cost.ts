@@ -6,7 +6,7 @@
 //   what it holds above the commitment stays in the flag for the fights on the way.
 // The tile count follows the land route the march takes (marchRoutePath), the straight line when there is none;
 // fog counts as land to claim unless the season's seeded terrain says it is sea; known water and owned ground do not.
-import { WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
+import { FRONTIER_ATTACK_MUSTER_COST, WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { marchRoutePath, type MarchRouteState } from "./client-march-route.js";
 
@@ -73,6 +73,26 @@ export const marchClaimTiles = (state: Pick<ClientState, "tiles"> & Partial<Marc
     else if (tile?.terrain === "LAND" && !tile.ownerId) open ??= point;
   }
   return footholds < FOOTHOLD_TILES && open ? [...claims, open] : claims;
+};
+
+/**
+ * What a rival's open land on the way can wear off the regiments: a march fights one tile either side of its route too
+ * (sim MARCH_PATH_BAND_RADIUS), and every such tile takes FRONTIER_ATTACK_MUSTER_COST. An upper bound: tiles beside
+ * the route are skipped when the way ahead is clear. The sheet priced only unowned land, one tile wide, so a plan of
+ * "110 MP" took the regiments from 400 to 220 and the pool refilled them (six-player playtest 2026-12-31, pt-warlord).
+ */
+export const marchRivalLandWear = (state: Pick<ClientState, "tiles"> & Partial<MarchRouteState & Pick<ClientState, "allies">>, origin: Point, target: Point, keyFor: (x: number, y: number) => string): number => {
+  const route = marchRoutePath({ me: state.me ?? "", tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const open = new Set<string>();
+  for (const { x, y } of route ?? []) {
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) {
+      const key = keyFor(wrap(x + dx, WORLD_WIDTH), wrap(y + dy, WORLD_HEIGHT));
+      const tile = state.tiles.get(key);
+      if (tile?.terrain === "LAND" && tile.ownershipState === "FRONTIER" && tile.ownerId && tile.ownerId !== state.me && !state.allies?.includes(tile.ownerId)) open.add(key);
+    }
+  }
+  open.delete(keyFor(target.x, target.y));
+  return open.size * FRONTIER_ATTACK_MUSTER_COST;
 };
 
 /**

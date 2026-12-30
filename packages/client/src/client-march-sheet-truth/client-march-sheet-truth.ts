@@ -78,6 +78,10 @@ export const regimentMarchPoolLine = (claims: number, training: number, pool: nu
   return pool !== undefined && Number.isFinite(pool) && claims + training > pool ? `${line} · you have ${Math.floor(pool).toLocaleString("en-US")}` : line;
 };
 
+/** The regiments pay for a rival's open land, not the pool, so it is a line of its own. */
+export const regimentMarchWearLine = (wear: number): string =>
+  wear > 0 ? `Rival land on the way wears your regiments by up to ${wear.toLocaleString("en-US")}` : "";
+
 /** Holds Go when the land on the way costs more than the pool can ever hold; the player can still send. */
 export const marchClaimsGate = (claims: number, manpowerCap: number): GoGate | undefined =>
   claims > manpowerCap && manpowerCap > 0

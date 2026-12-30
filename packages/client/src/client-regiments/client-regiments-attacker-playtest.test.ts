@@ -152,6 +152,17 @@ describe("a flag's Attack… sheet", () => {
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });
 
+  // Six-player playtest 2026-12-31 (pt-warlord): the plan said 110 MP and the regiments lost 180 more on a rival's open land.
+  it("says how much a rival's open land on the way can wear off the regiments", () => {
+    expect((open(), notes())).not.toContain("wears your regiments");
+    document.body.innerHTML = "";
+    open((state) => {
+      // Beside the route counts too: a march fights up to three tiles wide.
+      for (const [x, y] of [[2, 3], [1, 2], [2, 2]] as const) state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId: "them", ownershipState: "FRONTIER" } as Tile);
+    });
+    expect(notes()).toContain("Rival land on the way wears your regiments by up to 45");
+  });
+
   // Six-player playtest 2026-12-29: nothing said a march cost more than the player had, or could ever have.
   it("says when the land on the way is out of reach, and still lets you send", () => {
     const { sendGameMessage } = open((state) => { state.manpower = 4; state.manpowerCap = 5; });

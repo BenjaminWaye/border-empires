@@ -22,8 +22,8 @@ import { aboutTimeText, marchArrivalMs } from "./client-march-arrival/client-mar
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
-import { marchClaimCostNote, marchClaimTiles, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
-import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+import { marchClaimCostNote, marchClaimTiles, marchFlagFillNote, marchRivalLandWear } from "./client-march-attack-actions/client-march-claim-cost.js";
+import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, regimentMarchWearLine, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -113,7 +113,7 @@ export const marchSheetNote = (
 export const showArrowGestureConfirmSheet = (
   state: Pick<ClientState, "tiles" | "manpowerCap" | "pendingArrowGestureConfirm" | "arrowGesture" | "me" | "winChancePaint" | "attackPreviewCacheByKey" | "captureAlert"> &
     Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult"> & Partial<Pick<ClientState, "manpower">> &
-    Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges" | "defensibilityPct" | "ownedT" | "settledT" | "settledE">> &
+    Partial<Pick<ClientState, "allies" | "dockPairs" | "activeAetherBridges" | "defensibilityPct" | "ownedT" | "settledT" | "settledE">> &
     SupplyWarningState & Partial<Pick<ClientState, "domainIds">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
@@ -126,6 +126,7 @@ export const showArrowGestureConfirmSheet = (
   const claimTiles = marchClaimTiles(state, origin, target, keyFor);
   const claimPrices = claimTiles.map((tile) => expandManpowerCostForTarget(state, tile));
   const claimsTotal = claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0);
+  const wearLine = inRegiments ? regimentMarchWearLine(marchRivalLandWear(state, origin, target, keyFor)) : "";
   // In regiments: the ones the target takes, which the flag calls and trains by itself once the march is ordered.
   const callAt = (ratio: number): RegimentCallPlan | undefined => (inRegiments ? regimentMarchCall(state, origin, target, ratio, floor, keyFor) : undefined);
   const callFor = (commitManpower: number): RegimentCallPlan | undefined => callAt(regimentAttackRatio(commitManpower, floor));
@@ -146,7 +147,7 @@ export const showArrowGestureConfirmSheet = (
     return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
   };
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

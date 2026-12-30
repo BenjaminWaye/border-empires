@@ -145,6 +145,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag's Orders panel fits on a phone: the effort choice and what the order risks are no longer cut off",
     "A march calls your ready regiments as soon as you order it, not only once it stands beside its target",
     "A march that is short of manpower still says how long it takes at the least",
+    "The March sheet says how much a rival's open land on the way can wear off your regiments",
     "On the staging server only, to try it out"
   ]
 };
