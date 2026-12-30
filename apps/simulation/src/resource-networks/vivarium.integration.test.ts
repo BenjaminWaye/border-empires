@@ -19,6 +19,8 @@ function fixture({ tier, vivaria, biotaSite, techs = [BIOTA_TECH, "census-record
   for (const [x, y] of ([[9, 9], [10, 9], [11, 9]] as const).slice(0, vivaria)) {
     tiles.find(tile => tile.x === x && tile.y === y)!.economicStructure = { ownerId: "p", type: "VIVARIUM", status: "active" };
   }
+  // A town makes coin once it has a working coin building.
+  tiles.find(tile => tile.x === 9 && tile.y === 11)!.economicStructure = { ownerId: "p", type: "MANUFACTORY", status: "active" };
   if (depot) tiles.find(tile => tile.x === 11 && tile.y === 11)!.economicStructure = { ownerId: "p", type: "ANCILLARY_DEPOT", status: "active" };
   for (let i = 0; i < farms; i += 1) tiles.push({ ...land(40 + i, 40), resource: "FARM" });
   tiles.push({

@@ -25,8 +25,9 @@ describe("town tier upgrade confirm sheet", () => {
     const sheet = townTierUpgradeConfirmSheet(state, town);
     expect(sheet?.title).toBe("Upgrade Aelwatch to Great City?");
     expect(sheet?.consequences[0]).toBe("80 coin");
-    expect(sheet?.consequences[1]).toBe("1 more FOOD slot, for good");
-    expect(sheet?.consequences[2]).toMatch(/^Will be Unruly as a Great City \(\d of 3 sedative biota\)/);
+    expect(sheet?.consequences[1]).toBe("Upkeep 6 → 18 coin a day");
+    expect(sheet?.consequences[2]).toBe("1 more FOOD slot, for good");
+    expect(sheet?.consequences[3]).toMatch(/^Will be Unruly as a Great City \(\d of 3 sedative biota\)/);
   });
 
   it("shows the Census Hall discount and no Unruly line when the next tier is fully supplied", () => {
@@ -35,14 +36,14 @@ describe("town tier upgrade confirm sheet", () => {
     state.manpowerBreakdown.biotaTowns = [{ tileKey: "1,1", received: 1, needed: 1, manpowerTier: "CITY" }];
     state.resourceSlots.bonusSupply = { supply: { LUXURY_BIOTA: 2, PRECURSOR_SALVAGE: 0 }, used: { LUXURY_BIOTA: 1, PRECURSOR_SALVAGE: 0 } };
     const sheet = townTierUpgradeConfirmSheet(state, town);
-    expect(sheet?.consequences).toEqual(["40 coin (Census Hall −50%)", "1 more FOOD slot, for good"]);
+    expect(sheet?.consequences).toEqual(["40 coin (Census Hall −50%)", "Upkeep 6 → 18 coin a day", "1 more FOOD slot, for good"]);
   });
 
   // Review of PR 3356: a Town is never in the biota list (it needs none), so Town -> City had no warning.
   it("warns a Town becoming a City with no biota and no Vivarium", () => {
     const { state, town } = setup(false, townAt("TOWN", 150_000));
     const sheet = townTierUpgradeConfirmSheet(state, town);
-    expect(sheet?.consequences[2]).toMatch(/^Will be Unruly as a City \(0 of 1 sedative biota\)/);
+    expect(sheet?.consequences[3]).toMatch(/^Will be Unruly as a City \(0 of 1 sedative biota\)/);
     expect(sheet?.shortfall).toEqual({ kind: "town", received: 0, needed: 1 });
   });
 
