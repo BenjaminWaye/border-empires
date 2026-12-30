@@ -195,21 +195,31 @@ func town_at(point: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Where the tiles the guide marks are on screen: {tile index: point}.
+## Where the tiles the guide marks are on screen, and the label of a fight's result: {tile index: point or box}.
 func _guide_marks() -> Dictionary:
 	var out := {}
 	for index: Variant in SocialGuideCard.live._marks if is_instance_valid(SocialGuideCard.live) else []:
 		var near := WorldWrap.near(Vector3(int(index) % world.width, 0.0, int(index) / world.width))
 		out[int(index)] = project(ground_at(near.x + 0.5, near.z + 0.5))
+	# What happened in a fight beside a town lay behind the town's name (fast playtest run 14, pt-warlord).
+	for marker: Dictionary in game.orders.battle._markers if game != null else []:
+		if String(marker["label"]) != "":
+			var near := WorldWrap.near(Vector3(int(marker["index"]) % world.width, 0.0, int(marker["index"]) / world.width))
+			out[int(marker["index"])] = result_box(project(ground_at(near.x + 0.5, near.z + 0.5)))
 	return out
+
+
+## The pill OrdersBattle draws over the tile at `at`.
+static func result_box(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2(60, 44), Vector2(120, 28))
 
 
 ## coversMark (client-town-nameplates.ts): a plate over a marked tile other than its own town's steps aside.
 static func covers_mark(entry: Array, marks: Dictionary) -> bool:
 	for index: int in marks:
-		var at: Vector2 = marks[index]
-		if index != int(entry[0]) and absf(at.x - float(entry[2])) * 2.0 < MapLabelsPlate.footprint(entry[1]) * float(entry[4]) \
-			and at.y < float(entry[3]) and at.y > float(entry[3]) - MapLabelsPlate.PLATE_H * float(entry[4]):
+		var box: Rect2 = marks[index] if marks[index] is Rect2 else Rect2(marks[index], Vector2.ZERO)
+		if index != int(entry[0]) and (absf(box.get_center().x - float(entry[2])) - box.size.x * 0.5) * 2.0 < MapLabelsPlate.footprint(entry[1]) * float(entry[4]) \
+			and box.position.y < float(entry[3]) and box.end.y > float(entry[3]) - MapLabelsPlate.PLATE_H * float(entry[4]):
 			return true
 	return false
 

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { liveActionMarkers, resetActionMarkers, showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { describe, expect, it, vi } from "vitest";
 import type { Tile } from "../client-types.js";
 
@@ -344,6 +345,21 @@ describe("a plate over a tile the guide marks", () => {
     expect(marked.host.querySelector(".town-plate")?.classList.contains("town-plate-aside")).toBe(true);
     marked.plates.render([at(townTile(1), 100, 200), at(plot(7), 100, 260)], { size: 40, project });
     expect(marked.host.querySelector(".town-plate")?.classList.contains("town-plate-aside")).toBe(false);
+  });
+  // Regression (fast playtest run 14, pt-warlord): "Beaten back" faded behind the plate of the town beside the fight.
+  it("steps aside for the result of a fight beside it", () => {
+    const fight = mount(false, undefined, []);
+    const draw = (): boolean => {
+      fight.plates.render([at(townTile(1), 100, 200), at(plot(7), 130, 220)], { size: 40, project });
+      return Boolean(fight.host.querySelector(".town-plate")?.classList.contains("town-plate-aside"));
+    };
+    expect(draw()).toBe(false);
+    showActionMarker(7, 1, "Beaten back · -60 MP", 1_000);
+    expect(draw()).toBe(false); // still held back by the notice gate
+    liveActionMarkers(1_000, false);
+    expect(draw()).toBe(true);
+    resetActionMarkers();
+    expect(draw()).toBe(false);
   });
   it("stays when the mark is its own town", () => {
     const own = mount(false, undefined, [{ x: 1, y: 0 }]);

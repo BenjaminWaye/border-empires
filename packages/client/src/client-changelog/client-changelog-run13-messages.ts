@@ -20,6 +20,7 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "A Trade Nexus that would add no coin to a town yet says so in the Build list.",
     "Full-screen cards wait until you have read a flight report, and the \"Zoomed out all the way\" hint no longer lies over other cards.",
     "A Manifest that brings the Ambaric Transformer along now shows the right price for the next one.",
-    "Attack odds load while an expansion runs elsewhere, and \"From\" names the tile the attack leaves from."
+    "Attack odds load while an expansion runs elsewhere, and \"From\" names the tile the attack leaves from.",
+    "A town's name fades out of the way of a fight's result beside it, and an attack that could not be sent is marked on the map."
   ]
 };

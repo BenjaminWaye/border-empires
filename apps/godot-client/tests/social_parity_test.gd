@@ -55,6 +55,7 @@ static func _plates_aside(check: Callable) -> void:
 	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
 	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
 	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+	check.call(MapLabels.covers_mark(entry, {9: MapLabels.result_box(Vector2(130, 220))}) and not MapLabels.covers_mark(entry, {9: MapLabels.result_box(Vector2(130, 320))}), "a plate steps aside for the result of a fight beside its town")
 
 
 ## A quiet night away opens the Chronicle and says nobody attacked (client-hud-v2-chronicle-headline.test.ts).
