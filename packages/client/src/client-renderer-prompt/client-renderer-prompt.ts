@@ -42,6 +42,8 @@ export type TwoDimensionalNoticeVisibilityInput = {
   profileSetupRequired: boolean;
   changelogOpen: boolean;
   activityDashboardOpen?: boolean;
+  /** The landing page or another card or sheet is up: the notice lay over the landing page's title (2026-12-30). */
+  coveringSomething?: boolean;
 };
 
 /**
@@ -55,4 +57,5 @@ export const shouldShowTwoDimensionalNotice = (input: TwoDimensionalNoticeVisibi
   input.authSessionReady &&
   !input.profileSetupRequired &&
   !input.changelogOpen &&
-  !input.activityDashboardOpen;
+  !input.activityDashboardOpen &&
+  !input.coveringSomething;

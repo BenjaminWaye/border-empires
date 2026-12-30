@@ -64,7 +64,13 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 // First-15 playtest 2026-11-28: an unfed town said so only in the Towns panel. Its plate now spells it out and
 // offers the HUD's one-tap FOOD fix ("Garrison grain ›", client-food-fix-store.ts) when one is in reach.
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
-const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
+// On a phone a long one ("Build 3 Farm Plots · 900 MP") made the banner wider than half the screen, over the towns and
+// the relic beside it (six-player playtest 2026-12-30, pt-explorer): there it stays in the tracker and the town's sheet.
+const PHONE_FIX_MAX_CHARS = 16;
+const unfedFix = (plate: TownNameplate): string | undefined => {
+  const fix = plate.status === "unfed" ? foodFixLabel() : undefined;
+  return fix && fix.length > PHONE_FIX_MAX_CHARS && document.body.classList.contains("hud-v2-compact") ? undefined : fix;
+};
 // A capture after the first leaves a tappable mark instead of a full-screen card (client-town-capture-pending.ts).
 // An ungarrisoned town's tag becomes the button ("Not garrisoned ›"); any other town gets a sealed-report mark.
 // Not the fist: that badge means "recently captured: growth paused" (owner, 2026-12-06), and stays on its own.

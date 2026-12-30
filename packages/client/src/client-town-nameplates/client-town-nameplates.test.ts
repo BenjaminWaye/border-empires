@@ -64,6 +64,16 @@ describe("createTownNameplates (2D path)", () => {
     window.removeEventListener("mousedown", mapPress);
     expect(run).toHaveBeenCalledOnce();
     expect(mapPress).not.toHaveBeenCalled();
+    // On a phone a long one stays off the map (playtest 2026-12-30: it lay over two towns and a relic).
+    document.body.classList.add("hud-v2-compact");
+    plates.render([at(unfed, 100, 200)], { size: 40, project });
+    expect(host.querySelector("[data-town-plate-fix]")?.textContent).toBe("Garrison grain ›");
+    setFoodFixLabel("Build 3 Farm Plots · 900 MP");
+    plates.render([at(unfed, 100, 200)], { size: 40, project });
+    expect(host.querySelector("[data-town-plate-fix]")).toBeNull();
+    document.body.classList.remove("hud-v2-compact");
+    plates.render([at(unfed, 100, 200)], { size: 40, project });
+    expect(host.querySelector("[data-town-plate-fix]")?.textContent).toBe("Build 3 Farm Plots · 900 MP ›");
     // A fed town offers nothing.
     plates.render([at(townTile(1), 100, 200)], { size: 40, project });
     expect(host.querySelector("[data-town-plate-fix]")).toBeNull();
