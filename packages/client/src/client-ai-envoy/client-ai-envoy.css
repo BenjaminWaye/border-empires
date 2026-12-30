@@ -23,6 +23,7 @@
   color: #fff; font-size: 24px; font-weight: 800;
 }
 .ae-house { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.15; }
+.ae-where { margin: 4px 0 0; font-size: 13px; color: #ffd694; }
 .ae-noble { margin: 2px 0 0; font-size: 12.5px; color: rgba(240, 224, 200, 0.78); }
 .ae-traits { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ae-traits li { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(230, 178, 106, 0.4); font-size: 11.5px; font-weight: 700; color: #ffd68f; }

@@ -162,6 +162,7 @@ export const createAiPlannerWorkerCore = (post: (msg: Record<string, unknown>) =
         ...(player.slotSupplyByResource ? { slotSupplyByResource: player.slotSupplyByResource } : {}),
         ...(player.slotDemandByResource ? { slotDemandByResource: player.slotDemandByResource } : {}),
         ...(player.techIds ? { techIds: player.techIds } : {}),
+        ...(player.manifestsGifted ? { manifestsGifted: player.manifestsGifted } : {}),
         ...(player.domainIds ? { domainIds: player.domainIds } : {}),
       ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
       ...(player.afcHijackReadyAt ? { afcHijackReadyAt: player.afcHijackReadyAt } : {}),

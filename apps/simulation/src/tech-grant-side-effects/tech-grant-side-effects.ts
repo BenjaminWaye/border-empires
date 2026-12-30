@@ -54,7 +54,9 @@ export function applyTechGrantSideEffects(context: TechGrantContext, playerId: s
  */
 export function grantFreeTech(context: TechGrantContext, player: DomainPlayer, techId: string, commandId: string): void {
   context.beforeResourceSupplyChange?.(player.id);
+  const held = player.techIds.size;
   grantTechToPlayer(player, techId);
+  player.manifestsGifted = (player.manifestsGifted ?? 0) + player.techIds.size - held;
   applyTechGrantSideEffects(context, player.id, techId, commandId);
   context.emitEvent({
     eventType: "TECH_UPDATE",

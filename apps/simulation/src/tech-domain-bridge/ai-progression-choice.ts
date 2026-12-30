@@ -1,5 +1,5 @@
 import { currentAiTechPriority } from "./ai-tech-priorities.js";
-import { techGoldCostForResearchedCount } from "@border-empires/shared";
+import { pricedManifestCount, techGoldCostForResearchedCount } from "@border-empires/shared";
 import {
   domainEntryById,
   hasResources,
@@ -41,7 +41,7 @@ export const chooseAiTechChoiceForPlayer = (
       });
       score += Math.max(0, 24 - techDepth(tech.id) * 6);
       const resourceCost = toResources(tech.cost);
-      const goldCost = techGoldCostForResearchedCount(player.techIds.length);
+      const goldCost = techGoldCostForResearchedCount(pricedManifestCount(player.techIds.length, player.manifestsGifted));
       return {
         id: tech.id,
         score,

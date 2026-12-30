@@ -1,6 +1,6 @@
 import { afcInstallationPreviews } from "../afc-specializations/afc-installation-previews.js";
 import { afcPlayerStatePayload, afcInstallAllowed } from "../afc-specializations/afc-player-state.js";
-import { usesAfcSpecializations, TRICKLE_RESOURCE_KEYS, manifestGoldRequirement, type ChosenTrickleResource } from "@border-empires/shared";
+import { usesAfcSpecializations, TRICKLE_RESOURCE_KEYS, manifestGoldRequirement, pricedManifestCount, type ChosenTrickleResource } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { techCatalogIdentityMetadata } from "./tech-catalog-identity-metadata.js";
 import { VISION_RADIUS, type ResourceSlotGrant, type SlotResource } from "@border-empires/shared";
@@ -31,6 +31,7 @@ export type AiProgressionPlayer = {
   id: string;
   points: number;
   techIds: readonly string[];
+  manifestsGifted?: number;
   domainIds?: readonly string[];
   strategicResources?: StrategicCounts;
   settledTileCount?: number;
@@ -401,7 +402,7 @@ export const buildTechUpdatePayload = (
   const domainChoices = openDomainChoices(domainIds, player);
   const reachableDomainChoiceSet = new Set(reachableDomainChoices(techIds, domainIds, player));
   const available = player.strategicResources ?? {};
-  const goldRequirement = manifestGoldRequirement(player.techIds.size, player.wonderTechGoldDiscount ?? 0);
+  const goldRequirement = manifestGoldRequirement(pricedManifestCount(player.techIds.size, player.manifestsGifted), player.wonderTechGoldDiscount ?? 0);
   const strategicResources = {
     FOOD: available.FOOD ?? 0,
     TITANIUM: available.TITANIUM ?? 0,
@@ -423,6 +424,7 @@ export const buildTechUpdatePayload = (
     incomePerMinute: options?.incomePerMinute ?? estimateIncomePerMinuteFromTiles(player.id, tiles),
     missions: [],
     gold: player.points,
+    manifestsGifted: player.manifestsGifted ?? 0,
     manifestGoldDiscount: player.wonderTechGoldDiscount ?? 0,
     strategicResources,
     techCatalog: techTree.techs.map((tech) => ({

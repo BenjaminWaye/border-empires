@@ -52,7 +52,8 @@ export const pickCount = (pick: TownPlotPlacement, max: number): number => Math.
 export const pickTotalText = (count: number, name: string, total: { gold: number; manpower: number }): string =>
   [`${count} × ${name}`, ...(total.manpower > 0 ? [`${fmt(total.manpower)} manpower`] : []), ...(total.gold > 0 ? [`${fmt(total.gold)} coin`] : [])].join(" · ");
 
-export const pickConfirmLabel = (count: number): string => (count > 1 ? `Build ${count}` : "Build here");
+/** After the first one it says "another": the bar looked unchanged and two players nearly paid twice (fast playtest run 15). */
+export const pickConfirmLabel = (count: number, placed = 0): string => (count > 1 ? `Build ${count}${placed > 0 ? " more" : ""}` : placed > 0 ? "Build another" : "Build here");
 
 /** The bar's hint. Names plots by what the player sees (their frames), never by world coordinates. `note`: pickLimitNote. */
 export const pickHintText = (pick: TownPlotPlacement, count: number, note = ""): string => {

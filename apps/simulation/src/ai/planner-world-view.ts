@@ -65,6 +65,7 @@ export type PlannerPlayerView = {
   points: number;
   manpower: number;
   techIds?: string[];
+  manifestsGifted?: number;
   domainIds?: string[];
   afcUpgradeRuleset?: "afc-v1";
   /** Resonance Hijack recharge (afcCampaign.hijackReadyAt), so the planner never proposes one the server will refuse. */

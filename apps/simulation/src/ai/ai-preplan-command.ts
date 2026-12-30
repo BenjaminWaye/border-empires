@@ -59,6 +59,7 @@ export type AutomationPreplanInput<TTile extends AutomationPreplanTile> = {
   slotSupplyByResource?: Partial<Record<SlotResource, number>>;
   slotDemandByResource?: Partial<Record<SlotResource, number>>;
   techIds?: readonly string[];
+  manifestsGifted?: number;
   domainIds?: readonly string[];
   afcUpgradeRuleset?: "afc-v1";
   strategicResources?: Partial<Record<StrategicResourceKey, number>>;
@@ -167,6 +168,7 @@ export const chooseAutomationPreplanCommand = <TTile extends AutomationPreplanTi
       id: input.playerId,
       points: input.points,
       techIds: input.techIds ?? [],
+      ...(input.manifestsGifted ? { manifestsGifted: input.manifestsGifted } : {}),
       domainIds: input.domainIds ?? [],
       ...(input.afcUpgradeRuleset ? { afcUpgradeRuleset: input.afcUpgradeRuleset } : {}),
       strategicResources: input.strategicResources ?? {}

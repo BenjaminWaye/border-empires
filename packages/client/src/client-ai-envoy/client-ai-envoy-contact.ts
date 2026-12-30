@@ -11,6 +11,8 @@
 // record for (the first load after this shipped) has them recorded as met
 // without a card. Requests follow once the seed is answered.
 
+import { COMPASS_DIRECTIONS, type CompassDirection } from "@border-empires/shared";
+
 /** `at`: the tile the player saw; absent when that House saw the player first. */
 export type RivalSighting = { ownerId: string; at?: { x: number; y: number } };
 export type AiEnvoyClientPayload =
@@ -108,9 +110,20 @@ export const noteRivalTileSeen = (
   pump();
 };
 
+/** Which way each such House lies, as the server last said (bounded by its House list). */
+let directions: Readonly<Record<string, CompassDirection>> = {};
+
+/** The `directions` of HOUSES_SAW_YOU; anything that isn't a compass direction is dropped. */
+export const noteHouseDirections = (raw: unknown): void => {
+  const known: readonly unknown[] = COMPASS_DIRECTIONS;
+  directions = Object.fromEntries(Object.entries(raw && typeof raw === "object" ? raw : {}).filter((entry): entry is [string, CompassDirection] => known.includes(entry[1])));
+};
+
+export const houseDirection = (houseId: string): CompassDirection | undefined => directions[houseId];
+
 /**
  * HOUSES_SAW_YOU: these Houses have seen the player's land. The ones not in sight yet are asked about with no
- * tile, after the seed, so their card says who they are and never where.
+ * tile, after the seed, so their card says who they are and roughly which way, never where.
  */
 export const noteSeenByHouses = (houseIds: readonly string[], me: string | undefined, allies: readonly string[] = []): void => {
   for (const ownerId of houseIds) {
@@ -150,6 +163,7 @@ export const resetAiEnvoyContactForTests = (): void => {
   waiting.length = 0;
   phase = "map";
   unplacedCards = 0;
+  directions = {};
   send = undefined;
   inFlight = undefined;
   clearTimer();

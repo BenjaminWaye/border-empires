@@ -168,6 +168,9 @@ const musterBaseStatusText = (
     if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE), regimentsComing(flag));
     if (flag.insufficientManpower && flagsFillFromRegimentsOnly()) return "Too few regiments for the nearest target — call or train more.";
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
+    // A march keeps the reason its last search left until its first step is planned: "No target within range" read as a
+    // failed order seconds after giving it (fast playtest run 15, pt-warlord).
+    if (flag.noTargetInRange && flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `Planning the march to (${flag.targetX}, ${flag.targetY}) — ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     // Nothing to plan with: it said "Planning next move — 2s" over and over.
     if (regiments && (flag.regiments?.length ?? 0) === 0) return emptyFlagNote(flag) || "Waiting for regiments.";

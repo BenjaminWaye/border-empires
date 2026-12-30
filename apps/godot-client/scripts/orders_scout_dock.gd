@@ -131,6 +131,8 @@ func render(now: float) -> void:
 	var note := plan.note(flight, now)
 	if note == "" and plan.is_free_camp_flight(flight, now):
 		note = "Free flight to the Insurgent camp"
+	if note == "" and stops > 0:
+		note = "+1 drone every 4h"  # CHARGE_REFILL_NOTE
 	var phone := scout.select.phone()
 	var key := "%s|%d|%d|%s|%s|%s|%s|%s|%s" % [mode, free, plan.charges_max(), word, time, note, phone, plan.stops.size(), now - plan.shake_at < 450.0]
 	_root.visible = true
@@ -140,6 +142,7 @@ func render(now: float) -> void:
 		return
 	_shown = key
 	_note_text.text = note
+	_note_text.add_theme_color_override("font_color", Color("e8dcc0") if note.begins_with("+1") else Color("ffd2bf"))
 	_note.visible = note != ""
 	_count_left.text = str(free)
 	_count_max.text = "/%d" % plan.charges_max()

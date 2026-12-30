@@ -53,6 +53,12 @@ let seen = new Set<string>();
 let lastBusy: number | undefined;
 /** Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them. */
 let lastBeacons: number | undefined;
+/** The suggestion on the button: it stays until it is done or looked at, whatever turns up ahead of it meanwhile. */
+let offered: string | undefined;
+/** When the button last changed by itself. */
+let faceChangedAt = -Infinity;
+/** A tap this soon after that was aimed at what the button said before (fast playtest run 15: "Build" opened Relay Beacon placement, "Flag" flew home). */
+export const FACE_CHANGE_GRACE_MS = 900;
 let panelWired = false;
 let repaintLast: (() => void) | undefined;
 let forecast: { at: number; value: VisitForecast } | undefined;
@@ -70,7 +76,8 @@ export const closeDoneSheet = (): void => {
 /** Test-only: a fresh button for each case. */
 export const resetDoneForTests = (): void => {
   closeDoneSheet();
-  suggestions = builds = forecast = lastBusy = lastBeacons = lastAttack = undefined;
+  suggestions = builds = forecast = lastBusy = lastBeacons = lastAttack = offered = undefined;
+  faceChangedAt = -Infinity;
   seen.clear();
   written.clear();
 };
@@ -260,7 +267,12 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
     forgetSeen(rows, state.activeDevelopmentProcessCount);
   }
   const open = sheet !== "closed";
-  const next = open ? undefined : rows.find((row) => !seen.has(doneKey(row)));
+  const unseen = rows.filter((row) => !seen.has(doneKey(row)));
+  // An attack can't wait behind the offer on the button; the grace below still catches a tap aimed at that offer.
+  const next = open ? undefined : unseen.find((row) => row.kind === "attack") ?? unseen.find((row) => doneKey(row) === offered) ?? unseen[0];
+  const face = open ? undefined : next ? doneKey(next) : "";
+  if (face !== offered && offered !== undefined && !open) faceChangedAt = nowMs;
+  offered = face;
   write(DONE_FACE_ID, doneFaceHtml(next, !waiting && rows.length === 0, open));
   wirePanel(deps);
   document.body.classList.toggle("hud-v2-done-open", open);
@@ -276,6 +288,10 @@ const MAP_ACTIONS: Readonly<Record<string, (deps: HudV2Deps) => void>> = { explo
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
 export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void): boolean => {
   const action = target.closest<HTMLElement>("[data-hud-v2-done]")?.dataset.hudV2Done;
+  if (target.closest(".hud-v2-face")) {
+    if (Date.now() - faceChangedAt < FACE_CHANGE_GRACE_MS) return true;
+    offered = undefined; // what comes next is the answer to this tap, not a change under it
+  }
   const onMap = action ? MAP_ACTIONS[action] : undefined;
   if (!action || onMap) {
     const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;

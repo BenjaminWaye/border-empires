@@ -26,6 +26,13 @@ const OATH_CONFIRM := "Swear the oath?"
 var _oath_asked := false
 
 
+## whereHtml (client-ai-envoy-card.ts): roughly which way a House that saw us first lies, or "" (it was seen: Show on map).
+static func direction_text(card: Dictionary, saw_us: Dictionary) -> String:
+	var directions: Variant = saw_us.get("directions")
+	var way: Variant = directions.get(String(card.get("targetPlayerId", ""))) if directions is Dictionary and not (card.get("anchor") is Dictionary) else null
+	return "Somewhere to the %s" % way if way is String and way in ChargeGuide.COMPASS else ""
+
+
 func setup(social: SocialState) -> void:
 	state = social
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -190,6 +197,9 @@ func _build(card: Dictionary) -> void:
 	who.add_child(_text(house, 20, CREAM, HudKit.title_font))
 	var noble: Dictionary = card.get("noble", {}) if card.get("noble") is Dictionary else {}
 	who.add_child(_text("%s · %s" % [noble.get("name", ""), noble.get("title", "")] if ai else String(card.get("title", "")), 12, Color(0.94, 0.88, 0.78, 0.78)))
+	var where := direction_text(card, session.houses_saw_us)
+	if where != "":
+		who.add_child(_text(where, 13, AMBER))
 	head.add_child(who)
 	_box.add_child(head)
 	var offer := {}
@@ -234,7 +244,7 @@ func _build(card: Dictionary) -> void:
 	actions.add_child(_action("Decide later", "Diplomacy", false, func() -> void: state.envoy.answer("LATER")))
 	_box.add_child(actions)
 	if not (card.get("anchor") is Dictionary):
-		return  # a House that saw us first doesn't say where it is
+		return  # a House that saw us first only gives a direction
 	var map := SocialKit.link("Show on map", func() -> void:
 		var anchor: Dictionary = card.get("anchor", {}) if card.get("anchor") is Dictionary else {}
 		state.envoy.answer("LATER")

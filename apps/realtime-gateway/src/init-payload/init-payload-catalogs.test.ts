@@ -23,5 +23,7 @@ describe("buildInitTechCatalog", () => {
     const input = { researchedCount: 2, techChoices: ["masonry"], availableGold: 64, availableStrategic: {} };
     expect(buildInitTechCatalog(techs, input)[0]?.requirements).toMatchObject({ gold: 70, canResearch: false });
     expect(buildInitTechCatalog(techs, { ...input, manifestGoldDiscount: 0.1 })[0]?.requirements).toMatchObject({ gold: 63, goldBeforeDiscount: 70, goldDiscountFraction: 0.1, canResearch: true });
+    // One of the held Manifests came from a waystation: it isn't counted.
+    expect(buildInitTechCatalog(techs, { ...input, manifestsGifted: 1 })[0]!.requirements.gold).toBeLessThan(buildInitTechCatalog(techs, input)[0]!.requirements.gold);
   });
 });

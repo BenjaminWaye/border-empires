@@ -76,6 +76,7 @@ export type RuntimeExportState = {
     scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
     chartedHouseIds?: string[];
     seenByHouseIds?: string[];
+    manifestsGifted?: number;
     scoutFlightSpends?: number[];
     lastActiveAt?: number;
     awayLand?: import("@border-empires/game-domain").AwayLand;

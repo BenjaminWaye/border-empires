@@ -375,6 +375,11 @@ towns and builds their output into the means to commission more. What it
 commissions stays on that world; on the next Sector it keeps its knowledge but
 commissions its equipment again.
 
+A base comes down in a column of fire that can be seen far beyond its own
+horizon. The Houses nearest the landing know that someone has come, and roughly
+where from, so their envoys often call before anyone has crossed the ground
+between. They give no position, only the quarter of the sky.
+
 ### House Charges
 
 Before landing, a House gives its leader a few sealed **charges**: the House's

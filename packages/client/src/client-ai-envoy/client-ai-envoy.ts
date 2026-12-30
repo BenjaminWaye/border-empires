@@ -14,7 +14,7 @@ import { hideTileActionMenu } from "../client-selected-actions/client-selected-a
 import type { ClientState } from "../client-state/client-state.js";
 import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
-import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
+import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteHouseDirections, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
 /** The game state, from installAiEnvoy. */
 let state: ClientState | undefined;
@@ -33,6 +33,7 @@ const isEnvoyPayload = (msg: Record<string, unknown>): msg is Record<string, unk
 /** HOUSES_SAW_YOU, and the gateway's AI_ENVOY / AI_ENVOY_NONE / AI_ENVOY_SEED_DONE; false for any other message. */
 export const receiveAiEnvoyMessage = (msg: Record<string, unknown>): boolean => {
   if (msg.type === HOUSES_SAW_YOU_MESSAGE_TYPE) {
+    noteHouseDirections(msg.directions);
     if (state && Array.isArray(msg.houseIds)) noteSeenByHouses(msg.houseIds.filter((id): id is string => typeof id === "string"), state.me, state.allies);
     return true;
   }

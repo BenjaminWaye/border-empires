@@ -95,6 +95,8 @@ describe("player profile screen", () => {
     const seen = render({ ...base, mapFocus: "seen" }).querySelector<HTMLButtonElement>("[data-v2-profile-show-map]");
     expect(seen?.textContent).toBe("Show on map");
     expect(seen?.dataset.v2ProfileShowMap).toBe("p2");
+    expect(render({ ...base, mapFocus: "unseen", direction: "northwest" }).textContent).toContain("Somewhere to the northwest");
+    expect(render({ ...base, mapFocus: "seen", direction: "northwest" }).textContent).not.toContain("Somewhere");
     const unseen = render({ ...base, mapFocus: "unseen" });
     expect(unseen.querySelector("[data-v2-profile-show-map]")).toBeNull();
     const disabled = Array.from(unseen.querySelectorAll<HTMLButtonElement>(".v2p-action")).find((b) => b.disabled);
