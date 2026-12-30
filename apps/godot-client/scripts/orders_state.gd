@@ -181,7 +181,7 @@ func _base_status(index: int, muster: Dictionary) -> String:
 		if bool(muster.get("insufficientManpower", false)):
 			return "Not enough manpower for the nearest target — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)) and mode == "MARCH" and muster.has("targetX"):
-			return "Finding a way toward (%d, %d) — %ds." % [int(muster["targetX"]), int(muster["targetY"]), left]
+			return "Planning the march to (%d, %d) — %ds." % [int(muster["targetX"]), int(muster["targetY"]), left]
 		if bool(muster.get("noTargetInRange", false)) and focus == "TOWNS":
 			return "No enemy town in range — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)):

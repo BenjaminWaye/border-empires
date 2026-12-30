@@ -46,7 +46,7 @@ describe("march between steps", () => {
   const march = { ...flag, mode: "MARCH" as const, targetX: 42, targetY: 264, noTargetInRange: true };
   it("is on its way, not stalled or fighting", () => {
     const now = Date.now();
-    expect(musterStatusText({ ...march, nextActionAt: now + 5_000 }, now)).toBe("Finding a way toward (42, 264) — 5s.");
+    expect(musterStatusText({ ...march, nextActionAt: now + 5_000 }, now)).toBe("Planning the march to (42, 264) — 5s.");
     expect(musterStatusText({ ...march, inFlight: true })).toBe("Marching toward (42, 264).");
     expect(trackerNeeds({ afcReady: 0, manpowerCap: 1200, flags: [march] })).toEqual([]);
   });
