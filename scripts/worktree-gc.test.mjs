@@ -168,3 +168,26 @@ test("stays quiet with thousands of merged branches (no broken pipe)", () => {
     rmSync(t.root, { recursive: true, force: true });
   }
 });
+
+test("works with GNU stat, where stat -f prints filesystem info", () => {
+  const t = setup();
+  const bin = join(t.root, "bin");
+  mkdirSync(bin);
+  // Mimic GNU coreutils: -f succeeds with multi-line filesystem output, -c %Y prints the mtime.
+  writeFileSync(
+    join(bin, "stat"),
+    '#!/bin/bash\nif [[ "$1" == "-f" ]]; then printf \'  File: "%s"\\n    ID: 0 Namelen: 255\\n\' "$3"; exit 0; fi\n' +
+      'if [[ "$1" == "-c" ]]; then echo 1000000000; exit 0; fi\nexit 1\n',
+    { mode: 0o755 },
+  );
+  try {
+    const out = execFileSync("bash", [script, "--no-fetch", "--base", "develop", "--min-age-hours", "1"], {
+      cwd: t.repo,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+    assert.match(out, /removed 2, kept 2/);
+  } finally {
+    rmSync(t.root, { recursive: true, force: true });
+  }
+});

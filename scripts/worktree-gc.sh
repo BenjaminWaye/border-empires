@@ -96,7 +96,11 @@ fi
 now="$(date +%s)"
 # Creation time of a worktree: its `.git` file is written once by `git worktree add`.
 created_at() {
-  stat -f %m "$1/.git" 2>/dev/null || stat -c %Y "$1/.git" 2>/dev/null || printf '%s' "$now"
+  # GNU first: on Linux `stat -f` succeeds but prints filesystem info.
+  local t
+  t="$(stat -c %Y "$1/.git" 2>/dev/null || stat -f %m "$1/.git" 2>/dev/null || true)"
+  [[ "$t" =~ ^[0-9]+$ ]] || t="$now"
+  printf '%s' "$t"
 }
 
 # One `for-each-ref --merged` per base covers every branch tip; only detached
