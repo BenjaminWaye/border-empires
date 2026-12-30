@@ -130,6 +130,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march on a town or building counts all the land it takes on the way",
     "A flag says how many regiments it keeps, and that it trains replacements for its losses",
     "A flag you raise opens its panel, with Train Regiment and Call Regiment first until one stands there",
+    "Flags, the tracker and the Manpower screen say what hurt regiments draw from your manpower to heal",
+    "A march you can't pay for yet says it stops on the way, not when it arrives",
+    "The March sheet warns when the march would lower Integrity",
     "On the staging server only, to try it out"
   ]
 };

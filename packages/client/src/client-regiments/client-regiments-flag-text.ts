@@ -12,12 +12,17 @@ export const regimentCountText = (regiments: readonly FlagRegiment[] | undefined
   return count === 0 ? "No regiments" : `${count} regiment${count === 1 ? "" : "s"}`;
 };
 
-/** "2 regiments healing here." for your flag inside your reach (`inReach`: the server's), "" when none is or it is fighting. */
+/**
+ * "2 regiments healing: 48 MP from your pool." for your flag inside your reach (`inReach`: the server's), "" when none
+ * is or it is fighting. Six-player playtest 2026-12-30: Mark's pool fell from 50 to 7 and Jay's by 75 with nothing on
+ * screen to say their hurt regiments were drawing on it.
+ */
 export const healingNote = (muster: Pick<MusterState, "regiments" | "inFlight">, inReach: boolean, manpower: number | undefined): string => {
-  const hurt = (muster.regiments ?? []).filter((regiment) => regiment.size < REGIMENT_SIZE).length;
+  const worn = (muster.regiments ?? []).filter((regiment) => regiment.size < REGIMENT_SIZE);
+  const hurt = worn.length;
   if (hurt === 0 || !inReach || muster.inFlight) return "";
   const who = hurt === 1 ? "1 regiment" : `${hurt} regiments`;
-  return manpower !== undefined && manpower < HEAL_STEP ? `${who} waiting for manpower to heal.` : `${who} healing here.`;
+  return manpower !== undefined && manpower < HEAL_STEP ? `${who} waiting for manpower to heal.` : `${who} healing: ${Math.ceil(worn.reduce((sum, regiment) => sum + REGIMENT_SIZE - regiment.size, 0))} MP from your pool.`;
 };
 
 /**

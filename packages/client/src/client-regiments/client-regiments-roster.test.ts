@@ -45,7 +45,7 @@ describe("a flag's regiment roster", () => {
 
   it("says which regiments heal on the flag, only inside reach and outside a fight", () => {
     const regiments = [regiment("a", 100), regiment("b", 64)];
-    expect(healingNote({ regiments }, true, 500)).toBe("1 regiment healing here.");
+    expect(healingNote({ regiments }, true, 500)).toBe("1 regiment healing: 36 MP from your pool.");
     expect(healingNote({ regiments }, true, 3)).toBe("1 regiment waiting for manpower to heal.");
     expect(healingNote({ regiments }, false, 500)).toBe("");
     expect(healingNote({ regiments, inFlight: true }, true, 500)).toBe("");

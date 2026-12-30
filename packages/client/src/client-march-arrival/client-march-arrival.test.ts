@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
+import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
 import { aboutTimeText, marchArrivalMs, marchArrivalText, marchPathMs, withMarchArrival } from "./client-march-arrival.js";
@@ -44,5 +45,16 @@ describe("march arrival", () => {
     expect(musterStatusText(marching!, 0)).toMatch(/^Claiming \(10, 11\)\. 2 tiles to go\. Reaches \(10, 13\) in ~\d+s\.$/);
     expect(musterStatusText({ ...marching!, fightY: 13, fightClaim: false }, 0)).not.toContain("Reaches");
     expect(withMarchArrival({ me: "me", tiles }, [{ ...flag, mode: "HOLD" as const }, { ...flag, regiments: [] }], 90_000).some((f) => f.arrival)).toBe(false);
+  });
+
+  // Six-player playtest 2026-12-30 (pt-warlord): "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land.
+  it("promises no time while the pool can't pay for the land on the way", () => {
+    const flag = { mode: "MARCH" as const, amount: 100, x: 10, y: 50, targetX: 10, targetY: 53 };
+    const tiles = new Map([50, 51, 52, 53].map((y) => [`10,${y}`, tile(10, y, y === 50 ? "me" : undefined)]));
+    const prices = { expandPriceAnchors: [{ x: 10, y: 50 }], expandDistanceCostMult: 1 } as unknown as Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult">;
+    const status = (manpower: number, at: number): string => musterStatusText(withMarchArrival({ me: "me", tiles, manpower, ...prices }, [flag], at)[0]!, 0);
+    expect(status(7, 90_000)).toContain("Stops on the way until your manpower covers it.");
+    expect(status(7, 90_000)).not.toContain("Reaches");
+    expect(status(5_000, 90_000)).toContain("Reaches (10, 53)");
   });
 });

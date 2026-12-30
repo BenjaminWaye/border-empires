@@ -140,7 +140,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     path: "battle",
     title: (i) => {
       if ((i.attackLaunched || i.camp.marching) && awaitsRegiments(i)) return "Waiting for your regiments to reach the flag";
-      if (i.attackLaunched) return "Your troops are fighting for the camp";
+      if (i.attackLaunched) return "Your troops are fighting their way to the camp";
       return i.camp.marching ? "Your troops are marching to the camp" : "Attack the marked camp again";
     },
     why: "Take the camp tile and the rest of its land goes neutral.",

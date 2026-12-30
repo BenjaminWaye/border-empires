@@ -304,3 +304,5 @@ body.hud-v2-compact #placement-overlay {
 }
 body.hud-v2-compact #placement-label { white-space: normal; text-align: center; flex: 1 1 100%; }
 body.hud-v2-compact #placement-overlay .v2s-btn { flex: 1 1 0; min-height: var(--v2c-touch); }
+/* The panel itself scrolls on a phone: a second scrolling box inside it hid Disband Flag (playtest 2026-12-30, Gerald). */
+body.hud-v2-compact .hud-v2-flag-menu { max-height: none; overflow-y: visible; }

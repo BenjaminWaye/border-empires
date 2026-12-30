@@ -4,11 +4,13 @@
 // step is the walk from the flag to the tile before it (musterTransitMs) plus that tile's own claim or fight.
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
 import { marchRoutePath } from "../client-march-attack-actions/client-march-route.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
+import { marchClaimTiles } from "../client-march-attack-actions/client-march-claim-cost.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 type Point = { x: number; y: number };
-export type MarchArrivalState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges">>;
+export type MarchArrivalState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges" | "manpower" | "expandPriceAnchors" | "expandDistanceCostMult">>;
 
 /** Flags look for their next step once a second. */
 const NEXT_STEP_MS = 1_000;
@@ -45,7 +47,17 @@ export const aboutTimeText = (ms: number): string => {
 };
 
 const CACHE_MS = 5_000;
-let cached = new Map<string, { at: number; ms: number | undefined }>();
+let cached = new Map<string, { at: number; ms: number | undefined; claims: number }>();
+
+/** In place of a time when the pool can't pay for the land on the way (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). */
+export const MARCH_SHORT_OF_MANPOWER = "short";
+
+/** What the land still to claim on the way costs the pool; 0 while the prices are not known. */
+const claimsCost = (state: MarchArrivalState, flag: Point, target: Point): number => {
+  const { expandPriceAnchors, expandDistanceCostMult } = state;
+  if (!expandPriceAnchors || expandDistanceCostMult === undefined) return 0;
+  return marchClaimTiles(state, flag, target, (x, y) => `${x},${y}`).reduce((sum, tile) => sum + Math.ceil(expandManpowerCostForTarget({ expandPriceAnchors, expandDistanceCostMult }, tile)), 0);
+};
 
 /** The same for a march under way, for rows redrawn every second: the route is searched again every few seconds. */
 export const marchArrivalText = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): string => {
@@ -54,10 +66,11 @@ export const marchArrivalText = (state: MarchArrivalState, flag: Point, target: 
   if (!entry || nowMs - entry.at >= CACHE_MS || nowMs < entry.at) {
     // Marches that ended leave with the entries nobody asked for lately.
     cached = new Map([...cached].filter(([, e]) => nowMs - e.at < CACHE_MS * 4));
-    entry = { at: nowMs, ms: marchArrivalMs(state, flag, target, nowMs) };
+    entry = { at: nowMs, ms: marchArrivalMs(state, flag, target, nowMs), claims: claimsCost(state, flag, target) };
     cached.set(key, entry);
   }
-  return entry.ms === undefined ? "" : aboutTimeText(entry.ms);
+  if (entry.ms === undefined) return "";
+  return state.manpower !== undefined && entry.claims > state.manpower ? MARCH_SHORT_OF_MANPOWER : aboutTimeText(entry.ms);
 };
 
 type MarchingFlag = Point & { mode: string; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined };

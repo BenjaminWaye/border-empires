@@ -145,7 +145,7 @@ export const showArrowGestureConfirmSheet = (
     return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
   };
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

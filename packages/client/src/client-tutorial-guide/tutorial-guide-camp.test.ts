@@ -182,7 +182,7 @@ describe("First battle: the guide's last chapter", () => {
 
     done.add("contest-attack");
     const fighting = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true, attackLaunched: true }), done);
-    expect(fighting).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are fighting for the camp" });
+    expect(fighting).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are fighting their way to the camp" });
     const won = evaluateGuide(stepInput({ camp: { ...seen, won: true }, musterUnlocked: true }), done);
     expect(won.kind === "step" && won.newlyCompleted).toContain("camp-win");
     expect(won.kind === "step" && won.step.id).toBe("turn-finish");

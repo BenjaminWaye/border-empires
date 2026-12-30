@@ -1,3 +1,4 @@
+import { MARCH_SHORT_OF_MANPOWER } from "../client-march-arrival/client-march-arrival.js";
 import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, wrappedChebyshevDistance, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
@@ -40,6 +41,8 @@ export type ManpowerPanelMusterFlag = {
   noTargetInRange?: boolean | undefined;
   /** A march under way: "~4 min" until it reaches its target (client-march-arrival.ts). */
   arrival?: string | undefined;
+  /** Regiments on: what its hurt regiments draw from the pool to heal (client-regiments-flag-text.ts). */
+  healing?: string | undefined;
   insufficientManpower?: boolean | undefined;
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
   /** MARCH: the fight already under way that holds up the next step (MusterState.blockedByFight). */
@@ -78,11 +81,11 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "healing"
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${arrivalText(flag)}`;
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${arrivalText(flag)}${flag.healing ? ` ${flag.healing}` : ""}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -117,6 +120,7 @@ export const musterFightIsClaim = (
 const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
   if (!flag.arrival || flag.mode !== "MARCH" || flag.insufficientManpower || flag.routeBlockedBy) return "";
   if (flag.inFlight && flag.fightX === flag.targetX && flag.fightY === flag.targetY) return "";
+  if (flag.arrival === MARCH_SHORT_OF_MANPOWER) return " Stops on the way until your manpower covers it.";
   return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}.`;
 };
 

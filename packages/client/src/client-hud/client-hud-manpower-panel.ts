@@ -1,7 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { renderManpowerPanelHtml } from "../client-side-panel-html/client-side-panel-html.js";
 import { buildManpowerPanelMusterFlags, wireManpowerPanel } from "../client-muster-flags-panel/client-muster-flags-panel.js";
-import { withMarchArrival } from "../client-march-arrival/client-march-arrival.js";
+import { withFlagFacts } from "../client-regiments/client-regiments-flag-facts.js";
 import { regimentsEntryHtml } from "../client-hud-v2/client-hud-v2-regiments.js";
 import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { freshNextBatchAmount, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
@@ -33,7 +33,7 @@ export const renderHudManpowerPanel = (deps: HudManpowerPanelDeps): void => {
       manpowerRegenPerMinute: state.manpowerRegenPerMinute,
       nextBatchAmount: freshNextBatchAmount(state.me, state.nextManpowerBatchAmount, state.nextManpowerBatchAmountAt, nowMs),
       manpowerBreakdown: state.manpowerBreakdown,
-      musterFlags: withMarchArrival(state, buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`))),
+      musterFlags: withFlagFacts(state, buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`))),
       regimentsRow: regimentsEntryHtml(state, "manpower-regiments-btn"),
       formatManpowerAmount: deps.formatManpowerAmount,
       rateToneClass: deps.rateToneClass,
