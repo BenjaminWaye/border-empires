@@ -14,6 +14,7 @@
 // button was pressed, for the counters; refusing a Warlike or Vengeful AI's
 // demand also lowers that AI's attitude to the player by one step.
 import crypto from "node:crypto";
+import { aiEnvoyQuotes, type AiEnvoyQuotes } from "./ai-envoy-quotes.js";
 import { aiEnvoyAlreadyShown, aiEnvoyNoble, houseHeadTitle, type AiEnvoyAiPayload, type AiEnvoyHousePayload, type AiEnvoyVoice, type ClientMessage } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { WebSocket } from "ws";
@@ -72,6 +73,8 @@ export type AiEnvoyServiceDeps = {
   recordGatewayEvent: (level: "info" | "warn" | "error", event: string, payload?: Record<string, unknown>) => void;
   now: () => number;
   counters?: AiEnvoyCounters;
+  /** Where the card's truce price is kept for the answer; defaults to the process's own. */
+  quotes?: AiEnvoyQuotes;
 };
 
 /** An AI House's envoy from the stance reply; prices only when the AI could be read. */
@@ -169,6 +172,7 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
       if (evicted > 0) counters.increment("evicted", evicted);
       if (anchor) requestReveal(playerId, targetPlayerId, anchor.x, anchor.y);
       else counters.increment("saw_you_first");
+      if (payload.kind === "AI" && payload.prices && typeof payload.prices.truce12 === "number" && !payload.truceRefusal) (deps.quotes ?? aiEnvoyQuotes).keep(playerId, targetPlayerId, payload.prices.truce12, deps.now());
       deps.sendJson(socket, payload);
       counters.increment(ai ? "shown" : "shown_house");
     } catch (error) {

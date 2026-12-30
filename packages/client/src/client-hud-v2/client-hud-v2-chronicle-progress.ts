@@ -6,13 +6,13 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import type { SeasonVictoryObjectiveView } from "../client-types.js";
-import { ownRank } from "../client-rank-notice/client-rank-notice.js";
+import { ownRank, ownScore } from "../client-rank-notice/client-rank-notice.js";
 import { selfShare } from "./client-hud-v2-ranks.js";
 
 /** The player's own share (0..1) of each victory path, and their rank, at one moment. */
-export type ProgressSnapshot = { at: number; paths: Record<string, number>; rank?: number };
+export type ProgressSnapshot = { at: number; paths: Record<string, number>; rank?: number; score?: number };
 
-export type RankMove = { before: number; now: number };
+export type RankMove = { before: number; now: number; score?: { before: number; now: number } };
 
 /** What is kept in storage: the figures the current visit compares against, and the newest ones seen. */
 export type StoredVisitProgress = { key: string; baseline?: ProgressSnapshot | undefined; latest?: ProgressSnapshot | undefined };
@@ -68,8 +68,18 @@ const esc = (text: string): string =>
  * The rank move, one row right under the headline. Dropping three places overnight was told nowhere (fast playtest
  * run 10, pt-warlord); under every unread result it was still missed (run 11, pt-oldphone). A lower number is better.
  */
+const fmtScore = (score: number): string => Math.round(score).toLocaleString("en-US");
+
+/** Why, as far as the scores say: "Rank fell, no reason given" was the most repeated complaint of run 12. */
+export const rankScoreText = ({ before, now, score }: RankMove): string => {
+  if (!score) return "";
+  const [was, is] = [fmtScore(score.before), fmtScore(score.now)];
+  const text = was === is ? `Your score is still ${is}` : `Your score ${was} → ${is}`;
+  return now > before && score.now >= score.before ? `${text} · other Houses grew faster` : text;
+};
+
 export const chronicleRankHtml = (rank: RankMove | undefined): string => rank
-  ? `<button type="button" class="v2c-progress v2c-rank-move" data-hud-v2-open="ranks" title="Open Ranks"><span class="v2c-progress-row"><span>Rank since your last visit</span><b class="${rank.now < rank.before ? "v2c-gain" : "v2c-loss"}">#${rank.before} → #${rank.now}</b></span></button>`
+  ? `<button type="button" class="v2c-progress v2c-rank-move" data-hud-v2-open="ranks" title="Open Ranks"><span class="v2c-progress-row"><span>Rank since your last visit</span><b class="${rank.now < rank.before ? "v2c-gain" : "v2c-loss"}">#${rank.before} → #${rank.now}</b></span>${rank.score ? `<span class="v2c-rank-why">${esc(rankScoreText(rank))}</span>` : ""}</button>`
   : "";
 
 /** The progress block (one button that opens Ranks), or "" when no path moved. */
@@ -83,8 +93,8 @@ export const chronicleProgressHtml = (deltas: readonly ProgressDelta[]): string 
 
 const isSnapshot = (value: unknown): value is ProgressSnapshot => {
   if (typeof value !== "object" || value === null) return false;
-  const { at, paths, rank } = value as { at?: unknown; paths?: unknown; rank?: unknown };
-  return typeof at === "number" && (rank === undefined || typeof rank === "number") && typeof paths === "object" && paths !== null && Object.values(paths).every((share) => typeof share === "number");
+  const { at, paths, rank, score } = value as { at?: unknown; paths?: unknown; rank?: unknown; score?: unknown };
+  return typeof at === "number" && (rank === undefined || typeof rank === "number") && (score === undefined || typeof score === "number") && typeof paths === "object" && paths !== null && Object.values(paths).every((share) => typeof share === "number");
 };
 
 /** Storage text to a record; anything malformed reads as nothing remembered. */
@@ -128,6 +138,7 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
   const key = visitKey(state);
   if (!key || !visible) return;
   const rank = ownRank(state);
+  const score = ownScore(state);
   // The standings can arrive after the victory race: whichever comes second is remembered at once.
   const rankIsNews = rank !== undefined && visit?.latest?.rank === undefined;
   const raceIsNews = recordedWithoutRace && state.seasonVictory.length > 0;
@@ -140,7 +151,7 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
   const rotated = rotateVisitProgress(held, key, nowMs);
   // The victory race arrives after INIT: an empty snapshot must not overwrite remembered figures.
   if (noPaths && rotated.latest) current.paths = rotated.latest.paths;
-  visit = { ...rotated, latest: rank === undefined ? current : { ...current, rank } };
+  visit = { ...rotated, latest: { ...current, ...(rank === undefined ? {} : { rank }), ...(score === undefined ? {} : { score }) } };
   recordedAt = nowMs;
   recordedWithoutRace = state.seasonVictory.length === 0;
   storageSet(storageKeyFor(key), JSON.stringify(visit));
@@ -152,7 +163,10 @@ export const chronicleProgressForState = (state: ProgressState): ProgressDelta[]
 
 /** The player's rank now against the end of the previous visit, or undefined when it is the same or unknown. */
 export const chronicleRankMove = (state: ProgressState): RankMove | undefined => {
-  const before = visit && visit.key === visitKey(state) ? visit.baseline?.rank : undefined;
+  const baseline = visit && visit.key === visitKey(state) ? visit.baseline : undefined;
+  const before = baseline?.rank;
+  const score = ownScore(state);
   const now = ownRank(state);
-  return before === undefined || now === undefined || before === now ? undefined : { before, now };
+  return before === undefined || now === undefined || before === now ? undefined
+    : { before, now, ...(baseline?.score === undefined || score === undefined ? {} : { score: { before: baseline.score, now: score } }) };
 };

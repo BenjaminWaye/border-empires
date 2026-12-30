@@ -131,7 +131,7 @@ describe("victory path progress since the last visit", () => {
     // Back the next day: the standings arrive after the victory race.
     recordVisitProgress({ ...state, leaderboard: standings(undefined) }, 10 * 3_600_000);
     const back = { ...state, leaderboard: standings(21) };
-    expect(chronicleRankMove(back)).toEqual({ before: 18, now: 21 });
+    expect(chronicleRankMove(back)).toMatchObject({ before: 18, now: 21 });
     expect(chronicleRankHtml(chronicleRankMove(back))).toContain(`Rank since your last visit</span><b class="v2c-loss">#18 → #21</b>`);
     expect(chronicleRankHtml({ before: 21, now: 18 })).toContain(`<b class="v2c-gain">#21 → #18</b>`);
     expect(chronicleRankMove(state)).toBeUndefined();
@@ -142,6 +142,19 @@ describe("victory path progress since the last visit", () => {
     expect(chronicleRankMove(back)).toBeUndefined();
   });
 
+  // Regression (fast playtest run 12: pt-predator, pt-warlord and pt-oldphone): "rank fell, no reason given".
+  it("says what the score did beside a rank change", () => {
+    const scored = (rank: number, score: number) => ({ ...standings(rank), overall: standings(rank).overall.map((row) => ({ ...row, score })) });
+    const state = { me: "me", bridgeDebugSeasonId: "s1", leaderboard: scored(20, 120), seasonVictory: [] as SeasonVictoryObjectiveView[] };
+    recordVisitProgress(state, 0);
+    resetVisitProgressForTests();
+    const back = { ...state, leaderboard: scored(24, 131) };
+    recordVisitProgress(back, 10 * 3_600_000);
+    expect(chronicleRankHtml(chronicleRankMove(back))).toContain("Your score 120 → 131 · other Houses grew faster");
+    expect(chronicleRankHtml({ before: 20, now: 24, score: { before: 120, now: 107 } })).toContain(">Your score 120 → 107<");
+    expect(chronicleRankHtml({ before: 20, now: 24 })).not.toContain("score");
+  });
+
   // Regression (fast playtest run 11, pt-oldphone): a House on no victory path fell from #16 to #21 and wasn't told.
   it("remembers the rank of a House on no victory path, and keeps path figures it already holds", () => {
     const state = { me: "me", bridgeDebugSeasonId: "s1", leaderboard: standings(16), seasonVictory: [] as SeasonVictoryObjectiveView[] };
@@ -149,7 +162,7 @@ describe("victory path progress since the last visit", () => {
     resetVisitProgressForTests();
     const back = { ...state, leaderboard: standings(21) };
     recordVisitProgress(back, 10 * 3_600_000);
-    expect(chronicleRankMove(back)).toEqual({ before: 16, now: 21 });
+    expect(chronicleRankMove(back)).toMatchObject({ before: 16, now: 21 });
     // The rank arrives before the victory race: last visit's share is still what the race is compared with.
     resetVisitProgressForTests();
     const other = { ...state, me: "other", seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.1)], leaderboard: { ...standings(16), overall: standings(16).overall.map((row) => ({ ...row, id: "other" })) } };

@@ -4,6 +4,7 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 import type { DiplomacyStancePayload } from "../ai-diplomacy-stance/diplomacy-stance-query.js";
 import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/player-profile-store.js";
+import { createAiEnvoyQuotes } from "./ai-envoy-quotes.js";
 import { aiEnvoyPayload, createAiEnvoyCounters, createAiEnvoyService, type AiEnvoyServiceDeps } from "./ai-envoy-service.js";
 
 const socket = {} as WebSocket;
@@ -64,6 +65,14 @@ describe("AI envoy service", () => {
     for (const card of sent) expect(card).not.toHaveProperty("anchor");
     expect(commands).toEqual([]);
     expect(counters.snapshot()).toMatchObject({ saw_you_first: 2, shown: 1, shown_house: 1 });
+  });
+
+  it("keeps the truce price the card shows, and none for a House that refuses one", async () => {
+    const quotes = createAiEnvoyQuotes();
+    await setup({ quotes }).request("ai-3");
+    expect(quotes.honours({ playerId: "human-1", aiPlayerId: "ai-3", terms: { give: { gold: 14 }, ask: { gold: 0 } }, now: 2_000 })).toBe(true);
+    await setup({ quotes, answerStance: async () => aiStance({ truceRefusal: "No." }) }).request("ai-3");
+    expect(quotes.size()).toBe(0);
   });
 
   it("sends one envoy per AI House per player per Sector Contest, and records it on the profile", async () => {
