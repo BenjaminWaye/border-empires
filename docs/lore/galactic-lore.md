@@ -410,7 +410,14 @@ Coin to another House for contracted output or a truce.
 
 Terrain shapes a town's livelihood: farmland feeds people, coasts carry trade,
 mountains yield ore, arid ground yields salvage. A **Manufactory** grows the
-local production that backs Coin; it does not mint it.
+local production that backs Coin; it does not mint it. Creditors lend against
+what a town itself produces, so its roads, works and charters are each valued on
+that output, never on one another.
+
+The Mothership's AI runs a House's first few towns itself. Past those the House
+contracts **town administration** offworld: census, freight brokerage, order.
+Every further town strains the whole administration, so each new one raises what
+all of them cost.
 
 ### Frontier industry
 

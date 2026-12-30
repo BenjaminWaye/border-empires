@@ -3,9 +3,9 @@ import { townSupportCoinLines } from "./client-town-support-coin.js";
 
 describe("townSupportCoinLines", () => {
   // Owner rule 2026-11-24: the inner ring carries the base coin, the outer ring the City bonus.
-  it("names the outer ring's cut of the tier bonus, not a cut of the whole coin", () => {
+  it("cancels exactly the City's +25% while no outer plot is held", () => {
     const lines = townSupportCoinLines({ populationTier: "CITY", supportCurrent: 8, supportMax: 24, supportInnerCurrent: 8, supportInnerMax: 8 });
-    expect(lines).toEqual([{ label: "Outer plots 0/16", effectPct: expect.closeTo(-20, 5) }]);
+    expect(lines).toEqual([{ label: "Outer plots 0/16", effectPct: expect.closeTo(-25, 5) }]);
   });
 
   it("names a short inner ring by its share, and nothing when every plot is held", () => {

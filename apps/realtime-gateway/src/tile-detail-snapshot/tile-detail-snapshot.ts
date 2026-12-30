@@ -1,7 +1,7 @@
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 import { buildTileYieldView } from "../../../simulation/src/tile-yield-view/tile-yield-view.js";
 import { firstThreeTownMultipliersForSnapshotTile } from "./tile-detail-first-three-towns.js";
-import { converterModeOf, resolvedTownCoastal, townSupportCoinMultiplier, townTerrainModifiers, type TownSupportCounts, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, type ConverterMode } from "@border-empires/shared";
+import { converterModeOf, resolvedTownCoastal, townSupportCoinRatios, townTerrainModifiers, type TownSupportCounts, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, type ConverterMode } from "@border-empires/shared";
 import { nextPopulationTierUpgradeForSnapshotTown } from "./tile-detail-next-population-tier-upgrade.js";
 import { derivedTownIsFed, derivedTownSupportStructures, supportSummaryForTown } from "./tile-detail-support-ring.js";
 import { snapshotTownGrowth } from "./tile-detail-town-growth.js";
@@ -13,8 +13,10 @@ import {
   AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY,
   UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY,
   TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY,
-  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
+  townFlatCoinPerMinute,
   PASSIVE_INCOME_MULT,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   TOWN_BASE_GOLD_PER_MIN,
@@ -66,17 +68,14 @@ const fallbackTownGoldPerMinute = (input: {
 }): number => {
   if (input.isSettlement) return SETTLEMENT_BASE_GOLD_PER_MIN * input.terrainGoldMultiplier * PASSIVE_INCOME_MULT;
   if (!input.isFed) return 0;
-  return (
-    (
-      TOWN_BASE_GOLD_PER_MIN * input.terrainGoldMultiplier *
-      // Base from the inner ring, tier bonus from the outer (town-support-coin.ts).
-      townSupportCoinMultiplier(input.support, townPopulationMultiplier("TOWN"), townPopulationMultiplier(input.populationTier)) *
-      (1 + input.connectedTownBonus) *
-      manufactoryGoldProductionMultiplier(input.manufactoryCount, input.clearingHouseActive) *
-      input.firstThreeTownGoldMult *
-      PASSIVE_INCOME_MULT
-    ) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * input.manufactoryCount + input.converterGoldPerMinute
-  );
+  const ratios = townSupportCoinRatios(input.support);
+  return plainTownCoinPerMinute(input.terrainGoldMultiplier, ratios.inner) * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
+    tierMultiplier: townPopulationMultiplier(input.populationTier),
+    outerRatio: ratios.outer,
+    connectedTownBonus: input.connectedTownBonus,
+    manufactoryMultiplier: manufactoryGoldProductionMultiplier(input.manufactoryCount, input.clearingHouseActive),
+    firstThreeTownMultiplier: input.firstThreeTownGoldMult
+  }) + townFlatCoinPerMinute(input.manufactoryCount, input.converterGoldPerMinute);
 };
 
 const parseTown = (tile: SnapshotTile): Partial<import("@border-empires/shared").Tile["town"]> | undefined => {

@@ -155,7 +155,8 @@ export const HIGH_YIELD_AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY = 60;
 // computes a real manufactory COUNT (economy-network.ts's countSupportedStructures)
 // and calls this one function, so the four formulas can no longer drift.
 export const MANUFACTORY_INSTANT_GOLD_BONUS = 40;
-export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 8 / UPKEEP_MINUTES_PER_DAY;
+// Owner 2026-12-28: 4 a day, down from 8, so rows of Manufactories no longer carry a large empire's income.
+export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 4 / UPKEEP_MINUTES_PER_DAY;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS = 0.10;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE = 0.35;
 

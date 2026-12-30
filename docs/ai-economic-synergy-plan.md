@@ -29,7 +29,7 @@ already in the town and network, instead of a flat score per type.
 | --- | --- | --- |
 | Manufactory | `same_tile`, **stacks per town** (`STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES`, `packages/shared/src/structure-stacking/`) | +10% town coin per copy, +35% per copy with a Clearing House in the town or connected network; +1 coin/day flat each (`manufactoryGoldProductionMultiplier`, `server-game-constants.ts`) |
 | Clearing House | `town_support`, one per town; one per network is enough | Lifts every Manufactory in the town and connected towns from +10% to +35% (`player-update-economy.ts` `clearingHouseActive`) |
-| Trade Nexus | `town_support`, one per town; one per network is enough | Gates the connected-town bonus: +50% / +40% / +30% for the 1st–3rd connected town, multiplicative with Manufactory (`economy-network.ts` `networkHasTradeNexus`) |
+| Trade Nexus | `town_support`, one per town; one per network is enough | Gates the connected-town bonus: +50% / +40% / +30% for the 1st–3rd connected town, added to Manufactory's bonus since 2026-12-28 (`town-coin.ts`) (`economy-network.ts` `networkHasTradeNexus`) |
 | Ancillary Depot | `same_tile`, **stacks per town** | Each copy: +600 cap + 10% of the town's terrain-adjusted base cap, or +35% with a Reserve Lattice in the network (`ancillaryFactoryCapacityBonus`, `town-terrain-profile.ts`) |
 | Reserve Lattice | `town_support`, one per network (runtime-enforced) | The 10% → 35% Depot lift above |
 | Ancillary Factory | `town_support`, **stacks per town**, no limit | 300 manpower/day each standalone; 144 more each inside a Neural Works network (`runtime-manpower.ts`) |
@@ -83,7 +83,7 @@ this module, not the planner.
 ```ts
 type TownEconomyEntry = {
   townKey: string;
-  baseGoldWeight: number;          // tier × terrain coin multiplier
+  baseGoldWeight: number;          // terrain coin multiplier (tier left out since 2026-12-28)
   baseManpowerCap: number;         // terrain-adjusted, for the Depot formula
   manufactories: number;           // built + under construction
   ancillaryDepots: number;

@@ -76,7 +76,7 @@ describe("tileOverviewModifiersForTile — Support/Connected-town gold modifiers
         incubationEngineActive: false
       }
     } satisfies Tile);
-    expect(modifiers).toContainEqual({ reason: "Support 7/8", effect: "-12% coin production", tone: "negative" });
+    expect(modifiers).toContainEqual({ reason: "Support 7/8", effect: "-12% base coin production", tone: "negative" });
   });
 
   it("does not show a Support modifier when support is full", () => {

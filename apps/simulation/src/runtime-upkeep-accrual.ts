@@ -1,4 +1,5 @@
 import { PASSIVE_INCOME_INACTIVITY_CAP_MS } from "@border-empires/game-domain";
+import { townAdministrationCoinPerMinute } from "@border-empires/shared";
 import { buildPlayerUpdateEconomySnapshot, type PlayerUpdateEconomySnapshot } from "./player-update-economy/player-update-economy.js";
 
 import { isPassiveIncomePaused } from "./runtime-passive-income.js";
@@ -27,7 +28,7 @@ export type RuntimeUpkeepAccrualContext = {
 
 /**
  * Gold upkeep (converter structures — tileUpkeepContribution in
- * player-upkeep-incremental.ts) is normally paid in full from the treasury,
+ * player-upkeep-incremental.ts — and town administration) is normally paid in full from the treasury,
  * alongside the passive-income tick that credits gold straight to it. While
  * a human's passive income is paused for inactivity, their income instead
  * offsets the upkeep: the treasury only pays the shortfall, so an empire
@@ -73,7 +74,13 @@ export const applyEconomyAccrual = (ctx: RuntimeUpkeepAccrualContext, player: Ru
   const run = (): void => {
     // Incremental upkeep cache (O(1) via replaceTileState); NOT the full
     // cachedEconomySnapshot, which would rebuild O(settled-tiles) per mutation.
-    const upkeep = ctx.cachedUpkeepAccrual(player);
+    // Town administration depends on the town count, not on any one tile, so it is added here instead of kept in the
+    // per-tile cache.
+    const tileUpkeep = ctx.cachedUpkeepAccrual(player);
+    const upkeep = {
+      ...tileUpkeep,
+      gold: tileUpkeep.gold + townAdministrationCoinPerMinute(ctx.summaryForPlayer(player.id).ownedTownTierByTile.size)
+    };
     // DEV_ASSERT_ECONOMY_INCREMENTAL: on-demand cross-check against full snapshot.
     // Enable with DEV_ASSERT_ECONOMY_INCREMENTAL=1 in env; OFF by default.
     if (process.env["DEV_ASSERT_ECONOMY_INCREMENTAL"] === "1") {

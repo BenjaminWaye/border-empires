@@ -13,20 +13,20 @@ describe("structureModifiersFor", () => {
   it("falls back to a representative per-copy rate for Manufactory with no tile context", () => {
     const modifiers = structureModifiersFor("MANUFACTORY");
     const stacked = modifiers.find((m) => m.statLabel === "Coin production");
-    expect(stacked?.valueText).toBe("+10% town coin production per Manufactory");
+    expect(stacked?.valueText).toBe("+10% base town coin per Manufactory");
     expect(modifiers.every((m) => m.isTownWide === true)).toBe(true);
   });
 
   it("derives the real stacked percentage for Manufactory when tile context is supplied", () => {
     const modifiers = structureModifiersFor("MANUFACTORY", { tile: { town: { manufactoryCount: 3, clearingHouseActive: false } } });
     const stacked = modifiers.find((m) => m.statLabel === "Coin production");
-    expect(stacked?.valueText).toBe("+30% town coin production");
+    expect(stacked?.valueText).toBe("+30% base town coin");
   });
 
   it("boosts the stacked Manufactory percentage when a Clearing House is active", () => {
     const modifiers = structureModifiersFor("MANUFACTORY", { tile: { town: { manufactoryCount: 2, clearingHouseActive: true } } });
     const stacked = modifiers.find((m) => m.statLabel === "Coin production");
-    expect(stacked?.valueText).toBe("+70% town coin production");
+    expect(stacked?.valueText).toBe("+70% base town coin");
   });
 
   it("marks a sample of support-tile buildings as town-wide and tile-local buildings as not", () => {

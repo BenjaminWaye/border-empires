@@ -85,11 +85,11 @@
    ],
    [
     "Coin",
-    "+8/day"
+    "+4/day"
    ],
    [
     "Coin production",
-    "+10% town coin production per Manufactory"
+    "+10% base town coin per Manufactory"
    ]
   ],
   "INCUBATION_ENGINE": [
@@ -456,7 +456,7 @@
    "tech": "trade",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+8 coin/day, +10% town coin, +40 coin at once.",
+   "detail": "+4 coin/day, +10% base town coin, +40 coin at once.",
    "art": {
     "url": "/overlays/town-district/manufactory.svg",
     "crop": [
@@ -1408,7 +1408,7 @@
    "DREAD_TOWER": "Upgrade this Dread Tower."
   },
   "build_siege_camp_beacon": "Replaces this Relay Beacon. Attack 1.6x, up to 2x.",
-  "build_manufactory_clearing": "+8 coin/day, +35% town coin, +40 coin at once."
+  "build_manufactory_clearing": "+4 coin/day, +35% base town coin, +40 coin at once."
  },
  "structures": {
   "PALISADE": {

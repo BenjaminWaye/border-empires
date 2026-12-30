@@ -463,7 +463,7 @@
     0.9125,
     0.963281
    ],
-   "gain": "Manufactory: Instant coin +40 (once, on completion) · Coin +8/day · +10% town coin production per Manufactory",
+   "gain": "Manufactory: Instant coin +40 (once, on completion) · Coin +4/day · +10% base town coin per Manufactory",
    "where": "Manufactory: build from a town's Build tab",
    "slots": [
     {
