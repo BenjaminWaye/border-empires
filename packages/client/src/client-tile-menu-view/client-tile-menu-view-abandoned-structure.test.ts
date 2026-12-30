@@ -40,8 +40,8 @@ describe("menuOverviewForTile — structures left standing on an abandoned tile"
       ownershipState: undefined,
       observatory: { ownerId: "former-owner", status: "active" }
     } as unknown as Tile);
-    expect(lines.some((line) => line.includes("protects its owner's nearby tiles"))).toBe(false);
-    expect(lines.some((line) => line.includes("Aether Tower is inactive here"))).toBe(true);
+    expect(lines.some((line) => line === "Shield up.")).toBe(false);
+    expect(lines.some((line) => line.includes("Aether Tower off"))).toBe(true);
   });
 
   it("still shows the Aether Tower as active and protecting when the tile is actually owned by it", () => {
@@ -53,7 +53,7 @@ describe("menuOverviewForTile — structures left standing on an abandoned tile"
       ownershipState: "SETTLED",
       observatory: { ownerId: "me", status: "active" }
     } as unknown as Tile);
-    expect(lines.some((line) => line.includes("protects its owner's nearby tiles"))).toBe(true);
+    expect(lines.some((line) => line === "Shield up.")).toBe(true);
   });
 
   it("omits the Weapons Factory's own-empire bonus line once the tile is no longer owned by the structure's owner", () => {

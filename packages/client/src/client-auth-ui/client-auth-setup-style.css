@@ -29,8 +29,12 @@
   color: #8c95a6;
 }
 
-/* Edit Name & Colour: one-word result line (Not saved / No changes). */
+/* Edit Name & Colour: short result line (Not saved / No changes), in the pinned bar beside Cancel and Save so it
+   is on screen wherever the form is scrolled. */
 .profile-edit-status {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
   min-height: 1em;
   font-size: 12px;
   color: #e9b15a;
@@ -65,6 +69,7 @@
 }
 #hud .profile-edit-modal .auth-panel-title { font-size: clamp(22px, 4vw, 26px); line-height: 1.15; }
 #hud .profile-edit-modal .profile-edit-actions {
+  align-items: center; /* a result that wraps must not stretch the buttons */
   position: sticky;
   bottom: -22px;
   margin: 0 -20px -22px;

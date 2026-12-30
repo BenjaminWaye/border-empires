@@ -87,12 +87,9 @@ describe("FIRST_DOCK card on capture", () => {
     expect(state.discoveryTipQueue).not.toContain("FIRST_DOCK");
   });
 
-  it("explains the crossing in three short lines without pointing at another dock", () => {
+  it("explains the crossing in two short lines without pointing at another dock", () => {
     const body = DISCOVERY_TIPS.FIRST_DOCK.body;
-    expect(body.split(". ").length).toBe(3);
-    expect(body).toMatch(/sea lane/);
-    expect(body).toMatch(/expand or attack/);
-    expect(body).toMatch(/Select the dock/);
+    expect(body).toBe("Cross from here to other islands. Select it to see its lanes.");
     expect(body).not.toMatch(/\(\d+, ?\d+\)/);
   });
 });

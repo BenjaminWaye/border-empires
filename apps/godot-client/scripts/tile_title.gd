@@ -20,9 +20,9 @@ const LAST_SEEN_UNCLAIMED := "Last seen unclaimed"
 ## [kind, name, text, only when current].
 const HELP := [
 	["last-seen-unclaimed", LAST_SEEN_UNCLAIMED, "In fog: it may have an owner now.", true],
-	["unclaimed", "Unclaimed", "Nobody owns it. Claim it to turn it into frontier."],
-	["frontier", "Frontier", "Yours, but it has no real defense yet and produces nothing. Garrison it to gain defense. Plain land garrisons only inside your reach; a Relay Beacon extends it."],
-	["settled", "Garrisoned", "Fully part of your empire: defended, and its town, resource or buildings work for you."],
+	["unclaimed", "Unclaimed", "Nobody owns it."],
+	["frontier", "Frontier", "Yours, but undefended and idle. Garrison it inside your reach; a Relay Beacon extends that."],
+	["settled", "Garrisoned", "Defended and producing."],
 ]
 
 

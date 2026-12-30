@@ -114,7 +114,7 @@ describe("incomingAttackProgressView", () => {
     const view = incomingAttackProgressView(state, tile({ ownerId: "me-1" }), keyFor, () => "0:02");
     expect(view?.title).toBe("Under attack");
     expect(view?.battle).toBeUndefined();
-    expect(view?.note).toContain("already rolled");
+    expect(view?.note).toBe("");
   });
 
   it("explains a FRONTIER tile is a guaranteed capture with no roll", () => {
@@ -122,7 +122,7 @@ describe("incomingAttackProgressView", () => {
     state.incomingAttacksByTile.set("5,5", { attackerName: "Enemy One", resolvesAt: Date.now() + 2000, attackerId: "enemy-1" });
     const view = incomingAttackProgressView(state, tile({ ownerId: "me-1", ownershipState: "FRONTIER" }), keyFor, () => "0:02");
     expect(view?.title).toBe("Being captured");
-    expect(view?.detail).toContain("no defending force");
+    expect(view?.detail).toContain("Undefended");
     expect(view?.battle).toBeUndefined();
   });
 
@@ -148,7 +148,7 @@ describe("battle details from map tracking", () => {
     state.outgoingMusterAttacksByTile.set("5,5", { originX: 4, originY: 5, targetX: 5, targetY: 5, resolvesAt: Date.now() + 2000 });
     const view = captureAttackProgressView(state, tile({ ownerId: "enemy-1" }), () => "0:02");
     expect(view?.title).toBe("Battle in progress");
-    expect(view?.detail).toContain("muster");
+    expect(view?.detail).toBe("");
     expect(view?.cancelActionId).toBeUndefined();
   });
 

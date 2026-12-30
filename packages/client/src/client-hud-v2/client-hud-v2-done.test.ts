@@ -43,6 +43,7 @@ const install = (setup: (s: typeof state) => void) => {
   state.tiles.clear();
   state.tilesRevision += 1;
   state.incomingAttacksByTile.clear();
+  state.activeDevelopmentProcessCount = 0;
   state.activityDashboard.loading = false;
   state.activityDashboard.autoOpenedThisSession = false;
   setup(state);
@@ -50,7 +51,11 @@ const install = (setup: (s: typeof state) => void) => {
   return { state, deps, q, press, sheet };
 };
 
+/** Every development slot taken, so no building or beacon is on offer. */
+const slotsBusy = (s: typeof state): void => { s.activeDevelopmentProcessCount = s.developmentProcessLimit; };
+
 const underAttack = (state: ReturnType<typeof createInitialState>): void => {
+  slotsBusy(state);
   state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
   state.incomingAttacksByTile.set("4,4", { attackerName: "Konrad", resolvesAt: START + 3_600_000 });
 };
@@ -201,6 +206,44 @@ describe("the orb's action button", () => {
     expect(hud.sheet().hidden).toBe(true);
     expect(hud.state.scoutDronePicking.stops).toHaveLength(1);
     Object.assign(hud.state, { scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
+  });
+
+  const openGround = (s: typeof state): void => {
+    slotsBusy(s);
+    s.homeTile = { x: 7, y: 7 };
+    s.tiles.set("7,7", { x: 7, y: 7, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+    s.tiles.set("7,8", { x: 7, y: 8, terrain: "LAND" } as Tile);
+    s.serverReach = new Set(["7,7", "7,8"]);
+    s.serverReachRevision = 1;
+  };
+
+  // Regression (owner, 2026-12-29): gold "I'm done" over a full pool with land to claim.
+  it("offers open land in reach and shows the map at home, never which tile", () => {
+    const hud = install(openGround);
+    expect(face().textContent).toBe("Expand1 open tile");
+    screen.id = "chronicle";
+    face().click();
+    expect(screen.id).toBeNull();
+    expect(hud.state.camX).toBe(7);
+    expect(openSingleTileActionMenu).not.toHaveBeenCalled();
+    later();
+    expect(face().textContent).toBe("I'm done");
+    expect(face().className).not.toContain("hud-v2-face-lit");
+    Object.assign(hud.state, { homeTile: undefined, serverReach: undefined, serverReachRevision: 0 });
+  });
+
+  it("offers a Relay Beacon and opens its preview, spending nothing", () => {
+    const hud = install((s) => { openGround(s); s.activeDevelopmentProcessCount = 0; });
+    expect(face().textContent).toBe("BuildRelay Beacon");
+    hud.state.activePanel = "manpower";
+    // An open flight plan would take the tap that moves the beacon.
+    hud.state.scoutDronePicking.active = true;
+    face().click();
+    expect(hud.state.scoutDronePicking.active).toBe(false);
+    expect(hud.deps.setActivePanel).toHaveBeenCalledWith(null);
+    expect(hud.state.buildingPlacement).toMatchObject({ active: true, structureType: "RELAY_BEACON" });
+    expect(hud.deps.sendGameMessage).not.toHaveBeenCalled();
+    Object.assign(hud.state, { homeTile: undefined, serverReach: undefined, serverReachRevision: 0, activePanel: null, buildingPlacement: { active: false, structureType: "", x: 0, y: 0 } });
   });
 
   it("closes on Esc without also opening Settings", () => {

@@ -38,6 +38,7 @@ static func run(check: Callable) -> void:
 	_seen(check)
 	_build_due(check)
 	_drones(check)
+	_spend(check)
 	_tabs_hold_still(check)
 
 
@@ -163,7 +164,7 @@ static func _face(check: Callable) -> void:
 	check.call(said.call({"kind": "waystation", "title": "A Waystation is unopened", "sub": "", "focus": 403}) == "Activate|Waystation", "orb button: an unopened waystation")
 	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
 	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
-	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc", "explore"]:
+	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc", "explore", "expand"]:
 		check.call(HudKit.icon("actions/%s.svg" % icon, 34).texture != null, "orb button: %s icon" % icon)
 
 
@@ -216,6 +217,43 @@ static func _drones(check: Callable) -> void:
 	for part: Node in [scout.dock, scout.hud_parts, scout.map]:
 		part.free()
 	scout.free()
+
+
+## Owner, 2026-12-29: "I'm done" lit up gold over a full pool with land and beacons to buy.
+static func _spend(check: Callable) -> void:
+	var session := _full()
+	var open := TownParityTest._at(13, 10)
+	var grain := TownParityTest._at(13, 11)
+	session.tiles[open] = {"terrain": "LAND"}
+	session.tiles[grain] = {"ownerId": ME, "ownershipState": "FRONTIER", "terrain": "LAND", "resource": "FARM"}
+	session.reach["13,10"] = true
+	session.reach["13,11"] = true
+	var rows := HudDoneData.suggestions(session, HudScreenTownsData.rows(session), [], {}, {}, true, 0, {"index": open, "manpower": 80})
+	check.call(rows.map(func(row: Dictionary) -> String: return row["kind"]) == ["beacon", "garrison", "expand"], "I'm done: a beacon, a held deposit and open land come before it: %s" % [rows])
+	if rows.size() == 3:
+		check.call(rows[1]["title"] == "Garrison your grain" and rows[1]["focus"] == grain and rows[2]["title"] == "1 open tile in reach" and not rows[2].has("focus"), "I'm done: open land is counted, never pointed at")
+		check.call(HudDoneData.face(rows[2], 100)["sub"] == "1 open tile" and HudDoneData.face(rows[1], 100)["sub"] == "grain", "orb button: expand and a deposit")
+	var next: Dictionary = rows[0].duplicate()
+	next["owned"] = 1
+	check.call(HudDoneData.key(rows[0]) != HudDoneData.key(next), "I'm done: the next beacon is offered once one more stands")
+	var fewer: Dictionary = rows[2].duplicate()
+	fewer["title"] = "9 open tiles in reach"
+	check.call(HudDoneData.key(rows[2]) == HudDoneData.key(fewer), "I'm done: the count of open land alone is nothing new")
+	session.tiles[grain] = {"ownerId": ME, "ownershipState": "SETTLED", "terrain": "LAND"}
+	session.tiles[TownParityTest._at(30, 30)] = {"ownerId": ME, "ownershipState": "FRONTIER", "terrain": "LAND", "dockId": "d"}
+	check.call(HudDoneData.open_land(session, 100.0, 20.0).get("name", "") == "dock", "I'm done: a held dock outside reach garrisons too")
+	session.player["developmentProcessLimit"] = 3
+	check.call(HudDone.can_build_beacon(session), "I'm done: a beacon can be built")
+	session.player["afcRecovery"] = {"requiredSince": 1}
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon without an AFC")
+	session.player.erase("afcRecovery")
+	session.player["activeDevelopmentProcessCount"] = 3
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon with every slot busy")
+	session.player["activeDevelopmentProcessCount"] = 0
+	session.tiles.erase(TownParityTest._at(30, 30))
+	session.player["manpower"] = 5
+	check.call(_ask(session).is_empty(), "I'm done: nothing the pool can't pay for")
+	session.free()
 
 
 ## A badge clearing moved the Chronicle's next tabs under the finger.

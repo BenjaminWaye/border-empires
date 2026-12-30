@@ -62,11 +62,11 @@ export const launchFlagOrdersRow = (
   const houseId = target && !isInsurgent(target.ownerId) && target.ownerId !== state.me ? target.ownerId : undefined;
   const houseName = houseId ? playerDisplayNameForOwnerFromState(state, houseId) ?? "that House" : undefined;
   const choices: EffortSheetFlagOrders["choices"] = [
-    { id: "stay", label: "Stay", hint: `A Muster Flag gathers manpower for attacks. It waits for your next one, up to ${MUSTER_STALE_MS / 86_400_000} days, and attacks nothing on its own.` },
-    { id: "hold", label: "Hold border", hint: "The flag retakes enemy frontier that creeps next to it. Never attacks settled land." },
-    { id: "advance", label: "Clear nearby", hint: "The flag attacks Insurgents and enemies in reach, nearest first, then holds." },
-    { id: "towns", label: "Take towns", hint: "The flag pushes on toward enemy towns, digging into the House's land to find one." },
-    ...(houseId ? [{ id: "losses" as const, label: "Inflict losses", hint: `The flag keeps hitting ${houseName}: its flags, relay beacons and supply lines first.` }] : [])
+    { id: "stay", label: "Stay", hint: `Waits for your next attack, up to ${MUSTER_STALE_MS / 86_400_000} days. Attacks nothing on its own.` },
+    { id: "hold", label: "Hold border", hint: "Retakes enemy frontier next to it." },
+    { id: "advance", label: "Clear nearby", hint: "Attacks Insurgents and enemies in reach, then holds." },
+    { id: "towns", label: "Take towns", hint: "Pushes on toward enemy towns." },
+    ...(houseId ? [{ id: "losses" as const, label: "Inflict losses", hint: `Hits ${houseName}'s flags, beacons and supply lines first.` }] : [])
   ];
   let selected = 0;
   return {

@@ -350,7 +350,7 @@ describe("a plate over a tile the guide marks", () => {
   it("steps aside for the result of a fight beside it", () => {
     const fight = mount(false, undefined, []);
     const draw = (): boolean => {
-      fight.plates.render([at(townTile(1), 100, 200), at(plot(7), 130, 220)], { size: 40, project });
+      fight.plates.render([at(townTile(1), 100, 200), at(plot(7), 130, 200)], { size: 40, project });
       return Boolean(fight.host.querySelector(".town-plate")?.classList.contains("town-plate-aside"));
     };
     expect(draw()).toBe(false);

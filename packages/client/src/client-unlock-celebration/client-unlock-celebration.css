@@ -32,6 +32,8 @@
 }
 .uc-icon svg { width: 46px; height: 46px; }
 .kind-charge .uc-icon { border-radius: 14px; }
+/* The emblem takes its colours from the card frame it normally sits in; without one it drew solid black. */
+.uc-icon .hc-art-cells { fill: #d9a856; stroke: #6b4318; stroke-width: 0.06; }
 .uc-eyebrow { margin: 8px 0 0; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 214, 148, 0.92); }
 .uc-title { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
 .uc-line { margin: 0; font-size: 13.5px; line-height: 1.4; color: rgba(240, 224, 200, 0.82); }

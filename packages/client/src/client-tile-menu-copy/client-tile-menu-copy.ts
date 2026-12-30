@@ -29,12 +29,12 @@ export const tileMenuOverviewIntroLines = (input: TileMenuOverviewIntroInput): s
     if (input.isDockEndpoint) {
       return [
         ...(input.resourceLabel ? [`Resource node: ${input.resourceLabel}.`] : []),
-        "Unclaimed dock. Claim and garrison this tile to plug it into your trade routes."
+        "Unclaimed dock. Garrison it to use it."
       ];
     }
     if (input.resourceLabel) {
       return [
-        `Resource node: ${input.resourceLabel}. Claim and garrison this tile to start producing ${input.productionLabel ?? input.resourceLabel.toLowerCase()}.`
+        `${input.resourceLabel}. Garrison to produce ${input.productionLabel ?? input.resourceLabel.toLowerCase()}.`
       ];
     }
     return [];

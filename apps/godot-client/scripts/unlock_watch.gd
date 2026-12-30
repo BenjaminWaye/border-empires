@@ -66,7 +66,7 @@ func tiles_changed(_indices: PackedInt32Array) -> void:
 static func found(charge: Dictionary) -> Dictionary:
 	var size := int(charge.get("areaTiles", (charge.get("areaTileKeys", []) as Array).size()))
 	return {"kind": "charge", "eyebrow": "Found", "title": region_name(charge), "emblem": String(charge.get("kind", "")),
-		"line": "%d tiles · your charge asks for %d garrisoned" % [size, ceili(size * ChargeText.GARRISON_SHARE)]}
+		"line": "%d tiles of %s" % [size, "tundra" if String(charge.get("kind", "")) == "TUNDRA" else "desert"]}
 
 
 static func region_name(charge: Dictionary) -> String:

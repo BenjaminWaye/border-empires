@@ -71,9 +71,9 @@ const RECOMMENDED_BADGE = `<span class="v2t-build-rec-badge">★ Recommended</sp
  * Manifest (data-view-tech), a sibling of the row so the row stays one button (owner, First-15 round 1).
  */
 const buildRowHtml = (b: TileActionDef, on: boolean, effects: BuildEffectContext | undefined): string => {
-  // Chips say what it gives at a glance; the paragraph shows once the row is picked (or when it has no chips).
+  // Chips say what it gives; a line of text only stands in for a building without any (owner, 2026-12-29).
   const chips = buildEffectsHtml(b, effects);
-  const detail = b.detail && (on || !chips) ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : "";
+  const detail = b.detail && !chips ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : "";
   const locked = Boolean(b.disabled && b.techLinkId);
   const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? b.disabledReason ?? "Unavailable" : b.cost ?? "")}</span>`;
   const row = `<button type="button" class="v2t-build${on ? " v2t-build-on" : ""}${b.recommended ? " v2t-build-rec" : ""}${b.disabled ? " v2t-build-off" : ""}${locked ? " v2t-build-locked" : ""}" data-v2-build-pick="${esc(b.id)}" aria-pressed="${on}">

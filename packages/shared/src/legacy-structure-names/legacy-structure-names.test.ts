@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { COSMETIC_CATALOG, COSMETIC_PRODUCTS } from "../cosmetics/cosmetics.js";
 import { fortPerimeterSourceVariant, type FortPerimeterTileFacts } from "../fort-perimeter/fort-perimeter.js";
 import {
   upgradeLegacyStructureNames,
   upgradeLegacyStructureNamesInJson,
   upgradeLegacyStructureToken
 } from "./legacy-structure-names.js";
+import { ClientMessageSchema } from "../messages/messages.js";
 
 describe("upgradeLegacyStructureToken", () => {
   it("migrates manufactories without renaming the Imperial Exchange tech", () => {
@@ -90,6 +92,18 @@ describe("upgradeLegacyStructureNames", () => {
       tiles: [{ economicStructureJson: '{"type":"INCUBATION_ENGINE","status":"active"}' }],
       command: { payloadJson: '{"structureType":"SKY_DOCK"}' }
     });
+  });
+
+  // Playtest 2026-12-28: "crest-world-engine" became "crest-sovereign-siege-engine" at the gateway, too long for
+  // SET_COSMETIC, so a World Engine crest could not be worn.
+  it("leaves every cosmetic id alone, and the gateway's schema accepts each one", () => {
+    for (const { id, slot } of COSMETIC_CATALOG) {
+      const message = { type: "SET_COSMETIC", slot, cosmeticId: id };
+      const upgraded = upgradeLegacyStructureNames(message);
+      expect(upgraded).toEqual(message);
+      expect(ClientMessageSchema.safeParse(upgraded), id).toEqual({ success: true, data: message });
+    }
+    for (const { id } of COSMETIC_PRODUCTS) expect(upgradeLegacyStructureToken(id)).toBe(id);
   });
 
   it("returns the same reference when nothing changed", () => {

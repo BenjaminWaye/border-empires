@@ -1,4 +1,4 @@
-import { OUTPOST_REACH_RADIUS, TOWN_REACH_RADIUS, garrisonBlockedByReach, isCaptureHoldActive } from "@border-empires/shared";
+import { garrisonBlockedByReach, isCaptureHoldActive } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { RELAY_BEACON_TOWARD_LABEL } from "../client-relay-beacon-toward/client-relay-beacon-toward-label.js";
 
@@ -23,8 +23,7 @@ export const INSIDE_REACH_HELP_TEXT = "Can't garrison inside another empire's re
 // Names the button that works on this tile: Build Relay Beacon is greyed out here (playtest 2026-11-27).
 // Names the land-only spread (shared landGatedTileKeysInDisk): a tile 2 from a town behind a mountain or water is outside it.
 const BEYOND_REACH_HELP_TEXT =
-  `Reach: ${TOWN_REACH_RADIUS} tiles from garrisoned towns (more with Dominion), ${OUTPOST_REACH_RADIUS} from Relay Beacons, over land only; mountains and sea stop it. ` +
-  `Outside it: claim only, no garrison or build, lost if cut off. Tap "${RELAY_BEACON_TOWARD_LABEL}" to extend it.`;
+  `Outside your reach: claim only, lost if cut off. Tap "${RELAY_BEACON_TOWARD_LABEL}" to extend it.`;
 
 const disabledUntilForTileStructure = (tile: Tile): number | undefined => tile.economicStructure?.disabledUntil ?? tile.fort?.disabledUntil;
 
@@ -120,7 +119,7 @@ export const tileMenuHeaderStatusForTile = (
       tone: "neutral",
       helpText: viewerOwnsTile
         ? `Your troops defend this tile until the timer ends. ${garrisonNote}`
-        : "Its new owner's troops are holding this tile after taking it, so attacking it is a real fight until the timer ends."
+        : "Defended by its new owner until the timer ends."
     };
   }
 

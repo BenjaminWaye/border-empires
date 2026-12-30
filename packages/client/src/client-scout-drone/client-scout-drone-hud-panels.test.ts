@@ -3,6 +3,7 @@
 // text and the diplomacy card. The pill lives on <body> and #hud is its own stacking context, so its z-index beat
 // every panel inside the HUD. It now waits while a screen, side panel or sheet is open.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setProfileEditOpen } from "../client-profile-edit-open/client-profile-edit-open.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { closeDiplomacyTradeScreen, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
@@ -113,6 +114,19 @@ describe("Explore pill never covers an open panel", () => {
     state.activePanel = "economy";
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(false);
+  });
+
+  // Playtest 2026-12-28, 375 px: Explore covered the "Update your empire" form.
+  it("hides while the empire's name, colour and crest are being edited", () => {
+    try {
+      setProfileEditOpen(true);
+      renderScoutDroneHud(baseState(), deps());
+      expect(pillShown()).toBe(false);
+    } finally {
+      setProfileEditOpen(false);
+    }
+    renderScoutDroneHud(baseState(), deps());
+    expect(pillShown()).toBe(true);
   });
 
   it("hides while a sheet such as the Treasury is open", () => {
