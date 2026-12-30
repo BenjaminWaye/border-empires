@@ -109,10 +109,13 @@ describe("injectMarchAttackActions", () => {
 
   // Six-player playtest 2026-12-30 (pt-warlord): the flag with four regiments was simply missing from the choices.
   it("says so when the player has flags and none of them reaches", () => {
-    const newFlagCost = (tiles: Tile[]): string | undefined => buildMarchAttackActions(target, stateWith(tiles)).rows.find((row) => row.id === "march_attack_new_flag")?.cost;
+    const unlocked = { authEmail: "me@example.com", bridgeDebugSeasonId: "season-1" };
+    vi.stubGlobal("window", { localStorage: { getItem: () => "season-1", setItem: () => undefined } });
+    const newFlagCost = (tiles: Tile[]): string | undefined => buildMarchAttackActions(target, stateWith(tiles, unlocked)).rows.find((row) => row.id === "march_attack_new_flag")?.cost;
     expect(newFlagCost([flag(200, 10), own(17, 10), target])).toBe("yours can't reach");
     expect(newFlagCost([flag(14, 10), own(17, 10), target])).toBeUndefined();
     expect(newFlagCost([own(17, 10), target])).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it("leaves a directly attackable or spawn-shielded target alone", () => {
