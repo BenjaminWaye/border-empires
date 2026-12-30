@@ -2,7 +2,9 @@ import type { ClientChangelogEntry } from "./client-changelog-data.js";
 
 export const FIRST_CONTACT_ENTRY: ClientChangelogEntry = {
   createdAt: 1798652573779,
+  introducedIn: "2026.12.30",
   title: "Neighbours call when you land",
+  why: "New players could send out every drone and still not know who their nearest neighbour was.",
   changes: [
     "When your base comes down, the Houses nearest to it see it and get in touch, even if your drones never find them.",
     "A House that saw you first says roughly where it lies, such as \"Somewhere to the northeast\". Its profile says so too until you find its land.",
