@@ -4,7 +4,7 @@
 // and Go (Add while the drone is out) with the flight time, or the refill clock when no charge is ready. The
 // count pulses until the first stop is placed and shakes when a tap finds no charge.
 // It must fit a 375px phone (owner, 2026-11-21: eight pips overflowed it).
-import { nextScoutChargeAt } from "@border-empires/shared";
+import { nextScoutChargeAt, SCOUT_DRONE_CHARGE_REFILL_MS } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { cancelScoutPlan, flyingScoutDrone, launchScoutPlan, scoutChargesMax, scoutChargesReady, scoutPlanBlocked, scoutPlanIsFreeCampFlight, scoutPlanPreview, undoScoutPlanStop, type ScoutPlanState } from "./client-scout-drone-plan.js";
 import { SCOUT_DRONE_ICON } from "./client-scout-drone-icons.js";
@@ -45,6 +45,12 @@ export const scoutDockChargesLeft = (state: ScoutPlanState, nowMs: number): numb
 /** What the dock says over a free camp flight (simulation scout-drone-camp-lead.ts). */
 export const FREE_CAMP_FLIGHT_NOTE = "Free flight to the Insurgent camp";
 
+/**
+ * How fast charges come back, while a route is planned: three players flew all eight in seven minutes and learned of
+ * the wait afterwards (fast playtest run 15).
+ */
+export const CHARGE_REFILL_NOTE = `+1 drone every ${Math.round(SCOUT_DRONE_CHARGE_REFILL_MS / 3_600_000)}h`;
+
 const ensureDock = (): HTMLElement => {
   let el = document.getElementById(DOCK_ID);
   if (!el) {
@@ -71,7 +77,7 @@ const dockView = (state: ClientState, nowMs: number): DockView => {
   const noCharges = scoutChargesReady(state, nowMs) === 0 && plan.stops.length === 0;
   const refill = noCharges && state.scoutDroneCharges ? nextScoutChargeAt(state.scoutDroneCharges, nowMs) : undefined;
   // Why the route is not what was tapped: a border or the range limit (Playtest Run 5: a bare "Blocked").
-  const note = scoutPlanNote(preview, plan.stops, (id) => state.playerNames.get(id)) ?? (scoutPlanIsFreeCampFlight(state, nowMs) ? FREE_CAMP_FLIGHT_NOTE : "");
+  const note = scoutPlanNote(preview, plan.stops, (id) => state.playerNames.get(id)) ?? (scoutPlanIsFreeCampFlight(state, nowMs) ? FREE_CAMP_FLIGHT_NOTE : stops > 0 ? CHARGE_REFILL_NOTE : "");
   const base = { note, count: `${DRONE_SVG}<b>${left}</b><small>/${scoutChargesMax(state)}</small>`, countClass, shaking: nowMs - plan.shakeAt < 450, undoEnabled: plan.stops.length > 0 };
   if (refill !== undefined) return { ...base, goClass: "sd-go is-empty", goEnabled: false, goHtml: `<span class="sd-time">${scoutClock(refill - nowMs)}</span>` };
   // A seen rival border right past home: the drone would turn back having found nothing (Playtest Run 5).
@@ -143,6 +149,7 @@ export const renderScoutDroneDock = (state: ClientState, deps: ScoutDockDeps): v
   const view = dockView(state, now());
   const note = el.querySelector(".sd-note") as HTMLElement;
   if (note.textContent !== view.note) note.textContent = view.note;
+  note.classList.toggle("is-info", view.note === CHARGE_REFILL_NOTE);
   note.style.display = view.note ? "" : "none";
   el.querySelector(".sd-bar")!.classList.toggle("is-shaking", view.shaking);
   const count = el.querySelector(".sd-count")!;

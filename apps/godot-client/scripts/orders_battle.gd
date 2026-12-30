@@ -180,6 +180,9 @@ func _draw() -> void:
 		var behind := camera.is_position_behind(world_at)
 		if behind or not Rect2(Vector2(20, 20), view - Vector2(40, 40)).has_point(at):
 			_draw_edge_arrow(at if not behind else view - at, view, alpha)
+			# Won out of view it still says so, mid-screen (AWAY_PRIZE_TOP, client-action-marker-layer.ts).
+			if is_prize(String(marker["label"])):
+				_draw_pill(Vector2(view.x * 0.5, view.y * 0.42), String(marker["label"]), PRIZE_INK, alpha, true)
 			continue
 		# The ring grows from 0.45 to 1.25 of 44 px and fades, every 1.1 s.
 		var beat := fmod(age, 1100.0) / 1100.0

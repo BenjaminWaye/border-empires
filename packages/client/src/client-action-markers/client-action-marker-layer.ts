@@ -15,6 +15,8 @@ interface Projection { readonly size: number; readonly project: (x: number, y: n
 
 /** Edge arrows keep this far inside the map's edges (CSS px), clear of the rounded corners. */
 export const EDGE_ARROW_INSET_PX = 30;
+/** How far down the view a prize won out of sight is announced: below the boxes along the top. */
+const AWAY_PRIZE_TOP = 0.42;
 /** The label clears the pulse ring (44px across) by at least this much. */
 const MIN_LABEL_LIFT_PX = 26;
 
@@ -99,6 +101,7 @@ export function createActionMarkerLayer(canvas: HTMLCanvasElement): {
         if (isOnScreen(left, top, bounds.width, bounds.height)) {
           const labelAt = pinAnchor(projection, shown.x, shown.y, three);
           els.marker.hidden = false;
+          els.marker.classList.remove("action-marker-away");
           els.arrow.hidden = true;
           els.marker.style.left = `${left}px`;
           els.marker.style.top = `${top}px`;
@@ -109,7 +112,16 @@ export function createActionMarkerLayer(canvas: HTMLCanvasElement): {
           els.marker.style.opacity = opacity;
         } else {
           const place = edgeArrowPlacement(left, top, bounds.width, bounds.height);
-          els.marker.hidden = true;
+          // A prize won out of view still says so, mid-screen: the arrow alone passed two players by (fast playtest run 15).
+          els.marker.hidden = !shown.win;
+          els.marker.classList.toggle("action-marker-away", Boolean(shown.win));
+          if (shown.win) {
+            els.marker.style.left = `${bounds.width / 2}px`;
+            els.marker.style.top = `${bounds.height * AWAY_PRIZE_TOP}px`;
+            els.marker.style.setProperty("--label-lift", "0px");
+            els.marker.style.setProperty("--label-shift", "0px");
+            els.marker.style.opacity = opacity;
+          }
           els.arrow.hidden = false;
           els.arrow.style.left = `${place.left}px`;
           els.arrow.style.top = `${place.top}px`;
