@@ -407,6 +407,22 @@ static func _agenda(check: Callable) -> void:
 		if index != TOWN:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
+	# Regression (fast playtest run 11): the agenda recommended an upgrade its own card warned against.
+	session.tiles[TOWN]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
+	var upgrade := func() -> String: return String(HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return item["kind"] == "town_upgrade")[0]["sub"])
+	check.call(upgrade.call() == "500 Coin · Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly says so (%s)" % upgrade.call())
+	session.player["resourceSlots"]["bonusSupply"] = {"supply": {"LUXURY_BIOTA": 1}}
+	check.call(upgrade.call() == "500 Coin · you have 1,000", "and says nothing of it once supplied")
+	session.tiles[_at(25, 25)] = _town("TOWN", "Bray")
+	session.tiles[_at(25, 25)]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
+	session.own_towns[_at(25, 25)] = true
+	session.player["resourceSlots"].erase("bonusSupply")
+	check.call(upgrade.call().ends_with(" · 2 will be Unruly"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	# Regression (same run, pt-explorer): "Need 10000 manpower" for a town just across a channel.
+	session.player["manpowerCap"] = 1410
+	var route := PackedInt32Array([_at(1, 1), _at(2, 1), _at(3, 1)])
+	check.call(TileActionCosts.route_short(session, route, 10000) == "3 tiles by land · needs 10,000 manpower", "a route dearer than the pool says how long it is")
+	check.call(TileActionCosts.route_short(session, PackedInt32Array([_at(1, 1), _at(9, 1)]), 2000) == "2 tiles · needs 2,000 manpower" and TileActionCosts.route_short(session, route, 2000, true) == "3 tiles · needs 2,000 manpower" and TileActionCosts.route_short(session, route, 400) == "Need 400 manpower", "by sea it isn't called land, and one a refill covers keeps the need")
 	session.free()
 
 

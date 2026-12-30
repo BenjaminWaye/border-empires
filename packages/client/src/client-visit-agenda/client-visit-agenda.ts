@@ -22,7 +22,7 @@ export type AgendaTown = {
   ungarrisoned: boolean;
   unfed: boolean;
   /** Set when the town's population has passed the next tier's threshold. */
-  upgrade?: { tier: string; goldCost: number };
+  upgrade?: { tier: string; goldCost: number; warning?: string };
 };
 
 /** Where an idle development slot has work: a town with an open build plot, else a plot by a town to garrison. */
@@ -75,11 +75,11 @@ const names = (towns: readonly AgendaTown[]): string => {
 };
 
 /** One row for one town (shown on the map), or one row for several (the Towns screen lists them). */
-const townItem = (kind: AgendaKind, towns: readonly AgendaTown[], one: (town: AgendaTown) => { title: string; sub: string }, many: (n: number) => string): AgendaItem | undefined => {
+const townItem = (kind: AgendaKind, towns: readonly AgendaTown[], one: (town: AgendaTown) => { title: string; sub: string }, many: (n: number) => string, risk = ""): AgendaItem | undefined => {
   const first = towns[0];
   if (!first) return undefined;
   if (towns.length === 1) return { kind, ...one(first), focus: { x: first.x, y: first.y } };
-  return { kind, title: many(towns.length), sub: names(towns), open: "towns" };
+  return { kind, title: many(towns.length), sub: `${names(towns)}${risk}`, open: "towns" };
 };
 
 const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined => {
@@ -125,6 +125,7 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
   // The tile menu's own gate: the Coin and one free FOOD slot (client-tile-action-town-growth.ts).
   const hasFoodSlot = input.freeFoodSlots >= 1;
   const affordable = hasFoodSlot ? upgradable.filter((town) => (town.upgrade?.goldCost ?? Infinity) <= gold) : [];
+  const unruly = affordable.filter((town) => town.upgrade?.warning).length;
   const waiting = upgradable.filter((town) => !affordable.includes(town));
   const needs = (town: AgendaTown): string => {
     const cost = town.upgrade?.goldCost ?? 0;
@@ -141,8 +142,8 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
       (town) => ({ title: `${town.name} is unfed`, sub: "It earns no Coin and does not grow until it gets FOOD" }),
       (n) => `${n} towns are unfed`),
     townItem("town_upgrade", affordable,
-      (town) => ({ title: `${town.name} can become a ${town.upgrade?.tier ?? "City"}`, sub: `${count(town.upgrade?.goldCost ?? 0)} Coin · ${have}` }),
-      (n) => `${n} towns can be upgraded`),
+      (town) => ({ title: `${town.name} can become a ${town.upgrade?.tier ?? "City"}`, sub: `${count(town.upgrade?.goldCost ?? 0)} Coin · ${town.upgrade?.warning ?? have}` }),
+      (n) => `${n} towns can be upgraded`, unruly > 0 ? ` · ${unruly} will be Unruly` : ""),
     input.manifestCost !== undefined && input.manifestCost <= gold
       ? { kind: "manifest", title: "A Manifest can be commissioned", sub: `${count(input.manifestCost)} Coin · ${have}`, open: "manifest" }
       : undefined,

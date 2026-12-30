@@ -10,7 +10,7 @@ vi.mock("../client-state/client-storage.js", () => ({
 }));
 
 const {
-  RECORD_EVERY_MS, VISIT_GAP_MS, chronicleProgressForState, chronicleRankMove, recordVisitProgress, chronicleProgressHtml, parseStoredVisitProgress,
+  RECORD_EVERY_MS, VISIT_GAP_MS, chronicleProgressForState, chronicleRankMove, recordVisitProgress, chronicleProgressHtml, chronicleRankHtml, parseStoredVisitProgress,
   progressDeltas, progressSnapshot, resetVisitProgressForTests, rotateVisitProgress
 } = await import("./client-hud-v2-chronicle-progress.js");
 
@@ -132,14 +132,43 @@ describe("victory path progress since the last visit", () => {
     recordVisitProgress({ ...state, leaderboard: standings(undefined) }, 10 * 3_600_000);
     const back = { ...state, leaderboard: standings(21) };
     expect(chronicleRankMove(back)).toEqual({ before: 18, now: 21 });
-    expect(chronicleProgressHtml(chronicleProgressForState(back), chronicleRankMove(back))).toContain(`Rank</span><b class="v2c-loss">#18 → #21</b>`);
-    expect(chronicleProgressHtml([], { before: 21, now: 18 })).toContain(`<b class="v2c-gain">#21 → #18</b>`);
+    expect(chronicleRankHtml(chronicleRankMove(back))).toContain(`Rank since your last visit</span><b class="v2c-loss">#18 → #21</b>`);
+    expect(chronicleRankHtml({ before: 21, now: 18 })).toContain(`<b class="v2c-gain">#21 → #18</b>`);
     expect(chronicleRankMove(state)).toBeUndefined();
     // The standings land seconds later and the player leaves at once: the next visit compares with #21, not #18 again.
     recordVisitProgress(back, 10 * 3_600_000 + 5_000);
     resetVisitProgressForTests();
     recordVisitProgress(back, 30 * 3_600_000);
     expect(chronicleRankMove(back)).toBeUndefined();
+  });
+
+  // Regression (fast playtest run 11, pt-oldphone): a House on no victory path fell from #16 to #21 and wasn't told.
+  it("remembers the rank of a House on no victory path, and keeps path figures it already holds", () => {
+    const state = { me: "me", bridgeDebugSeasonId: "s1", leaderboard: standings(16), seasonVictory: [] as SeasonVictoryObjectiveView[] };
+    recordVisitProgress(state, 0);
+    resetVisitProgressForTests();
+    const back = { ...state, leaderboard: standings(21) };
+    recordVisitProgress(back, 10 * 3_600_000);
+    expect(chronicleRankMove(back)).toEqual({ before: 16, now: 21 });
+    // The rank arrives before the victory race: last visit's share is still what the race is compared with.
+    resetVisitProgressForTests();
+    const other = { ...state, me: "other", seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.1)], leaderboard: { ...standings(16), overall: standings(16).overall.map((row) => ({ ...row, id: "other" })) } };
+    recordVisitProgress(other, 0);
+    resetVisitProgressForTests();
+    recordVisitProgress({ ...other, seasonVictory: [] }, 10 * 3_600_000);
+    resetVisitProgressForTests();
+    const later = { ...other, seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.3)] };
+    recordVisitProgress(later, 20 * 3_600_000);
+    expect(chronicleProgressForState(later)).toMatchObject([{ beforePct: 10, nowPct: 30 }]);
+    // On a first visit the race is remembered the moment it arrives, not a minute later.
+    resetVisitProgressForTests();
+    const first = { ...other, bridgeDebugSeasonId: "s9" };
+    recordVisitProgress({ ...first, seasonVictory: [] }, 0);
+    recordVisitProgress(first, 2_000);
+    resetVisitProgressForTests();
+    const next = { ...first, seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.3)] };
+    recordVisitProgress(next, 10 * 3_600_000);
+    expect(chronicleProgressForState(next)).toMatchObject([{ beforePct: 10, nowPct: 30 }]);
   });
 
   // On a 375x667 phone the blocks above the list left it one row; progress scrolls with the list instead.

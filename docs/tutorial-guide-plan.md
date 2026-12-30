@@ -70,7 +70,8 @@ card shows:
   phone, it folds to its launcher so the target isn't under it), **Skip** (this step)
   and, on the last step, **Finish** (on the choice card, the two path buttons instead: **First battle** and **Grow your town**);
 - a compact **Skip guide** button in the same action row (no new HUD element,
-  and the card keeps its size on a 375px phone).
+  and the card keeps its size on a 375px phone). It takes a second tap ("End guide?"):
+  it ends the guide for the season, beside a Skip that only passes one step (2026-12-30).
 
 **Finish** replaces the card with a short "Guide complete" card that closes
 itself after a few seconds. Its bar is always full: Finish is only offered once

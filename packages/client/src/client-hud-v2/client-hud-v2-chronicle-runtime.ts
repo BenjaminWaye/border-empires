@@ -4,7 +4,7 @@
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { regimentsLine } from "./client-hud-v2-regiments.js";
-import { awayNewsSince, latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, latestWelcomeBack, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
@@ -105,9 +105,9 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awaySince: screen.chronicleAwaySince,
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
-      welcomeBack: latestWelcomeBack(),
+      welcomeBack: latestWelcomeBack(welcomeBackKey(state)),
       regiments: regimentsLine(state),
-      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack())),
+      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack(welcomeBackKey(state)))),
       manifest: { gold: state.gold, cost: commissionableManifestCost(state.techCatalog, new Set(state.techIds ?? []), new Set(state.techChoices ?? [])) },
       progress: chronicleProgressForState(state),
       rankMove: chronicleRankMove(state),

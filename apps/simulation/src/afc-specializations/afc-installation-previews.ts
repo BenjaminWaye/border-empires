@@ -3,23 +3,23 @@ import { afcSpecializationProgress, type LandmarkTile } from "@border-empires/sh
 import { techEntryById } from "../tech-domain-bridge/tech-domain-catalogs.js";
 import { previewScarcityDelivery } from "./afc-installation-grants.js";
 import { reconcileAfcCoreTowns } from "./afc-core-towns.js";
+import { colonialCharterPreview } from "./afc-colonial-charter-preview.js";
 
 /** Small factual summaries, not full tile/deposit records. Selection revalidates them. */
 export function afcInstallationPreviews(player: Pick<DomainPlayer, "id" | "techIds" | "domainIds" | "afcUpgradeRuleset" | "afcCoreTownKeys">, tiles: readonly DomainTileState[], landmarkTiles?: Pick<ReadonlyMap<string, LandmarkTile>, "get">): Record<string, string> {
   if (player.afcUpgradeRuleset !== "afc-v1") return {};
   const { choices } = afcSpecializationProgress(player, techEntryById.values());
+  const landmarks = (): Pick<ReadonlyMap<string, LandmarkTile>, "get"> =>
+    landmarkTiles ?? new Map(tiles.filter((tile) => tile.afc || tile.naturalWonder).map((tile) => [`${tile.x},${tile.y}`, tile]));
+  const charter = choices.includes("afc-dominion-2") ? { "afc-dominion-2": colonialCharterPreview(player, tiles, landmarks()) } : {};
   if (choices.includes("afc-exchequer-2")) {
-    const landmarks = new Map<string, DomainTileState>();
-    if (!landmarkTiles) {
-      for (const tile of tiles) if (tile.afc || tile.naturalWonder) landmarks.set(`${tile.x},${tile.y}`, tile);
-    }
-    const preview = previewScarcityDelivery(player, tiles, landmarkTiles ?? landmarks);
-    return { "afc-exchequer-2": preview.fallback ? "No eligible unboosted deposit or linked field. Delivery supplies 1 permanent FOOD slot instead."
+    const preview = previewScarcityDelivery(player, tiles, landmarks());
+    return { ...charter, "afc-exchequer-2": preview.fallback ? "No eligible unboosted deposit or linked field. Delivery supplies 1 permanent FOOD slot instead."
       : preview.resource === "FOOD"
         ? `Current delivery: ${preview.deliveries.length} finished Hydrogardens on FOOD deposits. No Manifest required.`
         : `Current delivery: ${preview.deliveries.length} finished town refineries for linked ${preview.resource} fields. No Manifest required.` };
   }
-  if (!choices.includes("afc-exchequer-5")) return {};
+  if (!choices.includes("afc-exchequer-5")) return charter;
   const towns = tiles.filter(tile => tile.ownerId === player.id && tile.ownershipState === "SETTLED" && tile.town);
   const copy = { ...player, afcCoreTownKeys: [...(player.afcCoreTownKeys ?? [])] };
   const core = new Set(reconcileAfcCoreTowns(copy, towns.map(tile => [`${tile.x},${tile.y}`, tile.town!.populationTier])));

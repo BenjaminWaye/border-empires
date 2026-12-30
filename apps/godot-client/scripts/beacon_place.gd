@@ -221,18 +221,21 @@ func _best_sites(toward: int) -> Array:
 	var tx := toward % world.width
 	var ty := toward / world.width
 	var pending := _pending_reach()
-	var scored: Array = []
-	var evaluated := 0
+	var candidates: Array = []
 	for at: int in session.tiles:
-		if evaluated >= MAX_EVALUATED:
-			break
-		if not _candidate(at) or not _may_add(at % world.width, at / world.width, pending):
-			continue
-		evaluated += 1
+		if _candidate(at) and _may_add(at % world.width, at / world.width, pending):
+			candidates.append([at, ReachDisk.chebyshev(world, at % world.width, at / world.width, tx, ty)])
+	# The nearest ones, not the first in map order: a big empire was sent to its far side whichever way it pointed.
+	if candidates.size() > MAX_EVALUATED:
+		candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+		candidates.resize(MAX_EVALUATED)
+	var scored: Array = []
+	for candidate: Array in candidates:
+		var at: int = candidate[0]
 		var result := _score(at, toward, pending)
 		if int(result[0]) <= 0:
 			continue
-		scored.append([at, int(result[0]), bool(result[1]), ReachDisk.chebyshev(world, at % world.width, at / world.width, tx, ty)])
+		scored.append([at, int(result[0]), bool(result[1]), int(candidate[1])])
 	scored.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[2] != b[2]:
 			return a[2]

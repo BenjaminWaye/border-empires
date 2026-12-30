@@ -29,6 +29,9 @@ static var live: SocialGuideCard
 const AVOID_GROUP := "guide_avoids"
 ## The strip's height (--v2c-guide-dock) that Manifest, Diplomacy and the Manpower panel end above.
 const DOCK_CUT := 88.0
+## Skip guide's second tap.
+const END_GUIDE_CONFIRM := "End guide?"
+const END_GUIDE_LAPSE_MS := 6000
 var _last_cut := 0.0
 
 
@@ -85,8 +88,25 @@ func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> 
 	var ink := Color("fbf3e6") if quiet else Color("eafff0")
 	for color_name: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(color_name, ink)
-	button.pressed.connect(on_press)
+	if on_press.is_valid():
+		button.pressed.connect(on_press)
 	return button
+
+
+## It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap. A double tap is
+## one tap, and the question lapses.
+func _skip_guide(button: Button) -> void:
+	var asked := Time.get_ticks_msec() - int(button.get_meta("asked_at", -END_GUIDE_LAPSE_MS))
+	if asked < SocialEnvoyCard.SETTLE_MS:
+		return
+	if asked < END_GUIDE_LAPSE_MS:
+		state.guide.hide_guide()
+		return
+	button.set_meta("asked_at", Time.get_ticks_msec())
+	button.text = END_GUIDE_CONFIRM
+	get_tree().create_timer(END_GUIDE_LAPSE_MS / 1000.0).timeout.connect(func() -> void:
+		if is_instance_valid(button):
+			button.text = "Skip guide")
 
 
 func _process(_delta: float) -> void:
@@ -185,7 +205,9 @@ func _build(view: Dictionary) -> void:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(gap)
-		actions.add_child(_small("Skip guide", false, guide.hide_guide, true))
+		var skip_all := _small("Skip guide", false, Callable(), true)
+		skip_all.pressed.connect(_skip_guide.bind(skip_all))
+		actions.add_child(skip_all)
 		_box.add_child(actions)
 	elif kind == "complete":
 		_box.add_child(HudKit.label("Guide complete", HudKit.body_font, 11, Color("9fe0b0")))

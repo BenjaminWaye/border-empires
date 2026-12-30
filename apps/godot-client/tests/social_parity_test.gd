@@ -167,12 +167,16 @@ static func _seen_first(check: Callable) -> void:
 	social.session.tiles[5] = {"resource": "GEMS"}
 	social.session.explored[5] = true
 	check.call(HudScreenChronicleFinds.surveys(social.session).is_empty(), "and goes once one is")
-	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
-	social.note_envoy_truce("ai-2")
+	var sent := {"targetName": "House Bray", "request": {"id": "t1", "toPlayerId": "ai-2"}}
+	social.note_envoy_accepted("truce", "ai-2")
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "an envoy's truce we took says our answer went out")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "and so does a second copy of the same request")
+	sent["request"]["id"] = "t2"
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "a truce of our own says offered")
-	social.note_envoy_truce("ai-2")
-	social._envoy_truce_at -= SocialState.ACCEPT_NOTE_MS
+	social.note_envoy_accepted("fealty", "ai-2")
+	check.call(SocialNotices.text_for(social, "ALLIANCE_REQUESTED", sent) == "Oath sent to House Bray.", "an envoy's oath we took says it went out")
+	social.note_envoy_accepted("truce", "ai-2")
+	social._envoy_note["at"] -= SocialState.ACCEPT_NOTE_MS
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "an answer that never went out does not name a later offer")
 	envoy.free()
 	social.session.free()
