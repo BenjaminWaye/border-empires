@@ -9,6 +9,7 @@ extends Node
 ## session's server clock.
 
 const CARD_MS := 90_000.0
+const READ_MS := 5_000.0  # SCOUT_REPORT_READ_MS
 const OFFER_WINDOW_MS := 3 * 24 * 3_600_000.0
 const OFFER_FILE := "user://explore_offer_since.cfg"
 
@@ -150,8 +151,22 @@ func pill_pressed() -> void:
 	if not air.is_empty() and map.drone.pose_at(air, now):
 		select.orders.fly_to(select.world.index_of(posmod(roundi(map.drone.pose["x"]), select.world.width), posmod(roundi(map.drone.pose["y"]), select.world.height)))
 		return
-	plan.active = true
-	plan.stops.clear()
+	open_plan()
+
+
+## One map pick at a time: a building being placed would take the next tap.
+func _end_other_picks() -> void:
+	select.place.escape()
+	select.many.escape()
+	select.orders.targeting.clear()
+
+
+## A flight plan with no stops yet. One already open keeps its stops.
+func open_plan() -> void:
+	if not plan.active:
+		_end_other_picks()
+		plan.active = true
+		plan.stops.clear()
 	_refresh()
 
 
@@ -240,6 +255,10 @@ func _release_camp_look() -> void:
 	_released_after = landing
 
 
+static func read_already(report: Dictionary, now: float) -> bool:
+	return not report.is_empty() and report.get("viewed") != false and now - float(report.get("at", now)) >= READ_MS
+
+
 func _refresh() -> void:
 	var now := session.now_ms()
 	var air := plan.flying(flight, now)
@@ -254,6 +273,10 @@ func _refresh() -> void:
 	if covered:
 		if _covered_since < 0.0:
 			_covered_since = now
+			# One read already goes when the player opens a screen: it came back after every one of them.
+			if read_already(report, now) and not FullscreenCards.showing():
+				state.report = {}
+				report = {}
 	elif _covered_since >= 0.0:
 		if not report.is_empty() and report.get("viewed") != false and float(report["at"]) <= _covered_since and _covered_since - float(report["at"]) < CARD_MS:
 			report["at"] = float(report["at"]) + now - _covered_since
@@ -310,10 +333,10 @@ func test_message(step: String, index: int) -> void:
 			var ago := 0.0 if step == "sel_scout_launch" else 9000.0
 			var steps: Array = []
 			for i in 12:
-				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + i * 3000.0})
+				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + i * OrdersScoutPlan.STEP_MS})
 			for i in range(10, -1, -1):
-				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + (22 - i) * 3000.0})
-			body["flight"] = {"launchedAt": now - ago, "landsAt": now - ago + 22 * 3000.0, "targetX": float(x - 11), "targetY": float(y - 5), "turnIndex": 11, "steps": steps, "waypoints": [{"x": float(x - 6), "y": float(y - 3)}, {"x": float(x - 11), "y": float(y - 5)}]}
+				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + (22 - i) * OrdersScoutPlan.STEP_MS})
+			body["flight"] = {"launchedAt": now - ago, "landsAt": now - ago + 22 * OrdersScoutPlan.STEP_MS, "targetX": float(x - 11), "targetY": float(y - 5), "turnIndex": 11, "steps": steps, "waypoints": [{"x": float(x - 6), "y": float(y - 3)}, {"x": float(x - 11), "y": float(y - 5)}]}
 			_on_raw("SCOUT_DRONE", body)
 			_on_raw("SCOUT_FINDS", {"launchedAt": now - ago, "finds": [{"kind": "town", "x": float(x - 3), "y": float(y - 1)}, {"kind": "resource", "resource": "FISH", "x": float(x - 4), "y": float(y - 2)}]})
 			# A moment later, so a snapshot 1.5 s on still catches the pill's "+1".

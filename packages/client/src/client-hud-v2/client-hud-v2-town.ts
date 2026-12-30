@@ -27,7 +27,7 @@ import { shownTownFocus, townFocusCard, townGrowthEtaPrecise } from "../client-t
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
 import { buildGoalPicks, buildGoalsHtml, type TownBuildNeeds } from "./client-hud-v2-build-goals.js";
-import { upgradeBiotaFixHtml, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
+import { upgradeBiotaFixHtml, growthBiotaNote, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -83,6 +83,8 @@ export type TownScreenInput = {
   biota?: BiotaTownStatus | undefined;
   /** What to do about a biota shortfall, now or after the upgrade (client-hud-v2-town-biota-steps.ts). */
   biotaSteps?: readonly BiotaStep[];
+  /** Still growing: the biota the next tier will be short of. */
+  growthBiota?: NextTierBiotaShortfall | undefined;
   /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
   /** The empire is short of FOOD slots: Food leads the build list's goal cards. */
@@ -193,7 +195,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
     ${biota.alertHtml ?? ""}
-    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
+    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${input.growthBiota && milestone ? `<div class="v2t-growth-biota">❋ ${esc(growthBiotaNote(milestone.label, input.growthBiota))}</div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}

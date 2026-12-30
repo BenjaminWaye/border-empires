@@ -462,6 +462,8 @@ Shipped 2026-12-27 as the Chronicle's heading (`chronicleHeadlineTitle`,
 `WELCOME_BACK.elapsedMs`, then the lines about the whole absence, then `Last 24
 hours:` above the lines that reach no further back. A player who kept playing without opening the
 Chronicle was not away, so they get `Last 24 hours only · last looked 3d ago`.
+After a night away (8 h or more) inside the window the heading is `While you were away`, and the figures count from
+when the player left, not from their last look, so the evening's own work doesn't open it (2026-12-29).
 
 Never label a truncated report "since you were away." A first-time player
 with no acknowledgement gets the trailing window but only sees the automatic

@@ -353,7 +353,7 @@
      "gold": 0,
      "manpower": 100
     },
-    "buildMs": 60000,
+    "buildMs": 30000,
     "techIds": [],
     "consumesDevelopmentSlot": true,
     "placement": [

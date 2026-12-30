@@ -35,6 +35,8 @@ export type ScoutHudDeps = ScoutDockDeps & {
 
 const PILL_ID = "scout-drone-pill";
 const CARD_ID = "scout-report-card";
+/** On screen this long, a report counts as read. */
+export const SCOUT_REPORT_READ_MS = 5_000;
 /** A report nobody dismissed gives way after this long, so it never sits on the HUD for good. */
 export const SCOUT_REPORT_CARD_MS = 90_000;
 
@@ -318,6 +320,12 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   hookVisibility();
   // A report already on screen when a card covers it gets back the time it spent hidden, so it is still there
   // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
+  // One the player has had time to read goes when they open a screen themselves: it came back after every one of
+  // them (fast playtest run 12, five of six players).
+  if (cardOver && coveredSince === undefined && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && nowMs - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
+    state.scoutDroneReport = undefined;
+    state.scoutFindFocus = undefined;
+  }
   const shown = state.scoutDroneReport;
   if (cardOver) coveredSince ??= nowMs;
   else if (coveredSince !== undefined) {

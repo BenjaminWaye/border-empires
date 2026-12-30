@@ -39,6 +39,7 @@
 .v2t-grow { height: 50px; font-size: 15px; }
 .v2t-grow-cost, .v2t-grow-why { font-size: 13px; color: var(--v2-muted); text-align: center; }
 .v2t-grow-why, .v2t-grow-warn { color: var(--v2-amber); }
+.v2t-growth-biota { font-size: 13px; line-height: 1.35; color: var(--v2-amber); }
 .v2t-grow-warn { font-size: 13px; text-align: center; }
 /* The result of an upgrade that just landed, shown on the town screen the player upgraded from. */
 .v2t-grow-done { display: block; font-size: 13px; text-align: center; color: var(--v2-gold); }
@@ -237,6 +238,7 @@
 /* "Then the flag" (a Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
 .v2b-flag-orders .v2b-efforts { flex-wrap: wrap; }
 .v2b-flag-orders .v2b-effort { flex: 1 1 30%; }
+.v2b-flag-hint { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--v2-soft); }
 
 /* An unruly town's biota headline, its one-tap fix and where biota is (client-hud-v2-town-biota-fix.ts); inset like the stats. */
 .v2t-biota-alert { position: relative; display: grid; gap: 6px; margin: 8px 18px 4px; padding: 10px 12px; border: 1px solid var(--v2-amber); border-radius: 4px; background: rgba(214, 140, 60, 0.08); }

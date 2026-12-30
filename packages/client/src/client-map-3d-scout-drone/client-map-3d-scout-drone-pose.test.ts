@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SCOUT_DRONE_HOME_STEP_MS, planScoutDroneFlight } from "@border-empires/shared";
 import { SCOUT_LAUNCH_MS, SCOUT_SPOOL_MS, createScoutDronePose, scoutDronePoseAt } from "./client-map-3d-scout-drone-pose.js";
 
-// Over home land: one tile per SCOUT_DRONE_HOME_STEP_MS, so route speed is 1 tile/s.
+// Over home land: one tile per SCOUT_DRONE_HOME_STEP_MS, so route speed is 1000 / that in tiles/s.
 const flight = planScoutDroneFlight({ x: 0, y: 0 }, { x: 12, y: 0 }, 0, {
   width: 100,
   height: 100,
@@ -13,8 +13,8 @@ describe("scout drone launch pose", () => {
   it("sits on the crown while the rotors spool up", () => {
     const pose = createScoutDronePose();
     scoutDronePoseAt(flight, SCOUT_SPOOL_MS * 0.9, 100, 100, pose);
-    // The drawn route clock creeps a little during the spool (see routeLag); at 1s per home tile that is ~0.05 tile.
-    expect(pose.x).toBeLessThan(0.1);
+    // The drawn route clock creeps a little during the spool (see routeLag); about 50 ms of flight.
+    expect(pose.x).toBeLessThan(100 / SCOUT_DRONE_HOME_STEP_MS);
     expect(pose.lift).toBe(0);
   });
 

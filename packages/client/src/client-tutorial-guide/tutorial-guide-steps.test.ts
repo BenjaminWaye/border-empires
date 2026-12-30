@@ -25,6 +25,7 @@ const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   panned: false,
   zoomed: false,
   openPanel: null,
+  chargesStage: "undealt",
   hudV2: false,
   activityDashboardOpen: false,
   manifestCount: 0,

@@ -112,6 +112,7 @@ const setWaypointForSelected = (
     plan,
     trackBarbarian,
     quotedManpower: plan.totalManpower,
+    agreedSteps: plan.steps,
     ...newPlanStamp(state.me),
     ...(attackApproval ? { attackApproval } : {})
   };

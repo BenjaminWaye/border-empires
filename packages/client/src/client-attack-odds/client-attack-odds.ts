@@ -70,12 +70,16 @@ export const attackMayFail = (state: ClientState, targets: readonly Tile[], deps
 
 const pct = (chance: number): string => `${Math.round(chance * 100)}%`;
 
-/** "Lowest win 37% at (556, 301)", with how many targets are still loading; "" before any odds arrive. */
+/**
+ * "Lowest win 37% at (556, 301)"; "" with nothing to show. With odds missing it leads with how many, and says "so far":
+ * "Lowest win 100% · 2 more loading" hid the two hard tiles, at 32% and 25% (fast playtest run 12, pt-predator).
+ */
 export const weakestOddsText = (odds: WeakestOdds): string => {
   if (!odds.weakest) return odds.pending > 0 ? "Calculating win chance..." : "";
   const { tile, winChance } = odds.weakest;
-  const loading = odds.pending > 0 ? ` · ${odds.pending} more loading` : "";
-  return `Lowest win ${pct(winChance)} at (${tile.x}, ${tile.y})${loading}`;
+  const at = `${pct(winChance)} at (${tile.x}, ${tile.y})`;
+  if (odds.pending > 0) return `${odds.pending} ${odds.pending === 1 ? "tile" : "tiles"} not known yet · lowest win so far ${at}`;
+  return `Lowest win ${at}`;
 };
 
 /** At most this many targets of one attack are kept fresh at once, so a big region can't flood the gateway. */

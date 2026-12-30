@@ -46,7 +46,7 @@ describe("COSMETIC_FOUND", () => {
     expect(about.hidden).toBe(false);
     about.querySelector<HTMLButtonElement>(".wsr-action")?.click();
     expect(send).toHaveBeenCalledWith({ type: "SET_COSMETIC", slot: "musterFlag", cosmeticId: "flag-aether-circuit" });
-    expect(document.getElementById("waystation-activation-overlay")).toBeNull();
+    expect(about.querySelector<HTMLButtonElement>(".wsr-action")).toMatchObject({ textContent: "Wearing", disabled: true });
   });
 
   it("draws a crest in the House colour, and Wear opens the crests rather than spend the one change", () => {
@@ -59,6 +59,14 @@ describe("COSMETIC_FOUND", () => {
     document.getElementById("waystation-activation-wear")?.click();
     expect(openCrests).toHaveBeenCalledOnce();
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the card, and its Go there, once Wear is pressed", () => {
+    installCosmeticWear({ openCrests: vi.fn(), send: vi.fn() });
+    showWaystationActivationOverlay(gold(3, 4));
+    handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+    document.querySelector<HTMLElement>("#waystation-activation-wear")!.click();
+    expect(document.getElementById("waystation-activation-overlay")).not.toBeNull();
   });
 
   it("adds the find to the open Activated card of the same waystation", () => {

@@ -6,9 +6,14 @@
 // The Chronicle's "Since you last looked" card folds it in as one line.
 //
 // Held here rather than on ClientState (at its 500-line budget): one summary,
-// replaced by each newer one, so nothing grows.
+// replaced by each newer one, so nothing grows. The server sends it once, so
+// this browser keeps the newest for each House and contest: a page reloaded a moment after
+// opening lost the night, and the report opened with the player's own work
+// from the evening before (fast playtest run 11, pt-oldphone and pt-explorer).
 
 import { listNames } from "../client-activity-dashboard/client-activity-dashboard-names.js";
+import type { ClientState } from "../client-state/client-state.js";
+import { storageGet, storageSet } from "../client-state/client-storage.js";
 
 /** Land and towns when the player left and now, and who took the most tiles (server: welcome-back/away-land.ts). */
 export type AwayLandReport = {
@@ -32,6 +37,13 @@ export type WelcomeBackSummary = {
 };
 
 let latest: WelcomeBackSummary | undefined;
+/** Whose summary is held (welcomeBackKey); the stored copy is read once, when a House is first asked about. */
+let heldFor = "";
+
+const STORAGE_KEY = "border-empires-welcome-back-v1";
+/** A few minutes' absence this soon after a night's is the same visit, reloaded: it must not replace the night. */
+const SAME_VISIT_MS = 30 * 60_000;
+const RELOAD_ABSENCE_MS = 5 * 60_000;
 
 const num = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0);
 
@@ -44,14 +56,12 @@ const landReport = (value: unknown): AwayLandReport | undefined => {
   return { tilesBefore: num(raw.tilesBefore), tilesNow: num(raw.tilesNow), townsBefore: num(raw.townsBefore), townsNow: num(raw.townsNow), takenBy };
 };
 
-/** Parses and keeps a WELCOME_BACK message. False when it is malformed or not newer than the one held. */
-export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now()): boolean => {
-  if (msg.type !== "WELCOME_BACK" || typeof msg.elapsedMs !== "number") return false;
+const parseSummary = (msg: Record<string, unknown>, receivedAt: number): WelcomeBackSummary | undefined => {
+  if (typeof msg.elapsedMs !== "number") return undefined;
   // Older servers sent no `at`: stamp the arrival time instead.
   const at = typeof msg.at === "number" && Number.isFinite(msg.at) ? msg.at : receivedAt;
-  if (latest && at <= latest.at) return false;
   const land = landReport(msg.land);
-  latest = {
+  return {
     elapsedMs: num(msg.elapsedMs),
     goldEarned: num(msg.goldEarned),
     manpowerRefilled: num(msg.manpowerRefilled),
@@ -60,14 +70,64 @@ export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt
     ...(land ? { land } : {}),
     at
   };
+};
+
+/** One record per contest and House; undefined until INIT has named both. */
+export const welcomeBackKey = (state: Pick<ClientState, "me" | "bridgeDebugSeasonId">): string | undefined =>
+  state.me && state.bridgeDebugSeasonId ? `${state.bridgeDebugSeasonId}|${state.me}` : undefined;
+
+const readStored = (key: string): WelcomeBackSummary | undefined => {
+  try {
+    const raw: unknown = JSON.parse(storageGet(`${STORAGE_KEY}:${key}`) ?? "null");
+    return raw && typeof raw === "object" ? parseSummary(raw as Record<string, unknown>, 0) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const replaces = (held: WelcomeBackSummary | undefined, next: WelcomeBackSummary): boolean =>
+  !held || (next.at > held.at && !(held.elapsedMs >= LONG_ABSENCE_MS && next.elapsedMs < RELOAD_ABSENCE_MS && next.at - held.at < SAME_VISIT_MS));
+
+const store = (summary: WelcomeBackSummary): void => {
+  if (heldFor) storageSet(`${STORAGE_KEY}:${heldFor}`, JSON.stringify(summary));
+};
+
+/**
+ * Switches to `key`'s summary. The bulk socket's copy comes before INIT says who we are: once that is known, the one
+ * already here meets the stored one under the same rule, and is saved if it stays.
+ */
+const holdFor = (key: string | undefined): void => {
+  if (!key || key === heldFor) return;
+  const early = heldFor ? undefined : latest;
+  heldFor = key;
+  latest = readStored(key);
+  if (early && replaces(latest, early)) {
+    latest = early;
+    store(early);
+  }
+};
+
+/** Parses and keeps a WELCOME_BACK message. False when it is malformed, not newer than the one held, or only a reload. */
+export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now(), key?: string): boolean => {
+  if (msg.type !== "WELCOME_BACK") return false;
+  const next = parseSummary(msg, receivedAt);
+  if (!next) return false;
+  holdFor(key);
+  if (!replaces(latest, next)) return false;
+  latest = next;
+  store(next);
   return true;
 };
 
-export const latestWelcomeBack = (): WelcomeBackSummary | undefined => latest;
+export const latestWelcomeBack = (key?: string): WelcomeBackSummary | undefined => {
+  holdFor(key);
+  return latest;
+};
 
-/** Test seam. */
+/** Test seam: forgets what is in memory, as a page reload does. */
 export const resetWelcomeBack = (): void => {
   latest = undefined;
+  heldFor = "";
 };
 
 /** An absence this long is a night away: the Chronicle opens for it even when nothing happened. */
@@ -76,6 +136,21 @@ export const LONG_ABSENCE_MS = 8 * 60 * 60_000;
 /** True when the summary is news (made after `seenAt`), covers a night and has something that came in. */
 export const longAbsenceUnseen = (summary: WelcomeBackSummary | undefined, seenAt: number): boolean =>
   summary !== undefined && summary.at > seenAt && summary.elapsedMs >= LONG_ABSENCE_MS && (summary.goldEarned >= 1 || summary.manpowerRefilled >= 1);
+
+/**
+ * Where the news starts: when the player left, after a night away, else the read watermark. The report ran from the last
+ * look, so it opened with their own work from the evening before: "+439 tiles" over a night that had lost 115 (fast
+ * playtest run 9, pt-explorer and pt-grandparent).
+ */
+export const awayNewsSince = (awaySince: number, summary: WelcomeBackSummary | undefined): number =>
+  summary !== undefined && summary.at > awaySince && summary.elapsedMs >= LONG_ABSENCE_MS ? Math.max(awaySince, summary.at - summary.elapsedMs) : awaySince;
+
+/**
+ * Where the night's news ends: when the player came back. Tiles they took in the half hour before opening the Chronicle
+ * were not taken while they were away. Undefined when the news runs from the last look instead.
+ */
+export const awayNewsUntil = (awaySince: number, summary: WelcomeBackSummary | undefined): number | undefined =>
+  awayNewsSince(awaySince, summary) > awaySince ? summary?.at : undefined;
 
 /** "45m", "9h", "2d 3h". */
 export const awayDurationText = (ms: number): string => {

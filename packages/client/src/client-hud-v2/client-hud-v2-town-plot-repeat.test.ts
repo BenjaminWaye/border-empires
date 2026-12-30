@@ -14,6 +14,7 @@ import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.
 import { screenClick } from "./client-hud-v2-screens.js";
 import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import { townBuildTarget } from "./client-hud-v2-town-build-target.js";
+import { shortfallReason } from "./client-hud-v2-town-plot-pick.js";
 import { onTownKey } from "./client-hud-v2-town-keys.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
 
@@ -218,6 +219,13 @@ describe("building many plot buildings in a town", () => {
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(2);
     expect(JSON.stringify(state.feed)).toContain("Queued 2 of 4");
+  });
+
+  // Review of #3433: "Queued 3 of 5: Plots full. Remove a building first." broke the sentence in two.
+  it("ends the sentence with a full town's reason", () => {
+    const { state } = setup(true);
+    for (const tile of PLOTS) state.tiles.set(`${tile.x},${tile.y}`, { ...tile, economicStructure: { type: "MANUFACTORY", ownerId: "me", status: "active" } } as Tile);
+    expect(shortfallReason({ state } as HudV2Deps, hub, "build_manufactory")).toBe("plots full, remove a building first");
   });
 
   // Review of #3343: the handle stayed past the most the player could still afford.

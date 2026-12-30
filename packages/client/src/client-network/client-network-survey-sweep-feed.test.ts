@@ -16,6 +16,11 @@ describe("surveySweepFeedEntry", () => {
     expect(entry).toMatchObject({ focusX: 10, focusY: 20, at: 5 });
   });
 
+  it("lists the finds the player's Manifests can't identify yet", () => {
+    const entry = surveySweepFeedEntry([{ x: 1, y: 2, kind: "resource" }, { x: 3, y: 4, kind: "resource", unidentified: true }], 5);
+    expect(entry.text).toContain("Unidentified until a Manifest reveals them: (3, 4).");
+  });
+
   it("caps long lists and omits focus when nothing was found", () => {
     const many = Array.from({ length: 11 }, (_, i) => ({ x: i, y: 0, kind: "resource" as const }));
     expect(surveySweepFeedEntry(many, 1).text).toContain("+3 more");

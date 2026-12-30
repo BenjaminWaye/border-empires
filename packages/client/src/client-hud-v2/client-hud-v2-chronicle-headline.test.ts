@@ -106,7 +106,65 @@ describe("Chronicle headline", () => {
     // Kept playing without opening the Chronicle: not away, but the report is still cut short.
     expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 36 hours only · last looked 3d 4h ago");
     expect(heading({ awaySince: 0 })).toBe("Last 36 hours only");
-    expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 9 * hour } })).toBe("Since you last looked");
+    expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 5 * hour } })).toBe("Since you last looked");
+  });
+
+  // Fast playtest run 9, pt-explorer: "+439 tiles" was the evening's own work, over a night that had lost 115.
+  it("counts from when the player left after a night away, not from their last look", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const flip = (id: string, at: number, direction: "GAINED" | "LOST", tileCount: number): PersonalActivityCard => ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt: at, direction, counterpartyPlayerId: undefined, tileCount, x: 1, y: 1 });
+    const t = timeline([flip("evening", now - 23 * hour, "GAINED", 439), flip("night", now - 5 * hour, "LOST", 115)], { from: now - 36 * hour, to: now });
+    const said = (elapsedMs: number): string => chronicleHeadlineHtml(input(t, { awaySince: now - 24 * hour, welcomeBack: { elapsedMs, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now } })).replace(/<[^>]*>/g, "");
+    expect(said(22 * hour)).toBe("While you were awayLost 115 tiles.");
+    // A short break is not a night: everything since the last look still counts.
+    expect(said(hour)).toBe("Since you last lookedGained 439 tiles.Lost 115 tiles.");
+  });
+
+  // PR 3424 review: "Last 36 hours only … Nobody attacked you." over 115 tiles lost 30 hours ago.
+  it("says it covers the night away, however long ago the player last looked", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const lost: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "l", occurredAt: now - 30 * hour, direction: "LOST", counterpartyPlayerId: undefined, tileCount: 115, x: 1, y: 1 };
+    const t = timeline([lost], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 10, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    for (const awaySince of [now - 40 * hour, 0]) {
+      const html = chronicleHeadlineHtml(input(t, { awaySince, welcomeBack: back }));
+      expect(html).toContain(">While you were away<");
+      expect(html).not.toContain("hours only");
+    }
+  });
+
+  it("leaves out what the player did after coming back, in the headline and the lifted rows", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const at = now - hour / 2;
+    const flip = (id: string, occurredAt: number, tileCount: number): PersonalActivityCard => ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt, direction: "GAINED", counterpartyPlayerId: undefined, tileCount, x: 1, y: 1 });
+    const t = timeline([flip("evening", now - 24 * hour, 439), flip("night", now - 5 * hour, 7), flip("back", now - hour / 4, 50)], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at };
+    expect(chronicleHeadlineHtml(input(t, { awaySince: now - 25 * hour, welcomeBack: back })).replace(/<[^>]*>/g, "")).toBe("While you were awayGained 7 tiles.");
+    const html = chronicleHtml({
+      me: "me", timeline: t, loading: false, error: undefined, rivalFilter: "", selectedId: undefined,
+      nameOf: names, colorOf: () => undefined, techName: () => undefined, nowMs: now, awaySince: now - 25 * hour, awayUntil: at, welcomeBack: back
+    });
+    const lifted = html.slice(html.indexOf("YOUR RESULTS WHILE YOU WERE AWAY")).split('class="v2c-day')[0]!;
+    expect(html).toContain("YOUR RESULTS WHILE YOU WERE AWAY");
+    expect(lifted).toContain("7 tiles");
+    expect(lifted).not.toContain("50 tiles");
+    expect(lifted).not.toContain("439 tiles");
+  });
+
+  // Fast playtest run 9, pt-techtree: could now afford the Manifest they came back for, and nothing said so.
+  it("says when the coin earned while away reached the next Manifest", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const back = { elapsedMs: 22 * hour, goldEarned: 95, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const said = (gold: number, cost: number | undefined): string =>
+      chronicleHeadlineHtml(input(timeline([], { from: now - 36 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: back, manifest: { gold, cost } }));
+    expect(said(185, 170)).toContain("Coin now covers the next Manifest.");
+    expect(said(185, 80)).not.toContain("Coin now covers");
+    expect(said(150, 170)).not.toContain("Coin now covers");
+    expect(said(185, undefined)).not.toContain("Coin now covers");
   });
 
   // Fast playtest run 6, pt-grandparent: nothing said that a quiet night had been quiet.

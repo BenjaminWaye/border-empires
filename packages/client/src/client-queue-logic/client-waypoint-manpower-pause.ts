@@ -1,13 +1,14 @@
 import type { WaypointStep } from "@border-empires/shared";
 import { attackedOwnerName, waypointStepApproved } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { pauseWaypointForHigherPrice } from "./client-waypoint-price-pause.js";
+import { routeChangeReason } from "./client-waypoint-route-change.js";
 import { MAX_CONSECUTIVE_WAYPOINT_RETRIES } from "./client-waypoint-halt.js";
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 
 type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
 
 /** The next leg's target as the player sees it, and whether this very leg was just sent (it may have won: the tile update can trail the result). */
-export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; townName?: string | undefined; alreadySent?: boolean; pricesKnown?: boolean };
+export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; townName?: string | undefined; alreadySent?: boolean; pricesKnown?: boolean; routeChange?: (agreed: ClientWaypoint["agreedSteps"]) => string | undefined };
 
 export const waypointStepTarget = (
   state: Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard" | "expandPriceAnchors">,
@@ -15,7 +16,7 @@ export const waypointStepTarget = (
   stepKey: string
 ): WaypointStepTarget => {
   const ownerId = state.tiles.get(stepKey)?.ownerId;
-  return { pricesKnown: state.expandPriceAnchors.length > 0, ownerId, ownerName: attackedOwnerName(state, ownerId), townName: state.tiles.get(stepKey)?.town?.name, alreadySent: waypoint.lastEnqueuedKey === stepKey && (waypoint.consecutiveRetries ?? 0) < MAX_CONSECUTIVE_WAYPOINT_RETRIES };
+  return { routeChange: (agreed) => routeChangeReason(state, agreed), pricesKnown: state.expandPriceAnchors.length > 0, ownerId, ownerName: attackedOwnerName(state, ownerId), townName: state.tiles.get(stepKey)?.town?.name, alreadySent: waypoint.lastEnqueuedKey === stepKey && (waypoint.consecutiveRetries ?? 0) < MAX_CONSECUTIVE_WAYPOINT_RETRIES };
 };
 
 /**
@@ -41,14 +42,14 @@ export const waypointStepTarget = (
  * caller should enqueue nothing and return).
  */
 export const pauseWaypointForManpowerIfNeeded = (
-  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attackApproval" | "pausedForAttack" | "trackBarbarian" | "target" | "plan" | "quotedManpower" | "pausedForPrice">,
+  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attackApproval" | "pausedForAttack" | "trackBarbarian" | "target" | "plan" | "quotedManpower" | "pausedForPrice" | "agreedSteps">,
   firstStep: Pick<WaypointStep, "action" | "manpowerMin" | "target">,
   manpower: number,
   pushFeed: PushFeed,
   expandManpowerCost = 0,
   target: WaypointStepTarget = {}
 ): boolean => {
-  if (!target.alreadySent && pauseWaypointForHigherPrice(waypoint, pushFeed, target.pricesKnown)) {
+  if (!target.alreadySent && pauseWaypointForHigherPrice(waypoint, pushFeed, target.pricesKnown, target.routeChange)) {
     waypoint.pausedForManpower = false; // a full pool would not move it: it waits for a yes
     return true;
   }

@@ -19,7 +19,7 @@ const AUTO_FLAG_THRESHOLD := 20
 ## shared config MUSTER_TRANSIT_MS_PER_TILE.
 const TRANSIT_MS_PER_TILE := 2000.0
 ## MUSTER_FLAG_REQUEST_TIMEOUT_MS.
-const FLAG_REQUEST_TIMEOUT_MS := 5000.0
+const FLAG_REQUEST_TIMEOUT_MS := 30000.0
 ## A parked attack whose flag stops filling is dropped after this long.
 const STALL_MS := 5.0 * 60.0 * 1000.0
 ## FRONTIER_ATTACK_MUSTER_COST.
@@ -63,10 +63,21 @@ func setup(hub: Orders) -> void:
 func _on_raw(type: String, body: Dictionary) -> void:
 	var id := String(body.get("commandId", ""))
 	if type == "ERROR":
+		_expire_refused_flags(String(body.get("code", "")))
 		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1)), "requeued": _requeue(String(body.get("code", "")), id)}
 	if type in ["ERROR", "ACTION_ACCEPTED", "COMBAT_START"]:
 		_sent.erase(id)
 		_sent_from.erase(id)
+
+
+## expireRefusedMusterFlags: MUSTER_LIMIT answers only a request for a new flag, so an attack still waiting on
+## one waits no longer, and that flag stops counting as one being placed.
+func _expire_refused_flags(code: String) -> void:
+	if code != "MUSTER_LIMIT":
+		return
+	for entry: Dictionary in pending:
+		if float(entry["requestedAt"]) >= 0.0 and not _ours(int(entry["flag"])):
+			entry["requestedAt"] = 0.0
 
 
 ## requeueUnfundedAttack: a flag's own orders spent its manpower while the

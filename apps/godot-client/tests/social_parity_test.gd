@@ -30,6 +30,7 @@ static func run(check: Callable) -> void:
 	_plates_aside(check)
 	_expand_marks(check)
 	_quiet_night(check)
+	_charges_step(check)
 
 
 ## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
@@ -166,12 +167,16 @@ static func _seen_first(check: Callable) -> void:
 	social.session.tiles[5] = {"resource": "GEMS"}
 	social.session.explored[5] = true
 	check.call(HudScreenChronicleFinds.surveys(social.session).is_empty(), "and goes once one is")
-	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
-	social.note_envoy_truce("ai-2")
+	var sent := {"targetName": "House Bray", "request": {"id": "t1", "toPlayerId": "ai-2"}}
+	social.note_envoy_accepted("truce", "ai-2")
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "an envoy's truce we took says our answer went out")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "and so does a second copy of the same request")
+	sent["request"]["id"] = "t2"
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "a truce of our own says offered")
-	social.note_envoy_truce("ai-2")
-	social._envoy_truce_at -= SocialState.ACCEPT_NOTE_MS
+	social.note_envoy_accepted("fealty", "ai-2")
+	check.call(SocialNotices.text_for(social, "ALLIANCE_REQUESTED", sent) == "Oath sent to House Bray.", "an envoy's oath we took says it went out")
+	social.note_envoy_accepted("truce", "ai-2")
+	social._envoy_note["at"] -= SocialState.ACCEPT_NOTE_MS
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "an answer that never went out does not name a later offer")
 	envoy.free()
 	social.session.free()
@@ -423,3 +428,41 @@ static func _gift_oath(check: Callable) -> void:
 	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("They would swear fealty to you already, without a gift."), "a gift isn't sold to an AI that would already surrender")
 	reply["pricing"] = {"required": {"alliance": null, "aiSworn": null}}
 	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Gifts won't win their oath right now"), "a gift can't win an oath refused on both sides")
+
+
+## tutorial-guide-charges-step.test.ts: the guide's step for picking which sealed charges to keep.
+static func _charges_step(check: Callable) -> void:
+	var state := SocialState.new()
+	state.session = LiveSession.new()
+	state.session.self_id = "guide-me"
+	var guide := SocialGuide.new()
+	guide.state = state
+	var charges := ChargeState.of(state.session)
+	for step: Array in SocialGuide.STEPS:
+		if String(step[0]) == SocialGuide.CHARGES_ID:
+			break
+		state.hints["guideSteps"] = (state.hints.get("guideSteps", []) as Array) + [step[0]]
+	state.hints["guideSeasonId"] = state.season_id()
+	check.call(guide.next_step()[0] == "manifest-open" and not guide._observed(SocialGuide.CHARGES_ID), "the charges step is passed over until the deal")
+	var deal := func(kept: Array) -> Dictionary:
+		return {"dealtAt": 1.0, "choiceClosesAt": 9.0e15, "charges": ["a", "b", "c"].map(func(id: String) -> Dictionary:
+			return {"id": id, "title": id, "kind": "SURVEY", "rarity": "COMMON", "kept": id in kept, "held": false, "searchCircle": {"x": 1, "y": 1, "radius": 5}, "targets": []})}
+	charges.apply(deal.call(["a", "b"]))
+	check.call(guide.view()["title"] == "Open your sealed House charges", "once dealt, the guide asks to open the charges")
+	check.call(charges.guide_stage(true) == "choosing", "with the cards open it asks for a pick")
+	charges.draft = ["c"]
+	check.call(charges.guide_stage(true) == "picking", "a half-made pick no longer offers closing")
+	charges.draft = ["a", "c"]
+	check.call(charges.guide_stage(true) == "save" and charges.guide_stage(false) == "away", "a new pair asks for Keep, and leaving it unsaved asks to go back")
+	charges.apply(deal.call(["a", "c"]))
+	check.call(guide._observed(SocialGuide.CHARGES_ID), "the server keeping the new pair ticks the step")
+	charges.apply(deal.call(["a", "b"]))
+	check.call(charges.guide_stage(true) == "choosing", "the default pair is back")
+	charges.focus_id = "a"
+	check.call(charges.guide_stage(false) == "away", "Show on map closing the cards is not a decision")
+	charges.guide_stage(true)
+	check.call(guide._observed(SocialGuide.CHARGES_ID), "opening them again and closing keeps the default pair")
+	check.call(guide.next_step()[0] == "manifest-open" and guide.view()["title"] == "Open Manifests", "once settled the guide moves on at once, before the tick is saved")
+	guide.free()
+	state.session.free()
+	state.free()

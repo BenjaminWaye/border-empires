@@ -170,7 +170,7 @@ describe("settle_land — always shown, since EXPAND is no longer reach-gated", 
     expect(findAction(actions, "build_relay_beacon_frontier" as TileActionDef["id"])).toBeDefined();
   });
 
-  it("hides Settle Land entirely on a tile that's neither adjacent nor reachable by any walkable path", () => {
+  it("says no way was found on a tile that's neither adjacent nor reachable by any walkable path", () => {
     const state = stateWithTown(0, 0);
     // (2,2) inside TOWN_REACH_RADIUS but walled off by mountains on every side.
     const target: Tile = { x: 2, y: 2, terrain: "LAND" } as Tile;
@@ -184,6 +184,6 @@ describe("settle_land — always shown, since EXPAND is no longer reach-gated", 
     const notAdjacentDeps = { ...baseDeps, pickOriginForTarget: () => undefined };
 
     const actions = menuActionsForSingleTile(state, target, notAdjacentDeps as never);
-    expect(findAction(actions, "settle_land")).toBeUndefined();
+    expect(findAction(actions, "settle_land")).toMatchObject({ disabled: true, disabledReason: "No way found from your land" });
   });
 });

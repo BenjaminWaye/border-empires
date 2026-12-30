@@ -1,7 +1,7 @@
 // The scout drone's way home (docs/explore-scout-plan.md §13): straight back to the AFC when
 // nothing is in the way, else the way round any rival border with fewest tiles, taken only when it
-// is faster than retracing (a detour over open land, 3s a tile, can be fewer tiles yet slower than
-// flying back over home ground, 1s a tile; review of PR #2931). It used to retrace the whole route whenever a rival border lay across the straight line, so a drone that turned near
+// is faster than retracing (a detour over open land, 1.5s a tile, can be fewer tiles yet slower than
+// flying back over home ground, 0.5s a tile; review of PR #2931). It used to retrace the whole route whenever a rival border lay across the straight line, so a drone that turned near
 // enemy land flew every stop back again instead of the few tiles home (player report 2026-11-22).
 // Client and server both run this (the route preview must match the flight), so ties are broken
 // by a fixed neighbour order and insertion order, never by anything that varies between them.

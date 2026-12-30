@@ -7,6 +7,7 @@ import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { resetDoneForTests } from "./client-hud-v2-done-runtime.js";
 import { doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { guideInputSignals, resetGuideInputSignalsForTests } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { installHudV2 } from "./client-hud-v2.js";
 import { forgetMyTowns } from "./client-hud-v2-town-runtime.js";
 
@@ -40,6 +41,7 @@ const install = (setup: (s: typeof state) => void) => {
   forgetMyTowns();
   vi.clearAllMocks();
   state.tiles.clear();
+  state.tilesRevision += 1;
   state.incomingAttacksByTile.clear();
   state.activityDashboard.loading = false;
   state.activityDashboard.autoOpenedThisSession = false;
@@ -57,6 +59,16 @@ const face = (): HTMLElement => q(".hud-v2-face")!;
 const later = (ms = 6_000): void => { vi.advanceTimersByTime(ms); };
 
 describe("the orb's action button", () => {
+  // Regression (fast playtest run 10, pt-warlord): the guide's gauge step never ticked, as the button led elsewhere.
+  it("counts as tapping the gauge for the guide, whatever it says", () => {
+    install(underAttack);
+    resetGuideInputSignalsForTests();
+    expect(face().dataset.hudV2Done).toBeUndefined();
+    face().click();
+    expect(guideInputSignals().gaugeTapped).toBe(true);
+    resetGuideInputSignalsForTests();
+  });
+
   it("lights up with nothing left to do, and pressing it signs the visit off", () => {
     const hud = install(() => undefined);
     expect(face().className).toContain("hud-v2-face-lit");
@@ -141,6 +153,54 @@ describe("the orb's action button", () => {
     later(10_000);
     hud.q("#side-panel button")!.click();
     expect(hud.sheet().textContent).toContain("You are under attack");
+  });
+
+  const withDrones = (s: typeof state): void => {
+    s.tiles.set("2,2", { x: 2, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as Tile);
+    s.scoutDroneCharges = { max: 8, refillMs: 14_400_000, usedAt: [Date.now()] };
+  };
+
+  // Review of PR #3426: the dock hides under a screen, and these picks took the plan's taps or left their prompt up.
+  it("clears the screen, the panel and every other map pick before planning a flight", () => {
+    const hud = install(withDrones);
+    const renderPlacementOverlay = vi.fn();
+    hud.deps.actionFlow.renderPlacementOverlay = renderPlacementOverlay;
+    screen.id = "chronicle";
+    hud.state.activePanel = "manpower";
+    hud.state.garrisonMany.active = true;
+    hud.state.buildingPlacement = { active: true, structureType: "RELAY_BEACON", x: 3, y: 3 };
+    document.querySelector<HTMLElement>("[data-hud-v2-done='explore']")!.click();
+    expect(screen.id).toBeNull();
+    expect(hud.deps.setActivePanel).toHaveBeenCalledWith(null);
+    expect(hud.state.garrisonMany.active).toBe(false);
+    expect(hud.state.buildingPlacement).toMatchObject({ active: false, structureType: "" });
+    expect(renderPlacementOverlay).toHaveBeenCalled();
+    expect(hud.state.scoutDronePicking.active).toBe(true);
+    delete hud.deps.actionFlow.renderPlacementOverlay;
+    Object.assign(hud.state, { activePanel: null, scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
+  });
+
+  it("offers no drones until the server has said how many are left", () => {
+    install((s) => { withDrones(s); s.scoutDroneCharges = undefined; });
+    expect(face().textContent).toBe("I'm done");
+  });
+
+  it("opens an empty flight plan while drones are left, and keeps the stops of one already open", () => {
+    const hud = install(withDrones);
+    expect(face().textContent).toBe("Explore7 drones");
+    face().click();
+    expect(hud.state.scoutDronePicking).toMatchObject({ active: true, stops: [] });
+    later();
+    // Looked at, but drones are left: "I'm done" doesn't light up.
+    expect(face().textContent).toBe("I'm done");
+    expect(face().className).not.toContain("hud-v2-face-lit");
+    hud.state.scoutDronePicking.stops = [{ x: 9, y: 9 }];
+    hud.press();
+    expect(hud.sheet().textContent).toContain("7 drones ready");
+    hud.q(".hud-v2-done-row")!.click();
+    expect(hud.sheet().hidden).toBe(true);
+    expect(hud.state.scoutDronePicking.stops).toHaveLength(1);
+    Object.assign(hud.state, { scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
   });
 
   it("closes on Esc without also opening Settings", () => {

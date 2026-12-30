@@ -7,6 +7,24 @@ const TOWN := TownParityTest.TOWN
 const ME := TownParityTest.ME
 
 
+
+## The real button press, without a running game behind it.
+class PressProbe extends HudDone:
+	func _next() -> Dictionary:
+		return {}
+	func _press() -> void:
+		pass
+
+
+## A flight plan without the map behind it.
+class ScoutProbe extends OrdersScout:
+	func _refresh() -> void:
+		pass
+	var ended := 0
+	func _end_other_picks() -> void:
+		ended += 1
+
+
 static func run(check: Callable) -> void:
 	_nothing_left(check)
 	_danger_first(check)
@@ -14,10 +32,12 @@ static func run(check: Callable) -> void:
 	_build(check)
 	_results(check)
 	_presses(check)
+	_press_ticks_guide(check)
 	_face(check)
 	_with_build(check)
 	_seen(check)
 	_build_due(check)
+	_drones(check)
 	_tabs_hold_still(check)
 
 
@@ -120,6 +140,17 @@ static func _presses(check: Callable) -> void:
 		orb.free()
 
 
+## Fast playtest run 10 (pt-warlord): the middle said Manifest, so the guide's gauge step never ticked.
+static func _press_ticks_guide(check: Callable) -> void:
+	var was := HudPanelManpower.ever_opened
+	HudPanelManpower.ever_opened = false
+	var done := PressProbe.new()
+	done._press_face()
+	check.call(HudPanelManpower.ever_opened, "orb button: pressing it ticks the guide's gauge step")
+	done.free()
+	HudPanelManpower.ever_opened = was
+
+
 static func _face(check: Callable) -> void:
 	var said := func(row: Dictionary) -> String:
 		var face := HudDoneData.face(row, 100)
@@ -131,7 +162,7 @@ static func _face(check: Callable) -> void:
 	check.call(said.call({"kind": "waystation", "title": "A Waystation is unopened", "sub": "", "focus": 403}) == "Activate|Waystation", "orb button: an unopened waystation")
 	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
 	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
-	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc"]:
+	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc", "explore"]:
 		check.call(HudKit.icon("actions/%s.svg" % icon, 34).texture != null, "orb button: %s icon" % icon)
 
 
@@ -158,6 +189,32 @@ static func _build_due(check: Callable) -> void:
 	check.call(not HudDoneData.build_check_due([garrison], [], {}), "orb button: towns are asked once the garrison was looked at")
 	check.call(HudDoneData.build_check_due([garrison], build, {}), "orb button: a building found earlier is checked again")
 	check.call(not HudDoneData.build_check_due([flag, garrison], build, {}), "orb button: not while a flag comes first")
+
+
+## Fast playtest run 10 (pt-techtree): it said "I'm done" with 8 drones never sent.
+static func _drones(check: Callable) -> void:
+	var session := _full()
+	var rows := HudDoneData.suggestions(session, HudScreenTownsData.rows(session), [], {}, {}, true, 8)
+	session.free()
+	check.call(rows.size() == 1 and rows[0]["title"] == "8 drones ready" and not rows[0].has("focus"), "I'm done: drones left are offered, with no place to send them")
+	var face := HudDoneData.face(rows[0], 100)
+	check.call(face["word"] == "Explore" and face["sub"] == "8 drones", "orb button: explore")
+	var seen := {HudDoneData.key(rows[0]): true}
+	var after := {"kind": "explore", "title": "5 drones ready", "sub": ""}
+	check.call(HudDoneData.still_seen(seen, [after], false).is_empty(), "orb button: Explore comes back after a flight that leaves drones")
+	check.call(HudDoneData.build_check_due(rows, [], {}), "orb button: drones left don't hold up the building check")
+	var build := {"kind": "build", "title": "b"}
+	check.call(HudDoneData.with_build(rows, [build]) == [build, rows[0]], "orb button: a building comes before drones")
+	var scout := ScoutProbe.new()
+	scout.plan = OrdersScoutPlan.new(null, null)
+	scout.open_plan()
+	check.call(scout.plan.active and scout.plan.stops.is_empty() and scout.ended == 1, "orb button: Explore opens an empty flight plan and ends other map picks")
+	scout.plan.stops.append(5)
+	scout.open_plan()
+	check.call(scout.plan.stops.size() == 1, "orb button: an open flight plan keeps its stops")
+	for part: Node in [scout.dock, scout.hud_parts, scout.map]:
+		part.free()
+	scout.free()
 
 
 ## A badge clearing moved the Chronicle's next tabs under the finger.

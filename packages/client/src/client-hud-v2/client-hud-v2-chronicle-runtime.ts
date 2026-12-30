@@ -3,7 +3,7 @@
 // activity dashboard, which never opens while the new HUD is on.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
-import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, latestWelcomeBack, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
@@ -11,8 +11,9 @@ import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientCh
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
+import { commissionableManifestCost } from "./client-hud-v2-manifest.js";
 import { createChronicleSession, VISIT_AWAY_AFTER_MS } from "./client-hud-v2-chronicle-session.js";
-import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
+import { chronicleProgressForState, chronicleRankMove } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
 import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
@@ -103,9 +104,11 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awaySince: screen.chronicleAwaySince,
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
-      welcomeBack: latestWelcomeBack(),
-      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), screen.chronicleAwaySince),
+      welcomeBack: latestWelcomeBack(welcomeBackKey(state)),
+      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack(welcomeBackKey(state)))),
+      manifest: { gold: state.gold, cost: commissionableManifestCost(state.techCatalog, new Set(state.techIds ?? []), new Set(state.techChoices ?? [])) },
       progress: chronicleProgressForState(state),
+      rankMove: chronicleRankMove(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));
     if (dash.timeline) acknowledgeActivitySeen(state, state.bridgeDebugSeasonId, deps);

@@ -9,6 +9,7 @@ import { crestLettersFor } from "./client-hud-v2-crest-letters.js";
 import { seasonWinnerName, seasonWinnerPath } from "./client-hud-v2-season-winner.js";
 import type { CrestCosmeticId, LiveLongestRoad } from "@border-empires/shared";
 import { emblemFaceHtml } from "../client-house-crest/client-house-crest.js";
+import type { FealtyStanding } from "../client-fealty/client-fealty.js";
 import { longestRoadCardHtml } from "../client-achievements/client-achievements-html.js";
 
 export type RanksInput = {
@@ -22,6 +23,8 @@ export type RanksInput = {
   colorOf: (playerId: string) => string | undefined;
   /** A House's crest (cosmetic); its letters show when unset. */
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
+  /** Your side of the oath with a House you are bound to; undefined without one. */
+  oathWith?: (playerId: string) => FealtyStanding | undefined;
   /** Live Longest Road holder (LONGEST_ROAD push); undefined hides the card. */
   longestRoad?: LiveLongestRoad | null | undefined;
 };
@@ -136,12 +139,15 @@ const trackHtml = (o: SeasonVictoryObjectiveView, input: RanksInput, letters: Cr
         : `<span class="v2r-status">No contender</span>`;
   // The leader's figure sits under their name; yours gets its own line when you trail.
   const leaderLine = o.leaderName ? `<span class="v2r-path-line">${esc(readableVictoryLabel(o.progressLabel))}</span>` : "";
+  // Your vassal leading the race is your doing, and your liege leading it is where your land counts (fast playtest run 10, pt-warlord).
+  const oath = !iLead && o.leaderPlayerId ? input.oathWith?.(o.leaderPlayerId) : undefined;
+  const oathLine = oath ? `<span class="v2r-path-line v2r-side-oath">${oath === "DEMAND" ? "Sworn to you" : "Your liege"}</span>` : "";
   const youLine = !iLead && o.selfProgressLabel ? `<span class="v2r-path-line v2r-side-you">You · ${esc(readableVictoryLabel(o.selfProgressLabel))}</span>` : "";
   const trackStyle = laid.lanes > 0 ? ` style="height:${44 + laid.lanes * 2 * LANE_STEP_PX}px"` : "";
   return `<div class="v2r-row">
     <div class="v2r-path"><span class="v2r-path-name">${esc(o.name)}</span><span class="v2r-path-line">${esc(readableVictoryLabel(o.thresholdLabel))}</span></div>
     <div class="v2r-track"${trackStyle} role="group" aria-label="${esc(o.name)}: ${esc(readableVictoryLabel(o.progressLabel))}"><span class="v2r-rail"></span><span class="v2r-line" aria-hidden="true"></span>${laid.html}</div>
-    <div class="v2r-side">${status}${leaderLine}${youLine}</div>
+    <div class="v2r-side">${status}${oathLine}${leaderLine}${youLine}</div>
   </div>`;
 };
 

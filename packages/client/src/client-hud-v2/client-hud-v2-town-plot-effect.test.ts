@@ -6,7 +6,7 @@ import {
 } from "@border-empires/game-domain";
 import { TOWN_FOCUS_MULTIPLIERS, townTerrainModifiers } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
-import { coinPerMinuteWithManufactories, plotBuildEffectText } from "./client-hud-v2-town-plot-effect.js";
+import { coinPerMinuteWithManufactories, plotBuildEffectText, plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
 
 type Town = NonNullable<Tile["town"]>;
 const PER_DAY = 1_440;
@@ -90,5 +90,8 @@ describe("town plot pick effect", () => {
     expect(told([at(5), ...road(6, 7), at(8, { isFed: false })])).toBe(`${own(0.5)} · 2 linked towns: +${gain(0.5)} coin/day`);
     expect(told([at(5), ...road(6), { ...road(7)[0]!, ownershipState: "FRONTIER" }, at(8)])).toBe("No other town linked by garrisoned land: no extra coin yet");
     expect(told([at(5, { connectedTownCount: 1, connectedTownBonus: 0.5 }), ...road(6, 7), at(8)])).toBe("A Trade Nexus already serves this town: no extra coin");
+    // In gain green, "no extra coin" read as good news (fast playtest run 12, pt-grandparent).
+    expect(plotEffectIsWarning(told([at(5), ...road(6)]))).toBe(true);
+    expect(plotEffectIsWarning(told([at(5), ...road(6, 7), at(8)]))).toBe(false);
   });
 });

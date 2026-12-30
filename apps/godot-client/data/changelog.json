@@ -1,5 +1,459 @@
 [
  {
+  "createdAt": 1798584684612,
+  "introducedIn": "2026.12.29",
+  "title": "Half the wait for drones and beacons",
+  "why": "You can finish your turn and leave without waiting on them.",
+  "changes": [
+   "Scout drones fly twice as fast.",
+   "Relay Beacons build in 30 seconds instead of a minute. Your first five are still instant."
+  ]
+ },
+ {
+  "createdAt": 1798583794974,
+  "introducedIn": "2026.12.29",
+  "title": "Rank changes, oaths and flag orders spelled out",
+  "why": "Players missed that they had dropped in rank overnight, and that the House leading the race was sworn to them.",
+  "changes": [
+   "The Chronicle shows how your rank changed since your last visit.",
+   "Ranks marks a leader who is sworn to you, or who is your liege.",
+   "The attack screen says what the order you pick for a new flag does.",
+   "The Manifest says what each ability does, and Siphon says what it takes and how far it reaches."
+  ]
+ },
+ {
+  "createdAt": 1798583260000,
+  "introducedIn": "2026.12.29",
+  "title": "The guide helps you pick your House charges",
+  "why": "You have a day to choose which sealed charges to keep, and the guide never mentioned them.",
+  "changes": [
+   "After Manpower, the guide points you to your sealed charges and stays up while you pick which 2 to keep.",
+   "Happy with the 2 already marked Kept? Close the cards and the guide moves on."
+  ]
+ },
+ {
+  "createdAt": 1798581045533,
+  "introducedIn": "2026.12.29",
+  "title": "Drones left? The button says so",
+  "why": "The round button could say \"I'm done\" while scout drones were still waiting to be sent.",
+  "changes": [
+   "The round manpower button now offers Explore while you have drones left. Tap it to plan a flight; where to is up to you."
+  ]
+ },
+ {
+  "createdAt": 1798570904874,
+  "introducedIn": "2026.12.29",
+  "title": "Orders wait, and say why",
+  "why": "When the server was busy, an attack could be cancelled just before its new flag went up. A march whose price jumped didn't say what had changed.",
+  "changes": [
+   "An attack that raises a new flag now waits up to 30 seconds for it, not 5. If your flags are full it says so at once.",
+   "When the way to an expansion gets dearer, the message names what changed: sea or a mountain on the way, land another House holds, or land you lost."
+  ]
+ },
+ {
+  "createdAt": 1798563479992,
+  "introducedIn": "2026.12.29",
+  "title": "FOOD warnings offer the cheaper fix",
+  "why": "They said Farm Plots even when your own grain could take a Hydrogarden, which costs less and gives more.",
+  "changes": [
+   "Short of FOOD, a Hydrogarden on grain you already garrison comes before Farm Plots, once you have Hyperfeed Seedstock.",
+   "Hydrogardens going up count toward the shortage, so you aren't asked to pay twice.",
+   "The Manifest tree reopens at the item you were reading, not at its top left."
+  ]
+ },
+ {
+  "createdAt": 1798561661474,
+  "introducedIn": "2026.12.29",
+  "title": "The Chronicle opens with the night's news",
+  "why": "It counted your own work from the evening before, so a bad night could read as a big gain.",
+  "changes": [
+   "After a night away the summary reads \"While you were away\" and counts only what happened after you left.",
+   "It says when the coin that came in now covers the next Manifest.",
+   "The guide's \"Tap your manpower gauge\" step is done once you press the round button, whatever it says."
+  ]
+ },
+ {
+  "createdAt": 1798560692913,
+  "introducedIn": "2026.12.29",
+  "title": "The attack window says what matters",
+  "why": "Every line under the win chance was amber small print, so the real warnings were missed.",
+  "changes": [
+   "The price comes first. Only real warnings are amber, and the rest sits on one quiet line. The March window reads the same way.",
+   "It says when the land is inside a rival's reach, so it can't be garrisoned until their towns and beacons there fall.",
+   "It warns when an attack may draw on a flag that is marching to another target.",
+   "It warns when you lose the land you would attack from while the window is open.",
+   "Both sides' strength no longer stays on \"Reading the odds…\" on the Assault screen."
+  ]
+ },
+ {
+  "createdAt": 1798552996262,
+  "introducedIn": "2026.12.29",
+  "title": "A camp taken looks like a win",
+  "why": "The march's own summary covered the victory on the same tile.",
+  "changes": [
+   "A march that takes an Insurgent camp, a town or an AFC ends on a gold plate naming the prize and its coin.",
+   "A build short of a Crystal, Titanium or Umbrite slot links to the building that supplies one, e.g. \"Aether Condenser in Ashford\".",
+   "The Aether Condenser, Umbrite Works and Titanium Works list the slot they give instead of an amount per day.",
+   "The red Under attack banner names a town you lost.",
+   "Swearing fealty from an envoy's card takes a second tap, so a stray one can't bind you.",
+   "The guide's manpower gauge step is done once the gauge has explained itself.",
+   "A Manifest says when the power it unlocks is cast from an Aether Tower.",
+   "Since you last looked: names a camp or town you took, and says how far short a march stopped and what the fighting cost.",
+   "Trade Nexus: the build screen shows which towns are linked and the coin it adds."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "See what you gained and lost",
+  "why": "\"Gained 23 tiles\" and \"Lost 27 tiles\" in the Chronicle didn't say where.",
+  "changes": [
+   "Tap a figure in Since you last looked to see where it happened. The arrows, or another click on desktop, take you to the next one."
+  ],
+  "createdAt": 1798543015796
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "Marches claim a third of the land",
+  "why": "A march claimed a strip three tiles wide on its way, so it cost three times what walking there with Expand To did.",
+  "changes": [
+   "A march now claims one tile a step over empty land. It arrives a little later, and the line it leaves is thinner and easier to cut."
+  ],
+  "createdAt": 1798542436347
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "Cross the sea from the far shore",
+  "why": "Land across water only said there was no way there by land, even with a dock of yours next door.",
+  "changes": [
+   "Tap land across the water and Cross the sea takes you to a dock you can land at, when a garrisoned dock of yours has a sea lane out."
+  ],
+  "createdAt": 1798541710871
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "A first fight you can afford",
+  "why": "Land costs more the farther it is from home, and the first Insurgent camp was placed before that rule.",
+  "changes": [
+   "From the next Sector Contest, each starting site has its Insurgent camp about 13 tiles out instead of 20, so marching there costs less than half as much.",
+   "The manpower panel and the Chronicle agree on when your manpower is full.",
+   "The guide card moves off a spot you just asked to be shown.",
+   "The guide no longer asks you to expand past your reach, or to tap the camp while your drone is still out.",
+   "A Manifest's card says what its buildings cost to run."
+  ],
+  "createdAt": 1798537299763
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "Region attacks go all the way in",
+  "why": "Attack Connected Region only attacked the tiles beside your land, then stopped without a word.",
+  "changes": [
+   "Attack Connected Region, and attacks on several selected tiles, carry on inward as your front moves.",
+   "They stop at a truce, when your manpower runs out, or when you cancel, and never retry a tile that beat you back.",
+   "When one ends, it says how many tiles you took and from which House, and why it stopped.",
+   "A flag that finished its march says it took its target."
+  ],
+  "createdAt": 1798533343643
+ },
+ {
+  "introducedIn": "2026.12.29",
+  "title": "The Chronicle covers what happened just after you left",
+  "why": "It reached back exactly 24 hours, so anyone playing at the same hour each day missed the first results after signing off.",
+  "changes": [
+   "Your own Chronicle reaches back 36 hours."
+  ],
+  "createdAt": 1798532978892
+ },
+ {
+  "createdAt": 1798461224000,
+  "introducedIn": "2026.12.28",
+  "title": "Aether shots, beacons and flag limits",
+  "why": "You had to count your Aether Tower's shots yourself, and a full set of flags was only mentioned after you confirmed.",
+  "changes": [
+   "The Aether list shows how many tower shots you have left there.",
+   "The Aether Tower says it is what casts your Aether abilities.",
+   "Bringing down a Relay Beacon says so on the map.",
+   "Stage Muster says when all your flags are in use, before you confirm.",
+   "Center on an alert closes the screen over the map, so you see the place.",
+   "Accepting an envoy's truce says your answer was sent, not that you offered one.",
+   "A double tap that opens the Manifest no longer commissions by accident.",
+   "Colonial Charter says what its Incubation Engine does and that it takes a build plot.",
+   "The Under attack banner also counts the tiles you take from your attackers.",
+   "Land and towns a Relay Beacon brings in count in the Chronicle and on the I'm done card.",
+   "The I'm done card shows unspent manpower at the top.",
+   "The guide's Insurgent camp is easier to tap, and says when its free flight waits for your drone.",
+   "On phones the guide card moves off the tile it asks you to tap.",
+   "The guide asks for a Relay Beacon before a Farm Plot when it would bring food into reach.",
+   "Extra and Double stay picked when you switch between This tile and All connected.",
+   "Your own attack comes first: if a flag's orders spend its manpower on the way, the attack waits for the flag to refill instead of failing, and the flag holds its own attacks meanwhile.",
+   "Attack Region says when you don't hold enough manpower for the whole attack.",
+   "Aether Condensers and Titanium and Umbrite Works say they supply a slot, instead of listing it as upkeep.",
+   "Aether Wall pressed away from your border lights up the border tiles it can start from, instead of refusing.",
+   "New players' attack odds and truce prices count the technologies and AFC upgrades they buy in their first session. Until they reconnected, the numbers left them out.",
+   "The guide sees that your troops are marching to the Insurgent camp, instead of asking for the march again.",
+   "A relic's card no longer opens under the top bar on phones.",
+   "A flag marching with manpower set aside keeps it for its target: other attacks take from your other flags in range first.",
+   "Land won inside a rival's reach now says whose reach blocks the garrison, and no longer offers a Relay Beacon that can't help. A march's score line counts only tiles you can garrison.",
+   "No more Action blocked message when two of your own flags reach for the same tile.",
+   "Expand To no longer plans, and prices, a route straight across sea and mountains you explored in an earlier session.",
+   "Expand To says how many tiles of a route are unexplored, as its price may change there.",
+   "First contact cards ignore a tap that lands as they open, and show the House in the colour used everywhere else.",
+   "Accepting the truce on a First contact card works when that House already has another offer waiting: it replaces it.",
+   "Show on map on a First contact card puts away the open tile panel.",
+   "The guide says what a Farm Plot costs while you can't pay for it yet.",
+   "Expand To plans round unexplored sea and mountains, as marches do, so its price jumps far less. Where no land leads, it says so.",
+   "Tapping a town's name plate opens the town, not the ground behind it.",
+   "A town's name plate fades while it lies over a tile the guide is pointing at.",
+   "If you drop back after the game announced a better rank, it says that too.",
+   "A dark-coloured House's relic marker and card can be read.",
+   "The guide's Expand To step marks a tile more often, so Show me is there.",
+   "Tapping Reveal on a Manifest you don't have yet no longer leaves the tree.",
+   "After a night away the Chronicle opens with what came in, even when nobody attacked.",
+   "A march on a town no longer spends all its manpower on the tile in front: it keeps most for the town, and the sheet says how much.",
+   "Your AFC's free Forts can be queued without a Titanium slot, and no longer list one as upkeep.",
+   "Automatic garrisons say what each one costs, and Set every town waits longer for the second press.",
+   "Finding the desert or tundra your House Charge names is announced, and its tiles carry the name.",
+   "The Resources lens shows every deposit you have found, not only the ones in sight.",
+   "A march's result stays on screen longer and no longer runs off the edge of a phone.",
+   "A march short of manpower pays for land on its way from what its flag holds beyond the attack, rather than waiting.",
+   "Manifests say what each ability they unlock does.",
+   "The Town Captured card says how much food the town takes.",
+   "The guide marks land beyond your reach once none inside it is free.",
+   "On phones the Under attack banner shows all its counts, and nothing covers the card while you aim an ability.",
+   "The Build bar says the price beside its button, and See the whole world waits longer for your tap.",
+   "Opening a waystation shows pictures of what you got. Press one for its name, and to wear a look you found.",
+   "The lost AFC card says at once when no landing site is clear.",
+   "First contact cards wait until your own attacks have landed.",
+   "A House with no room for another supply agreement offers a truce instead of a trade.",
+   "The Chronicle keeps a resource clue after you commission its Manifest, until you find a deposit.",
+   "Aiming an Aether Wall keeps the tile you picked while your claims go on.",
+   "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
+   "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
+   "The Map screen shows everything you have explored, also after signing in again.",
+   "When the way to an Expand To target turns out longer, the notice says how many tiles it is now, and Approve new route shows its price.",
+   "The Ends outside your reach question says Relay Beacons extend your reach, and the guide no longer asks you to expand past it.",
+   "An envoy's truce says how long it lasts before you accept it.",
+   "The Explore button comes back as soon as you close a tile's sheet, instead of a few seconds later.",
+   "The Economy screen says when you haven't explored any deposit of a resource yet, instead of offering to find one.",
+   "After losing your AFC, the suggested landing site spares your own buildings when it can."
+  ]
+ },
+ {
+  "createdAt": 1798453013121,
+  "introducedIn": "2026.12.28",
+  "title": "What a march was worth",
+  "why": "A won fight should show what it did for your standing, and nothing big should happen on a stray tap.",
+  "changes": [
+   "A finished march says how much score its land adds once garrisoned.",
+   "The rank note names the House you passed.",
+   "Building several Farm Plots at once asks first.",
+   "The attack sheet says when attacking a House ends the truce it is offering you.",
+   "A fight's result on the map says what it cost or won, and names a camp you took.",
+   "The I'm done card counts the fights you won and their coin.",
+   "Attacked shows you the fight instead of opening a menu over it.",
+   "Closing a discovery tip leaves its place ringed for a while.",
+   "The guide's Expand To step marks land inside your reach.",
+   "An expansion that has to wait says who holds the place, if someone does.",
+   "On the 2D map, a planned drone flight shows its route and numbered stops.",
+   "The Manifest opens on the guide's pick.",
+   "The AFC lists its later upgrades, so you can plan ahead.",
+   "The I'm done card says when you can afford your next Manifest.",
+   "A claimed Waystation nobody has opened shows on the big button and under Ahead.",
+   "Aether Bridge highlights only shores it can reach, and says why when it can't. Its card no longer covers the map on phones.",
+   "Ranks lists the Houses right above and below you, wherever you stand.",
+   "The drone's report no longer covers the goodbye card or a deal you are making.",
+   "The goodbye card remembers the whole visit, even if you look away for a few minutes.",
+   "Abandon is harder to hit by accident: its confirm is no longer gold, and a tap just as the buttons move is ignored.",
+   "The Chronicle calls Insurgents by their name.",
+   "First-contact cards no longer arrive one straight after another."
+  ]
+ },
+ {
+  "createdAt": 1798446597689,
+  "introducedIn": "2026.12.28",
+  "title": "Overnight losses, long detours and plainer envoys",
+  "why": "You could lose a town overnight and never be told, and an expansion could turn into a far longer march without asking.",
+  "changes": [
+   "The Chronicle opens at login with what happened while you were away, losses included, before any other card.",
+   "Expand To waits for your approval when the way there turns out to cost much more than agreed.",
+   "Other Houses' first messages are livelier and say what they want. Swear fealty is now Support their claim, with a line on what it means.",
+   "Survey Sweep marks what it found for a minute, on the 2D map too, and says so when it finds nothing."
+  ]
+ },
+ {
+  "createdAt": 1798439726707,
+  "introducedIn": "2026.12.28",
+  "title": "Relics, march costs and reach warnings fixed",
+  "why": "Reaching a relic could freeze your next orders, and marches cost far more than quoted.",
+  "changes": [
+   "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
+   "Expand To warns you when the tile beside your land is beyond your reach.",
+   "The march sheet counts the three-tile-wide strip a march claims, so its manpower cost is closer to what you pay."
+  ]
+ },
+ {
+  "createdAt": 1798407528648,
+  "introducedIn": "2026.12.27",
+  "title": "Loading quotes that make sense on their own",
+  "why": "Several loading quotes were cut from longer passages and meant little without them.",
+  "changes": [
+   "The frontier sayings are now lines from the people whose world you are landing on.",
+   "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
+   "The Wardens quote now matches the lore: they turned on everything built with aether."
+  ]
+ },
+ {
+  "createdAt": 1798405933308,
+  "introducedIn": "2026.12.27",
+  "title": "Other Houses can find you first",
+  "why": "You could play for days without another House ever speaking to you, because first contact only came when you found them.",
+  "changes": [
+   "A House that sees your land first now sends you its first-contact card. It says who they are, not where.",
+   "AI Houses fly scout drones, with the same charges, range and rewards as yours."
+  ]
+ },
+ {
+  "createdAt": 1798398253798,
+  "introducedIn": "2026.12.27",
+  "title": "Tips stay off the buttons, and Farm Plots show their price",
+  "why": "On a phone, tips and the guide card covered the things they pointed at, and one tap on Build Farm Plots spent manpower without saying how much.",
+  "changes": [
+   "Tips no longer cover buttons or what a Waystation gave you.",
+   "The guide card shrinks when it would cover the spot it points at.",
+   "Build Farm Plots shows its manpower and counts plots already on the way.",
+   "A refused or cancelled order gives back all its manpower, also when you hold more than your cap.",
+   "A House you meet for the first time sends its envoy again.",
+   "An attack its flag can't pay for because the flag is under attack now says so.",
+   "The round button says Attacked, not Defend, when a tile is under attack.",
+   "Tapping any part of a relic's ruin opens the relic.",
+   "The build slider and the automatic garrison question fit a phone screen."
+  ]
+ },
+ {
+  "createdAt": 1798393995684,
+  "introducedIn": "2026.12.27",
+  "title": "AI Houses open a contest on an AFC",
+  "why": "They used to start without one and could not build for their first day or two, so early rivals stood still.",
+  "changes": [
+   "Every AI House now lands on an AFC at the start of a contest, like yours.",
+   "A House that loses its AFC still pays for the next one."
+  ]
+ },
+ {
+  "createdAt": 1798392691287,
+  "introducedIn": "2026.12.27",
+  "title": "Ahead remembers the towns you found",
+  "why": "A town your scouts found was easy to lose track of once it went back under fog.",
+  "changes": [
+   "The Chronicle's Ahead tab lists unclaimed towns you have found, nearest your land first. Show centres the map on one.",
+   "A town out of sight is marked \"last seen unclaimed\": someone may have taken it since.",
+   "Towns you haven't found are never hinted at."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "Your return report covers the whole time you were away",
+  "why": "The activity list reaches back 24 hours, so after a few days away most of what happened was missing.",
+  "changes": [
+   "After more than a day away, the Chronicle shows your land and towns when you left and now.",
+   "It names the three Houses that took the most tiles from you since."
+  ],
+  "createdAt": 1798381064016
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "The game marks your wins and losses",
+  "why": "Losing your base, landing again or taking a rival's base passed almost without a word.",
+  "changes": [
+   "Redeploy moves the map to your new landing",
+   "The lost AFC card says who captured it and where, with Show on map",
+   "Capturing a rival's Automated Fabrication Complex is named as that, not as terrain",
+   "Taking a House's last land says that the House has fallen",
+   "When your rank improves, the Ranks button shows it, like #36 → #33",
+   "AFC costs say coin instead of gold"
+  ],
+  "createdAt": 1798380900394
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "Your charges in Ahead, and clearer warnings",
+  "why": "Some players took weeks to find their House Charges, or lost a building no warning had named.",
+  "changes": [
+   "The Chronicle's Ahead tab lists your kept House Charges and their progress. Tap one to open Charges",
+   "The attack warning names the town, AFC or building you lose with the launch tile if beaten back",
+   "A Manifest you can't afford yet shows about when you can, such as \"about Sun 06:00\"",
+   "After more than a day away, the Chronicle says how long you were gone, and marks what covers only the last 24 hours",
+   "Clear nearby says it works while you are away, until the flag is 2 days old",
+   "A scout stop moved by range says the range counts from your nearest AFC"
+  ],
+  "createdAt": 1798380516173
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "Big reserves fill muster flags faster",
+  "why": "Flags filled at the same speed for every House, so 11,000 manpower took an hour to commit.",
+  "changes": [
+   "From 4,000 manpower (your cap or what you have banked, whichever is larger), flags fill faster the more you have.",
+   "A full manpower pool can now be staged in about 20 minutes. A landing reserve above your cap takes longer. Below 4,000 nothing changes.",
+   "It applies to every House, and attacks cost the same as before."
+  ],
+  "createdAt": 1798380390258
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "The Court pays for what your drones chart",
+  "why": "Exploring showed you the world but brought nothing closer, while the next Manifest could be days away.",
+  "changes": [
+   "When a scout drone lands, the Court pays 2 coin for each town it charted on unexplored ground.",
+   "The first 10 rival Houses your drones chart on unexplored ground pay 10 coin each, later ones 2, once per Sector Contest.",
+   "The landing report shows what you were paid."
+  ],
+  "createdAt": 1798380257407
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "Watch your new module land",
+  "why": "Unlocking an AFC Module is a big moment, but it was over in under a second and easy to miss.",
+  "changes": [
+   "The map zooms in on the AFC your new module is heading for.",
+   "The module itself now comes down from orbit, brakes over its socket and drops into place.",
+   "Cards and tips step aside until it is down.",
+   "On the flat 2D map a sealed crate comes down on the AFC."
+  ],
+  "createdAt": 1798377730141
+ },
+ {
+  "createdAt": 1798377387038,
+  "introducedIn": "2026.12.27",
+  "title": "No stray outline on your House button",
+  "why": "On your House button, beside Manifest and Towns, a faint eight-sided line floated round your initial or crest and looked like a mistake.",
+  "changes": [
+   "The button now shows just your initial or crest on your House colour. Prism crests keep their foil edge."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "See an Unruly town at a glance, and what to build",
+  "why": "On phones the Unruly notice sat below the upgrade, out of sight, and every building was a paragraph to read.",
+  "changes": [
+   "An Unruly town says so beside its tier, and what it is missing and the fix come right under its name",
+   "The town's build list opens with the building for each goal: Fix Unruly, Food, Coin, Manpower, Growth and War. What the town needs now comes first",
+   "Buildings show what they give as short icon tags. Tap one for the full description",
+   "The town upgrade button no longer runs off the edge of a phone"
+  ],
+  "createdAt": 1798375034641
+ },
+ {
+  "introducedIn": "2026.12.27",
+  "title": "The Towns list shows which towns can upgrade",
+  "why": "You had to open each town to find out.",
+  "changes": [
+   "A town with the population for its next tier has an upgrade button in the Towns list. Tap it to see the price and any Unruly risk, then confirm.",
+   "The button is grey while coin or a FOOD slot is missing; tap it to see which. The header counts how many towns your coin and FOOD slots can upgrade now.",
+   "On phones, large populations are shortened so they no longer run over MP, the list starts higher, and the Chronicle count no longer covers its icon."
+  ],
+  "createdAt": 1798360008353
+ },
+ {
   "introducedIn": "2026.12.26",
   "title": "The manpower orb says what to do next",
   "why": "It was hard to tell when a visit was finished, and easy to leave with something undone.",
@@ -187,273 +641,6 @@
   "changes": [
    "Tiny bunkers appear only where garrisoned land borders neutral or rival land.",
    "Land protected by a fort perimeter uses the fort walls alone."
-  ]
- },
- {
-  "createdAt": 1798066073373,
-  "introducedIn": "2026.12.23",
-  "title": "AI Houses build fewer Palisades",
-  "why": "AI Houses lined their borders with Palisades and left them standing behind the front, then switched off Manufactories for want of food.",
-  "changes": [
-   "AI Houses space their Palisades out along a border instead of lining it with them.",
-   "When food runs short, an AI House takes down Palisades that no longer face a rival before it switches off working buildings."
-  ]
- },
- {
-  "createdAt": 1798065891980,
-  "introducedIn": "2026.12.23",
-  "title": "AI Houses keep fighting for room to grow",
-  "why": "Hemmed-in AI Houses signed truce after truce with every neighbour, so late in a contest the borders froze.",
-  "changes": [
-   "An AI House with no free land left keeps one rival it can attack. If that rival is you, a truce costs as much as when it is winning a war: about 48 hours of its income, less if it likes you.",
-   "Running short of food no longer makes an AI House ask for peace.",
-   "An AI House that is being overrun still asks for peace, and pays for it."
-  ]
- },
- {
-  "createdAt": 1798064912296,
-  "introducedIn": "2026.12.23",
-  "title": "The Court counts the looks you have found",
-  "why": "A look found in a waystation could still be bought again, and a set cost the same whether you had found none of its pieces or two.",
-  "changes": [
-   "A look you already own, however you got it, can no longer be bought a second time.",
-   "Found some pieces of a set already? The Court offers to complete the set, and you pay only for the pieces you are missing. You still receive every piece.",
-   "If the Court cannot check what you own, it asks you to try again in a moment instead of starting a payment."
-  ]
- },
- {
-  "createdAt": 1798049188829,
-  "introducedIn": "2026.12.23",
-  "title": "Scout reports show only new finds",
-  "why": "A drone counted the same neighbour, towns and sites again on every flight.",
-  "changes": [
-   "A scout report counts only what stands on ground you hadn't explored before the flight"
-  ]
- },
- {
-  "createdAt": 1798039399580,
-  "introducedIn": "2026.12.23",
-  "title": "The Void Legion: a look for your whole House",
-  "why": "Looks could change a flag or a squad, but a House's towns and forts always looked like everyone else's. A set changes all of them together, so rivals know your House at a glance.",
-  "changes": [
-   "The Void Legion set dresses your towns, forts, harbours, muster standard and ancillaries in matte black armour and dark gunmetal, seamed with glowing aether-cyan light.",
-   "Every fort tier keeps its shape and its own look inside the set, so a Palisade, a Fort, a Titanium Bastion and a Thunder Bastion are still easy to tell apart. Your House colour stays on your flag, your plinth and your soldiers.",
-   "Each piece can also turn up when you open a waystation; find all three and the set is yours.",
-   "A new Buildings choice in Settings, Account lets you show the set's buildings, standard and ancillaries separately.",
-   "Looks only: nothing in the set changes how your House plays."
-  ]
- },
- {
-  "createdAt": 1798039141302,
-  "introducedIn": "2026.12.23",
-  "title": "Void plate ancillaries are now Void Legion troopers",
-  "why": "The Void plate look was the standard soldier recoloured, and it was hard to tell apart in battle.",
-  "changes": [
-   "Ancillaries wearing Void plate now look like Void Legion troopers: matte black armour edged in polished trim, with recessed panel lines and a few thin aether-cyan lights. They wear a helmet with a glowing visor slit, sloped shoulder plates, armoured gauntlets and a backpack emitter.",
-   "Their armour bends with the body as they run and kneel, instead of cutting into it.",
-   "They carry an energy rifle with glowing coils and hold it with both hands.",
-   "Your House colour shows on their chest, shoulders, forearms and thighs, so you can tell sides apart in battle. If your House runs a Titanium Weapons Factory, they still wear heavy armour with titanium edging."
-  ]
- },
- {
-  "createdAt": 1798038247942,
-  "introducedIn": "2026.12.23",
-  "title": "Watchtower sites are gone from the map",
-  "why": "The small brass Watchtower sites were a leftover that the game no longer uses. Waystations, scout drones and Relay Beacons cover scouting.",
-  "changes": [
-   "Watchtower sites no longer appear on the map, the minimap or in scout drone reports, in 2D or 3D",
-   "Watchtowers already on your map, including ones you remember under fog, are removed. Nothing you own or have earned changes",
-   "The Watchtower Engine natural wonder is a different thing and stays as it was"
-  ]
- },
- {
-  "createdAt": 1798032282646,
-  "introducedIn": "2026.12.23",
-  "title": "Tiny forts mark garrisoned land",
-  "why": "You can see where defenders are stationed even on open ground.",
-  "changes": [
-   "Defenders run out of a tiny fort when attacked. On hills they take the highest ground.",
-   "The flag flies your House colour and crest. Houses without a crest use gold chevrons.",
-   "Building on the tile replaces the marker. It grants no extra defense."
-  ]
- },
- {
-  "createdAt": 1798031149759,
-  "introducedIn": "2026.12.23",
-  "title": "The Worldbreaker Shot leaves a lasting mark",
-  "why": "A city that survived the game's biggest weapon simply grew back, and nobody could see where the shot had come from.",
-  "changes": [
-   "A town that survives a Worldbreaker Shot never grows on its own again for the rest of the season, even if it changes hands",
-   "Firing reveals the Sovereign Siege Engine to every player, from the charge until 5 minutes after impact. It then stays on everyone's map in fog for the rest of the game, including for players who join later",
-   "Every player's screen flickers as the shell lands. With reduced motion turned on it is a single soft fade"
-  ]
- },
- {
-  "createdAt": 1798015053396,
-  "introducedIn": "2026.12.23",
-  "title": "March results count every step",
-  "why": "A march's summary left out the open ground it claimed, and could close before its last strike's result arrived.",
-  "changes": [
-   "Open ground claimed on a march counts, with the manpower it cost",
-   "A march waits a moment for a result still on its way, so its last tile or town is not missed"
-  ]
- },
- {
-  "createdAt": 1797977242999,
-  "introducedIn": "2026.12.22",
-  "title": "Losing your last AFC names the real price",
-  "why": "The alert said a new AFC was free, but the replacement has always cost coin.",
-  "changes": [
-   "The alert gives the replacement's price and the button to look for"
-  ]
- },
- {
-  "createdAt": 1797975568756,
-  "introducedIn": "2026.12.22",
-  "title": "House crests redrawn as aether-age insignia",
-  "why": "The crests looked like old heraldry clip-art beside the rest of the game. They now read as the insignia of an age of starships and aether.",
-  "changes": [
-   "Every crest is redrawn as one clean line on a cut-corner insignia in your House colour, wherever your emblem shows: the HUD, ranks, diplomacy, battles, your profile and the crest picker.",
-   "The free crests have new names: Drive cog, Grav anchor, Relay spire, Beacon, Corvette, Crossed drivers, Thrust wing, Cipher key, Nav star, Void kraken, Stag and Forge hammer. You keep the crest you wear.",
-   "The Dragon, Sun lion and Kraken are simpler, so they are easier to tell apart at small sizes.",
-   "The Phoenix, Dragon, Dire wolf, Sun lion, Eclipse, Orrery, Storm cog and Ouroboros are now the Prism series: a slowly turning foil edge and a glowing device, and shimmering prism thread on your muster flags.",
-   "Crests found in waystations are marked by a dashed aether keyline.",
-   "On muster flags a crest is stitched as a patch with a dark outline, so it stays clear on every House colour, a yellow House included."
-  ]
- },
- {
-  "createdAt": 1797972170277,
-  "introducedIn": "2026.12.22",
-  "title": "Town buildings are bigger investments",
-  "why": "Town buildings were cheap and gave little, so filling a town felt like a chore. Cities also grew into Great Cities within days.",
-  "changes": [
-   "Ancillary Factory: 600 manpower for +50 manpower per refill, and a town can hold as many as it has room for.",
-   "Manufactory: 600 manpower for +8 coin/day and +40 coin when built. Ancillary Depot: 600 manpower for +600 manpower cap.",
-   "Ministry Hall: 300 manpower, and it now reaches 20 tiles.",
-   "Census Hall costs 600 manpower, halves its town's upgrade price and adds 40,000 population per connected Incubation Engine.",
-   "Neural Works costs 600 manpower and now boosts every Ancillary Factory in its network, not one per town.",
-   "Clearing House, Trade Nexus, Reserve Lattice, Farm Plots, Hydrogardens, refineries and their boosters, slot converters, Vivariums and Incubation Engines cost twice as much for the same effect.",
-   "Towns with 100,000 people or more grow at half the previous speed."
-  ]
- },
- {
-  "createdAt": 1797971311311,
-  "introducedIn": "2026.12.22",
-  "title": "A warning before a second liege",
-  "why": "Accepting a House's demand for fealty while already sworn gave you a second liege without a word.",
-  "changes": [
-   "A demand for fealty names the liege you already serve",
-   "Accept then asks for a second tap, on the map and in Diplomacy"
-  ]
- },
- {
-  "createdAt": 1797890293142,
-  "introducedIn": "2026.12.21",
-  "title": "Truces that lapsed while you were away",
-  "why": "Truces ended and truce offers ran out overnight, and nothing said so when you came back.",
-  "changes": [
-   "The Chronicle opens with a While you were away list: truces that ended and truce offers that expired",
-   "An expired truce offer now has its own Chronicle row, for both Houses",
-   "A truce that runs out while you play is marked on the map"
-  ]
- },
- {
-  "createdAt": 1797890208853,
-  "introducedIn": "2026.12.21",
-  "title": "Letters and counters on a phone",
-  "why": "On a phone, a House thread with a truce or oath row hid the reply box under the tab bar; Counter started on Swear fealty for a House already sworn; long letters were cut at 280 characters without a word.",
-  "changes": [
-   "A House thread scrolls on short phones and the reply box stays in view above the tab bar",
-   "The reply box counts characters out of 280 and never cuts your text: over the limit it says how much to trim before sending",
-   "A House already sworn to a liege starts a deal or counter on Demand fealty and is told why; Swear fealty is still allowed"
-  ]
- },
- {
-  "createdAt": 1797890065668,
-  "introducedIn": "2026.12.21",
-  "title": "Stale truce offers clear",
-  "why": "Old truce offers could outlive their truce and block a fresh offer with \"offer already pending\".",
-  "changes": [
-   "An unanswered extension is withdrawn when its truce ends, and the sender is told",
-   "An offer whose payment is being returned no longer blocks a new truce offer",
-   "If an AI agrees to a truce but it can't be completed, the sender is told why"
-  ]
- },
- {
-  "createdAt": 1797889970988,
-  "introducedIn": "2026.12.21",
-  "title": "One truce clock",
-  "why": "One truce offer showed three different times: the hours offered in the Chronicle, a countdown in the offer dock, and the device clock in Diplomacy. The 48h cap only showed once Extend greyed out.",
-  "changes": [
-   "The offer dock, Diplomacy and the Chronicle show the same time left on a truce offer, on the server's clock",
-   "An open truce offer in the Chronicle reads like \"12h · 3h 50m left\"",
-   "A truce's deal screen says the 48h cap, how many more hours can be added, and that a new truce can be offered once it ends"
-  ]
- },
- {
-  "createdAt": 1797880525581,
-  "introducedIn": "2026.12.21",
-  "title": "Looks of the aether age, found in waystations",
-  "why": "Opening a waystation should sometimes turn up something to keep, and the crests needed devices from an age of energy lances and warp drives.",
-  "changes": [
-   "Six new crests: the World Engine, an Aether lance, a Starship, a Comet, a Reactor core and a Nova.",
-   "Two new muster standards, the Aether circuit and the Warp chevron, and two new looks for your ancillaries, Void plate and Chrome vanguard.",
-   "Sometimes, when you open a waystation, you also find one of these looks and keep it for good. You still get the waystation's own reward. The first waystation you open always holds one, and you can find at most two each Sector Contest.",
-   "Wear a found look from Settings. As a guest, save your empire to keep what you find."
-  ]
- },
- {
-  "createdAt": 1797880520936,
-  "introducedIn": "2026.12.21",
-  "title": "March sheet checks before Go",
-  "why": "Marches across water showed odds and then stopped with No land route, and Go stayed live past the manpower pool.",
-  "changes": [
-   "Targets across water say No land route (water); Go waits for Send anyway",
-   "The march sheet shows what it needs against your pool, and says when it may stop short",
-   "Sheets warn when a capture would drop Integrity by 5 points or more",
-   "Launch Attack on a single tile has the same effort slider as the march sheet"
-  ]
- },
- {
-  "createdAt": 1797880446006,
-  "introducedIn": "2026.12.21",
-  "title": "Muster flags stop eating the pool",
-  "why": "A stopped flag kept refilling from your manpower pool, Disband promised more than it gave back, and a blocked attack or a retake's price said nothing about the flag's fill.",
-  "changes": [
-   "A flag whose march stopped short or that is awaiting orders no longer refills from your pool until you give it new orders, attack from it, or raise its commitment",
-   "Disband shows what actually returns when your pool is near its cap, e.g. Returns 52 MP · pool near full",
-   "An attack blocked for want of mustered manpower says when the flag will have it, e.g. Flag fills in ~3m",
-   "The attack sheet says how much the attack's flag holds from your pool, beside what one strike spends"
-  ]
- },
- {
-  "createdAt": 1797880435841,
-  "introducedIn": "2026.12.21",
-  "title": "Regained AFCs no longer refill manpower",
-  "why": "Getting an AFC back after losing your last one added its whole manpower cap to your pool at once.",
-  "changes": [
-   "A replacement, called-down or recaptured AFC raises your manpower cap, not your manpower",
-   "Manpower fills toward the new cap at the normal refill rate"
-  ]
- },
- {
-  "createdAt": 1797853899286,
-  "introducedIn": "2026.12.21",
-  "title": "Monumental City everywhere",
-  "why": "The top town tier was Monumental City on the town screen but Metropolis in charges, achievements and help text.",
-  "changes": [
-   "House charges, achievements, biota help and build hints now say Monumental City",
-   "The House charge to grow three towns on one landmass is now titled Three Monumental Cities"
-  ]
- },
- {
-  "createdAt": 1797848984755,
-  "introducedIn": "2026.12.21",
-  "title": "Worldbreaker Shots make the daily sector report",
-  "why": "The daily sector report on Discord said nothing about a Worldbreaker Shot, the lives it cost or the buildings it destroyed.",
-  "changes": [
-   "New Worldbreaker Shot headline in the daily sector report: who fired at whom, the lives lost, any town wiped off the map and the buildings destroyed",
-   "Each morning's report covers the shot fired since the previous morning's report, so no shot is missed or told twice"
   ]
  }
 ]

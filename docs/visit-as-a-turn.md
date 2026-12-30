@@ -20,7 +20,7 @@ Status: active proposal
 > hours (`MANPOWER_REFILL_WINDOW_MS`), so a day holds about four turns. Build
 > time does not follow manpower cost: it is a flat 60 s for a structure that
 > costs manpower (`STRUCTURE_BUILD_MS`), instant for 0-manpower structures and
-> the first five Relay Beacons, and shortened by build-speed effects (see
+> the first five Relay Beacons, 30 s for later Relay Beacons (2026-12-29), and shortened by build-speed effects (see
 > `docs/game-mechanics.md` §5). See `docs/core-loop.md` §1.1.
 
 ## 1. The problem
@@ -153,10 +153,13 @@ return.
   - Pressed early, it shows the manpower left and up to three things the
     player can do now, each one tap away, with "I'm done anyway" always
     beside them. Attacks and stopped flags come first, then a FOOD fix, the
-    agenda's actions, a building to start and plots to garrison.
+    agenda's actions, a building to start, plots to garrison and, last,
+    scout drones left to send.
   - It only lists what the player can afford and has room for, on their own
-    land. It never says where to explore, expand or attack: that is the
-    player's to work out. A flag left on Hold is a choice, not a suggestion.
+    land. Drones left are the exception (owner 2026-12-29): the button says
+    "Explore" while any can still be sent, and opens an empty flight plan. It
+    never says where to explore, expand or attack: that is the player's to
+    work out. A flag left on Hold is a choice, not a suggestion.
   - With nothing left, or after "I'm done anyway", it signs the visit off:
     when to come back, what came of this visit and what happens while away.
   - Pressing it changes nothing in the game: no reward, no streak, and orders
