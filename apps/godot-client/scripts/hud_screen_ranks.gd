@@ -85,6 +85,14 @@ func _leader_name(entry: Dictionary) -> String:
 	return named if named != "" else String(entry.get("leaderName", ""))
 
 
+## "Sworn to you" or "Your liege" under a leader you are bound to: their lead concerns you (fast playtest run 10, pt-warlord).
+static func oath_line(live: LiveSession, id: String) -> String:
+	var allies: Array = live.social.get("allies", [])
+	if not id in allies:  # an offer still waiting is no oath
+		return ""
+	return {"DEMAND": "Sworn to you", "SWEAR": "Your liege"}.get(SocialFealty.recorded(live.social, allies, live.self_id, id), "")
+
+
 static func format_hold(seconds: Variant) -> String:
 	var minutes := int(ceil(float(seconds) / 60.0))
 	var h := minutes / 60
@@ -288,6 +296,9 @@ func _row(entry: Dictionary, last: bool, phone: bool) -> Control:
 
 	var side := HudKit.column(3)
 	side.add_child(_status(entry, leader, holding, i_lead, has_leader))
+	var oath := "" if i_lead else oath_line(session, leader_id)
+	if oath != "":
+		side.add_child(line(oath, HudKit.GOLD_HI))
 	if has_leader:
 		side.add_child(line(readable(entry.get("progressLabel"))))
 	if not i_lead and String(entry.get("selfProgressLabel", "")) != "":

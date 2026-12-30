@@ -13,3 +13,9 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
+
+/* The dialog sits inside #hud's stacking context, so these body-level pieces drew over it (fast playtest run 12,
+   pt-explorer, pt-oldphone). The Waystation card that opened it from Wear waits here and is back on close. */
+body:has(#profile-edit-overlay .profile-edit-modal) :is(#scout-drone-pill, #scout-report-card, .hud-v2-orb-slot, #tutorial-guide-root, #tutorial-guide-anchor-outline, #waystation-activation-overlay) {
+  visibility: hidden !important;
+}

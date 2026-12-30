@@ -70,13 +70,17 @@ func _past(board: Dictionary, rank: int) -> String:
 
 
 static func own_rank(board: Dictionary, me: String) -> int:
+	return int(own_entry(board, me).get("rank", 0))
+
+
+static func own_entry(board: Dictionary, me: String) -> Dictionary:
 	var rows: Array = [board.get("selfOverall")]
 	if board.get("overall") is Array:
 		rows.append_array(board["overall"])
 	for row: Variant in rows:
 		if row is Dictionary and String(row.get("id", "")) == me:
-			return int(row.get("rank", 0))
-	return 0
+			return row
+	return {}
 
 
 ## The notice to show now, or "". Settles a rank that has held long enough.

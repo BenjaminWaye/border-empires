@@ -61,7 +61,7 @@ const scoped = (key: string, me: string): string => (me ? `${key}:${me}` : key);
  * The server keeps the first two offered charges until the House chooses, so any other kept set is a keep
  * the House made: it has seen its charges, whatever this device's storage says.
  */
-const keepChosen = (payload: HouseChargesPayload): boolean =>
+export const houseChargesKeepChosen = (payload: HouseChargesPayload): boolean =>
   payload.charges.some((charge, index) => charge.kept !== index < HOUSE_CHARGES_KEPT);
 
 /**
@@ -75,7 +75,7 @@ const flagsFor = (me: string, payload: HouseChargesPayload): DealFlags => {
   const { dealtAt } = payload;
   if (flags?.dealtAt !== dealtAt || flags.me !== me) {
     const handled =
-      keepChosen(payload) ||
+      houseChargesKeepChosen(payload) ||
       read(scoped(HANDLED_KEY, me)) === String(dealtAt) ||
       (me !== "" && read(HANDLED_KEY) === String(dealtAt));
     flags = { me, dealtAt, handled, pointerSeen: undefined, pointerUntil: 0 };

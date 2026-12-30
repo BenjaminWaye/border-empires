@@ -365,7 +365,7 @@ describe("relayBeaconManpowerCost", () => {
 });
 
 // D12: first-tier beacons keep paying manpower but are placed instantly; the
-// 6th+ take the flat build minute.
+// 6th+ take half the flat build minute.
 describe("relayBeaconBuildDurationMs", () => {
   test("the first 5 beacons a player owns build instantly despite costing manpower", () => {
     for (let owned = 0; owned < RELAY_BEACON_FIRST_TIER_COUNT; owned += 1) {
@@ -375,8 +375,8 @@ describe("relayBeaconBuildDurationMs", () => {
     }
   });
 
-  test("the 6th+ beacon takes the flat build minute", () => {
-    expect(relayBeaconBuildDurationMs(RELAY_BEACON_FIRST_TIER_COUNT)).toBe(60_000);
-    expect(relayBeaconBuildDurationMs(20)).toBe(60_000);
+  test("the 6th+ beacon takes half the flat build minute", () => {
+    expect(relayBeaconBuildDurationMs(RELAY_BEACON_FIRST_TIER_COUNT)).toBe(30_000);
+    expect(relayBeaconBuildDurationMs(20)).toBe(30_000);
   });
 });

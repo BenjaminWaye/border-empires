@@ -2,7 +2,7 @@ import { WAYSTATION_MANPOWER_GRANT, WAYSTATION_POP_BURST, WAYSTATION_VISION_REVE
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { resourceIconHtml } from "../client-resource-icons/client-resource-icons.js";
-import { addCosmeticToCard, takeCosmeticFoundForCard, waystationCardWontShow } from "./client-waystation-cosmetic-found.js";
+import { WEAR_ID, addCosmeticToCard, takeCosmeticFoundForCard, waystationCardWontShow } from "./client-waystation-cosmetic-found.js";
 import { rewardHtml, toggleReward, unreadMedal, type WaystationReward } from "./client-waystation-reward-html.js";
 import "./client-waystation-activation.css";
 
@@ -185,11 +185,12 @@ const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close:
     const medal = event.target.closest(".wsr-medal");
     if (medal) return toggleReward(medal);
     const action = event.target.closest(".wsr-action");
+    // Wear leaves the card up: "Go there" was lost with it (fast playtest run 12, pt-explorer).
+    if (action?.id === WEAR_ID) return;
     if (action) {
       if (action.id === "waystation-activation-jump") info.onJumpToLocation();
       else if (action.id === "waystation-activation-view-tech" && info.grantedTechId) info.onViewTech?.(info.grantedTechId);
       const unread = unreadMedal(overlay);
-      if (unread && action.hasAttribute("data-stays")) return toggleReward(unread);
       dismiss();
       if (unread && action.id === "waystation-activation-jump") setTimeout(comeBack, WAYSTATION_CARD_LOOK_MS);
       else if (unread) comeBack();

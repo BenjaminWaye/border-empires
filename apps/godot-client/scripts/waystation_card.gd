@@ -191,6 +191,10 @@ func _toggle(medal: WaystationMedal) -> void:
 		lines.add_child(line)
 	if String(medal.what["action"]) != "":
 		var button := _jump_button(String(medal.what["action"]), _press_action.bind(medal))
+		if bool(medal.what.get("keep", false)):
+			button.pressed.connect(func() -> void:
+				button.text = "Wearing"
+				button.disabled = true)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		lines.add_child(button)
 	_about.add_child(padded(lines, 16, 10, 16, 10))
@@ -204,16 +208,14 @@ func _unread() -> WaystationMedal:
 	return null
 
 
-## Wear opens nothing, so the card turns to an unread reward; Open and Go
-## there close it, and it comes back for one.
+## Wear leaves the card up ("Go there" was lost with it); Open and Go there
+## close it, and it comes back for a reward still unread.
 func _press_action(medal: WaystationMedal) -> void:
 	_act(medal)
-	var unread := _unread()
-	if unread != null and bool(medal.what.get("keep", false)):
-		_toggle(unread)
+	if bool(medal.what.get("keep", false)):
 		return
 	dismiss()
-	if unread != null:
+	if _unread() != null:
 		left_unread.emit(String(medal.what["action"]) == "Go there")
 
 

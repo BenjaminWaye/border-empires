@@ -1492,7 +1492,7 @@
   "siphon": {
    "name": "Siphon",
    "art": "abilities/siphon.svg",
-   "gain": "Siphon: Locks one of your Aether Towers into siphon mode on an enemy town or resource tile and its enemy town/resource neighbours."
+   "gain": "Siphon: Drains an enemy town or resource tile within 20 tiles of your Aether Tower (farther with range upgrades), and those on the 8 tiles around it: working resource sites power your structures instead of theirs, and the towns produce nothing."
   },
   "aether_emp": {
    "name": "Aether EMP",

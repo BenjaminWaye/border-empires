@@ -102,6 +102,17 @@ static func forecast(state: BuildCatalogState, town: int, target: String) -> Dic
 	return shortfall("%d,%d" % [state.xy(town).x, state.xy(town).y], target, list if list is Array else [], sites, vivaria(state, town, target))
 
 
+## growthBiotaNote (client-hud-v2-town-biota-fix.ts): what the next tier will be short of while the town still grows, or "".
+static func growth_note(state: BuildCatalogState, town: int, population: float, required: float, label: String) -> String:
+	var target := String(NEXT_TIER.get(state.tier_of(state.tile(town)), ""))
+	if target == "" or label == "" or population >= required:
+		return ""
+	var short := forecast(state, town, target)
+	if short.is_empty():
+		return ""
+	return "%s needs sedative biota: %d of %d" % [label, short["received"], short["needed"]] if short["kind"] == "town" else "Biota will be %d short at %s" % [short["short_by"], label]
+
+
 ## nextTierUnrulyWarning, for the tile panel; "" when nothing is short.
 static func short_warning(short: Dictionary) -> String:
 	if short.is_empty():

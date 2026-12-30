@@ -4089,6 +4089,7 @@
   "relayBeaconFirstTierCount": 5,
   "relayBeaconFirstTierManpower": 50,
   "relayBeaconManpower": 100,
+  "relayBeaconBuildMs": 30000,
   "structureBuildMs": 60000,
   "afcReplacementCost": 20,
   "townUpgradeGold": {

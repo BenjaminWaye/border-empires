@@ -50,6 +50,13 @@ describe("town screen: Unruly is seen first", () => {
     expect(css("./client-hud-v2-compact-screens.css")).toMatch(/hud-v2-compact \.v2t-grow \{ flex: 0 1 auto; min-width: 0; height: auto;/);
   });
 
+  // Regression (fast playtest run 12, pt-grandparent): the need first showed once the wait for the City was over.
+  it("says under the growth bar what the next tier will be short of", () => {
+    const { left } = regions({ growthBiota: { kind: "town", received: 3, needed: 6 } });
+    expect(left).toContain('<div class="v2t-growth-biota">❋ Monumental City needs sedative biota: 3 of 6</div>');
+    expect(regions().left).not.toContain("v2t-growth-biota");
+  });
+
   it("says in a few words what an upgrade into Unruly does", () => {
     expect(upgradeBiotaNote("GREAT_CITY", "METROPOLIS", { received: 0, needed: 3 }, { kind: "town", received: 0, needed: 6 })).toBe("Stays Unruly · 0 of 6 biota · no extra manpower or Coin");
     expect(upgradeBiotaNote("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { kind: "town", received: 3, needed: 6 })).toBe("Turns Unruly · 3 of 6 biota · less Coin than now, only part of the extra manpower");

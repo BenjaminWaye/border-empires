@@ -161,17 +161,23 @@ export const guideCardRect = (): { left: number; top: number; right: number; bot
 };
 
 /**
- * Lifts the card above an open side panel (Manpower, Manifests) or one of
+ * Lifts the card above an open side panel (Manpower, Manifests, the House Charges cards on their step) or one of
  * the new HUD's screens (it is shown on its Manifest and Diplomacy screens), so the step that sent the player there stays in view
  * while they do it. Called every frame; a class toggle is cheap.
  */
-export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi = raised): void => {
+export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi = raised, overCharges = false): void => {
   if (typeof document === "undefined") return;
   const root = document.getElementById(ROOT_ID);
   root?.classList.toggle(RAISED_CLASS, raised);
   root?.classList.toggle("tg-over-manpower", overManpower);
   root?.classList.toggle(OVER_UI_CLASS, overUi);
+  root?.classList.toggle("tg-over-charges", overCharges);
 };
+
+/** Skip guide's second tap. */
+export const END_GUIDE_CONFIRM = "End guide?";
+const END_GUIDE_SETTLE_MS = 700;
+const END_GUIDE_LAPSE_MS = 20_000;
 
 /** Re-renders the card (cheap; callers only call it when the view's signature changes). */
 export const renderGuideCard = (view: StepView, expanded: boolean, handlers: GuideCardHandlers): void => {
@@ -188,11 +194,22 @@ export const renderGuideCard = (view: StepView, expanded: boolean, handlers: Gui
     root.className = "onb-root";
     document.body.appendChild(root);
     root.addEventListener("click", (ev) => {
-      const action = (ev.target as Element | null)?.closest("[data-guide-action]")?.getAttribute("data-guide-action");
+      const button = (ev.target as Element | null)?.closest<HTMLElement>("[data-guide-action]");
+      const action = button?.getAttribute("data-guide-action");
       if (action === "show-me") handlers.onShowMe();
       else if (action === "skip") handlers.onSkip();
       else if (action === "finish") handlers.onFinish();
-      else if (action === "hide") handlers.onHide();
+      else if (action === "hide" && button) {
+        // It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap.
+        // A double tap is one tap, and the question lapses.
+        const asked = Date.now() - Number(button.dataset.guideAskedAt ?? 0);
+        if (asked < END_GUIDE_SETTLE_MS) return;
+        if (asked < END_GUIDE_LAPSE_MS) return handlers.onHide();
+        const label = button.textContent;
+        button.dataset.guideAskedAt = String(Date.now());
+        button.textContent = END_GUIDE_CONFIRM;
+        setTimeout(() => { button.textContent = label; }, END_GUIDE_LAPSE_MS);
+      }
       else if (action === "toggle") handlers.onToggle();
       else if (action === "path-battle") handlers.onChoosePath("battle");
       else if (action === "path-grow") handlers.onChoosePath("grow");
@@ -253,6 +270,20 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 .tg-btn-primary { background: rgba(126,224,138,0.18); }
 .tg-path-steps { font-weight: 500; opacity: 0.75; }
 .tg-skip-guide { margin-left: auto; padding: 4px 8px; font-size: 11px; border-color: rgba(240,224,200,0.4); color: #fbf3e6; }
+/* A phone on its side has no room for the foot strip, and the card lay on the first charge: it steps aside. */
+@media (orientation: landscape) {
+  body.hud-v2-compact #${ROOT_ID}.tg-over-charges { display: none !important; }
+}
+/* Over the desktop House Charges cards the card lay on the first one: it becomes a slim strip at the foot, and the cards end above it. */
+@media (min-width: 901px) {
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges { left: 50% !important; right: auto; bottom: 12px !important; transform: translateX(-50%); }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-card { display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 40px); padding: 8px 12px; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges :is(.tg-chapter, .tg-why, .tg-lookfor, .tg-later, .tg-note, .tg-progress-row) { display: none; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-head { order: 3; margin: 0; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-actions { margin: 0; flex-wrap: nowrap; }
+  body:not(.hud-v2-compact):has(#${ROOT_ID}.tg-over-charges .tg-card:not([hidden])) #hud #side-panel.charges-panel-active { bottom: 60px; }
+  body:not(.hud-v2-compact):has(#${ROOT_ID}.tg-over-charges .tg-card:not([hidden])) #hud #side-panel.charges-panel-active .hcd-card.hc-card { max-height: max(320px, calc(100dvh - 210px)); }
+}
 .tg-launcher {
   position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
   border: 1px solid rgba(126, 224, 138, 0.4); background: rgba(3, 7, 14, 0.85); color: #a7f3b0;

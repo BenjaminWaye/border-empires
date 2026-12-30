@@ -33,6 +33,7 @@ import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot
 import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
 import { guideFoodExploreStatus, resetGuideFoodExploreMemoryForTests } from "./tutorial-guide-food-explore.js";
 import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
+import { guideChargesStage, resetGuideChargesForTests, type GuideChargesState } from "./tutorial-guide-charges-step.js";
 import { guideBuildPlots, type GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInputState = Pick<
@@ -82,6 +83,7 @@ export type GuideInputState = Pick<
   | "autoSettleTargets"
 > &
   GuideContestState &
+  GuideChargesState &
   GuideCampState;
 
 const MAX_BUILD_TARGETS = 6;
@@ -367,6 +369,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     openPanel,
     // Above capacity the same number explains the bonus instead ("reserve").
     manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
+    chargesStage: guideChargesStage(state, Date.now()),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.
@@ -425,5 +428,6 @@ export const resetGuideInputCacheForTests = (): void => {
   flightsSeen = { me: "", launches: new Set() };
   resetGuideFoodExploreMemoryForTests();
   resetGuideCampForTests();
+  resetGuideChargesForTests();
   resetGuideGrowForTests();
 };

@@ -9,8 +9,7 @@ export type WaystationReward = {
   /** Shown once pressed, and what a screen reader calls the picture. */
   name: string;
   line: string;
-  /** `stays`: the action opens nothing else, so the card need not make way for it. */
-  action?: { id: string; label: string; stays?: boolean } | undefined;
+  action?: { id: string; label: string } | undefined;
   /** A cosmetic to keep: cyan, not brass. */
   keep?: boolean;
   id?: string;
@@ -30,7 +29,7 @@ export const rewardHtml = (reward: WaystationReward): string => `
     <div class="wsr-about" hidden>
       <strong>${escapeHtml(reward.name)}</strong>
       <span>${escapeHtml(reward.line)}</span>
-      ${reward.action ? `<button type="button" id="${reward.action.id}" class="wsr-action"${reward.action.stays ? " data-stays" : ""}>${escapeHtml(reward.action.label)}</button>` : ""}
+      ${reward.action ? `<button type="button" id="${reward.action.id}" class="wsr-action">${escapeHtml(reward.action.label)}</button>` : ""}
     </div>
   </div>`;
 

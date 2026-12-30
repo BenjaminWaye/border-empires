@@ -1,4 +1,5 @@
 import type { CommandDiagnosticSnapshot } from "../player-sync-diagnostics/command-diagnostic-journal.js";
+import { aiEnvoyQuotes } from "../ai-envoy/ai-envoy-quotes.js";
 import { aiEnvoyCounters } from "../ai-envoy/ai-envoy-service.js";
 import { aiTruceCounters } from "../ai-truce-counters/ai-truce-counters.js";
 import { diplomacyContactCounters } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
@@ -241,7 +242,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
     return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus()
-      + aiTruceCounters.renderPrometheus()
+      + aiTruceCounters.renderPrometheus() + aiEnvoyQuotes.renderPrometheus()
       + hostedGalaxyCreditCounters.renderPrometheus() + worldLayersService.renderPrometheus();
   });
 

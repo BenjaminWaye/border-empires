@@ -15,10 +15,13 @@ type RankTrack = { settled: number; latest: number; latestSince: number; ahead: 
 
 const tracks = new WeakMap<object, RankTrack>();
 
-const ownRank = (state: RankState): number | undefined => {
+/** Our rank in the live standings, or undefined while unknown. */
+const ownEntry = (state: RankState) => {
   const { overall, selfOverall } = state.leaderboard;
-  return (selfOverall?.id === state.me ? selfOverall : overall.find((entry) => entry.id === state.me))?.rank;
+  return selfOverall?.id === state.me ? selfOverall : overall.find((entry) => entry.id === state.me);
 };
+export const ownRank = (state: RankState): number | undefined => ownEntry(state)?.rank;
+export const ownScore = (state: RankState): number | undefined => ownEntry(state)?.score;
 
 const PASSED_NAME_MAX = 16;
 

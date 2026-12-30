@@ -231,11 +231,9 @@ func _card(tech: Dictionary, at: Vector2) -> void:
 	var x := at.x + CARD_W - 1.0 - icons_width
 	# 13.5px (.v2m-name): drawn at 27 and halved, as font sizes are whole numbers.
 	draw_set_transform(origin() + Vector2(at.x + 42.0, at.y + 1.0), 0.0, Vector2(0.5, 0.5))
-	text(self, name_font, 27, HudScreenManifestData.short_name(String(tech.get("name", ""))), Rect2(0, 0, 2000, 68), HudKit.TAN if state == "locked" else HudKit.TEXT)
+	var name_lines := name_block(HudScreenManifestData.short_name(String(tech.get("name", ""))), (x - at.x - 48.0) * 2.0)
+	name_lines.draw(get_canvas_item(), Vector2(0, roundf((68.0 - name_lines.get_size().y) * 0.5)), HudKit.TAN if state == "locked" else HudKit.TEXT)
 	draw_set_transform(origin())
-	# .v2m-name is overflow: hidden at its padding edge, where the icons start:
-	# a long name runs on and is cut mid-letter there, with no ellipsis.
-	draw_rect(Rect2(x, at.y + 1.0, at.x + CARD_W - 1.0 - x, CARD_H - 2.0), FILL[state])
 	for unlock: Dictionary in shown:
 		icon(self, Vector2(x, at.y + 6.0), unlock)
 		x += 26.0
@@ -245,6 +243,23 @@ func _card(tech: Dictionary, at: Vector2) -> void:
 		x += 26.0
 	if state == "owned":
 		text(self, HudKit.body_regular_font, 12, "✓", Rect2(x, at.y + 1.0, 12, 34), HudKit.GREEN_HI, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## A card's name on up to two lines (.v2m-name), a little smaller on two: on one, long names were cut mid-letter at
+## the icons. Sizes are doubled, as the caller halves them.
+static func name_block(value: String, width: float) -> TextParagraph:
+	var block := _name_block(value, width, 27)
+	return block if block.get_line_count() == 1 else _name_block(value, width, 24)
+
+
+static func _name_block(value: String, width: float, px: int) -> TextParagraph:
+	var block := TextParagraph.new()
+	block.add_string(value, name_font, px)
+	block.width = width
+	block.max_lines_visible = 2
+	block.line_spacing = -8.0
+	block.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return block
 
 
 ## A filled box with a 1px border inside its edge (CSS border-box).

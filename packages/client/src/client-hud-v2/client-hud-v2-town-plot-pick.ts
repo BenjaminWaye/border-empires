@@ -13,12 +13,13 @@
 import { DEV_QUEUE_TOTAL_CAP, structureRequiresTownOrSupportTile } from "@border-empires/shared";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { buildActionIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
-import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
+import { TOWN_PLOTS_TAKEN_REASON, TOWN_PLOTS_FULL_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
 import { plotBuildLimit, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickEffectText, pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
@@ -68,7 +69,7 @@ export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileAc
   return `<div class="v2t-pick-bar">
     <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
     ${slider}
-    ${effect ? `<div class="v2t-pick-effect">${esc(effect)}</div>` : ""}
+    ${effect ? `<div class="v2t-pick-effect${plotEffectIsWarning(effect) ? " v2t-warn" : ""}">${esc(effect)}</div>` : ""}
     <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(pickHintText(pick, count, note))}</div>
     <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">${placed > 0 ? "Done" : "Cancel"}</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">${pickConfirmLabel(count)}</button></div>
   </div>`;
@@ -230,12 +231,14 @@ const buildMany = (deps: HudV2Deps, pick: TownPlotPlacement, town: Tile, count: 
 };
 
 /** Why a batch stopped short: the money, the resource slots, the build queue, or the plots. */
-const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
+export const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
   const type = repeatablePlotBuilding(actionId);
   const limit = type ? plotBuildLimit(deps.state, type, 1) : undefined;
   if (limit?.count === 0) return limit.slot ? `no free ${limit.slot} slot for more` : "not enough coin or manpower for more";
   if (deps.state.developmentQueue.length >= DEV_QUEUE_TOTAL_CAP) return "the build queue is full";
-  return (townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON).replace(/\.$/, "");
+  const reason = townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON;
+  // Two sentences on a build row; here it ends one ("Queued 3 of 5: ...").
+  return reason === TOWN_PLOTS_FULL_REASON ? "plots full, remove a building first" : reason.replace(/\.$/, "");
 };
 
 /** Cancel (or Esc): back to the town screen, nothing built. */
