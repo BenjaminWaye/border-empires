@@ -190,7 +190,8 @@ export const requestAttackPreviewForTarget = (
 ): void => {
   if (deps.ws.readyState !== deps.ws.OPEN) return;
   if (!deps.authSessionReady) return;
-  if (state.actionInFlight || state.capture) return;
+  // An expansion elsewhere is no reason to wait: the sheet said "Reading the odds…" until it ended (fast playtest run 14, pt-predator).
+  if (state.capture && state.capture.target.x === to.x && state.capture.target.y === to.y) return;
   if (!to.ownerId || to.ownerId === state.me || to.fogged) return;
   const from = deps.pickOriginForTarget(to.x, to.y);
   if (!from && !to.dockId) return;

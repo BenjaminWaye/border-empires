@@ -19,6 +19,7 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "The Fortify card says how much manpower a new fort goes on to spend garrisoning the land around it.",
     "A Trade Nexus that would add no coin to a town yet says so in the Build list.",
     "Full-screen cards wait until you have read a flight report, and the \"Zoomed out all the way\" hint no longer lies over other cards.",
-    "A Manifest that brings the Ambaric Transformer along now shows the right price for the next one."
+    "A Manifest that brings the Ambaric Transformer along now shows the right price for the next one.",
+    "Attack odds load while an expansion runs elsewhere, and \"From\" names the tile the attack leaves from."
   ]
 };

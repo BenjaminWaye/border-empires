@@ -178,10 +178,17 @@ const sideFor = (deps: SidesDeps, id: string, role: string, sub: string, fallbac
   sub
 });
 
+/** Where this battle's attack comes from: its own capture, else the odds' launch tile. Never an expansion's (fast playtest run 14, pt-predator). */
+const battleOrigin = (state: SidesDeps["state"], tileKey: string): { x: number; y: number } | undefined => {
+  const { capture, attackPreview } = state;
+  if (capture && `${capture.target.x},${capture.target.y}` === tileKey) return capture.origin;
+  return attackPreview?.toKey === tileKey && attackPreview.fromKey !== tileKey ? state.tiles.get(attackPreview.fromKey) : undefined;
+};
+
 /** Both cards of a battle; exported for tests. */
 export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defenderId">): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
-  const origin = deps.state.capture?.origin;
+  const origin = battleOrigin(deps.state, b.tileKey);
   const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground", "Defender");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
