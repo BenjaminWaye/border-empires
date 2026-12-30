@@ -114,7 +114,7 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 			if town >= 0 and go.is_valid():
 				mid.add_child(_pointer(town, go))
 		var fraction: Variant = data.needs(tech).get("goldDiscountFraction")
-		var after := data.gold_cost(owned.size() + 1, float(fraction) if (fraction is float or fraction is int) else 0.0)
+		var after := data.gold_cost(HudScreenManifestData.count_after(owned, String(tech.get("id", ""))), float(fraction) if (fraction is float or fraction is int) else 0.0)
 		mid.add_child(line("Next after this: %s Coin" % HudScreenBase.num(after), HudKit.mono_font, HudKit.TAN))
 
 	var button: Button

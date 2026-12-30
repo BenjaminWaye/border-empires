@@ -72,7 +72,7 @@ export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Re
   if (object(payload.afcInstallationPreviews)) state.afcInstallationPreviews = Object.fromEntries(Object.entries(payload.afcInstallationPreviews).filter((entry): entry is [string, string] => typeof entry[1] === "string").slice(0, 2));
   const outcome = payload.afcInstallationOutcome;
   if (object(outcome)) {
-    state.afcInstallationOutcome = typeof outcome.deliveredPopulation === "number" ? `${outcome.deliveredPopulation} population delivered to your core towns.`
+    state.afcInstallationOutcome = typeof outcome.deliveredPopulation === "number" ? `${Math.round(outcome.deliveredPopulation).toLocaleString("en-US")} population delivered to your core towns.`
       : outcome.fallbackFoodSlots === 1 ? "No eligible deposit: orbital supplies provide 1 additional FOOD slot."
       : typeof outcome.deliveredBuildings === "number" ? `${outcome.deliveredBuildings} ${String(outcome.resource ?? "resource")} boosting buildings delivered.` : "";
   }

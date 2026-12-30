@@ -210,7 +210,7 @@ func _march_note() -> String:
 		if String(session.tile(index).get("ownershipState", "")) == "SETTLED":
 			towns.append(_point(index))
 	var grows: bool = MarchNotes.CITADEL_RESERVES in session.player.get("domainIds", [])
-	var growth := MarchNotes.growth_line(towns, points, grows)
+	var growth := "\n".join([AttackSheetNotes.camp_line(session, [_target]), MarchNotes.growth_line(towns, points, grows)])
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0

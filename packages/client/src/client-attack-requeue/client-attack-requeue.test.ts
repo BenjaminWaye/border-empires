@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
+import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { MAX_REQUEUES, requeueUnfundedAttack } from "./client-attack-requeue.js";
 
 // Fast playtest run 4 (pt-predator, pt-warlord): the flag's own orders spent its manpower while the company of a
@@ -36,6 +37,17 @@ describe("requeueUnfundedAttack", () => {
     expect(state.musterTransitByCommand.size).toBe(0);
     expect(state.queuedTargetKeys.has("8,5")).toBe(false);
     expect(deps.sendGameMessage).toHaveBeenCalledWith({ type: "WATCH_MUSTER", x: 5, y: 5 });
+  });
+
+  it("does not send it again before one of the flag's own fights is over (fast playtest run 14, pt-warlord)", () => {
+    const state = refusedAttack(12);
+    const flag = state.tiles.get("5,5")!;
+    flag.muster = { ...flag.muster!, amount: 98, mode: "MARCH", inFlight: true, inFlightCount: 3 };
+    expect(musterAvailableAt(state, flag)).toBe(83);
+    expect(requeueUnfundedAttack(state, "INSUFFICIENT_MUSTER", makeDeps())).toBe(true);
+    expect(musterAvailableAt(state, flag)).toBe(14);
+    flag.muster = { ...flag.muster!, inFlightCount: 2 };
+    expect(musterAvailableAt(state, flag)).toBe(98);
   });
 
   it("gives up after a few refusals in a row, so the reason is shown", () => {

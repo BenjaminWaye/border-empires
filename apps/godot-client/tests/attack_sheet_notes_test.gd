@@ -5,6 +5,11 @@ const P := preload("res://tests/march_parity_test.gd")
 const Region := preload("res://tests/region_attack_test.gd")
 
 
+class NoBuildings extends OrdersSelectConfirm:
+	func building_name(_state: Dictionary) -> String:
+		return ""
+
+
 static func run(check: Callable) -> void:
 	var text := AttackSheetNotes.compose(["Spends 20 MP", ""], ["Risk one\nRisk two", ""], ["Flag fills in ~6m", "", "Growth"])
 	check.call(text == "Spends 20 MP\n⚠ Risk one\n⚠ Risk two\nFlag fills in ~6m · Growth", "price first, warnings marked, the rest on one line: %s" % text)
@@ -44,4 +49,23 @@ static func run(check: Callable) -> void:
 	check.call(hub.launch._notes(targets, commits).contains("⚠ Out of reach"), "losing the launch land while the sheet is open warns")
 	hub.session.tiles[P._at(5, 5)]["ownerId"] = hub.session.self_id
 	check.call(not hub.launch._notes(targets, commits).contains("Out of reach"), "taking it back clears the warning")
+	check.call(not hub.launch._notes(targets, commits).contains("coin"), "a House's land promises no camp coin")
+	var gate: OrdersAttackGate = hub.launch.gate
+	var camp_flag := P._at(5, 5)
+	hub.session.tiles[camp_flag]["muster"].merge({"amount": 98, "inFlightCount": 3}, true)
+	hub.session.tiles[targets[0]]["ownershipState"] = "SETTLED"
+	gate.set_commit(targets[0], 60)
+	gate._sent["c-busy"] = targets[0]
+	gate._sent_from["c-busy"] = camp_flag
+	gate._on_raw("ERROR", {"commandId": "c-busy", "code": "INSUFFICIENT_MUSTER"})
+	check.call(gate.available_at(camp_flag) == 59, "a flag refused for its own fights can't give that much yet")
+	hub.session.tiles[camp_flag]["muster"]["inFlightCount"] = 2
+	check.call(gate.available_at(camp_flag) == 98, "one of its fights over, it can")
+	hub.session.tiles[targets[0]].erase("economicStructure")
+	var real := hub.select.confirm
+	hub.select.confirm = NoBuildings.new()
+	hub.session.tiles[targets[0]].merge({"ownerId": "barbarian-1", "ownershipState": "SETTLED"}, true)
+	check.call(hub.launch._notes(targets, commits).contains("Camp taken: +10 coin"), "a camp says what it pays")
+	hub.select.confirm.free()
+	hub.select.confirm = real
 	P._drop(hub)

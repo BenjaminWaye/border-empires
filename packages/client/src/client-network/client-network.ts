@@ -8,8 +8,8 @@ import { applyMapPushMessage } from "./client-map-push-messages.js";
 import { notifyCombatResult } from "./client-combat-result-notifications.js";
 import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
-import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
-import { ownFightHoldsTile, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { COMBAT_LOCK_MS, DEV_QUEUE_NO_SLOT_YET, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
+import { refusalNeedsAlert, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
@@ -1760,7 +1760,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     // the one ERROR code it owns, before the generic ERROR handler below
     // (which would otherwise always match ERROR first).
     if (handleActivityDashboardMessage(msg, state, { sendGameMessage, renderHud })) return;
-    if (msg.type === "ERROR") {
+    if (msg.type === "ERROR" && msg.code !== DEV_QUEUE_NO_SLOT_YET) {
       // Defense-in-depth against upstream labeling bugs (see #233 / the
       // TILE_YIELD_ANCHOR_UPDATED fallthrough). Every legitimate rejection
       // emitter sets a non-empty code, so an ERROR with both code and
@@ -2035,7 +2035,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         errorCode === "BARRIER" ||
         errorCode === "ORIGIN_CUT_OFF"
       ) {
-        if (!ownFightHoldsTile(state, errorCode, failedTargetKey)) showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
+        if (refusalNeedsAlert(state, errorCode, errorMessage, failedTargetKey)) showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "NOT_OWNER") {
         showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "DOCK_COOLDOWN" || errorCode === "INSUFFICIENT_MANPOWER") {

@@ -6,9 +6,12 @@ import { reconcileAfcCoreTowns } from "./afc-core-towns.js";
 import { COLONIAL_CHARTER_PREVIEW } from "./afc-colonial-charter-preview.js";
 
 /** Small factual summaries, not full tile/deposit records. Selection revalidates them. */
-export function afcInstallationPreviews(player: Pick<DomainPlayer, "id" | "techIds" | "domainIds" | "afcUpgradeRuleset" | "afcCoreTownKeys">, tiles: readonly DomainTileState[], landmarkTiles?: Pick<ReadonlyMap<string, LandmarkTile>, "get">): Record<string, string> {
+export function afcInstallationPreviews(player: Pick<DomainPlayer, "id" | "techIds" | "domainIds" | "afcUpgradeRuleset" | "afcCoreTownKeys">, settled: readonly DomainTileState[] | (() => readonly DomainTileState[]), landmarkTiles?: Pick<ReadonlyMap<string, LandmarkTile>, "get">): Record<string, string> {
   if (player.afcUpgradeRuleset !== "afc-v1") return {};
   const { choices } = afcSpecializationProgress(player, techEntryById.values());
+  // A thunk is only asked while an upgrade that needs it is open: every PLAYER_UPDATE comes through here.
+  if (!choices.includes("afc-exchequer-2") && !choices.includes("afc-exchequer-5")) return choices.includes("afc-dominion-2") ? { "afc-dominion-2": COLONIAL_CHARTER_PREVIEW } : {};
+  const tiles = typeof settled === "function" ? settled() : settled;
   const landmarks = (): Pick<ReadonlyMap<string, LandmarkTile>, "get"> =>
     landmarkTiles ?? new Map(tiles.filter((tile) => tile.afc || tile.naturalWonder).map((tile) => [`${tile.x},${tile.y}`, tile]));
   const charter = choices.includes("afc-dominion-2") ? { "afc-dominion-2": COLONIAL_CHARTER_PREVIEW } : {};
@@ -19,7 +22,6 @@ export function afcInstallationPreviews(player: Pick<DomainPlayer, "id" | "techI
         ? `Current delivery: ${preview.deliveries.length} finished Hydrogardens on FOOD deposits. No Manifest required.`
         : `Current delivery: ${preview.deliveries.length} finished town refineries for linked ${preview.resource} fields. No Manifest required.` };
   }
-  if (!choices.includes("afc-exchequer-5")) return charter;
   const towns = tiles.filter(tile => tile.ownerId === player.id && tile.ownershipState === "SETTLED" && tile.town);
   const copy = { ...player, afcCoreTownKeys: [...(player.afcCoreTownKeys ?? [])] };
   const core = new Set(reconcileAfcCoreTowns(copy, towns.map(tile => [`${tile.x},${tile.y}`, tile.town!.populationTier])));

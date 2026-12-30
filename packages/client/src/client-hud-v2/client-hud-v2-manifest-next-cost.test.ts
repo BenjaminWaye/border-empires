@@ -10,8 +10,15 @@ const tech = (id: string, gold: number): TechInfo => ({
 describe("Manifest price escalation is shown before you commission", () => {
   // Playtest (oldphone, optimiser): 10 → 40 → 70 → 100 with no warning that each commission raises the next price.
   it("follows the server's price table: +30 per commission at first", () => {
-    expect(manifestCostAfterCommission(new Set(["a"]))).toBe(70);
-    expect(manifestCostAfterCommission(new Set(["a", "b"]))).toBe(100);
+    expect(manifestCostAfterCommission(new Set(["a"]), "x")).toBe(70);
+    expect(manifestCostAfterCommission(new Set(["a", "b"]), "x")).toBe(100);
+  });
+
+  // Regression (fast playtest run 13, pt-techtree): Imperial Exchange said "Next after this: 130 Coin", then the price was
+  // 170: the Ambaric Transformer it brings along counts too.
+  it("counts the Ambaric Transformer some Manifests bring along", () => {
+    expect(manifestCostAfterCommission(new Set(["a", "b", "c"]), "urban-mintworks")).toBe(170);
+    expect(manifestCostAfterCommission(new Set(["a", "b", "c", "plastics"]), "radar")).toBe(170);
   });
 
   it("puts the next price beside an available Manifest's Commission button", () => {

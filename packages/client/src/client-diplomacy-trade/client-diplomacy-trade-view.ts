@@ -1,4 +1,4 @@
-import { pricingForFealtySide, truceNeedsTownReturn, type ReturnableTown } from "@border-empires/shared";
+import { pricingForFealtySide, truceNeedsTownReturn, type DiplomacyTownRef, type ReturnableTown } from "@border-empires/shared";
 import { RESOURCE_SUPPLY_TRADE_DAYS, spendableCoin, hasRecurringCoin, TRADABLE_SUPPLY_RESOURCES, supplyResourceLabel, evaluateResourceTradeOffer, hasResourceSupplyOffer, supplyAgreementLimitMessage } from "@border-empires/shared";
 // Pure view logic for the diplomacy trade screen: what the verdict line says
 // and whether the offer can be sent. Uses the same shared pricing rules the
@@ -211,6 +211,8 @@ export const tradeVerdict = (input: {
   nowMs?: number;
   /** Your active supply agreements; at the limit, a deal with resource supply can't be sent. */
   ownSupplyAgreements?: number;
+  /** Whether your own attack is on an asked-for town (client-diplomacy-trade-deps.ts). */
+  attackingTown?: ((town: DiplomacyTownRef) => boolean) | undefined;
   /** The fealty offer's side: Swear or Demand fealty (client-fealty.ts); else the selection's. */
   fealty?: FealtyStanding;
 }): TradeVerdict => {
@@ -269,6 +271,9 @@ export const tradeVerdict = (input: {
   // An AI counts Coin per day only up to your spare income (shared pledgeAsCounted); say so when the pledge is above it.
   const pledged = selection.terms.give.coinPerHour ?? 0, spare = reply.pricing.requesterSpareCoinPerHour ?? 0;
   const tribute = allianceTributeNote(reply, selection) + (pledged > spare ? ` It counts Coin per day only up to your spare income (${spare * 24}/day).` : "");
+  // Accepted on paper, then refused twice: your own attack was on the town asked for (fast playtest run 14, pt-grandparent).
+  if (verdict.accepts && selection.terms.ask.towns?.some((town) => input.attackingTown?.(town)))
+    return { tone: "bad", text: `${targetName} would accept, but your attack on the town has to end first.`, canSend: true, sendLabel };
   if (verdict.accepts) return { tone: "good", text: `${targetName} would accept ${offerLabel(selection, fealty)} on these terms.${tribute}${binds}`, canSend: true, sendLabel };
   if (verdict.reason === "refuses") {
     const refusal = kind === "alliance" ? fealtyRefusal(reply, { ...selection, fealty }) : reply.truceRefusal;

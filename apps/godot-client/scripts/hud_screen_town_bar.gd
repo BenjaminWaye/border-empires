@@ -75,7 +75,7 @@ func build() -> PanelContainer:
 	# The "garrison these automatically" checkbox under the Garrison button (autoSettleOptionHtml).
 	var option := {} if garrison.is_empty() else _auto(town_rows if garrison_on == screen.town else focus_rows)
 	if not option.is_empty():
-		option["label"] = "Garrison these automatically"
+		option["label"] = short_label(String(option["id"]).trim_prefix("auto_settle:"))
 		stack.add_child(OrdersSelectKit.checkbox(option, screen.run_action_on.bind(garrison_on, String(option["id"]))))
 	var minor := _minor(town_rows, focus_rows, shown, support)
 	if minor.get_child_count() > 0:
@@ -90,6 +90,11 @@ func build() -> PanelContainer:
 
 func session_width() -> int:
 	return screen.session.world.width
+
+
+## autoSettleShortLabel: the narrow bar's wording, naming what it garrisons.
+static func short_label(category: String) -> String:
+	return "Garrison %s automatically" % ("towns and docks" if category == "towns" else "%s tiles" % String(OrdersSelectRows.CATEGORY_LABELS.get(category, category)).to_lower())
 
 
 func _auto(rows: Array) -> Dictionary:

@@ -25,7 +25,7 @@ const SECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "Beating them",
-    body: "Take the camp and its land falls. A town or harbour they seize becomes a new camp."
+    body: "Each camp taken pays 10 coin or more, and its land falls. A town or harbour they seize becomes a new camp."
   }
 ];
 

@@ -14,7 +14,7 @@ import { townCharacterLabelForProfile, townStatModifiersForProfile } from "../cl
 import { townTerrainForTile } from "../client-town-terrain-modifiers/client-town-tile-terrain.js";
 import { townGoldBonuses } from "../client-town-stat-bonuses/client-town-stat-bonuses.js";
 import type { BuildingCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
-import { autoSettleOptionForTile, autoSettleOptionHtml } from "../client-auto-settle-prompt/client-auto-settle-tile-option.js";
+import { autoSettleOptionForTile, autoSettleOptionHtml, autoSettleShortLabel } from "../client-auto-settle-prompt/client-auto-settle-tile-option.js";
 import { availableResourceImprovement, isGarrison } from "./client-hud-v2-action-bar.js";
 import { STRUCTURE_TOGGLE_ACTION_IDS } from "../client-observatory-toggle/client-observatory-toggle.js";
 import { buildCategories, buildListHtml, buildPlaceHtml, defaultBuildCategory } from "./client-hud-v2-build-list.js";
@@ -27,7 +27,7 @@ import { shownTownFocus, townFocusCard, townGrowthEtaPrecise } from "../client-t
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
 import { buildGoalPicks, buildGoalsHtml, type TownBuildNeeds } from "./client-hud-v2-build-goals.js";
-import { upgradeBiotaFixHtml, growthBiotaNote, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
+import { upgradeBiotaFixHtml, growthBiotaHtml, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -75,6 +75,8 @@ export type TownScreenInput = {
   plotsHtml?: string;
   /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
   canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
+  /** Why a building adds nothing to this town yet (client-hud-v2-town-plot-effect.ts). */
+  buildNoGain?: (actionId: TileActionDef["id"]) => string | undefined;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
   placed?: BuildPlacedOutcome | undefined;
   /** The picked building was already placed from this screen: once the confirmation fades, Place reads "Place another". */
@@ -195,7 +197,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
     ${biota.alertHtml ?? ""}
-    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${input.growthBiota && milestone ? `<div class="v2t-growth-biota">❋ ${esc(growthBiotaNote(milestone.label, input.growthBiota))}</div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
+    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${input.growthBiota && milestone ? `${growthBiotaHtml(milestone.label, input.growthBiota)}` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
@@ -237,7 +239,7 @@ const buildPanelHtml = (input: TownScreenInput): string => {
   const lead = `${workHtml}${built}`;
   // Every building type the tile could take, the ones still locked by research greyed after the rest (owner, First-15 round 1).
   const buildings = [...input.focusView.buildings, ...(input.focusView.lockedBuildings ?? [])];
-  const effects = { clearingHouse: Boolean(input.town.town?.clearingHouseActive) };
+  const effects = { clearingHouse: Boolean(input.town.town?.clearingHouseActive), noGain: input.buildNoGain };
   const list = buildListHtml({
     buildings,
     effects,
@@ -303,7 +305,7 @@ const barHtml = (input: TownScreenInput): string => {
   // Read from live prefs (a toggle doesn't rebuild focusView, so the snapshot's copy goes stale).
   const garrisonTile = focusGarrison ? input.focus : input.town;
   const option = garrison ? autoSettleOptionForTile({ autoSettle: input.autoSettle ?? { status: "unloaded" } }, garrisonTile) : undefined;
-  const garrisonOption = option ? autoSettleOptionHtml({ ...option, label: "Garrison these automatically" }) : "";
+  const garrisonOption = option ? autoSettleOptionHtml({ ...option, label: autoSettleShortLabel(option.category) }) : "";
   const shownIds = new Set<TileActionDef["id"]>(["muster_hold", "city_overclock", ...GROW_IDS, ...(garrison ? ["settle_land" as const] : []), "garrison_town_plots", ...(improvement ? [improvement.id] : [])]);
   // An action that is also in that tile's Build list stays there only: injected copies (the guide's
   // Manufactory, the checklist's Relay Beacon) duplicated it in this bar (owner report 2026-11-28).

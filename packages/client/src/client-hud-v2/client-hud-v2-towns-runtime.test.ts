@@ -108,7 +108,7 @@ describe("HUD v2 Towns screen", () => {
     expect(marks().map((mark) => mark.dataset.v2TownsUpgrade)).toEqual(["20,5"]);
     expect(marks()[0]!.textContent).toContain("Great City");
     expect(marks()[0]!.textContent).not.toContain("coin");
-    expect(document.getElementById("v2s-head-right")?.textContent).toContain("1 can upgrade");
+    expect(document.getElementById("v2s-head-right")?.textContent).toContain("1 upgrade affordable");
     expect(document.querySelector('[data-v2-towns-open="20,5"]')?.textContent).toContain("9.99M/ 1M");
 
     const send = vi.fn(() => true);
@@ -124,7 +124,7 @@ describe("HUD v2 Towns screen", () => {
 
     // Sent: the row says so and can't be sent again (a repeat would buy the next tier too), even with the pointer on it.
     expect(marks()[0]!.textContent).toBe("Upgrading…");
-    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("can upgrade");
+    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("affordable");
     screenClick(deps, marks()[0]!);
     expect(sheet()).toBeNull();
     const { renderTownsScreen } = await import("./client-hud-v2-towns-runtime.js");
@@ -139,7 +139,7 @@ describe("HUD v2 Towns screen", () => {
     state.resourceSlots.demand.FOOD = 1;
     show();
     expect(marks()[0]!.classList.contains("v2lu-blocked")).toBe(true);
-    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("can upgrade");
+    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("affordable");
 
     send.mockClear();
     screenClick(deps, marks()[0]!);
@@ -160,11 +160,11 @@ describe("HUD v2 Towns screen", () => {
       forgetMyTowns(); closeScreen(deps, { toMap: true }); openScreen(deps, "towns");
       return document.getElementById("v2s-head-right")?.textContent ?? "";
     };
-    expect(header(1_000, 2)).toContain("2 can upgrade");
+    expect(header(1_000, 2)).toContain("2 upgrades affordable");
     expect(document.querySelector('[data-v2-towns-open="20,5"]')?.textContent).toContain("992K/ 100K");
-    expect(header(1_000, 1)).toContain("1 can upgrade");
-    expect(header(50, 2)).toContain("1 can upgrade");
-    expect(header(0, 0)).not.toContain("can upgrade");
+    expect(header(1_000, 1)).toContain("1 upgrade affordable");
+    expect(header(50, 2)).toContain("1 upgrade affordable");
+    expect(header(0, 0)).not.toContain("affordable");
     screenClick(deps, document.querySelector<HTMLElement>("[data-v2-towns-upgrade]")!);
     expect(document.querySelector("[data-sheet]")?.textContent).toContain("Need 40 coin · Need a free FOOD slot");
     document.querySelector<HTMLElement>("[data-pact-cancel]")!.click();

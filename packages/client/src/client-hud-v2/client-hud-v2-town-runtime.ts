@@ -2,6 +2,7 @@ import { townVivariaComing } from "./client-hud-v2-town-vivaria.js";
 import { freeSlotsOf } from "../client-tile-action-logic/client-resource-slot-reason.js";
 import { townBuildTarget, townPlotTakes } from "./client-hud-v2-town-build-target.js";
 import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { buildNoGainText } from "./client-hud-v2-town-plot-effect.js";
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
@@ -159,6 +160,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
       const type = repeatablePlotBuilding(actionId);
       return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
     },
+    buildNoGain: (actionId) => buildNoGainText(deps.state, town, actionId),
     foodFixLabel: foodFixLabel(),
     foodShort: freeSlotsOf(deps.state.resourceSlots, "FOOD") < 0,
     vivariaComing: biotaShort ? townVivariaComing(deps.state, town) : 0,

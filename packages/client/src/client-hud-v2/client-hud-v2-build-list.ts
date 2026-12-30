@@ -66,6 +66,12 @@ export const defaultBuildCategory = (buildings: readonly TileActionDef[]): Build
 
 const RECOMMENDED_BADGE = `<span class="v2t-build-rec-badge">★ Recommended</span>`;
 
+/** A row short of a slot says its price too: "Need a free CRYSTAL slot" hid the manpower to save for (fast playtest run 15, pt-techtree). */
+const disabledNote = (b: TileActionDef): string => {
+  const reason = b.disabledReason ?? "Unavailable";
+  return b.cost && /^Need (?:a|\d+) free [A-Z]+ slots?\b/.test(reason) ? `${reason} · ${b.cost}` : reason;
+};
+
 /**
  * One building row. A row locked by research is greyed and its requirement is a link to that research in the
  * Manifest (data-view-tech), a sibling of the row so the row stays one button (owner, First-15 round 1).
@@ -75,7 +81,7 @@ const buildRowHtml = (b: TileActionDef, on: boolean, effects: BuildEffectContext
   const chips = buildEffectsHtml(b, effects);
   const detail = b.detail && !chips ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : "";
   const locked = Boolean(b.disabled && b.techLinkId);
-  const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? b.disabledReason ?? "Unavailable" : b.cost ?? "")}</span>`;
+  const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? disabledNote(b) : b.cost ?? "")}</span>`;
   const row = `<button type="button" class="v2t-build${on ? " v2t-build-on" : ""}${b.recommended ? " v2t-build-rec" : ""}${b.disabled ? " v2t-build-off" : ""}${locked ? " v2t-build-locked" : ""}" data-v2-build-pick="${esc(b.id)}" aria-pressed="${on}">
       <span class="v2t-build-ico">${buildActionIconHtml(b.id) ?? ""}</span>
       <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${chips}${detail}${note}</span>

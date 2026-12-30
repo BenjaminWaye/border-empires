@@ -16,7 +16,9 @@ export const ACTION_MARKER_MS = 4_000;
 /** A longer line (a march's result) takes longer to read; players never reached its end (fast playtest run 7, pt-warlord). */
 export const LONG_ACTION_MARKER_MS = 8_000;
 const LONG_LABEL_CHARS = 28;
-export const actionMarkerLifeMs = (label: string, win = false): number => (win || label.length > LONG_LABEL_CHARS ? LONG_ACTION_MARKER_MS : ACTION_MARKER_MS);
+/** A lost fight reports only here, so it stays up as long as a win (missed in 4 s, fast playtest run 13, pt-oldphone). */
+export const LOST_FIGHT_LABEL = "Beaten back";
+export const actionMarkerLifeMs = (label: string, win = false): number => (win || label.startsWith(LOST_FIGHT_LABEL) || label.length > LONG_LABEL_CHARS ? LONG_ACTION_MARKER_MS : ACTION_MARKER_MS);
 /** A marker held back by the notice gate longer than this is dropped unseen (stale news). */
 export const ACTION_MARKER_WAIT_MS = 60_000;
 /** At most this many markers at once; the oldest goes first. */

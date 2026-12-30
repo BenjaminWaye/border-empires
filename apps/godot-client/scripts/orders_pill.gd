@@ -165,7 +165,7 @@ func tapped(index: int) -> bool:
 	return false
 
 
-## The call-down placement's prompt (shown on phones too).
+## The call-down placement's prompt.
 func offer_fixed(index: int, offer: Dictionary, go: Callable) -> void:
 	_point = _screen_point(index)
 	_offer(func() -> Dictionary: return offer, go)

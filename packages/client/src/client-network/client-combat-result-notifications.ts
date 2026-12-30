@@ -3,7 +3,7 @@ import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
-import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { LOST_FIGHT_LABEL, showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { noteRegionAttackResult } from "../client-region-attack/client-region-attack.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
@@ -16,7 +16,7 @@ import { recordMarchStrike } from "../client-march-summary/client-march-summary.
 export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined, targetTileBefore?: Tile): string | undefined => {
   if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
   const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
-  if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
+  if (!msg.attackerWon) return `${LOST_FIGHT_LABEL}${loss > 0 ? ` · −${loss} MP` : ""}`;
   const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
   const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
   // A Settlement's people leave with their House, so taking one wins no town.
@@ -26,8 +26,11 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `${town.name || "Town"} taken` : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
-/** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
-const PRIZE_LABEL = /^(AFC captured|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
+/**
+ * The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator), and a march
+ * that ends on one leads with it ("March: +3 tiles" hid a destroyed beacon in run 13, pt-warlord).
+ */
+const PRIZE_LABEL = /^(AFC captured|Relay Beacon destroyed|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
 export const isPrizeLabel = (label: string): boolean => PRIZE_LABEL.test(label);
 
 /**

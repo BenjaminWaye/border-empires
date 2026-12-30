@@ -143,13 +143,15 @@ var _fight_until := 0.0
 var _holding := false
 var _held_since := 0
 var _on_show := ""
+## The flight report is read before an envoy opens (fast playtest run 13, pt-explorer).
+var report_up := func() -> bool: return FullscreenCards.current != null and FullscreenCards.report_up(FullscreenCards.current.game)
 
 
 func current() -> Dictionary:
 	if cards.is_empty() or Time.get_ticks_msec() < _quiet_until:
 		return {}
 	var id := String(cards[0].get("targetPlayerId", ""))
-	if _on_show != id and _held_by_fight():
+	if _on_show != id and (_held_by_fight() or report_up.call()):
 		return {}
 	_on_show = id
 	_holding = false

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { TileActionDef } from "../client-types.js";
-import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
+import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, ATTACK_WAITING_LABEL, ATTACK_WAITING_REASON, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
 
 const NOW = 1_000_000;
 const launch: TileActionDef = { id: "launch_attack", label: "Launch Attack", disabled: false, cost: "12 m.p." };
@@ -22,6 +22,12 @@ describe("gateAttackEnRouteActions", () => {
     // A different tile, or the same one after the fight resolves, is not gated.
     expect(gateAttackEnRouteActions([launch], state, { x: 6, y: 5 }, NOW)[0]).toBe(launch);
     expect(gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW + 3000)[0]).toBe(launch);
+  });
+
+  it("says an attack held for its flag is waiting, not on the way (fast playtest run 14, pt-warlord)", () => {
+    const state = createInitialState();
+    state.pendingMusterAttacks.push({ targetX: 5, targetY: 5, fromX: 4, fromY: 5, musterTileKey: "1,1" });
+    expect(gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW)[0]).toMatchObject({ label: ATTACK_WAITING_LABEL, disabled: true, disabledReason: ATTACK_WAITING_REASON });
   });
 
   it("keeps a row already disabled for another reason", () => {

@@ -159,12 +159,23 @@ func garrison_status(index: int) -> Dictionary:
 	return {"status": "on_its_way"} if state == "FRONTIER" else {}
 
 
+## coreTownDiscount: Founding Concession takes 2 FOOD slots off each of the first three garrisoned towns.
+static func core_discount(session: LiveSession) -> int:
+	if not "afc-exchequer-1" in HudScreenBase.as_array(session.player.get("domainIds")):
+		return 0
+	var held := session.own_towns.keys().filter(func(at: int) -> bool:
+		var tile := session.tile(at)
+		return String(tile.get("ownershipState", "")) == "SETTLED" and String((tile.get("town", {}) as Dictionary).get("populationTier", "SETTLEMENT")) != "SETTLEMENT")
+	return 2 if held.size() < 3 else 0
+
+
 ## capturedTownFoodText: the food the town takes once garrisoned, and what is missing.
 func food_text(index: int) -> String:
 	var town: Variant = cards.session.tile(index).get("town")
 	if not (town is Dictionary) or not (cards.session.player.get("resourceSlots") is Dictionary):
 		return ""
 	var demand := TileFactsKinds.TOWN_FOOD_SLOT_DEMAND + int(TileFactsKinds.TIER_FOOD_STEP.get(String(town.get("populationTier", "")), 0))
+	demand -= core_discount(cards.session)
 	if demand <= 0:
 		return ""
 	var short := demand - int(TileActionCosts.free_slots(cards.session, "FOOD"))

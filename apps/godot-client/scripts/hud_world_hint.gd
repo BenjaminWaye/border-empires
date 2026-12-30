@@ -4,6 +4,7 @@ extends PanelContainer
 ## in client-world-map.css): when a zoom-out is asked for with the camera
 ## already at its limit, "Zoomed out all the way" with "See the whole world"
 ## shows at the top centre for 6 s, then stays quiet for 90 s.
+## It stays away while a card it would lie on is up, and goes on zooming back in.
 ## Watches wheel and trackpad-pinch zoom-outs; no camera code is changed.
 
 const SHOW_MS := 15000
@@ -14,6 +15,7 @@ var _shown_at := -COOLDOWN_MS
 ## Diagnostics, as the web's worldMapHintDiagnostics.
 var shown := 0
 var cooled_down := 0
+var covered_card := 0
 var _touches := {}
 
 
@@ -53,6 +55,9 @@ func show_hint() -> void:
 	if now - _shown_at < COOLDOWN_MS:
 		cooled_down += 1
 		return
+	if _would_cover():
+		covered_card += 1
+		return
 	_shown_at = now
 	shown += 1
 	visible = true
@@ -61,8 +66,20 @@ func show_hint() -> void:
 		visible = false
 
 
+## The flight report, a full-screen card, or a building or drone being placed (client-world-map-hint.ts).
+func _would_cover() -> bool:
+	if FullscreenCards.showing() or FullscreenCards.report_up(lens.game):
+		return true
+	var select: OrdersSelect = lens.game.orders.select if lens.game.orders != null else null
+	return select != null and (select.place.active or select.scout.plan.active)
+
+
 func _process(_delta: float) -> void:
 	if not visible:
+		return
+	var rig: StrategyCamera = lens.game.host.rig
+	if rig != null and rig._goal_distance < StrategyCamera.MAX_DISTANCE - 1.0:
+		visible = false
 		return
 	var view := get_viewport_rect().size
 	var inset: Rect2 = lens.hud._insets()

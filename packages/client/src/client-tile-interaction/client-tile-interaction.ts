@@ -107,7 +107,7 @@ export const confirmPromptOffer = (
  * The on-map confirm prompt for a tile tap, or nothing on the phone layout. There the tap also opens the bottom
  * tile sheet, whose gold primary button is the same claim or attack, so players saw two "Expand To" buttons for one
  * tile and didn't know which to press (playtest 2026-11-26). The re-tap on the tile still confirms. Relay Beacon
- * placement keeps its prompt: no sheet carries that one.
+ * and free AFC placement do the same: their bar at the foot has its own Confirm (client-building-placement.ts).
  */
 export const offerBesideTileSheet = <T>(
   offer: T | undefined,

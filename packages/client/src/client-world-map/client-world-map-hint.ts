@@ -4,6 +4,7 @@
 // appears only at that moment, so it costs the HUD nothing the rest of the time: a short line with a button,
 // gone after a few seconds, and not again for a while. It is a DOM element over the map, so the 2D and true-3D
 // renderers get the same hint.
+import { noticeModalOpen } from "../client-notice-gate/client-notice-gate.js";
 import { openWorldMap } from "./client-world-map.js";
 
 export const WORLD_MAP_HINT_ID = "world-map-hint";
@@ -13,7 +14,7 @@ export const WORLD_MAP_HINT_MS = 15_000;
 export const WORLD_MAP_HINT_COOLDOWN_MS = 90_000;
 
 /** Counters for the hint's paths, so a hint that never fires shows up in the debug bundle. */
-export const worldMapHintDiagnostics = { shown: 0, cooledDown: 0 };
+export const worldMapHintDiagnostics = { shown: 0, cooledDown: 0, coveredCard: 0 };
 
 let lastShownAt = -Infinity;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -27,11 +28,23 @@ const hide = (): void => {
   document.getElementById(WORLD_MAP_HINT_ID)?.remove();
 };
 
-/** Shows the hint unless it was shown within the cooldown. */
+/** Cards the hint would lie on top of (fast playtest run 13: up to four boxes at once, partly over each other). */
+const COVERED_CARD_IDS = ["scout-report-card", "placement-overlay"] as const;
+const wouldCoverCard = (): boolean =>
+  noticeModalOpen(document) || COVERED_CARD_IDS.some((id) => {
+    const el = document.getElementById(id);
+    return el !== null && el.style.display !== "none";
+  });
+
+/** Shows the hint unless it was shown within the cooldown, or another card is up (it then waits for the next zoom-out). */
 export const showWorldMapHint = (nowMs = Date.now()): void => {
   if (typeof document === "undefined") return;
   if (nowMs - lastShownAt < WORLD_MAP_HINT_COOLDOWN_MS) {
     worldMapHintDiagnostics.cooledDown += 1;
+    return;
+  }
+  if (wouldCoverCard()) {
+    worldMapHintDiagnostics.coveredCard += 1;
     return;
   }
   lastShownAt = nowMs;
@@ -51,9 +64,10 @@ export const showWorldMapHint = (nowMs = Date.now()): void => {
   hideTimer = setTimeout(hide, WORLD_MAP_HINT_MS);
 };
 
-/** Call after a zoom gesture: shows the hint when it pushed against the zoom-out limit. */
+/** Call on a zoom gesture: shows the hint when it pushed against the zoom-out limit, and puts it away on zooming back in. */
 export const noteZoomOutAttempt = (zoomBefore: number, wantsOut: boolean, minZoom: number, nowMs = Date.now()): void => {
   if (zoomOutHitsLimit(zoomBefore, wantsOut, minZoom)) showWorldMapHint(nowMs);
+  else if (zoomBefore > minZoom && !wantsOut && typeof document !== "undefined") hide();
 };
 
 /** Test helper. */
@@ -62,4 +76,5 @@ export const resetWorldMapHintForTests = (): void => {
   lastShownAt = -Infinity;
   worldMapHintDiagnostics.shown = 0;
   worldMapHintDiagnostics.cooledDown = 0;
+  worldMapHintDiagnostics.coveredCard = 0;
 };

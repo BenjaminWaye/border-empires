@@ -41,7 +41,7 @@ export const recapTitle = (stats: readonly RecapStat[]): string => {
   if (towns > 0) return "Conqueror";
   if (has(/^attacks? won$/)) return "Victorious";
   if (tiles > 0) return "A bigger empire";
-  if (has(/^built$|^towns? upgraded$/)) return "A stronger empire";
+  if (has(/^built$|^towns? upgraded$|^Manifests?$/)) return "A stronger empire";
   return stats.some((stat) => !stat.loss) ? "Well played" : "Until next time";
 };
 

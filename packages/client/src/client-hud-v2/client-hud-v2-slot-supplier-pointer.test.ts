@@ -34,6 +34,12 @@ const tower = { id: "build_observatory", label: "Build Aether Tower", disabled: 
 afterEach(() => setFarmPlotPointerState(undefined));
 
 describe("the link from a build short of a slot to the building that supplies it", () => {
+  // Regression (fast playtest run 15, pt-techtree): the row said only "Need a free CRYSTAL slot", never the manpower to save for.
+  it("keeps the price on a row short of a slot", () => {
+    const html = buildListHtml({ buildings: [{ ...tower, cost: "100 manpower" }], category: undefined, selection: undefined, focusLabel: "", focusHighlighted: false, emptyText: "" } as unknown as Parameters<typeof buildListHtml>[0]);
+    expect(html).toContain(`${NEED} · 100 manpower`);
+  });
+
   it("names the Condenser once it is researched, even while short of manpower", () => {
     stateWith([]);
     expect(slotSupplierPointerFor(NEED)).toBeUndefined();

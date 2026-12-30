@@ -24,7 +24,11 @@ import { townFocusIcon } from "./client-hud-v2-town-focus.js";
 export type EffectIcon = "biota" | "food" | "coin" | "manpower" | "growth" | "attack" | "defense" | "other";
 export type BuildEffect = { icon: EffectIcon; text: string };
 /** `clearingHouse`: whether the town has an active Clearing House (a Manufactory gives more with one); absent when unknown. */
-export type BuildEffectContext = { clearingHouse?: boolean | undefined };
+export type BuildEffectContext = {
+  clearingHouse?: boolean | undefined;
+  /** Why a building would add nothing to this town yet, shown on its row before anyone saves up for it. */
+  noGain?: ((id: TileActionDef["id"]) => string | undefined) | undefined;
+};
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -121,5 +125,6 @@ export const buildEffectsHtml = (b: Pick<TileActionDef, "id" | "detail">, contex
   const garrisons = b.detail?.includes(GARRISONS_FIRST_NOTE) ? [fx("other", "Garrisons this tile first")] : [];
   // Losing the beacon standing here changes the deal, and its row has no text to say so.
   const replaces = b.detail?.includes("Replaces this Relay Beacon") ? [fx("other", "Replaces this Relay Beacon")] : [];
-  return `<span class="v2t-fx-row">${[...effects, ...garrisons, ...replaces].map(effectChipHtml).join("")}</span>`;
+  const nothing = context.noGain?.(b.id);
+  return `<span class="v2t-fx-row">${[...effects, ...garrisons, ...replaces].map(effectChipHtml).join("")}</span>${nothing ? `<span class="v2t-build-cost v2t-warn">${esc(nothing)}</span>` : ""}`;
 };

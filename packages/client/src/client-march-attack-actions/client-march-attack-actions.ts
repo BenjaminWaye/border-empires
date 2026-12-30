@@ -209,7 +209,7 @@ export const injectMarchAttackActions = (
   if (!deepEnemy) return;
   // An own march on this tile is already under way: a second would be refused LOCKED.
   if (hasOwnAttackEnRoute(state, tile.x, tile.y)) {
-    view.actions = launch ? view.actions.map((action) => (action === launch ? attackEnRouteRow() : action)) : [attackEnRouteRow(), ...view.actions];
+    view.actions = launch ? view.actions.map((action) => (action === launch ? attackEnRouteRow(state, tile) : action)) : [attackEnRouteRow(state, tile), ...view.actions];
     return;
   }
   const { rows, unavailableReason } = buildMarchAttackActions(tile, state);

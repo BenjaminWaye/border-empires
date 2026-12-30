@@ -8,7 +8,7 @@ import { loadedAutoSettleState } from "../client-auto-settle-prompt/client-auto-
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { showTownCaptureOverlay, type TownCaptureInfo } from "./client-town-capture.js";
-import { installTownCaptureGarrison, resetTownCaptureGarrisonForTest } from "./client-town-capture-garrison.js";
+import { capturedTownFoodText, installTownCaptureGarrison, resetTownCaptureGarrisonForTest } from "./client-town-capture-garrison.js";
 
 const town = { name: "Quartzcrown", type: "FARMING", populationTier: "TOWN", population: 23_791 } as NonNullable<Tile["town"]>;
 const tile = (extra: Partial<Tile> = {}): Tile => ({ x: 481, y: 75, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", town, ...extra } as Tile);
@@ -57,6 +57,17 @@ describe("town capture card garrison prompt", () => {
     Object.assign(state, { resourceSlots: { supply: { FOOD: 5 }, demand: { FOOD: 4 } } });
     showTownCaptureOverlay(info());
     expect(el("town-capture-garrison-warning")?.textContent).toMatch(/Takes (\d) food slots, \d short: it idles until you garrison more food\./);
+  });
+
+  it("takes off what Founding Concession saves on the first three towns", () => {
+    const { state } = install(tile());
+    Object.assign(state, { resourceSlots: { supply: { FOOD: 9 }, demand: { FOOD: 0 } } });
+    const slots = (): number => Number(/Takes (\d)/.exec(capturedTownFoodText(info().x, info().y) ?? "")?.[1] ?? 0);
+    const full = slots();
+    Object.assign(state, { domainIds: ["afc-exchequer-1"], domainCatalog: [{ id: "afc-exchequer-1", effects: { firstThreeTownsFoodSlotReduction: 2 } }] });
+    expect(slots()).toBe(full - 2);
+    for (const x of [101, 102, 103]) state.tiles.set(`${x},5`, { ...tile(), x, y: 5, ownershipState: "SETTLED" });
+    expect(slots()).toBe(full);
   });
 
   // Playtest 2026-11-25: Garrison now / Jump to Town were one-off rounded buttons in the system sans.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { ATTACK_NOT_SENT_LABEL, markRefusedAttack, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 const stateWithFiredMusterAttack = (): ClientState =>
@@ -78,5 +79,25 @@ describe("resetFrontierActionStateAfterError: a refused Expand To", () => {
     const state = stateWithSentExpand(true);
     reject(state);
     expect(state.manpower).toBe(3_224);
+  });
+});
+
+// Regression (fast playtest run 14, pt-warlord): the refusal's popup was replaced by an expansion's at once, and he
+// waited for a result that never came.
+describe("markRefusedAttack", () => {
+  const state = (ownerId?: string) => ({ me: "me", tiles: new Map([["108,31", { x: 108, y: 31, terrain: "LAND", ...(ownerId ? { ownerId } : {}) }]]) }) as unknown as ClientState;
+  const labels = (ownerId: string | undefined, message: string): string[] => {
+    resetActionMarkers();
+    markRefusedAttack(state(ownerId), message, "108,31");
+    return pendingActionMarkers().map((marker) => `${marker.x},${marker.y} ${marker.label}`);
+  };
+
+  it("marks the target when its launch tile is under attack", () => {
+    expect(labels("barbarian-1", "launch tile is under attack")).toEqual([`108,31 ${ATTACK_NOT_SENT_LABEL}`]);
+  });
+
+  it("says nothing for an expansion, or a tile locked for another reason", () => {
+    expect(labels(undefined, "launch tile is under attack")).toEqual([]);
+    expect(labels("barbarian-1", "tile locked in combat")).toEqual([]);
   });
 });

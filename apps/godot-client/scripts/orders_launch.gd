@@ -284,7 +284,7 @@ func _notes(targets: Array, commits: Dictionary, integrity := "") -> String:
 	return AttackSheetNotes.compose(
 		[_spend_line(targets, commits), AttackSheetNotes.reach_line(session, targets.map(session.tile))],
 		[lost, _shortfall_line(targets, commits) if targets.size() > 1 else "", _risk_line(risky, float(weakest.get("chance", -1.0))) if lost == "" else "", AttackSheetNotes.drain_line(gate, session, world.width, strikes), integrity],
-		[_fill_line(risky, commit), _holds_line(risky, commit), _growth_line(targets)])
+		[_fill_line(risky, commit), _holds_line(risky, commit), AttackSheetNotes.camp_line(session, targets), _growth_line(targets)])
 
 
 ## launchLandWatch: a counter-attack took the last tile this attack could start from.
