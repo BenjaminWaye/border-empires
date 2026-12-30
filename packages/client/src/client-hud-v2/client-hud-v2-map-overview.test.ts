@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installLens, lensClick, lensMenu, MAP_OVERVIEW_CLASS, mapOverview, overlaysHtml, OVERLAYS_HOST_ID, setMapOverview } from "./client-hud-v2-overlays.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -18,6 +19,12 @@ afterEach(() => {
 
 // Regression: the compact HUD hid the minimap with no way back to it, so phone players lost the minimap entirely.
 describe("phone map overview", () => {
+  // The sealed charges' note lay across the middle of the map (found checking run 15's fixes).
+  it("puts the sealed charges away while it is open", () => {
+    const css = readFileSync(`${process.cwd()}/src/client-hud-v2/client-hud-v2-map-overview.css`, "utf8");
+    expect(css).toMatch(/v2c-map-overview \.hcb-root,[^{]*\{ display: none !important; \}/);
+  });
+
   it("the round button opens the overview on a phone, and the lens list on desktop as before", () => {
     const state = { showDiplomacyOverlay: false };
     const toggle = host(overlaysHtml(false, false)).querySelector("[data-hud-v2-lens-toggle]")!;

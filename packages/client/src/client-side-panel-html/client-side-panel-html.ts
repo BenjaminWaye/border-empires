@@ -121,6 +121,8 @@ const musterBaseStatusText = (
     if (flag.fightClaim && flag.fightX !== undefined && flag.fightY !== undefined) return `Claiming (${flag.fightX}, ${flag.fightY})${countSuffix}.`;
     return flag.fightX !== undefined && flag.fightY !== undefined
       ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
+      // A march between two known steps is on its way: it read "Fighting nearby" for minutes over empty land (fast playtest run 15, pt-predator).
+      : flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined ? `Marching toward (${flag.targetX}, ${flag.targetY})${countSuffix}.`
       : `Fighting nearby${countSuffix}.`;
   }
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
@@ -133,6 +135,7 @@ const musterBaseStatusText = (
     // A march keeps the reason its last search left until its first step is planned: "No target within range" read as a
     // failed order seconds after giving it (fast playtest run 15, pt-warlord).
     if (flag.noTargetInRange && flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `Planning the march to (${flag.targetX}, ${flag.targetY}) — ${remainingS}s.`;
+    if (flag.noTargetInRange && flag.focus === "TOWNS") return `No enemy town in range — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;
   }
