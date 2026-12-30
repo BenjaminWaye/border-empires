@@ -8,6 +8,8 @@
 // idempotent: no new name is also an old name, so data that is already
 // current passes through unchanged and the upgrade is safe to run on any read.
 
+import { COSMETIC_CATALOG } from "../cosmetics/cosmetics.js";
+
 type Rule = { readonly old: readonly string[]; readonly neu: readonly string[] };
 
 // [old words, new words], lowercase. Plurals are listed explicitly because
@@ -73,8 +75,11 @@ const BLOCKED_BEFORE: Readonly<Record<string, ReadonlySet<string>>> = {
   foundries: new Set(["cogwork", "war"])
 };
 
-// Tech and domain ids are not structure ids and were not renamed.
-const PROTECTED_VALUES: ReadonlySet<string> = new Set(["world-engine", "urban-mintworks", "cogwork-foundries", "war-foundries"]);
+// Tech, domain and cosmetic ids are not structure ids and were not renamed (the "crest-world-engine" crest).
+const PROTECTED_VALUES: ReadonlySet<string> = new Set([
+  "world-engine", "urban-mintworks", "cogwork-foundries", "war-foundries",
+  ...COSMETIC_CATALOG.map((entry) => entry.id)
+]);
 
 // Cheap pre-filter: a string without any of these fragments cannot match.
 const CANDIDATE = /mintworks|synthesizer|aether.?tower|siege.?outpost|farmstead|waterworks|granar|airport|wooden.?fort|iron.?bastion|caravanar|foundr|garrison.?hall|customs.?house|governors.?office|radar.?system|logistics.?guild|assembly.?works|rail.?depot|world.?engine|population.?bureau/i;

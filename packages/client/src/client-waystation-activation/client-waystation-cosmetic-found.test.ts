@@ -155,7 +155,7 @@ describe("COSMETIC_FOUND", () => {
     handleCosmeticFoundMessage({ type: "COSMETIC_FOUND", cosmeticId: "crest-aether-lance", x: 3, y: 4 }, { isGuest: false, color: "#123456" });
     expect(medal()?.querySelector("svg")?.outerHTML).toContain("#123456");
     document.getElementById("waystation-activation-wear")?.click();
-    expect(openCrests).toHaveBeenCalledOnce();
+    expect(openCrests.mock.calls).toEqual([["crest-aether-lance"]]);
     expect(send).not.toHaveBeenCalled();
   });
 

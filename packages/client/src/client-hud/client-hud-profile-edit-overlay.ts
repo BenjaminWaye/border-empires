@@ -9,6 +9,7 @@
 // client-bug-report/client-bug-report-hud.ts, so it never needs a
 // focus-preserving re-render guard: this HTML is only (re)built on the
 // closed -> open transition, never while the fields are being edited.
+import type { CrestCosmeticId } from "@border-empires/shared";
 import type { Auth } from "firebase/auth";
 import { bindCosmeticsCard } from "../client-cosmetics/client-cosmetics-card.js";
 import { bindCrestEditor, cancelCrestSave, crestEditorHtml, saveCrest } from "../client-profile-edit-crest/client-profile-edit-crest.js";
@@ -19,17 +20,16 @@ import { hideBreakPactSheet, showBreakPactSheet, type BreakPactSheetOptions } fr
 import { bindProfileNameField, profileNameCountHtml } from "../client-profile-name-field/client-profile-name-field.js";
 import { awaitProfileEditOutcome } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { profileChangeAllowanceLabel, profileChangeUsed, type ProfileChangeField } from "../client-profile-change-allowance/client-profile-change-allowance.js";
+import { isProfileEditOpen, profileEditWantedCrest, setProfileEditOpen } from "../client-profile-edit-open/client-profile-edit-open.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "../client-types.js";
 import { updateFirebaseDisplayNameBestEffort, updateSettingsColor, updateSettingsDisplayName } from "./client-hud-settings.js";
 
 // ---------------------------------------------------------------------------
-// Module-level open state
+// Open state (client-profile-edit-open.ts)
 // ---------------------------------------------------------------------------
 
-let profileEditOpen = false;
-export const isProfileEditOpen = (): boolean => profileEditOpen;
-export const setProfileEditOpen = (open: boolean): void => { profileEditOpen = open; };
+export { isProfileEditOpen, setProfileEditOpen };
 
 // ---------------------------------------------------------------------------
 // Modal HTML
@@ -82,8 +82,8 @@ export const profileEditModalHtml = (state: Pick<ClientState, "meName" | "me" | 
       <div class="auth-color-clash" data-color-clash role="status" aria-live="polite" hidden></div>
     </div>
     ${crestEditorHtml(state)}
-    <div class="profile-edit-status" data-profile-edit-status role="status" aria-live="polite"></div>
     <div class="profile-edit-actions">
+      <div class="profile-edit-status" data-profile-edit-status role="status" aria-live="polite"></div>
       <button type="button" class="panel-btn" data-profile-edit-cancel>Cancel</button>
       <button type="button" class="panel-btn" data-profile-edit-save>Save Changes</button>
     </div>
@@ -104,6 +104,8 @@ export const bindProfileEditModal = (args: {
   setPendingDisplayNameChange: (name: string) => void;
   setPendingColorChange: (color: string) => void;
   onClose: () => void;
+  /** The crest picked from the start: one just found at a waystation. */
+  wantedCrest?: CrestCosmeticId | undefined;
   /** In-game confirm sheet (never the native browser confirm dialog, which webviews block). Returns false when it can't be shown. */
   showConfirm?: (options: BreakPactSheetOptions) => boolean;
   hideConfirm?: () => void;
@@ -117,6 +119,7 @@ export const bindProfileEditModal = (args: {
     setPendingDisplayNameChange,
     setPendingColorChange,
     onClose,
+    wantedCrest,
     showConfirm = showBreakPactSheet,
     hideConfirm = hideBreakPactSheet
   } = args;
@@ -132,7 +135,7 @@ export const bindProfileEditModal = (args: {
   const setStatus = (text: string): void => {
     if (statusEl) statusEl.textContent = text;
   };
-  const crestEditor = bindCrestEditor(overlayEl, state, () => setStatus(""));
+  const crestEditor = bindCrestEditor(overlayEl, state, () => setStatus(""), wantedCrest);
   const refreshPreview = (): void => crestEditor.refresh(colorInput.value, nameInput.value.trim());
   bindProfileNameField(nameInput, { onUserInput: () => { setStatus(""); refreshPreview(); }, emptyHint: PROFILE_EDIT_NAME_EMPTY_HINT });
 
@@ -335,7 +338,8 @@ export const renderProfileEditOverlay = (args: {
         updateFirebaseDisplayName: (name) => updateFirebaseDisplayNameBestEffort(firebaseAuth, name),
         setPendingDisplayNameChange: (name) => { state.pendingDisplayNameChange = name; },
         setPendingColorChange: (color) => { state.pendingColorChange = color; },
-        onClose: renderHud
+        onClose: renderHud,
+        wantedCrest: profileEditWantedCrest()
       });
     }
   } else if (overlayEl) {

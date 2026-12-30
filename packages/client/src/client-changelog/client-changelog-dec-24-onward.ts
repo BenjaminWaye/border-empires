@@ -10,6 +10,7 @@ import { CROSS_FROM_AFAR_ENTRY } from "./client-changelog-cross-from-afar.js";
 import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
 import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
 import { CLEAR_ATTACK_WINDOW_ENTRY } from "./client-changelog-clear-attack-window.js";
+import { WEAR_FOUND_CREST_ENTRY } from "./client-changelog-wear-found-crest.js";
 import { GUIDE_CHARGES_ENTRY } from "./client-changelog-guide-charges.js";
 import { ORB_EXPLORE_ENTRY } from "./client-changelog-orb-explore.js";
 import { VISIT_RECAP_ENTRY } from "./client-changelog-visit-recap.js";
@@ -246,6 +247,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CLEAR_ATTACK_WINDOW_ENTRY,
   FIRST_WIN_ENTRY,
   SLOW_FLAG_ENTRY,
+  WEAR_FOUND_CREST_ENTRY,
   GUIDE_CHARGES_ENTRY,
   ORB_EXPLORE_ENTRY,
   RUN10_CLARITY_ENTRY,
