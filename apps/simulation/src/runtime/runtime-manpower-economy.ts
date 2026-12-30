@@ -214,7 +214,9 @@ export function settleResourceNetworkOwnersBeforeTileChange(ctx: RuntimeManpower
   const owners = new Set([previous?.ownerId, next.ownerId]);
   for (const id of owners) {
     const owner = id ? ctx.players?.get(id) : undefined;
-    if (owner && NETWORK_RESOURCES.some(resource => owner.techIds.has(RESOURCE_NETWORKS[resource].tech))) {
+    // A pool never settled yet (a House landing now) is set by its first settle after this write: settling it here, with
+    // no AFC counted and so a cap of 0, would empty it.
+    if (owner && Number.isFinite(owner.manpowerUpdatedAt) && NETWORK_RESOURCES.some(resource => owner.techIds.has(RESOURCE_NETWORKS[resource].tech))) {
       ctx.settlePassiveIncome?.(owner, now);
       applyManpowerRegenForPlayer(ctx, owner, now);
     }

@@ -46,6 +46,7 @@ const createHarness = (options: HarnessOptions = {}) => {
       umbrite: options.upkeep?.umbrite ?? 0
     }),
     cachedEconomySnapshot,
+    lastEconomySnapshot: () => ({ incomePerMinute: options.incomePerMinute ?? 0 }) as unknown as PlayerUpdateEconomySnapshot,
     summaryForPlayer: (playerId) => playerSummaries.get(playerId) ?? createEmptyPlayerRuntimeSummary()
   };
 
@@ -237,10 +238,10 @@ describe("applyEconomyAccrual", () => {
 describe("town administration", () => {
   const nowMs = 10 * PASSIVE_INCOME_INACTIVITY_CAP_MS;
   const DAY_MS = 24 * 60 * 60_000;
-  const chargedOverADay = (towns: number, overrides: Partial<RuntimePlayer> = {}): number => {
-    const { ctx, lastEconomyAccrualAtByPlayer, lastActiveAtMsByPlayer, playerSummaries } = createHarness();
+  const chargedOverADay = (towns: number, overrides: Partial<RuntimePlayer> = {}, incomePerDay = 0, tier = "TOWN"): number => {
+    const { ctx, lastEconomyAccrualAtByPlayer, lastActiveAtMsByPlayer, playerSummaries } = createHarness({ incomePerMinute: incomePerDay / 1440 });
     const summary = createEmptyPlayerRuntimeSummary();
-    for (let i = 0; i < towns; i += 1) summary.ownedTownTierByTile.set(`${i},0`, "TOWN");
+    for (let i = 0; i < towns; i += 1) summary.ownedTownTierByTile.set(`${i},0`, tier as "TOWN");
     playerSummaries.set("player-1", summary);
     lastEconomyAccrualAtByPlayer.set("player-1", nowMs - DAY_MS);
     lastActiveAtMsByPlayer.set("player-1", nowMs);
@@ -254,6 +255,12 @@ describe("town administration", () => {
     expect(chargedOverADay(5)).toBe(0);
     expect(chargedOverADay(8)).toBeCloseTo(4.8);
     expect(chargedOverADay(37)).toBeCloseTo(236.8);
+  });
+
+  it("adds each town's upkeep by size, at most half of what the House earns", () => {
+    expect(chargedOverADay(3, {}, 100)).toBeCloseTo(6);
+    expect(chargedOverADay(3, {}, 200, "CITY")).toBeCloseTo(18);
+    expect(chargedOverADay(3, {}, 8)).toBeCloseTo(4);
   });
 
   it("never takes the treasury below zero", () => {

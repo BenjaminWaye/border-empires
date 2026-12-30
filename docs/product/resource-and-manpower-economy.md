@@ -124,7 +124,7 @@ player may pour everything into one city. Prices are manpower.
 | Building | Price | Yield |
 |---|---:|---|
 | Ancillary Factory (stacks, no per-town limit) | 600 | 300 manpower/day; +144 with a Neural Works in the network |
-| Manufactory (stacks) | 600 | +4 Coin/day, +10% base town Coin, +40 Coin once |
+| Manufactory (stacks) | 600 | +2 Coin/day, +10% base town Coin, +20 Coin once; starts its town's own Coin |
 | Ancillary Depot (stacks) | 600 | +600 cap, +10% of the town's base cap |
 | Census Hall | 600 | see below |
 | Neural Works / Reserve Lattice | 600 | unchanged: factories +144/day each / Depot share 10% → 35% |
@@ -289,8 +289,8 @@ slot until removal completes.
   Coin, manpower regen and population growth by 0.9 to 1.2. Balanced is ×1.
 
 - Manufactories are repeatable town-industry buildings, replacing Mintworks.
-  Each occupies 1 FOOD slot and yields +40 Coin on
-  completion, +4 Coin/day, and an additive +10% town income per copy
+  Each occupies 1 FOOD slot and yields +20 Coin on
+  completion, +2 Coin/day, and an additive +10% town income per copy
   (+35% with an active local or connected Clearing House). The Industrial
   Tooling Module occupies one AFC module slot; constructing Manufactories
   requires it installed on an active owned AFC. Existing trade unlocks receive
@@ -302,7 +302,17 @@ slot until removal completes.
 - A town's percentage bonuses add up on its plain Coin; they never multiply each
   other (`packages/game-domain/src/town-coin/`). Focus and Empire Integrity
   multiply the total.
-- **Town administration:** 5 garrisoned towns are free, then every town costs
+- **A town costs Coin before it earns any** (owner decision 2026-12-30): a town
+  makes no Coin of its own until it has a working coin building (Manufactory,
+  Trade Nexus, or works selling off their slot; `townEarnsCoin`). Every
+  garrisoned town costs upkeep each day: Town 2, City 6, Great City 18,
+  Monumental City 36, Settlement 0, together never more than half of the
+  House's income (`townUpkeepCoinPerMinute`,
+  `packages/game-domain/src/server-game-constants/`). Manpower comes from the
+  first day. Every House lands with the Industrial Tooling Manifest and its
+  module, which does not raise the next Manifest's price; a House already in
+  play without it gets it when the server starts.
+- **Town administration:** on top of upkeep, 5 garrisoned towns are free, then every town costs
   0.2 Coin/day for each town past 5, at most 8 each
   (`packages/shared/src/town-administration/`).
 - Gold has no storage cap. A human's passive income stops 24h after their

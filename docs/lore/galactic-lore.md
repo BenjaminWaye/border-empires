@@ -419,6 +419,12 @@ local production that backs Coin; it does not mint it. Creditors lend against
 what a town itself produces, so its roads, works and charters are each valued on
 that output, never on one another.
 
+A town newly under a House's banner sends people, not Coin. It feeds and houses
+itself, and creditors do not lend against that. The House pays for its **upkeep**:
+order, water, freight, more for a larger town. Only when works in its plots turn
+its livelihood into something that can be sold offworld does the town back Coin.
+That is why every House lands with the tooling for a Manufactory aboard.
+
 The Mothership's AI runs a House's first few towns itself. Past those the House
 contracts **town administration** offworld: census, freight brokerage, order.
 Every further town strains the whole administration, so each new one raises what

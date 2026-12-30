@@ -33,7 +33,10 @@ describe("choosing a domain re-prices the player's towns on the wire", () => {
         tiles: [
           { x: 40, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { name: "Home", type: "FARMING", populationTier: "TOWN", population: 50_000, maxPopulation: 5_000_000, isFed: false, supportCurrent: 0, supportMax: 0 } },
           { x: 40, y: 41, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FISH" },
-          { x: 41, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", resource: "FISH" }
+          { x: 41, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", resource: "FISH" },
+          // A town makes coin once it has a working coin building; it and the town need three FISH.
+          { x: 39, y: 39, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FISH" },
+          { x: 39, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "TRADE_NEXUS", status: "active" } }
         ],
         activeLocks: []
       }

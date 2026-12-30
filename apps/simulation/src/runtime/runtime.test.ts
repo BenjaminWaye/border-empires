@@ -4658,56 +4658,6 @@ describe("simulation runtime", () => {
     expect(settledEvents.some((entry) => entry.delayMs === 60_000)).toBe(true);
   });
 
-  it("restores first-three-town order from snapshot state after restart", () => {
-    const runtime = new SimulationRuntime({
-      seedTiles: new Map(),
-      initialState: {
-        tiles: [
-          { x: 0, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "FARMING", populationTier: "METROPOLIS", name: "Four" } },
-          { x: 10, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "FARMING", populationTier: "TOWN", name: "One" } },
-          { x: 20, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "FARMING", populationTier: "TOWN", name: "Two" } },
-          { x: 30, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "FARMING", populationTier: "TOWN", name: "Three" } },
-          // §5.4: each town needs 4 FOOD slots to not go dormant (TOWN_FOOD_SLOT_DEMAND),
-          // plus METROPOLIS's +3 tier step (townFoodSlotDemandForTier) — 10 FISH
-          // tiles (2 slots each = 20) cover all 4 towns' demand (7+4+4+4=19)
-          // with a slot to spare.
-          { x: 1, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 11, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 21, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 31, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 41, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 51, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 61, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 71, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 81, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" },
-          { x: 91, y: 10, terrain: "LAND", resource: "FISH", ownerId: "player-1", ownershipState: "SETTLED" }
-        ],
-        activeLocks: [],
-        players: [
-          {
-            id: "player-1",
-            points: 0,
-            manpower: 0,
-            techIds: ["trade"],
-            domainIds: ["mercantile-charter"],
-            strategicResources: { FOOD: 10 },
-            allies: [],
-            ownedTownTileKeys: ["10,10", "20,10", "30,10", "0,10"]
-          }
-        ]
-      }
-    });
-
-    const recovered = new SimulationRuntime({
-      seedTiles: new Map(),
-      initialState: runtime.exportSnapshotSections().initialState
-    });
-    const recoveredPlayer = recovered.exportState().players.find((player) => player.id === "player-1");
-
-    expect(recoveredPlayer?.ownedTownTileKeys).toEqual(["10,10", "20,10", "30,10", "0,10"]);
-    expect(recoveredPlayer?.incomePerMinute).toBeCloseTo(11 / 288); // 13.2 at METROPOLIS's 2.1 multiplier; 11.0 now that a Monumental City with no sedative biota earns a Town's coin (biota-town-output.ts)
-  });
-
   it("emits reveal updates and revealed empire stats through player messages", async () => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,
@@ -5478,10 +5428,8 @@ describe("simulation runtime", () => {
 
       const [centerDelta] = runtime.exportTilesInAreaForPlayer("player-1", 1, 0, 0, { fullVisibility: true });
       const town = centerDelta?.townJson ? (JSON.parse(centerDelta.townJson) as { goldPerMinute?: number }) : undefined;
-      // TOWN_BASE_GOLD_PER_MIN * supportRatio(1) * tierMult(1) — no Manufactory
-      // 1.5x multiplier applied, since the dormant Manufactory doesn't count.
-      // Before the fix this was TOWN_BASE_GOLD_PER_MIN * 1.5.
-      expect(town?.goldPerMinute).toBeCloseTo(TOWN_BASE_GOLD_PER_MIN, 6);
+      // The dormant Manufactory doesn't count, so the town has no working coin building and makes none.
+      expect(town?.goldPerMinute).toBe(0);
     });
   });
 

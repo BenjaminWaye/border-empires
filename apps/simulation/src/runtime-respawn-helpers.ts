@@ -1,5 +1,6 @@
+import { emitStartingManifest } from "./starting-manifest/starting-manifest.js";
 import { TOWN_REACH_RADIUS, WORLD_WIDTH, WORLD_HEIGHT, isAfcFootprintClear, wrapX, wrapY, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
-import { STARTING_CAPITAL_MANPOWER_CAP, TOWN_MANPOWER_BY_TIER, starterSiteQuality, type DomainTileState } from "@border-empires/game-domain";
+import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_MODULE_TECH_ID, TOWN_MANPOWER_BY_TIER, starterSiteQuality, type DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { buildRewritePlayerRespawnNotice, type PendingRespawnNoticeContext } from "./player-respawn-notice.js";
 import { chooseLegacySpawnPlacement, RALLY_SPAWN_RADIUS, type LegacySpawnPlacementInput } from "./spawn-placement/spawn-placement.js";
@@ -333,7 +334,7 @@ export const ensurePlayerHasSpawnTerritory = (
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   const commandId = `bootstrap-spawn:${playerId}:${ctx.now()}`;
   const flattenedTiles = prepareAfcLandingFootprint(ctx, spawn.x, spawn.y, commandId);
@@ -343,6 +344,7 @@ export const ensurePlayerHasSpawnTerritory = (
   if (redeploy) countRedeploy(player);
   finalizeRespawnNotice(ctx, playerId, tileKey);
   ctx.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, ...(redeploy ? { redeployPlayerIds: [playerId] } : {}), tileDeltas: [spawnedTile, ...flattenedTiles, ...clearedBarbarianTiles, ...clearedWaystationTiles].map((deltaTile) => ctx.tileDeltaFromState(liveTile(ctx, deltaTile))) });
+  emitStartingManifest(ctx, player, commandId);
   ctx.emitPlayerStateUpdate({ commandId, playerId });
   if (rallyAnchor && onRallySpawnPlaced) {
     // Measured from where the player actually landed, so it also catches the fair-spawn-site claim (which picks
@@ -394,7 +396,7 @@ export const respawnPlayerOnUnownedLand = (ctx: RuntimeRespawnContext, playerId:
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   actor.manpower = Math.max(actor.manpower, STARTING_CAPITAL_MANPOWER_CAP);
   actor.points = Math.max(actor.points, ctx.respawnMinimumGold);
@@ -466,7 +468,7 @@ export const respawnIfEliminated = (
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   actor.manpower = Math.max(actor.manpower, STARTING_CAPITAL_MANPOWER_CAP);
   ctx.grantLandingReserve?.(actor);

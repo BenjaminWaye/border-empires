@@ -9,7 +9,8 @@ import { DOCK_INCOME_PER_MIN, PASSIVE_INCOME_MULT, type DomainTileState } from "
 import { buildDockLinksByDockTileKey } from "./dock-network/dock-network.js";
 import { buildConnectedTownNetworkForPlayer, dockBaseGoldPerMinuteForPlayer } from "./economy-network/economy-network.js";
 import { domainResourceSlotGrant } from "./tech-domain-bridge/tech-domain-bridge.js";
-import { createResourceSlotSourceCollector, TOWN_ADMINISTRATION_LABEL, townAdministrationCoinPerMinute, type ResourceSlotGrant, type ResourceSlotSources, type SlotResource } from "@border-empires/shared";
+import { townCostRows } from "./town-costs/town-costs.js";
+import { createResourceSlotSourceCollector, type ResourceSlotGrant, type ResourceSlotSources, type SlotResource } from "@border-empires/shared";
 import { techGrantedFishFoodSlotBonus } from "./tech-domain-bridge/fish-food-slot-bonus.js";
 import { slotWaiversForPlayer } from "./tech-domain-bridge/slot-waivers.js";
 import {
@@ -83,7 +84,7 @@ export const buildLivePlayerEconomySnapshot = (
   if (bonusSupply) resourceSlots.bonusSupply = bonusSupply;
   const goldSources = new Map<string, EconomyBucket>();
   const goldSinks = new Map<string, EconomyBucket>();
-  let townCount = 0;
+  const townTiers: (string | undefined)[] = [];
   const foodSources = new Map<string, EconomyBucket>();
   const foodSinks = new Map<string, EconomyBucket>();
   const titaniumSources = new Map<string, EconomyBucket>();
@@ -118,7 +119,7 @@ export const buildLivePlayerEconomySnapshot = (
       dormantEconomicStructureKeys,
       false
     );
-    if (town) townCount += 1;
+    if (town) townTiers.push(town.populationTier);
     if (town && town.goldPerMinute > 0) addBucket(goldSources, "Towns", town.goldPerMinute, { count: 1 });
     if (town && (town.foodUpkeepPerMinute ?? 0) > 0) addBucket(foodSinks, "Town", town.foodUpkeepPerMinute ?? 0, { count: 1 });
     if (tile.dockId) {
@@ -165,7 +166,8 @@ export const buildLivePlayerEconomySnapshot = (
     }
   }
 
-  if (townCount > 0) addBucket(goldSinks, TOWN_ADMINISTRATION_LABEL, townAdministrationCoinPerMinute(townCount), { count: townCount });
+  const grossGold = [...goldSources.values()].reduce((sum, bucket) => sum + bucket.amountPerMinute, 0) + (player?.integrityIncomePerMinute ?? 0);
+  for (const row of townCostRows(townTiers, grossGold)) addBucket(goldSinks, row.label, row.coinPerMinute, { count: row.count });
 
   const paidFor = player?.regimentsPaidFor ?? 0;
   const result = withRegimentUpkeepLine(buildEconomyResult({

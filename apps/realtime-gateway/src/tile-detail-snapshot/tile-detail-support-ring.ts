@@ -67,6 +67,7 @@ export const derivedTownSupportStructures = (
 ): {
   hasManufactory: boolean;
   manufactoryCount: number;
+  hasTradeNexus: boolean;
   hasIncubationEngine: boolean;
   clearingHouseActive: boolean;
   // Census Hall: discounts this town's tier upgrade (townTierUpgradeGoldCost).
@@ -87,6 +88,7 @@ export const derivedTownSupportStructures = (
   aggregateCounts: Partial<Record<ModifierStructureType, number>>;
 } => {
   let manufactoryCount = 0;
+  let hasTradeNexus = false;
   let hasIncubationEngine = false;
   // manufactory-stacking task: no town-level Clearing House signal previously
   // existed on this fallback path — detected here the same support-ring way
@@ -106,6 +108,7 @@ export const derivedTownSupportStructures = (
     const structure = parseStructure<{ type?: string; status?: string; converterMode?: string }>(candidate.economicStructureJson);
     if (!structure || structure.status !== "active" || !structure.type) continue;
     if (structure.type === "MANUFACTORY") manufactoryCount += 1;
+    if (structure.type === "TRADE_NEXUS") hasTradeNexus = true;
     if (structure.type === "INCUBATION_ENGINE") hasIncubationEngine = true;
     if (structure.type === "CLEARING_HOUSE") clearingHouseActive = true;
     if (CONVERTER_TOWN_MODIFIER_TYPE_SET.has(structure.type)) {
@@ -121,7 +124,7 @@ export const derivedTownSupportStructures = (
   }
   // Ring tiles assigned to this town only, never the town tile: the rule the sim charges with.
   const hasCensusHall = snapshotTownHasCensusHallDiscount(tilesByKey, ownerId, x, y);
-  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, hasCensusHall, converterGoldPerMinute, aggregateCounts };
+  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasTradeNexus, hasIncubationEngine, clearingHouseActive, hasCensusHall, converterGoldPerMinute, aggregateCounts };
 };
 
 export const derivedTownIsFed = (

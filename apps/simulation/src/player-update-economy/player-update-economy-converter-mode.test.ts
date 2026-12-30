@@ -1,3 +1,4 @@
+import { plainTownCoinPerMinute } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
@@ -140,10 +141,8 @@ describe("converter mode economy", () => {
     it("does not double-count a support-ring converter's gold in total incomePerMinute", () => {
       const player = makePlayer();
       const withConverter = buildPlayerUpdateEconomySnapshot(player, summaryForTiles(townPlusConverterTiles()), townPlusConverterTiles());
-      const townOnlyTiles = new Map([["10,10", townPlusConverterTiles().get("10,10")!]]);
-      const withoutConverter = buildPlayerUpdateEconomySnapshot(makePlayer(), summaryForTiles(townOnlyTiles), townOnlyTiles);
       const converterAmount = 10 / 1440;
-      expect(withConverter.incomePerMinute).toBeCloseTo(withoutConverter.incomePerMinute + converterAmount, 5);
+      expect(withConverter.incomePerMinute).toBeCloseTo(plainTownCoinPerMinute(1, 1) + converterAmount, 5) // the converter also starts the town's own coin;
     });
 
     it("still pays a converter as standalone empire income when it is NOT in any town's support ring", () => {

@@ -35,7 +35,10 @@ const setup = () => {
         { x: 11, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
         { ...TOWN, terrain: "LAND", town: { ...WORLDGEN_TRADE_TOWN } },
         { x: 12, y: 11, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FISH" },
-        { x: 9, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", resource: "FISH" }
+        { x: 9, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", resource: "FISH" },
+        { x: 9, y: 11, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", resource: "FISH" },
+        // A town makes coin once it has a working coin building.
+        { x: 13, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "MANUFACTORY", status: "active" } }
       ],
       activeLocks: []
     }
@@ -83,9 +86,11 @@ describe("a captured Trade Town, garrisoned and fed, earns and shows its Coin", 
     runtime.tickPopulationGrowth(now());
     expect(lastTownWire(seen)).toEqual(expect.objectContaining({ isFed: false, goldPerMinute: 0 }));
 
-    // Feed it: garrison the second FISH.
-    runtime.submitCommand(command("feed-town", "SETTLE", { x: 9, y: 10 }));
-    await settle();
+    // Feed it and its Manufactory: garrison the other two FISH.
+    for (const y of [10, 11]) {
+      runtime.submitCommand(command(`feed-town-${y}`, "SETTLE", { x: 9, y }));
+      await settle();
+    }
     runtime.tickPopulationGrowth(now());
     const town = lastTownWire(seen);
     expect(town?.isFed).toBe(true);
