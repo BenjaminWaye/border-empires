@@ -4,10 +4,11 @@
 // screen shows these under its biota row.
 
 import { RESOURCE_NETWORKS, TECH_REQUIREMENTS_BY_STRUCTURE, wrappedChebyshevDistance } from "@border-empires/shared";
-import type { Tile } from "../client-types.js";
+import type { TechInfo, Tile } from "../client-types.js";
+import { firstOpenTech, type FirstOpenTech } from "./client-hud-v2-first-open-tech.js";
 
 export type BiotaStep =
-  | { kind: "research"; techId: string; techName: string }
+  | { kind: "research"; techId: string; techName: string; first?: FirstOpenTech }
   /** Slots your towns held longer received (they are supplied first). */
   | { kind: "taken"; slots: number }
   /** build: your garrisoned site, charter researched. owned: the same site before the charter. inactive: an Estate switched off or being removed. */
@@ -20,7 +21,7 @@ export type BiotaStep =
    * is claimed and garrisoned ("garrison"), or not until a building makes room ("full": every plot built); absent
    * when unknown, when the town has no plots listed, or while a plot is still in progress.
    */
-  | { kind: "vivarium"; researched: boolean; lead?: true; plots?: VivariumPlots };
+  | { kind: "vivarium"; researched: boolean; lead?: true; plots?: VivariumPlots; first?: FirstOpenTech };
 
 export type VivariumPlots = "open" | "garrison" | "full";
 
@@ -30,6 +31,8 @@ export type BiotaStepInput = {
   techIds: readonly string[];
   /** Tech names for the charter (state.techCatalog); falls back to the id. */
   techName?: string | undefined;
+  /** The Manifests, to name the one to commission first when the goal needs others. */
+  techs?: readonly TechInfo[] | undefined;
   /** Biota slots your other towns received (sum of ManpowerBreakdown.biotaTowns[].received, this town excluded). */
   otherTownsSlots: number;
   /** The town, to pick the nearest site (wrapped distance). */
@@ -52,7 +55,11 @@ const VIVARIUM_TECH = TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!;
 export const biotaSteps = (input: BiotaStepInput): BiotaStep[] => {
   const steps: BiotaStep[] = [];
   const hasCharter = input.techIds.includes(CHARTER);
-  if (!hasCharter) steps.push({ kind: "research", techId: CHARTER, techName: input.techName ?? CHARTER });
+  const towards = (goal: string): { first?: FirstOpenTech } => {
+    const first = input.techIds.includes(goal) ? undefined : firstOpenTech(goal, input.techIds, input.techs ?? []);
+    return first ? { first } : {};
+  };
+  if (!hasCharter) steps.push({ kind: "research", techId: CHARTER, techName: input.techName ?? CHARTER, ...towards(CHARTER) });
   if (input.otherTownsSlots > 0) steps.push({ kind: "taken", slots: input.otherTownsSlots });
   const distance = (t: Tile): number => wrappedChebyshevDistance(t.x, t.y, input.from.x, input.from.y);
   const nearer = (t: Tile, best: Tile | undefined): boolean => !best || distance(t) < distance(best);
@@ -78,7 +85,7 @@ export const biotaSteps = (input: BiotaStepInput): BiotaStep[] => {
   else if (seen) steps.push({ kind: "capture", x: seen.x, y: seen.y });
   else steps.push({ kind: ownsAny ? "more" : "search" });
   const plots = vivariumPlots(input.plots);
-  const vivarium: BiotaStep = { kind: "vivarium", researched: input.techIds.includes(VIVARIUM_TECH), ...(plots ? { plots } : {}) };
+  const vivarium: BiotaStep = { kind: "vivarium", researched: input.techIds.includes(VIVARIUM_TECH), ...(plots ? { plots } : {}), ...towards(VIVARIUM_TECH) };
   // No biota of your own to develop (none seen, only deposits you'd have to claim or capture, or yours all used): the Vivarium is the
   // fix, so it leads, after the "towns held longer" note; the charter and deposits follow as the other way.
   if (idle || inactive || building) return [...steps, vivarium];

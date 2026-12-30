@@ -46,7 +46,7 @@ import { renderTownsScreen, townsClick } from "./client-hud-v2-towns-runtime.js"
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { allyStatusLabel } from "../client-fealty/client-fealty.js";
-import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
+import { recordedFealtyLookupFor, standingOathFor } from "../client-fealty/client-fealty-recorded.js";
 import { fealtyAcceptSent, fealtyAcceptState, secondLiegeNote, secondLiegeTapArms } from "../client-fealty/client-second-liege.js";
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
@@ -185,6 +185,7 @@ const renderRanks = (deps: HudV2Deps): void => {
     nameOf: (id: string) => nameOf(deps, id),
     colorOf: (id: string) => deps.ownerColor(id),
     crestOf: (id: string) => crestFor(deps.state, id),
+    oathWith: standingOathFor(deps.state),
     longestRoad: deps.state.liveLongestRoad
   };
   writeHtml("v2s-head-right", ranksBannerHtml(input));

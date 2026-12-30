@@ -68,7 +68,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockTitaniumWeaponsFactory" && value === true) return "Unlocks Titanium Weapons Factory";
   if (key === "unlockUmbriteWeaponsFactory" && value === true) return "Unlocks Umbrite Weapons Factory";
   if (key === "unlockTitaniumLevy" && value === true) return "Unlocks The Titanium Levy";
-  if (key === "musterMaxTilesAdd" && typeof value === "number") return `Muster tile cap +${value}`;
+  if (key === "musterMaxTilesAdd" && typeof value === "number") return `Muster flags at once +${value}`;
   if (key === "revealResource" && typeof value === "string") return `Reveals ${value.charAt(0).toUpperCase()}${value.slice(1).toLowerCase()}`;
   if (key === "dockGoldOutputMult" && typeof value === "number") return `Dock income +${Math.round((value - 1) * 100)}%`;
   if (key === "dockConnectionBonusPerLink" && typeof value === "number") return `Connected dock income +${Math.round(value * 100)}% per link`;

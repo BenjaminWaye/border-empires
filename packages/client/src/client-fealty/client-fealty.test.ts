@@ -1,3 +1,4 @@
+import { standingOathFor } from "./client-fealty-recorded.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -109,5 +110,17 @@ describe("allianceAnswerCounterpart", () => {
     const before = { allies: ["ai-1"], incomingAllianceRequests: [], outgoingAllianceRequests: [] };
     expect(allianceAnswerCounterpart(before, { allies: ["ai-1", "ai-3"] })).toBe("ai-3");
     expect(allianceAnswerCounterpart(before, {})).toBeUndefined();
+  });
+});
+
+describe("standing oath", () => {
+  it("counts a recorded bond, never an offer still waiting for an answer", () => {
+    const fealty = { liegePlayerId: "me" };
+    const oath = standingOathFor({
+      me: "me", allies: ["vassal"], allianceFealty: { vassal: fealty } as never,
+      incomingAllianceRequests: [{ fromPlayerId: "asker", toPlayerId: "me", fealty }] as never, outgoingAllianceRequests: []
+    });
+    expect(oath("vassal")).toBe("DEMAND");
+    expect(oath("asker")).toBeUndefined();
   });
 });

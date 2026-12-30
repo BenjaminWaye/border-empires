@@ -6,7 +6,7 @@
 import { AGRICULTURE_FISH_FOOD_SLOT_BONUS } from "@border-empires/shared";
 import { structureArtIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
 import { abilityIconHtml } from "../client-ability-icons/client-ability-icons.js";
-import { crystalAbilityInfoButtonHtml, relatedCrystalAbilitiesForTech } from "../client-crystal-ability-info/client-crystal-ability-info.js";
+import { crystalAbilityInfoButtonHtml, crystalAbilityInfoForKey, relatedCrystalAbilitiesForTech } from "../client-crystal-ability-info/client-crystal-ability-info.js";
 import { effectSummaryLabel } from "../client-tech-html/client-tech-html.js";
 import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
 import { relatedStrategicResourcesForTech, resourceDiscoveryInfo } from "../client-resource-discovery-info.js";
@@ -61,7 +61,9 @@ export const manifestGainRows = (tech: TechInfo, deps: ManifestGainDeps): Manife
     rows.push({ kind: "structure", icon: structureIcon(type), html: `Build ${deps.structureInfoButtonHtml(type)}`, ...(detail ? { detail } : {}) });
   }
   for (const key of relatedCrystalAbilitiesForTech(tech)) {
-    rows.push({ kind: "ability", icon: abilityIconHtml(key, "manifest-gain__img"), html: `Ability: ${crystalAbilityInfoButtonHtml(key)}` });
+    // What it does, like a building's row: "Siphon" alone couldn't be judged (fast playtest run 10, pt-techtree).
+    const detail = firstSentence(crystalAbilityInfoForKey(key, { formatCooldownShort: String })?.detail);
+    rows.push({ kind: "ability", icon: abilityIconHtml(key, "manifest-gain__img"), html: `Ability: ${crystalAbilityInfoButtonHtml(key)}`, ...(detail ? { detail } : {}) });
   }
   for (const resource of relatedStrategicResourcesForTech(tech)) {
     const label = resource.charAt(0) + resource.slice(1).toLowerCase();

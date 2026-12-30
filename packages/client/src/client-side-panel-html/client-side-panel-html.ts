@@ -1,4 +1,4 @@
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, wrappedChebyshevDistance } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
@@ -68,7 +68,7 @@ export const musterStatusText = (
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = musterBaseStatusText(flag, nowMs);
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -95,6 +95,13 @@ export const musterFightIsClaim = (
   const tile = tileAt(muster.fightX, muster.fightY);
   if (!tile) return false;
   return tile.ownerId === undefined ? tile.fogged !== true : tile.ownerId === me;
+};
+
+/** " 4 tiles to go." while a march claims or fights its way: its figures moved with nothing to say how far it had got (run 12, pt-warlord). */
+const marchTilesToGo = (flag: Pick<ManpowerPanelMusterFlag, "mode" | "inFlight" | "fightX" | "fightY" | "targetX" | "targetY">): string => {
+  if (flag.mode !== "MARCH" || !flag.inFlight || flag.fightX === undefined || flag.fightY === undefined || flag.targetX === undefined || flag.targetY === undefined) return "";
+  const left = wrappedChebyshevDistance(flag.fightX, flag.fightY, flag.targetX, flag.targetY);
+  return left > 0 ? ` ${left} ${left === 1 ? "tile" : "tiles"} to go.` : "";
 };
 
 const musterBaseStatusText = (

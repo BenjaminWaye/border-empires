@@ -56,7 +56,8 @@ const makeState = () => ({
   authSessionReady: true,
   profileSetupRequired: false,
   bridgeDebugSeasonId: "season-1",
-  authEmail: "a@example.com"
+  authEmail: "a@example.com",
+  me: ""
 });
 
 const timelineWith = (overrides: Partial<Record<string, unknown>> = {}) => ({

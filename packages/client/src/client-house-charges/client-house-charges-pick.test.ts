@@ -72,6 +72,12 @@ describe("House Charges keep choice", () => {
     card!.click();
     // The untouched default pair steps aside: the tap starts the player's own pick (houseChargePickAfterTap).
     expect(state.houseChargesDraftKeep).toEqual(["c"]);
+    // The card's face does the same (fast playtest run 12, pt-oldphone: its button was below the screen); Show on map keeps nothing.
+    const face = panelEl.querySelector('[data-house-charge-pick="a"]')!.closest(".hcd-card")!;
+    face.querySelector<HTMLElement>("[data-house-charge-jump]")!.click();
+    expect(state.houseChargesDraftKeep).toEqual(["c"]);
+    panelEl.querySelector('[data-house-charge-pick="a"]')!.closest(".hcd-card")!.querySelector<HTMLElement>(".hc-text")!.click();
+    expect(state.houseChargesDraftKeep).toEqual(["c", "a"]);
   });
 
   // Review of #2878: opening the read-more changed the panel's HTML, so it was rewritten, dropping focus.

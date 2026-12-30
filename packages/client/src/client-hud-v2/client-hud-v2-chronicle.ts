@@ -14,7 +14,7 @@ import type { OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { awayNewsSince, awayNewsUntil, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
-import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
+import { chronicleProgressHtml, chronicleRankHtml, type ProgressDelta, type RankMove } from "./client-hud-v2-chronicle-progress.js";
 import { awayDiplomacyHtml } from "./client-hud-v2-chronicle-away-diplomacy.js";
 import type { ChronicleSurvey } from "../client-occupation-survey.js";
 import type { TruceRequest } from "../client-types.js";
@@ -48,6 +48,8 @@ export type ChronicleInput = {
   manifest?: { gold: number; cost: number | undefined };
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
+  /** How the rank changed since the last visit. */
+  rankMove?: RankMove | undefined;
   /** Open resource survey clues (not yet researched); they outlive the timeline. */
   surveys?: readonly ChronicleSurvey[];
 };
@@ -227,14 +229,16 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   // Progress is about the player's own standing, so a rival filter hides it. It sits in the scrolling list, after
   // the unread results and losses: above the list it left a short phone one visible row.
   const progress = input.rivalFilter ? "" : chronicleProgressHtml(input.progress ?? []);
+  const rankMove = input.rivalFilter ? "" : chronicleRankHtml(input.rankMove);
   const days = groups.filter((g) => !isLifted(g));
   const list = groups.length > 0 || progress
     ? `${groups.filter(isLifted).map(groupHtml).join("")}${progress}${days.map(groupHtml).join("")}`
     : `<div class="v2s-empty">No activity in the last ${timelineSpanText(timeline)}</div>`;
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
-    ? ""
+    ? rankMove
     : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, openMarches: input.openMarches, manifest: input.manifest })
+      + rankMove
       + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
   // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.

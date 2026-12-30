@@ -249,8 +249,11 @@ func _weakest_text(targets: Array, commits: Dictionary) -> String:
 	var weakest := _weakest(targets, commits)
 	if weakest.is_empty():
 		return "Calculating win chance..." if _pending(targets) > 0 else ""
-	var loading := " · %d more loading" % _pending(targets) if _pending(targets) > 0 else ""
-	return "Lowest win %d%% at %s%s" % [int(round(float(weakest["chance"]) * 100.0)), orders.state.at(int(weakest["tile"])), loading]
+	var at := "%d%% at %s" % [int(round(float(weakest["chance"]) * 100.0)), orders.state.at(int(weakest["tile"]))]
+	var unknown := _pending(targets)
+	if unknown > 0:
+		return "%d %s not known yet · lowest win so far %s" % [unknown, "tile" if unknown == 1 else "tiles", at]
+	return "Lowest win %s" % at
 
 
 func _weakest(targets: Array, commits: Dictionary) -> Dictionary:

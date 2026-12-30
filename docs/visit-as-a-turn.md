@@ -20,7 +20,7 @@ Status: active proposal
 > hours (`MANPOWER_REFILL_WINDOW_MS`), so a day holds about four turns. Build
 > time does not follow manpower cost: it is a flat 60 s for a structure that
 > costs manpower (`STRUCTURE_BUILD_MS`), instant for 0-manpower structures and
-> the first five Relay Beacons, and shortened by build-speed effects (see
+> the first five Relay Beacons, 30 s for later Relay Beacons (2026-12-29), and shortened by build-speed effects (see
 > `docs/game-mechanics.md` §5). See `docs/core-loop.md` §1.1.
 
 ## 1. The problem

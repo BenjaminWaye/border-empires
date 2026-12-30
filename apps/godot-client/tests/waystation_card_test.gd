@@ -18,8 +18,11 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	check.call(card._about.visible and card._medals[1].open and not card._medals[0].open, "waystation: pressing a picture opens its details alone")
 	card._medals[1].button.pressed.emit()
 	check.call(not card._about.visible, "waystation: pressing it again closes them")
-	card._act(card._medals[1])
-	check.call(worn == [1], "waystation: Wear puts the look on")
+	card._medals[1].button.pressed.emit()
+	# Review of #3432: the card stays up after Wear, and the button said nothing had happened.
+	var wear: Button = card._about.find_children("*", "Button", true, false).filter(func(node: Button) -> bool: return node.text == "Wear")[0]
+	wear.pressed.emit()
+	check.call(worn == [1] and wear.text == "Wearing" and wear.disabled, "waystation: Wear puts the look on, and says so")
 	for id: String in WaystationCard.finds():
 		check.call(WaystationCard.find_texture({"cosmeticId": id, "color": Color("b8322a")}) != null, "waystation: %s has a picture" % id)
 	for file: String in WaystationCard.ART.values():
