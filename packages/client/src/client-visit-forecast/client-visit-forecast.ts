@@ -74,6 +74,7 @@ const count = (n: number): string => n.toLocaleString("en-US");
 
 const RETURN_REASON: Partial<Record<ForecastKind, string>> = {
   builds: "your slots are free again",
+  manpower_batch: "the next manpower batch lands",
   manpower_full: "manpower is full",
   town_ready: "a town can be upgraded",
   manifest: "you can afford your next Manifest",

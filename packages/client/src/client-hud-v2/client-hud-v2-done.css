@@ -41,13 +41,10 @@ body.hud-v2-compact .hud-v2-face-done .hud-v2-face-word { font-size: 13px; }
 .hud-v2-done-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px 0 14px; }
 .hud-v2-done-title { margin: 0; font-family: var(--v2-display); font-size: 17px; font-weight: 700; color: var(--v2-gold-hi); }
 .hud-v2-done-close { width: 44px; height: 44px; border: 0; background: transparent; color: var(--v2-soft); }
-.hud-v2-done-left, .hud-v2-done-results, .hud-v2-done-unspent { margin: 0; padding: 0 14px 10px; font-size: 14px; line-height: 1.35; }
+.hud-v2-done-left, .hud-v2-done-unspent { margin: 0; padding: 0 14px 10px; font-size: 14px; line-height: 1.35; }
 .hud-v2-done-left b { font-family: var(--v2-mono); color: var(--v2-gold-hi); }
 .hud-v2-done-unspent { padding: 8px 14px 0; color: var(--v2-soft); }
 .hud-v2-done-attack { border-left-color: var(--v2-red-hi); }
-.hud-v2-done-h { padding: 2px 14px 4px; font-family: var(--v2-display); font-size: 12px; font-weight: 700; color: var(--v2-gold); }
-.hud-v2-done-ahead { display: grid; gap: 6px; margin: 0; padding: 0 14px 0 30px; font-size: 14px; line-height: 1.35; }
-.hud-v2-done-more { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--v2-gold-hi); font-size: 13px; }
 .hud-v2-done-anyway {
   display: block; width: calc(100% - 28px); min-height: 44px; margin: 12px 14px 0; border: 1px solid var(--v2-gold);
   background: var(--v2-chip); color: var(--v2-gold-hi); font-family: var(--v2-display); font-size: 14px; font-weight: 700;

@@ -1,8 +1,7 @@
-// The manpower orb's action button and the sheet its "I'm done" opens (docs/visit-as-a-turn.md §2.4). Markup only;
-// client-hud-v2-done-runtime.ts works out what it shows.
+// The manpower orb's action button and the list its "I'm done" opens (docs/visit-as-a-turn.md §2.4). Markup only;
+// client-hud-v2-done-runtime.ts works out what it shows. The recap that follows is client-visit-recap.ts.
 
 import { faceIconSvg } from "./client-hud-v2-face-icons.js";
-import { formatAhead, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { DONE_SUGGESTION_CAP, doneFace, doneKey, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 
 const esc = (text: string): string =>
@@ -36,29 +35,3 @@ const suggestionHtml = (row: DoneSuggestion): string => {
 
 export const doneSuggestionsHtml = (rows: readonly DoneSuggestion[], manpower: number): string =>
   `${headHtml("Before you go")}<p class="hud-v2-done-left"><b>${Math.floor(manpower).toLocaleString("en-US")}</b> manpower left</p>${rows.slice(0, DONE_SUGGESTION_CAP).map(suggestionHtml).join("")}${rows.length > DONE_SUGGESTION_CAP ? `<p class="hud-v2-done-unspent">+${rows.length - DONE_SUGGESTION_CAP} more</p>` : ""}<button type="button" class="hud-v2-done-anyway" data-hud-v2-done="anyway">I'm done anyway</button>`;
-
-export const SIGN_OFF_AHEAD_CAP = 3;
-
-export type SignOffInput = {
-  forecast: VisitForecast;
-  /** This visit's results; undefined while they load. */
-  results: readonly string[] | undefined;
-  manpower: number;
-};
-
-/** Things with a time come first in the forecast; orders without one follow. */
-export const signOffHtml = (input: SignOffInput): string => {
-  const { forecast, results } = input;
-  const back = forecast.returnIn;
-  const ahead = forecast.items.slice(0, SIGN_OFF_AHEAD_CAP).map((item) => `<li>${esc(item.text)}</li>`).join("");
-  const more = forecast.items.length - SIGN_OFF_AHEAD_CAP;
-  const left = Math.floor(input.manpower);
-  return [
-    headHtml(back ? `See you in ${formatAhead(back.inMs)}` : "See you soon"),
-    back ? `<p class="hud-v2-done-left">When ${esc(back.reason)}</p>` : "",
-    // Above the rest: at the foot of the card a full pool was easy to miss (fast playtest run 4, pt-predator).
-    left > 0 ? `<p class="hud-v2-done-left"><b>${left.toLocaleString("en-US")}</b> manpower unspent</p>` : "",
-    results && results.length > 0 ? `<div class="hud-v2-done-h">This visit</div><p class="hud-v2-done-results">${results.map(esc).join(" · ")}</p>` : "",
-    ahead ? `<div class="hud-v2-done-h">While you are away</div><ul class="hud-v2-done-ahead">${ahead}</ul>${more > 0 ? `<button type="button" class="hud-v2-done-more" data-hud-v2-done="ahead">+${more} more ›</button>` : ""}` : ""
-  ].join("");
-};

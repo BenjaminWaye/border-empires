@@ -7,6 +7,7 @@ import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
 import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
 import { CLEAR_ATTACK_WINDOW_ENTRY } from "./client-changelog-clear-attack-window.js";
 import { ORB_EXPLORE_ENTRY } from "./client-changelog-orb-explore.js";
+import { VISIT_RECAP_ENTRY } from "./client-changelog-visit-recap.js";
 import { SLOW_FLAG_ENTRY } from "./client-changelog-slow-flag.js";
 import { FIRST_WIN_ENTRY } from "./client-changelog-first-win.js";
 import { WHILE_AWAY_ENTRY } from "./client-changelog-while-away.js";
@@ -238,5 +239,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CLEAR_ATTACK_WINDOW_ENTRY,
   FIRST_WIN_ENTRY,
   SLOW_FLAG_ENTRY,
-  ORB_EXPLORE_ENTRY
+  ORB_EXPLORE_ENTRY,
+  VISIT_RECAP_ENTRY
 ];

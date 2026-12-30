@@ -6,7 +6,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { resetDoneForTests } from "./client-hud-v2-done-runtime.js";
-import { doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { doneSuggestionsHtml } from "./client-hud-v2-done.js";
 import { guideInputSignals, resetGuideInputSignalsForTests } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { installHudV2 } from "./client-hud-v2.js";
 import { forgetMyTowns } from "./client-hud-v2-town-runtime.js";
@@ -34,6 +34,7 @@ afterAll(() => { vi.useRealTimers(); });
 const q = <T extends HTMLElement>(selector: string): T | null => document.querySelector<T>(selector);
 const press = (): void => q("#hud-v2-orb-wrap [data-hud-v2-done='press']")!.click();
 const sheet = (): HTMLElement => q("#hud-v2-done")!;
+const recap = (): HTMLElement => q("#hud-v2-recap")!;
 
 const install = (setup: (s: typeof state) => void) => {
   resetDoneForTests();
@@ -76,9 +77,10 @@ describe("the orb's action button", () => {
     // The ring and plate round it still open Manpower.
     expect(hud.q(".hud-v2-orb")?.dataset.hudV2Open).toBe("manpower");
     hud.press();
-    expect(hud.sheet().hidden).toBe(false);
-    expect(hud.sheet().textContent).toContain("See you");
-    expect(hud.sheet().textContent).toContain("692 manpower unspent");
+    expect(hud.sheet().hidden).toBe(true);
+    expect(recap().hidden).toBe(false);
+    expect(recap().textContent).toContain("See you");
+    expect(recap().textContent).toContain("692 manpower unspent");
     // This visit's results are asked for, without the answer opening the Chronicle over the sheet.
     expect(hud.deps.sendGameMessage).toHaveBeenCalledWith({ type: "REQUEST_PERSONAL_ACTIVITY" }, expect.any(String));
     expect(hud.state.activityDashboard.autoOpenedThisSession).toBe(true);
@@ -111,10 +113,10 @@ describe("the orb's action button", () => {
     expect(hud.sheet().textContent).toContain("692 manpower left");
     expect(hud.sheet().textContent).toContain("You are under attack");
     hud.q("[data-hud-v2-done='anyway']")!.click();
-    expect(hud.sheet().textContent).toContain("See you");
+    expect(recap().textContent).toContain("See you");
     // It must not fall back to the list on the next checks.
     later(12_000);
-    expect(hud.sheet().textContent).toContain("See you");
+    expect(recap().textContent).toContain("See you");
   });
 
   it("can be done early from the Manpower panel, whatever is still offered", () => {
@@ -206,22 +208,44 @@ describe("the orb's action button", () => {
   it("closes on Esc without also opening Settings", () => {
     const hud = install(() => undefined);
     hud.press();
+    expect(recap().hidden).toBe(false);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(hud.sheet().hidden).toBe(true);
+    expect(recap().hidden).toBe(true);
     expect(hud.deps.setActivePanel).not.toHaveBeenCalledWith("settings");
     expect(screen.id).toBeNull();
   });
 });
 
-it("escapes names in the sign-off and shows three things ahead", () => {
-  const items = ["<b>x</b>", "two", "three", "four"].map((text) => ({ kind: "queue" as const, text }));
-  const html = signOffHtml({ forecast: { items, returnIn: { inMs: 13_500_000, reason: "manpower is full" } }, results: ["+12 tiles", "3 built"], manpower: 0 });
-  expect(html).toContain("See you in 3h 45m");
-  expect(html).toContain("+12 tiles · 3 built");
-  expect(html).toContain("&lt;b&gt;x");
-  expect(html).toContain("+1 more");
-  expect(html).not.toContain("four");
-  expect(html).not.toContain("unspent");
+describe("the recap", () => {
+  it("counts this visit's results up to the real figures, once they have loaded", () => {
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 16));
+    const hud = install(() => undefined);
+    hud.press();
+    hud.state.activityDashboard.loading = false;
+    hud.state.activityDashboard.timeline = { cards: [{ kind: "TERRITORY_FLIP_GROUP", direction: "GAINED", tileCount: 1_271, occurredAt: Date.now() + 1 }] } as never;
+    later();
+    expect(recap().querySelector(".hud-v2-recap-title")?.textContent).toBe("A bigger empire");
+    expect(recap().querySelector(".hud-v2-recap-stat")?.textContent).toBe("+1,271tiles");
+    hud.state.activityDashboard.timeline = undefined as never;
+    vi.unstubAllGlobals();
+  });
+
+  it("goes back to the map on Keep playing", () => {
+    install(() => undefined).press();
+    q("#hud-v2-recap [data-hud-v2-done='close']")!.click();
+    expect(recap().hidden).toBe(true);
+  });
+
+  it("says so when the browser won't let it close the tab", () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => undefined);
+    install(() => undefined).press();
+    q("#hud-v2-recap [data-hud-v2-done='exit']")!.click();
+    expect(close).toHaveBeenCalledOnce();
+    later(1_000);
+    expect(recap().textContent).toContain("Your browser won't let the game close this tab");
+    expect(q("#hud-v2-recap [data-hud-v2-done='close']")).not.toBeNull();
+    close.mockRestore();
+  });
 });
 
 it("lists three things and says how many more there are", () => {

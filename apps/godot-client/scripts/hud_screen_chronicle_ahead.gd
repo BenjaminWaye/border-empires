@@ -11,7 +11,7 @@ const FLAG_CAP := 3
 const MIN_RETURN_MS := 15.0 * 60000.0
 const MANIFEST_MAX_MS := 3.0 * 86400000.0
 const RETURN_REASON := {
-	"builds": "your slots are free again", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
+	"builds": "your slots are free again", "manpower_batch": "the next manpower batch lands", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
 	"manifest": "you can afford your next Manifest", "hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
 }
 const BUILD_KEYS := ["fort", "observatory", "siegeBattery", "economicStructure"]
