@@ -42,6 +42,7 @@ export type RuntimeState = {
     wonderLastFreeRushBuyAt?: number;
     revealedEmpireId?: string;
     wonderTechGoldDiscount?: number;
+    manifestsGifted?: number;
     eventLog?: PlayerEventLogEntry[];
     strategicResources: Partial<Record<StrategicResourceKey, number>>;
     allies: string[];

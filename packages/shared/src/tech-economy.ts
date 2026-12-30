@@ -28,6 +28,19 @@ export const techGoldCostForResearchedCount = (researchedCount: number): number 
 };
 
 /**
+ * How many Manifests raise a House's next price: the ones it holds, less those a waystation gave it (owner decision
+ * 2026-12-30: a gift took a first Manifest from 10 to 40 Coin before the player had bought anything).
+ */
+export const pricedManifestCount = (heldCount: number, giftedCount = 0): number => Math.max(0, heldCount - Math.max(0, giftedCount));
+
+/** The count behind an undiscounted price: what a client works on from, since the server's price already leaves gifts out. */
+export const pricedManifestCountForPrice = (price: number): number => {
+  let count = 0;
+  while (techGoldCostForResearchedCount(count) < price) count += 1;
+  return count;
+};
+
+/**
  * The Coin a House pays for its next Manifest: the shared price less its
  * discount fraction (the Calculating Engine wonder: 0.1), rounded up. The
  * simulation charges this; every displayed Manifest price goes through it.

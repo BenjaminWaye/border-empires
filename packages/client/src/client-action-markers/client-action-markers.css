@@ -42,6 +42,7 @@
   text-align: center;
   text-wrap: balance;
 }
+.action-marker-away .action-marker-ring { display: none; }
 /* A prize won in a fight: a gold plate that lands on the tile, over two wide rings. */
 .action-marker-win .action-marker-label {
   padding: 7px 14px;

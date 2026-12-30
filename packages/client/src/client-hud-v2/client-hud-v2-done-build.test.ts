@@ -66,3 +66,24 @@ it("asks towns at most every 30 s while the sheet is open", () => {
   pass(29_000);
   expect(world.slowChecks - before).toBeLessThanOrEqual(1);
 });
+
+// Fast playtest run 15 (pt-predator, pt-warlord): the button changed job between the look and the tap.
+it("keeps its offer when something comes up ahead of it, and lets a tap right after a change go", () => {
+  expect(face().textContent).toContain("Garrison");
+  // The slow check now finds a building, which is listed first: the button does not jump to it.
+  look(); // Garrison looked at
+  expect(face().textContent).toContain("Build");
+  world.canBuild = false;
+  state.activeDevelopmentProcessCount = 3;
+  renderDone(deps, [], false, Date.now()); // the building went, by itself
+  expect(face().textContent).not.toContain("Build");
+  const hide = vi.mocked(deps.actionFlow.hideTileActionMenu);
+  hide.mockClear();
+  expect(doneClick(deps, face(), () => undefined)).toBe(true); // swallowed
+  expect(hide).not.toHaveBeenCalled();
+  const said = face().textContent;
+  vi.advanceTimersByTime(1_000);
+  doneClick(deps, face(), () => undefined);
+  renderDone(deps, [], false, Date.now());
+  expect(face().textContent).not.toBe(said);
+});

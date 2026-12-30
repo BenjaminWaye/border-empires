@@ -10,8 +10,9 @@
 // validated there against the player's vision), and answers AI_ENVOY.
 // It also comes from a House that saw the player's land first (owner decision
 // 2026-12-27): the simulation sends HOUSES_SAW_YOU, and the client asks for that
-// House's card without a tile. Such a card has no anchor and shows no border,
-// because where the House is stays the player's to find.
+// House's card without a tile. Such a card has no anchor and shows no border:
+// it says only a rough compass direction (owner decision 2026-12-30), because
+// where the House is stays the player's to find.
 // No backfill: on the first load after this shipped, the client sends the
 // Houses it can already see (AI_ENVOY_SEED); a player with no record yet has
 // them recorded as met without any card. The AI card's buttons send the
@@ -20,6 +21,7 @@
 // pressed: counted, and refusing a demand lowers that AI's attitude a step.
 import { z } from "zod";
 
+import type { CompassDirection } from "../compass-direction/compass-direction.js";
 import { LEGACY_SEASONAL_AI_NAMES, legacySeasonalAiNameForId } from "../seasonal-ai-names/seasonal-ai-names.js";
 
 /** How an envoy speaks: a demand for fealty, an offer of truce, or an offer of trade. */
@@ -87,7 +89,8 @@ export type AiEnvoyPayload = AiEnvoyAiPayload | AiEnvoyHousePayload;
 
 /** Simulation to client: Houses that have seen the player's land; each may owe a first-contact card. */
 export const HOUSES_SAW_YOU_MESSAGE_TYPE = "HOUSES_SAW_YOU";
-export type HousesSawYouPayload = { type: typeof HOUSES_SAW_YOU_MESSAGE_TYPE; houseIds: string[] };
+/** `directions`: roughly which way each House's base lies from the player's (owner, 2026-12-30), never how far or where. Left out for a House with no base standing. */
+export type HousesSawYouPayload = { type: typeof HOUSES_SAW_YOU_MESSAGE_TYPE; houseIds: string[]; directions?: Record<string, CompassDirection> };
 
 /** The player's envoys for one Sector Contest, as stored on the profile. */
 export type AiEnvoyShownRecord = { aiEnvoyShownIds?: string[]; aiEnvoyShownSeasonId?: string };

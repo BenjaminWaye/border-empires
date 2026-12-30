@@ -21,6 +21,14 @@ describe("Manifest price escalation is shown before you commission", () => {
     expect(manifestCostAfterCommission(new Set(["a", "b", "c", "plastics"]), "radar")).toBe(170);
   });
 
+  // Owner decision 2026-12-30: a waystation's Manifest is held but not counted in the price.
+  it("works on from the price, not from how many are held", () => {
+    const tooling = tech("tooling", 10);
+    const html = manifestDetailHtml({ techs: [tech("gift", 10), tooling], owned: new Set(["gift"]), selectedId: tooling.id, closedLanes: new Set(), gold: 50, choices: new Set([tooling.id]), afcTier: 0 });
+    expect(html).toContain("Next after this: 40 Coin");
+    expect(manifestHeadRightHtml({ techs: [tech("gift", 10), tooling, tech("next", 10)], owned: new Set(["gift", "tooling"]), pendingId: "tooling" })).toContain("Next <b>40 Coin</b>");
+  });
+
   it("puts the next price beside an available Manifest's Commission button", () => {
     const tooling = tech("tooling", 40);
     const html = manifestDetailHtml({ techs: [tech("seed", 10), tooling], owned: new Set(["seed"]), selectedId: tooling.id, closedLanes: new Set(), gold: 50, choices: new Set([tooling.id]), afcTier: 0 });

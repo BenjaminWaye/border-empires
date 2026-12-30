@@ -4,7 +4,7 @@
 // only marked on ground the player has explored (a tile in state.tiles);
 // until then a rough dotted circle shows where to look
 // (client-house-charges-search-guide.ts).
-import type { HouseChargeView } from "@border-empires/shared";
+import { compassDirection, wrappedDelta, type HouseChargeView } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { correctionAfcsInView } from "./client-house-charges-correction-afcs.js";
 import { houseChargeInDeck } from "./client-house-charges-status.js";
@@ -63,13 +63,6 @@ export const houseChargeMarkerTiles = (state: ChargeMapState): ChargeMapPoint[] 
   return charge.targets.filter((target) => explored(state, target.x, target.y)).map(({ x, y }) => ({ x, y }));
 };
 
-const COMPASS = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"] as const;
-
-const wrappedDelta = (from: number, to: number, size: number): number => {
-  const delta = wrap(to - from, size);
-  return delta > size / 2 ? delta - size : delta;
-};
-
 /**
  * For a charge with one target seen and another still unscouted, a rough
  * bearing from the seen one ("Bromurvault: not scouted yet, about 20 tiles
@@ -89,8 +82,7 @@ export const houseChargeUnscoutedHint = (
   const dx = wrappedDelta(seen.x, unseen.x, worldWidth);
   const dy = wrappedDelta(seen.y, unseen.y, worldHeight);
   const distance = Math.max(5, Math.round(Math.hypot(dx, dy) / 5) * 5);
-  const octant = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
-  return `${unseen.name}: not scouted yet, about ${distance} tiles ${COMPASS[octant]} of ${seen.name}.`;
+  return `${unseen.name}: not scouted yet, about ${distance} tiles ${compassDirection(seen, unseen, worldWidth, worldHeight) ?? "east"} of ${seen.name}.`;
 };
 
 /**

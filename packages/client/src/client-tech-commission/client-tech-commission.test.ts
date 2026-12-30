@@ -119,9 +119,9 @@ describe("Manifest commission in flight", () => {
     commission();
     expect(manifestDetailHtml(input(tooling.id))).toContain(">Commissioned</button>");
     expect(manifestTreeHtml(input(tooling.id))).toContain("Industrial Tooling Module, commissioned");
-    // The header already counts it, at the raised price the server will charge next.
+    // The header already counts it, at the raised price the server will charge next: 40 Coin was the second Manifest's price.
     expect(manifestHeadRightHtml(input(tooling.id))).toContain("1 / 2");
-    expect(manifestHeadRightHtml(input(tooling.id))).toContain(`Next <b>${manifestGoldCost(1).toLocaleString("en-US")} Coin</b>`);
+    expect(manifestHeadRightHtml(input(tooling.id))).toContain(`Next <b>${manifestGoldCost(2).toLocaleString("en-US")} Coin</b>`);
     // Another Manifest can't be sent until the first is confirmed, and doesn't quote the old price.
     expect(manifestDetailHtml(input(forge.id))).toContain("Confirming last order…");
     expect(manifestDetailHtml(input(forge.id))).not.toContain("data-v2-manifest-commission");

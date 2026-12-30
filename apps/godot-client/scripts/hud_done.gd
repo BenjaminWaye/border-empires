@@ -23,6 +23,10 @@ var recap := HudDoneRecap.new()
 ## "" closed, "todo" the suggestions, "off" the recap.
 var showing := ""
 ## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
+const FACE_CHANGE_GRACE_MS := 900
+const NO_OFFER := "-"
+var _offered := NO_OFFER
+var _face_changed_at := -FACE_CHANGE_GRACE_MS
 var _seen := {}
 ## Buildings and garrisons under way at the last look.
 var _last_busy := -1
@@ -101,6 +105,7 @@ func _process(_delta: float) -> void:
 	face.fit(orb)
 	_check()
 	var next := _next()
+	_note_offer("" if next.is_empty() else HudDoneData.key(next))
 	var lit := _rows.is_empty() and not _hud()._pending()
 	face.show_state({} if next.is_empty() else HudDoneData.face(next, game.session.world.width), lit, "I'm done" if next.is_empty() else String(next["title"]))
 	orb.set_mood("attack" if next.get("kind", "") == "attack" else ("lit" if lit else ""))
@@ -111,12 +116,30 @@ func _process(_delta: float) -> void:
 		_render()
 
 
+## The offer stays until it is done or looked at, whatever turns up ahead of it meanwhile (client-hud-v2-done-runtime.ts).
 func _next() -> Dictionary:
-	if showing == "":
-		for row: Dictionary in _rows:
-			if not _seen.has(HudDoneData.key(row)):
-				return row
-	return {}
+	if showing != "":
+		return {}
+	var unseen := _rows.filter(func(row: Dictionary) -> bool: return not _seen.has(HudDoneData.key(row)))
+	for row: Dictionary in unseen:
+		if HudDoneData.key(row) == _offered:
+			return row
+	return {} if unseen.is_empty() else unseen[0]
+
+
+## True for a press right after the button changed by itself: it was aimed at what the button said before.
+func _changed_under_press() -> bool:
+	if Time.get_ticks_msec() - _face_changed_at < FACE_CHANGE_GRACE_MS:
+		return true
+	_offered = NO_OFFER  # what comes next is the answer to this press, not a change under it
+	return false
+
+
+func _note_offer(key: String) -> void:
+	if showing == "" and key != _offered:
+		if _offered != NO_OFFER:
+			_face_changed_at = Time.get_ticks_msec()
+		_offered = key
 
 
 func _forget_seen() -> void:
@@ -131,6 +154,8 @@ func note_gauge_pressed() -> void:
 
 
 func _press_face() -> void:
+	if _changed_under_press():
+		return
 	note_gauge_pressed()
 	var next := _next()
 	if next.is_empty():
