@@ -13,6 +13,7 @@ import { CLEAR_ATTACK_WINDOW_ENTRY } from "./client-changelog-clear-attack-windo
 import { WEAR_FOUND_CREST_ENTRY } from "./client-changelog-wear-found-crest.js";
 import { GUIDE_CHARGES_ENTRY } from "./client-changelog-guide-charges.js";
 import { ORB_EXPLORE_ENTRY } from "./client-changelog-orb-explore.js";
+import { VISIT_RECAP_ENTRY } from "./client-changelog-visit-recap.js";
 import { RUN10_CLARITY_ENTRY } from "./client-changelog-run10-clarity.js";
 import { SLOW_FLAG_ENTRY } from "./client-changelog-slow-flag.js";
 import { FIRST_WIN_ENTRY } from "./client-changelog-first-win.js";
@@ -267,5 +268,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Finding a desert or tundra your House asked about shows its name and size."
     ]
   },
+  VISIT_RECAP_ENTRY,
   RUN13_MESSAGES_ENTRY
 ];
