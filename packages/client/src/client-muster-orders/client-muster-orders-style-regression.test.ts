@@ -23,6 +23,12 @@ describe("Orders sheet and battle scope styles", () => {
     expect(sheetCss).toMatch(/\.muster-orders-card \{ max-height: 50dvh; \}/);
   });
 
+  // Playtest 2026-12-30: at 375x667 the buttons covered the effort choice and the order's risk, text showing through.
+  it("gives the phone panel half the screen above the tab bar and solid buttons, so nothing is cut off", () => {
+    expect(sheetCss).toMatch(/body\.hud-v2-compact \.muster-orders-card \{ max-height: 50dvh;/);
+    expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-actions \{ position: sticky;[^}]*background: #0f0d0a;/);
+  });
+
   it("makes a disabled Set orders look disabled, not gold", () => {
     expect(sheetCss).toMatch(/\.muster-orders-card \.effort-confirm-go:disabled[^{]*\{[^}]*background: var\(--v2-well/);
   });

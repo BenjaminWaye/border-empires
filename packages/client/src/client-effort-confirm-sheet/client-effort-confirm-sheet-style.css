@@ -220,7 +220,7 @@
 .muster-orders-card .effort-section[hidden] { display: none; }
 /* Taller than a phone screen with five orders and their sections: scroll inside, keep Set orders in reach. */
 .muster-orders-card { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
-.muster-orders-card .effort-confirm-actions { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 14px; background: var(--v2-ink, rgba(15, 13, 10, 0.94)); }
+.muster-orders-card .effort-confirm-actions { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 14px; background: #0f0d0a; }
 /* Set orders waits for a pick (a march, a siege, Inflict losses without a House): it must look it. */
 .muster-orders-card .effort-confirm-go:disabled,
 .muster-orders-card .effort-confirm-go:disabled:hover { background: var(--v2-well, #16130e); border-color: var(--v2-line, #3a3125); color: var(--v2-soft, #bda880); cursor: not-allowed; }
@@ -231,7 +231,16 @@
 }
 /* On the phone HUD the panel stands above the tab bar, which stays usable while orders are picked. */
 body.hud-v2-compact .muster-orders-overlay { bottom: calc(var(--v2c-bottom) + 8px); }
-body.hud-v2-compact .muster-orders-card { max-height: calc(50dvh - var(--v2c-bottom)); }
+body.hud-v2-compact .muster-orders-card { max-height: 50dvh; gap: 6px; padding: 9px 12px 10px; }
+/* Everything fits without scrolling at 375x667: the effort choice and what the order risks were cut off
+   (playtest 2026-12-30). */
+body.hud-v2-compact .muster-orders-card .effort-confirm-actions { bottom: -10px; margin: 0 -12px -10px; padding: 6px 12px 10px; }
+body.hud-v2-compact .muster-orders-card .effort-section { gap: 4px; }
+body.hud-v2-compact .muster-orders-card .effort-seg-item { min-height: 40px; padding: 3px 4px; }
+body.hud-v2-compact .muster-order { min-height: 38px; padding: 4px; line-height: 1.1; }
+body.hud-v2-compact .muster-order-name { font-size: 12px; letter-spacing: 0; }
+body.hud-v2-compact .muster-order-line { margin: 0; }
+body.hud-v2-compact .muster-orders { gap: 4px; }
 
 /* "Then the flag" (Launch Attack raising a new flag): up to five orders wrap onto two rows on a phone. */
 .effort-flag-orders {
