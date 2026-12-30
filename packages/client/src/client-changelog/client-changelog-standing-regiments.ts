@@ -126,6 +126,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments row stays at the top of the tracker, and the Regiments page keeps its rows in place",
     "The Chronicle points out regiments standing idle on a flag",
     "A flag told to Clear nearby is now called that everywhere, not Advance",
+    "Attack region fights its battles first and waits for fresh regiments, so they are fought at the odds you agreed to",
+    "A march on a town or building counts all the land it takes on the way",
+    "A flag says how many regiments it keeps, and that it trains replacements for its losses",
     "On the staging server only, to try it out"
   ]
 };

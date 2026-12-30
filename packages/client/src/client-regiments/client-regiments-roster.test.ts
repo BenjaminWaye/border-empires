@@ -58,4 +58,11 @@ describe("a flag's regiment roster", () => {
     expect(regimentBarsHtml([])).toBe("");
     expect(flagRosterHtml({ x: 5, y: 5 }, NOW)).toBe("");
   });
+
+  // Six-player playtest 2026-12-29 (pt-explorer): "the flag spent manpower on a new regiment without asking".
+  it("says how many regiments the flag keeps, and that replacements cost manpower, while it has orders", () => {
+    const flag = { x: 5, y: 5, regiments: [regiment("a", 100)], keepRegiments: 3 };
+    expect(flagRosterHtml(flag, NOW)).toContain("Keeps 3 · replaces losses for 100 MP each");
+    expect(flagRosterHtml({ ...flag, awaitingOrders: { at: NOW } }, NOW)).not.toContain("Keeps");
+  });
 });

@@ -184,7 +184,7 @@ const paintBar = (): void => {
   const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ x: tile.x, y: tile.y, regiments: tile.muster.regiments }, Date.now() + serverClock.offsetMs()) : "";
+  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ ...tile.muster, x: tile.x, y: tile.y }, Date.now() + serverClock.offsetMs()) : "";
   const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.

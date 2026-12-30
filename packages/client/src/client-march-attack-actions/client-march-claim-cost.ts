@@ -49,6 +49,32 @@ export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles"> & Parti
   return claims;
 };
 
+/** Your tiles a march wants beside an enemy town or building before it strikes (sim MARCH_SIEGE_ATTACK_VECTORS). */
+const FOOTHOLD_TILES = 2;
+
+/**
+ * The route's claims, and the second tile a march takes beside an enemy town or building before it strikes. Left out,
+ * a march on a town cost more than its sheet said (six-player playtest 2026-12-29, pt-predator).
+ */
+export const marchClaimTiles = (state: Pick<ClientState, "tiles"> & Partial<MarchRouteState>, origin: Point, target: Point, keyFor: (x: number, y: number) => string): Point[] => {
+  const claims = marchClaimTilesOnRoute(state, origin, target, keyFor);
+  const goal = state.tiles.get(keyFor(target.x, target.y));
+  if (!goal?.ownerId || goal.ownerId === state.me) return claims;
+  if (!(goal.town || goal.fort || goal.observatory || goal.siegeBattery || goal.afc || goal.economicStructure)) return claims;
+  const claimed = new Set(claims.map(({ x, y }) => keyFor(x, y)));
+  let footholds = 0;
+  let open: Point | undefined;
+  for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) {
+    if (dx === 0 && dy === 0) continue;
+    const point = { x: wrap(target.x + dx, WORLD_WIDTH), y: wrap(target.y + dy, WORLD_HEIGHT) };
+    const key = keyFor(point.x, point.y);
+    const tile = state.tiles.get(key);
+    if (claimed.has(key) || (tile?.terrain === "LAND" && tile.ownerId !== undefined && tile.ownerId === state.me)) footholds += 1;
+    else if (tile?.terrain === "LAND" && !tile.ownerId) open ??= point;
+  }
+  return footholds < FOOTHOLD_TILES && open ? [...claims, open] : claims;
+};
+
 /**
  * " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)". `claimPrices` is each claim tile's own
  * price (distance from home, client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted

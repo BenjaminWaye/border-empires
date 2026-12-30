@@ -5,11 +5,13 @@ import type { DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
 
-const world = vi.hoisted(() => ({ canBuild: true, slowChecks: 0 }));
+const world = vi.hoisted(() => ({ canBuild: true, slowChecks: 0, attacked: false }));
 const GARRISON: DoneSuggestion = { kind: "garrison", title: "Garrison 6 plots by Bromhall", sub: "", focus: { x: 1, y: 2 } };
+const ATTACK: DoneSuggestion = { kind: "attack", title: "You are under attack", sub: "", focus: { x: 3, y: 4 } };
 const BUILD: DoneSuggestion = { kind: "build", title: "Build at Bromhall", sub: "", focus: { x: 1, y: 2 } };
 vi.mock("../client-visit-done/client-visit-done-state.js", () => ({
   doneSuggestionsForState: (_s: unknown, _t: unknown, _f: unknown, _n: unknown, canBuildOnPlot?: unknown) => {
+    if (world.attacked) return [ATTACK, GARRISON];
     if (canBuildOnPlot) world.slowChecks += 1;
     return canBuildOnPlot && world.canBuild ? [BUILD, GARRISON] : [GARRISON];
   }
@@ -32,6 +34,7 @@ beforeEach(() => {
   state.activeDevelopmentProcessCount = 2;
   world.canBuild = true;
   world.slowChecks = 0;
+  world.attacked = false;
   pass(6_000);
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -65,4 +68,17 @@ it("asks towns at most every 30 s while the sheet is open", () => {
   const before = world.slowChecks;
   pass(29_000);
   expect(world.slowChecks - before).toBeLessThanOrEqual(1);
+});
+
+// Six-player playtest 2026-12-29 (pt-predator): "I tapped the big red Attacked button and it had just changed to Food".
+it("keeps Attacked under the finger for a moment after the fight is over", () => {
+  world.attacked = true;
+  pass(6_000);
+  expect(face().textContent).toContain("Attacked");
+  world.attacked = false;
+  state.activeDevelopmentProcessCount += 1;
+  pass(2_000);
+  expect(face().textContent).toContain("Attacked");
+  pass(6_000);
+  expect(face().textContent).toContain("Garrison");
 });

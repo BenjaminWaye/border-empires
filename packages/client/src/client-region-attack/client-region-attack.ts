@@ -173,16 +173,23 @@ const underWay = (state: ClientState, tile: Tile, nowMs: number): boolean => {
   return false;
 };
 
+/** A battle waits for fresher regiments below this share of full strength: the sheet's odds are for full ones. */
+const BATTLE_READY_SHARE = 0.8;
+const battleReady = (flag: Tile, anyStrength: boolean): number =>
+  (flag.muster?.regiments ?? []).filter((regiment) => anyStrength || regiment.size >= REGIMENT_SIZE * BATTLE_READY_SHARE).length;
+
 /**
  * What can pay for an attack on `target` from `origin`: the pool (never with regiments on), and the flags the server
- * lets fund it. A battle counts whole regiments, worn or not; frontier takes its cost off the strength they have left.
+ * lets fund it. A battle counts the regiments near full strength, the frontier what strength they all have left.
+ * Six-player playtest 2026-12-29 (pt-predator): agreed to at 96%, a region's battle was fought at 50% by two
+ * regiments its own open land had worn down to 105 between them.
  */
-const manpowerFor = (state: ClientState, flags: readonly Tile[], origin: Tile, target: Tile): number => {
+const manpowerFor = (state: ClientState, flags: readonly Tile[], origin: Tile, target: Tile, anyStrength = false): number => {
   const inBattle = regimentSizedAttackTarget(state.me, target);
   const inRegiments = flagsFillFromRegimentsOnly();
   return flags.reduce((sum, flag) => {
     const near = chebyshevDistanceClient(flag.x, flag.y, origin.x, origin.y) <= MUSTER_REMOTE_FUNDING_RADIUS_TILES || chebyshevDistanceClient(flag.x, flag.y, target.x, target.y) <= 1;
-    return near ? sum + (inRegiments && inBattle ? (flag.muster?.regiments?.length ?? 0) * REGIMENT_SIZE : flag.muster?.amount ?? 0) : sum;
+    return near ? sum + (inRegiments && inBattle ? battleReady(flag, anyStrength) * REGIMENT_SIZE : flag.muster?.amount ?? 0) : sum;
   }, inRegiments ? 0 : state.manpower);
 };
 
@@ -219,12 +226,15 @@ const advanceRegionAttack = (state: ClientState, attack: RegionAttack, nowMs: nu
     else unreached.push({ tile, target });
   }
   const flags = next.length > 0 ? [...state.tiles.values()].filter((tile) => tile.muster?.ownerId === state.me) : [];
-  const going = next.filter(({ tile, target, origin }) => {
+  // Battles first: open land would wear down the regiments they need.
+  if (flagsFillFromRegimentsOnly()) next.sort((a, b) => Number(regimentSizedAttackTarget(state.me, b.tile)) - Number(regimentSizedAttackTarget(state.me, a.tile)));
+  const payable = (anyStrength: boolean): typeof next => next.filter(({ tile, target, origin }) => {
     const cost = costOf(tile, target);
-    if (reserved + cost > manpowerFor(state, flags, origin, tile)) return false;
+    if (reserved + cost > manpowerFor(state, flags, origin, tile, anyStrength)) return false;
     reserved += cost;
     return true;
   });
+  const going = payable(false);
   if (going.length === 0 && !busy && next.length > 0 && flagsFillFromRegimentsOnly()) {
     const costs = [...next, ...unreached].map(({ tile, target }) => ({ tile, commit: commitOf(tile, target) }));
     const call = callRegimentsForRegion(state, next[0]!.origin, costs, attack.deps.sendGameMessage, nowMs);
@@ -233,6 +243,9 @@ const advanceRegionAttack = (state: ClientState, attack: RegionAttack, nowMs: nu
     else if (call === "raise" && !attack.raisedFlag) {
       attack.raisedFlag = true;
       going.push(next[0]!);
+    } else {
+      // No fresher ones are coming: the worn ones fight.
+      going.push(...payable(true));
     }
   }
   if (going.length > 0) {

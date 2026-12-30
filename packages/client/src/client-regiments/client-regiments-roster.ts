@@ -2,11 +2,12 @@
 // the strength of each regiment"). Each regiment is a tile with a pennant and a health bar; its number shows only when it
 // is hurt. In the Flag menu, regiments marching to the flag or training for it follow as dashed tiles with their
 // countdown. The Flags list and the Manpower panel use the small version: one bar per regiment.
-import { REGIMENT_SIZE, type FlagRegiment } from "@border-empires/shared";
+import { REGIMENT_SIZE, type FlagRegiment, type MusterState } from "@border-empires/shared";
 import { onTheWayTo, refillingFor, trainingFor } from "./client-regiments-flag-actions.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import "./client-regiments-roster.css";
 
+type FlagKeep = Partial<Pick<MusterState, "keepRegiments" | "awaitingOrders" | "marchStopped">>;
 type Sized = Pick<FlagRegiment, "size">;
 
 /** Tiles drawn before "+N". */
@@ -45,8 +46,12 @@ const comingTileHtml = (word: "Marching" | "Training", leftMs: number): string =
 const refillingTileHtml = (regiment: Sized): string =>
   `<span class="regiment-tile regiment-tile-coming" role="listitem" title="Refilling at home, then comes back">${PENNANT}${regimentBarHtml(regiment)}<span class="regiment-tile-word">Refilling</span></span>`;
 
+/** "Keeps 3 · replaces losses for 100 MP each": the flag trains them by itself (six-player playtest 2026-12-29, pt-explorer). */
+const keepNoteHtml = ({ keepRegiments, awaitingOrders, marchStopped }: FlagKeep): string =>
+  keepRegiments && !awaitingOrders && !marchStopped ? `<span class="regiment-keep">Keeps ${keepRegiments} · replaces losses for ${REGIMENT_SIZE} MP each</span>` : "";
+
 /** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time. */
-export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined }, now: number): string => {
+export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined } & FlagKeep, now: number): string => {
   const tiles = [
     ...(flag.regiments ?? []).map(tileHtml),
     ...onTheWayTo(flag).map((regiment) => comingTileHtml("Marching", (regiment.arrivesAt ?? now) - now)),
@@ -55,7 +60,7 @@ export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonl
   ];
   if (tiles.length === 0) return "";
   const more = tiles.length > MAX_TILES ? `<span class="regiment-more">+${tiles.length - MAX_TILES}</span>` : "";
-  return `<div class="regiment-roster" role="list" aria-label="Regiments">${tiles.slice(0, MAX_TILES).join("")}${more}</div>`;
+  return `<div class="regiment-roster" role="list" aria-label="Regiments">${tiles.slice(0, MAX_TILES).join("")}${more}${keepNoteHtml(flag)}</div>`;
 };
 
 /** The small version for a list row: one bar per regiment. "" with none. */

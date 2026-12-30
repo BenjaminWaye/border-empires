@@ -19,7 +19,7 @@ const world = (regiments: number, effort: number) => {
   state.me = "me";
   state.manpower = 5_000;
   state.manpowerCap = 5_000;
-  const held = Array.from({ length: regiments }, (_, i) => ({ id: `r${i}`, strength: REGIMENT_SIZE }));
+  const held = Array.from({ length: regiments }, (_, i) => ({ id: `r${i}`, size: REGIMENT_SIZE }));
   state.tiles.set("0,0", { x: 0, y: 0, terrain: "LAND", ownerId: "me", muster: { ownerId: "me", amount: regiments * REGIMENT_SIZE, mode: "HOLD", updatedAt: 0, regiments: held } } as unknown as Tile);
   for (const y of [0, 1]) state.tiles.set(`1,${y}`, { x: 1, y, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED" } as Tile);
   const sent: string[] = [];
@@ -65,6 +65,24 @@ describe("region attack with regiments on", () => {
     vi.advanceTimersByTime(1_000);
     expect(sent).toEqual(["1,0"]);
     stopRegionAttacks(state);
+  });
+
+  // Six-player playtest 2026-12-29 (pt-predator): agreed to at 96%, fought at 50% by two regiments with 105 between them.
+  it("fights its battle before open land, and not with worn regiments while fresh ones can come", () => {
+    const { state, sent } = world(2, 0.5);
+    state.tiles.set("1,0", { x: 1, y: 0, terrain: "LAND", ownerId: "foe", ownershipState: "FRONTIER" } as Tile);
+    vi.advanceTimersByTime(1_000);
+    expect(sent[0]).toBe("1,1");
+    stopRegionAttacks(state);
+
+    const worn = world(2, 0.5);
+    for (const regiment of worn.state.tiles.get("0,0")!.muster!.regiments!) regiment.size = 52;
+    worn.state.tiles.get("0,0")!.muster!.amount = 104;
+    vi.advanceTimersByTime(3_000);
+    expect(worn.sent).toEqual([]);
+    vi.advanceTimersByTime(6 * 60_000);
+    expect(worn.sent.length).toBeGreaterThan(0);
+    stopRegionAttacks(worn.state);
   });
 
   it("keeps a Light attack at 1:1", () => {

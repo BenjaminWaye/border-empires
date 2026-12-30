@@ -70,7 +70,7 @@ export const closeDoneSheet = (): void => {
 /** Test-only: a fresh button for each case. */
 export const resetDoneForTests = (): void => {
   closeDoneSheet();
-  suggestions = builds = forecast = lastBusy = lastBeacons = undefined;
+  suggestions = builds = forecast = lastBusy = lastBeacons = lastAttack = undefined;
   seen.clear();
   written.clear();
 };
@@ -83,6 +83,15 @@ const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestio
   const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "expand" || row.kind === "explore";
   const last = rows.filter(isLast);
   return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build" || row.kind === "beacon"), ...last];
+};
+
+/** The Attacked button stays this long after the fight is over: it turned into Food under the finger (playtest 2026-12-29, pt-predator). */
+const ATTACK_HOLD_MS = 4_000;
+let lastAttack: { row: DoneSuggestion; at: number } | undefined;
+const holdAttack = (rows: DoneSuggestion[], nowMs: number): DoneSuggestion[] => {
+  const attack = rows.find((row) => row.kind === "attack");
+  if (attack) lastAttack = { row: attack, at: nowMs };
+  return attack || !lastAttack || nowMs - lastAttack.at > ATTACK_HOLD_MS ? rows : [lastAttack.row, ...rows];
 };
 
 const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
@@ -103,7 +112,7 @@ const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: n
     }
     suggestions = { at: nowMs, rows: withBuild(cheap, builds?.rows) };
   }
-  return suggestions.rows;
+  return holdAttack(suggestions.rows, nowMs);
 };
 
 /** `patch`: keep the elements still there, so a repaint doesn't take the focus or swallow a tap. */

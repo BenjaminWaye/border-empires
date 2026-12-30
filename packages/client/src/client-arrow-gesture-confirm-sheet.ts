@@ -21,7 +21,7 @@ import { aboutTimeText, marchArrivalMs } from "./client-march-arrival/client-mar
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
-import { marchClaimCostNote, marchClaimTilesOnRoute, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
+import { marchClaimCostNote, marchClaimTiles, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
 import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
@@ -122,7 +122,7 @@ export const showArrowGestureConfirmSheet = (
   const inRegiments = flagsFillFromRegimentsOnly();
   const floor = floorForTarget(state, target, keyFor);
   // Each claim on the way priced at its own tile; with none in the way, a claim near the target is quoted.
-  const claimTiles = marchClaimTilesOnRoute(state, origin, target, keyFor);
+  const claimTiles = marchClaimTiles(state, origin, target, keyFor);
   const claimPrices = claimTiles.map((tile) => expandManpowerCostForTarget(state, tile));
   const claimsTotal = claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0);
   // In regiments: the ones the target takes, which the flag calls and trains by itself once the march is ordered.

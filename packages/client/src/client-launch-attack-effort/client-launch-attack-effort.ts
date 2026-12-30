@@ -196,7 +196,9 @@ const queueAndReport = (
   deps: AttackLaunchDeps,
   effort: number
 ): void => {
-  const out = deps.queueSpecificTargets(enemyKeys);
+  // Battles first: open land would wear down the regiments they need.
+  const isBattle = (key: string): boolean => { const tile = state.tiles.get(key); return tile !== undefined && regimentSizedAttackTarget(state.me, tile); };
+  const out = deps.queueSpecificTargets([...enemyKeys.filter(isBattle), ...enemyKeys.filter((key) => !isBattle(key))]);
   if (out.queued > 0) {
     deps.processActionQueue();
     followRegionAttack(state, { targetKeys: enemyKeys, queuedKeys: out.queuedKeys, effort }, deps);

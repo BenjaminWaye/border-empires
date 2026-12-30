@@ -6,7 +6,7 @@
 
 import type { DiscoveryTipDef, DiscoveryTipId } from "./client-discovery-tips.js";
 import type { DiscoveryTipTarget } from "./client-discovery-tips.js";
-import { DISCOVERY_TIPS, dismissDiscoveryTip, enqueueDiscoveryTip, getDiscoveryTipTarget } from "./client-discovery-tips.js";
+import { discoveryTipDef, dismissDiscoveryTip, enqueueDiscoveryTip, getDiscoveryTipTarget } from "./client-discovery-tips.js";
 import { isDiscoveryTipsMuted, markDiscoveryTipSeen } from "./client-discovery-tips-storage.js";
 
 const OVERLAY_ID = "discovery-tip-overlay";
@@ -74,7 +74,7 @@ export const openDiscoveryTipPin = (id: DiscoveryTipId): void => {
   const from = source;
   if (!from || !from.queue.includes(id)) return;
   const target = getDiscoveryTipTarget(id);
-  showDiscoveryTipCard(DISCOVERY_TIPS[id], (mute) => {
+  showDiscoveryTipCard(discoveryTipDef(id), (mute) => {
     dismissDiscoveryTip(from.queue, id, from.authEmail, mute);
     announced.delete(id);
     // "Don't show tips" takes every other pin off the map at once, not on the next tile batch.
@@ -115,13 +115,13 @@ export const renderDiscoveryTipOverlay = (
       if (getDiscoveryTipTarget(id)) {
         if (!announced.has(id)) {
           announced.add(id);
-          onShow?.(DISCOVERY_TIPS[id]);
+          onShow?.(discoveryTipDef(id));
           // Recorded in the Chronicle now, so a pin left untapped is not queued and recorded again next session.
           markDiscoveryTipSeen(id, authEmail);
         }
         continue;
       }
-      onShow?.(DISCOVERY_TIPS[id]);
+      onShow?.(discoveryTipDef(id));
       dismissDiscoveryTip(queue, id, authEmail);
       announced.delete(id);
     }
