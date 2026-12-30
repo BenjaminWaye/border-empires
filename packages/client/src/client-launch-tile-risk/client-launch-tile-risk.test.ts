@@ -77,8 +77,8 @@ describe("launch tile risk", () => {
     state.tiles.set("346,306", { x: 346, y: 306, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", mode: "HOLD", amount: 112, setAt: 0, ratePerMin: 180 } } as unknown as Tile);
     state.tiles.set("350,306", dock);
     const keyFor = (x: number, y: number): string => `${x},${y}`;
-    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 765, 0.83)).toBe(`⚠ ${MARCH_LAUNCH_TILE_RISK}\nFlag fills in ~4m · can be attacked while filling`);
-    // Enough staged and a certain win: nothing to say.
-    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 100, 1)).toBe("");
+    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 765, 0.83)).toBe(`⚠ ${MARCH_LAUNCH_TILE_RISK}\nFlag fills in ~4m · can be attacked while filling · Camp taken: +10 coin`);
+    // Enough staged and a certain win: only what it pays.
+    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 100, 1)).toBe("Camp taken: +10 coin");
   });
 });

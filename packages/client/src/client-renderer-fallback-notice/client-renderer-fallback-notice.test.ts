@@ -13,6 +13,7 @@ describe("2D mode notice", () => {
   beforeEach(() => {
     resetRendererFallbackNotice();
     document.body.innerHTML = "";
+    window.localStorage.clear();
     window.sessionStorage.clear();
   });
 
@@ -86,15 +87,16 @@ describe("2D mode notice", () => {
     expect(onSwitchTo3D).toHaveBeenCalledTimes(1);
   });
 
-  it("shows once per tab session, even across page loads", () => {
+  it("shows once per device, also on the next visit (fast playtest run 14, pt-oldphone)", () => {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
     document.getElementById("be-renderer-fallback-notice-close")?.click();
+    window.sessionStorage.clear();
     resetRendererFallbackNotice(); // a fresh page load resets the in-memory latch
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
     expect(document.getElementById("be-renderer-fallback-notice")).toBeNull();
   });
 
-  it("is safe to call on every HUD render: later calls don't touch session storage", () => {
+  it("is safe to call on every HUD render: later calls don't touch storage", () => {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
     const getItem = vi.spyOn(Storage.prototype, "getItem");
     for (let i = 0; i < 50; i += 1) showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });

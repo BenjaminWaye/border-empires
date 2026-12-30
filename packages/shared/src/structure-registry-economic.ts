@@ -44,7 +44,7 @@ export const TECH_REQUIREMENTS_BY_STRUCTURE: Partial<Record<EconomicStructureTyp
   SKY_DOCK: "aeronautics",
   // "plastics" is not a standalone researchable tech (removed from
   // tech-tree.json) -- it's granted automatically alongside any of the 7
-  // techs in TECHS_THAT_ALSO_UNLOCK_AMBARIC_TRANSFORMER (tech-ambaric-transformer-unlock.ts,
+  // techs in TECHS_THAT_ALSO_UNLOCK_AMBARIC_TRANSFORMER (tech-ambaric-transformer.ts,
   // apps/simulation), so this is satisfied the moment a player researches
   // any of the structures that need the tower's power.
   AMBARIC_TRANSFORMER: "plastics",

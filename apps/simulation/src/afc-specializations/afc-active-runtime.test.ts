@@ -50,4 +50,14 @@ describe("AFC active abilities in the real runtime", () => {
     expect(recovered.tiles.find(tile => tile.x === 15)?.observatory?.suppressedUntil).toBe(301_000);
     expect(recovered.tiles.find(tile => tile.x === 10)?.observatory?.shotsUsedAt).toEqual([1000]);
   });
+  // Regression (fast playtest run 13, pt-techtree): "Current delivery: 4" stood after four more farms were garrisoned.
+  it("says what an open upgrade would deliver now with every player update", async () => {
+    const farm = (x: number): DomainTileState => ({ x, y: 20, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED", resource: "FARM" });
+    const actor = buildPlayer("p", { afcUpgradeRuleset: "afc-v1", domainIds: new Set(["afc-exchequer-1"]), techIds: new Set(["trade", "ledger-keeping", "irrigation"]) });
+    const runtime = new SimulationRuntime({ now: () => 1000, scheduleAfter: () => {}, seedTiles: new Map(), initialPlayers: new Map([["p", actor]]), initialState: { tiles: [afcModuleFixtureTile("p"), farm(20), farm(22), farm(24)], activeLocks: [] } });
+    const seen = collectEvents(runtime);
+    runtime.submitCommand(command("DEV_QUEUE_CANCEL", { tileKey: "1,1" })); await flush();
+    const update = seen.flatMap(event => event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_UPDATE" ? [JSON.parse(event.payloadJson)] : []).at(-1);
+    expect(update?.afcInstallationPreviews?.["afc-exchequer-2"]).toMatch(/^Current delivery: 3 finished Hydrogardens/);
+  });
 });

@@ -1,3 +1,5 @@
+import type { DomainTileState } from "@border-empires/game-domain";
+import { afcInstallationPreviews } from "./afc-specializations/afc-installation-previews.js";
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
 import { developmentProcessLimitForPlayer } from "./development-process-limit.js";
 import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, type PlayerRespawnNotice, type ResourceSlotSources } from "@border-empires/shared";
@@ -28,6 +30,9 @@ export type RuntimePlayerStateUpdateContext = {
   /** Map pointers for this player: relic hints, the guide's town lead while they hold no town (guide-town-lead.ts) and its camp lead. */
   mapHintsForPlayer?: (id: string) => import("./guide-town-lead/player-map-hints.js").PlayerMapHints;
   hasActiveOwnedAfc?: (playerId: string) => boolean;
+  /** For what an open AFC upgrade would deliver now; absent in fixtures that don't cover it. */
+  settledTilesForPlayer?: (playerId: string) => readonly DomainTileState[];
+  tiles?: ReadonlyMap<string, DomainTileState>;
   /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
   pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "at" | "reasonCode" | "fellToPlayerId" | "withdrawn" | "fellAtUnknown"> | undefined;
   /** The notice of this House's last landing; a redeploy's own update carries it once (landing-notice.ts). */
@@ -129,6 +134,8 @@ export function emitPlayerStateUpdate(
       ...(player.afcRecovery ? { afcRecovery: structuredClone(player.afcRecovery) } : {}),
       ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
       ...(player.afcUpgradeRuleset && context.hasActiveOwnedAfc ? { afcUpgradeInstallAllowed: context.hasActiveOwnedAfc(player.id) } : {}),
+      // Only sent with a Manifest or upgrade before, so "Current delivery: 4" stood after four more farms (run 13, pt-techtree).
+      ...(player.afcUpgradeRuleset && context.settledTilesForPlayer && context.tiles ? { afcInstallationPreviews: afcInstallationPreviews(player, () => context.settledTilesForPlayer!(playerId), context.tiles) } : {}),
       type: "PLAYER_UPDATE",
       ...takeLandingNotice(context.lastRespawnNoticeFor?.(playerId)),
       ...mapHintFields(context, playerId),

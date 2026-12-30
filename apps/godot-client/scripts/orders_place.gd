@@ -202,14 +202,22 @@ func marks() -> Array:
 	return [[tile, VALID if valid() else BLOCKED, 0.12, 0.65, 3.0]]
 
 
+## Without the pill (phones) the bar says why this tile can't take it.
+static func bar_text(text: String, offer: Dictionary, phone: bool) -> String:
+	return String(offer["label"]) if phone and bool(offer.get("disabled", false)) else text
+
+
 func _render() -> void:
 	if structure == "AFC_CALL_DOWN":
-		_label.text = "Placing free AFC — tap explored land, then confirm"
-		select.pill.offer_fixed(tile, call_down_offer(), confirm)
+		_label.text = bar_text("Placing free AFC — tap explored land, then confirm", call_down_offer(), select.phone())
+		if not select.phone():
+			select.pill.offer_fixed(tile, call_down_offer(), confirm)
 	elif structure == "RELAY_BEACON":
 		_label.text = beacon.label(tile)
 		beacon.show(tile)
-		select.pill.offer_fixed(tile, beacon.offer(tile), confirm)
+		# On phones the bar has the same words and its own Confirm; the pill lay over the land being judged.
+		if not select.phone():
+			select.pill.offer_fixed(tile, beacon.offer(tile), confirm)
 	elif structure == "HYDROWORKS":
 		_label.text = "Placing Hydroworks — click a tile to move, then confirm"
 	elif _recovery:

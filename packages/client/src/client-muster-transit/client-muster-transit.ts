@@ -1,3 +1,4 @@
+import { busyFlagLimit } from "./client-flag-busy.js";
 import { attackSyncLog } from "../client-debug/client-debug.js";
 import { MUSTER_TRANSIT_MS_PER_TILE } from "../client-constants.js";
 import { REGIMENT_SIZE } from "@border-empires/shared";
@@ -206,8 +207,8 @@ const flagStaged = (muster: { amount: number; regiments?: readonly unknown[] | u
   inStrength ? muster?.amount ?? 0 : Math.max(muster?.amount ?? 0, flagsFillFromRegimentsOnly() ? (muster?.regiments?.length ?? 0) * REGIMENT_SIZE : 0);
 
 /** Staged manpower on a flag tile that no unresolved attack has claimed yet; `required`: what the attack asking takes. */
-export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; regiments?: readonly unknown[] | undefined } | undefined }, required = REGIMENT_SIZE): number =>
-  Math.max(0, flagStaged(tile.muster, required % REGIMENT_SIZE !== 0) - musterReservedAt(state, tile.x, tile.y));
+export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; regiments?: readonly unknown[] | undefined; inFlightCount?: number | undefined } | undefined }, required = REGIMENT_SIZE): number =>
+  Math.min(busyFlagLimit(tile), Math.max(0, flagStaged(tile.muster, required % REGIMENT_SIZE !== 0) - musterReservedAt(state, tile.x, tile.y)));
 
 // Record when the server will resolve a locked attack, so the stale-entry
 // prune above keeps its reservation alive for the whole combat lock.

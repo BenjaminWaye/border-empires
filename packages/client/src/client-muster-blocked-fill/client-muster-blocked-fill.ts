@@ -12,6 +12,7 @@ import { findClosestOwnedMusterTile } from "../client-muster-attack-gate/client-
 import { fillDurationText, musterFillEtaMs } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { REGIMENTS_FLAG_FILL_NOTE, flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { FLAG_BUSY_NOTE, flagBusyFor } from "../client-muster-transit/client-flag-busy.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 export type BlockedFillState = Pick<ClientState, "tiles" | "me" | "manpower" | "manpowerCap" | "musterTransitByCommand" | "dockPairs" | "actionCurrent">;
@@ -30,6 +31,7 @@ export const blockedAttackFillNote = (state: BlockedFillState, needed: number): 
   if (shortfall <= 0) return "";
   if (flagsFillFromRegimentsOnly()) return REGIMENTS_FLAG_FILL_NOTE;
   if (flag.muster.marchStopped || flag.muster.awaitingOrders) return "Flag paused: give it orders";
+  if (flagBusyFor(flag, needed)) return FLAG_BUSY_NOTE;
   let flagCount = 0;
   for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flagCount += 1;
   const rate = flag.muster.ratePerMin ?? musterFillRatePerMin(state.manpowerCap, state.manpower) / Math.max(1, flagCount);

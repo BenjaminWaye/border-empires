@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explainActionFailureFromServer } from "../client-player-actions.js";
 import type { Tile } from "../client-types.js";
+import { noteFlagBusy, resetBusyFlags } from "../client-muster-transit/client-flag-busy.js";
 import { blockedAttackFillNote, type BlockedFillState } from "./client-muster-blocked-fill.js";
 
 // Playtest Run 7 (PR 6): "Needs 120 mustered" blocked an attack while the pool held thousands, with no word on when
@@ -39,6 +40,15 @@ describe("a refused attack says when its flag will have enough", () => {
   it("says a stopped or awaiting-orders flag is paused", () => {
     expect(blockedAttackFillNote(fillState(flagTile({ awaitingOrders: { at: 0 }, ratePerMin: 0 })), 120)).toBe("Flag paused: give it orders");
     expect(blockedAttackFillNote(fillState(flagTile({ marchStopped: { x: 30, y: 5, at: 0 }, ratePerMin: 0 })), 120)).toBe("Flag paused: give it orders");
+  });
+
+  // Review of PR 3437: a refusal was read as one manpower short, so this said "Flag fills in ~1m".
+  it("gives no fill time while the flag's own fights hold its troops", () => {
+    const flag = flagTile({ amount: 98, inFlightCount: 2 });
+    noteFlagBusy(flag, 60);
+    expect(blockedAttackFillNote(fillState(flag), 60)).toBe("Flag waits for its own fight to end");
+    resetBusyFlags();
+    expect(blockedAttackFillNote(fillState(flag), 60)).toBe("");
   });
 
   it("adds nothing without a flag in range", () => {

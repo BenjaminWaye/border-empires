@@ -12,6 +12,7 @@
 
 import { musterFillRatePerMin, musterCapLevelToFit, musterFlagCap } from "@border-empires/shared";
 import { findClosestOwnedMusterTile, findFundedMusterWithinRange } from "../client-muster-attack-gate/client-muster-attack-gate.js";
+import { FLAG_BUSY_NOTE, flagBusyFor } from "../client-muster-transit/client-flag-busy.js";
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { musterFillCeiling } from "../client-muster-prediction/client-muster-prediction.js";
 import { REGIMENTS_FLAG_FILL_NOTE, flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
@@ -65,6 +66,7 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
   for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flagCount += 1;
   const reused = findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
   if (reused?.muster) {
+    if (flagBusyFor(reused, commitManpower)) return FLAG_BUSY_NOTE;
     // A paused flag (stopped short / awaiting orders) reports rate 0, but the attack resumes it
     // (parkOrReuseMusterFlagForAttack sends it Stay), so quote its share of the base rate.
     const paused = reused.muster.marchStopped !== undefined || reused.muster.awaitingOrders !== undefined;

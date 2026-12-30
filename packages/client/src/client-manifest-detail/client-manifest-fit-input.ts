@@ -1,4 +1,4 @@
-import { structureBuildGoldCost, structureCostDefinition } from "@border-empires/shared";
+import { structureBuildGoldCost, structureCostDefinition, type NaturalWonderType } from "@border-empires/shared";
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { hasManifestBuildSite } from "./client-manifest-build-sites.js";
@@ -7,6 +7,9 @@ import type { ManifestFitInput } from "./client-manifest-fit.js";
 type ManifestFitState = Pick<ClientState,
   "tiles" | "me" | "manpower" | "gold" | "resourceSlots" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "settleProgressByTile"
 >;
+
+/** Relics that act as an Aether Tower. */
+const AETHER_CASTER_WONDERS: ReadonlySet<string> = new Set<NaturalWonderType>(["WATCHTOWER_ENGINE"]);
 
 export const createManifestFitInput = (
   state: ManifestFitState,
@@ -28,6 +31,7 @@ export const createManifestFitInput = (
       return coinAfterUnlock >= structureBuildGoldCost(type, count) && hasManifestBuildSite(type, ownedTiles);
     },
     ownsFish: ownedTiles.some((tile) => tile.resource === "FISH" && tile.ownershipState === "SETTLED"),
+    ownsAetherTower: ownedTiles.some((tile) => tile.observatory?.ownerId === state.me || AETHER_CASTER_WONDERS.has(tile.naturalWonder?.type ?? "")),
     ...clues
   };
 };

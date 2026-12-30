@@ -1,3 +1,4 @@
+import { cancelBreakPactSheet } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import { captureMusterScrollAnchor, restoreMusterScrollAnchor } from "../client-muster-combat-reports/client-muster-combat-scroll.js";
 import { locationThemeForTile } from "./client-location-theme.js";
 import { wireMusterReports, openMusterReportIds, restoreOpenMusterReports } from "../client-muster-combat-reports/client-muster-combat-reports-ui.js";
@@ -374,6 +375,8 @@ export const openSingleTileActionMenu = (
   const nextTileKey = deps.keyFor(tile.x, tile.y);
   state.tileActionMenu.currentTileKey = nextTileKey;
   if (nextTileKey !== previousTileKey) {
+    // A question about the last tile stayed up over this one's menu (fast playtest run 13, pt-oldphone).
+    cancelBreakPactSheet();
     const theme = locationThemeForTile(state, tile);
     if (theme) playLocationTheme(theme);
   }

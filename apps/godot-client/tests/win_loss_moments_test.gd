@@ -13,12 +13,14 @@ static func run(check: Callable) -> void:
 	_bridge(check)
 	_later_tiers(check)
 	_marker_label(check)
+	_fort_garrison(check)
 
 
 ## client-action-marker-layer.test.ts: a march's result line stays on screen and up long enough to read.
 static func _marker_label(check: Callable) -> void:
 	check.call(OrdersBattle.pill_left(200, 100, 400) == 150.0 and OrdersBattle.pill_left(380, 200, 400) == 194.0 and OrdersBattle.pill_left(10, 200, 400) == 6.0, "a marker's label near the edge moves back on screen")
 	check.call(OrdersBattle.marker_life("+1 tile") < OrdersBattle.marker_life("March: +17 tiles, −690 MP · +17 score once garrisoned"), "a long line stays up longer")
+	check.call(OrdersBattle.marker_life("Beaten back · −335 MP") == OrdersBattle.LONG_MARKER_MS, "and so does a lost fight, which reports only there")
 
 
 static func _battle(session: LiveSession) -> OrdersBattle:
@@ -57,6 +59,7 @@ static func _taken_in_banner(check: Callable) -> void:
 	session.tiles[town]["ownerId"] = "me"
 	alerts._on_tiles(PackedInt32Array([town]))
 	check.call(alerts.warning_text().ends_with("2 lost"), "until it is taken back (%s)" % alerts.warning_text())
+	check.call(alerts.warning_text().contains("Lothlenvale and 1 tile taken"), "and then it is named as taken (%s)" % alerts.warning_text())
 	alerts.strike.free()
 	alerts.free()
 
@@ -129,17 +132,22 @@ static func _afc_taken(check: Callable) -> void:
 	session.free()
 
 
-static func _standings(rank: int) -> Dictionary:
-	return {"leaderboard": {"overall": [{"id": "p2", "rank": 1}], "selfOverall": {"id": "me", "rank": rank}}}
+static func _standings(rank: int, score := -1.0) -> Dictionary:
+	var own := {"id": "me", "rank": rank}
+	if score >= 0.0:
+		own["score"] = score
+	return {"leaderboard": {"overall": [{"id": "p2", "rank": 1}], "selfOverall": own}}
 
 
 static func _rank(check: Callable) -> void:
 	var board_rows: Array = []
-	for i in 14:
+	var cap := HudScreenRanksAside.STANDINGS_CAP
+	for i in cap + 4:
 		board_rows.append({"id": "p%d" % (i + 1), "rank": i + 1})
+	check.call(cap >= 24, "rank: every House of a 24-House world is listed")
 	var ranks_of := func(at: int) -> Array: return HudScreenRanksAside.around_own(board_rows, board_rows[at]).map(func(row: Dictionary) -> int: return int(row["rank"]))
-	check.call(ranks_of.call(12) == [12, 13, 14], "rank: the Houses right above and below you are listed")
-	check.call(ranks_of.call(10) == [11, 12] and ranks_of.call(13) == [13, 14], "rank: nobody is listed twice, and last place has nobody below")
+	check.call(ranks_of.call(cap + 2) == [cap + 2, cap + 3, cap + 4], "rank: the Houses right above and below you are listed")
+	check.call(ranks_of.call(cap) == [cap + 1, cap + 2] and ranks_of.call(cap + 3) == [cap + 3, cap + 4], "rank: nobody is listed twice, and last place has nobody below")
 	var notice := HudRankNotice.new()
 	for step: Array in [[36, 0], [35, 5000], [33, 10000]]:
 		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0]), "me", step[1])
@@ -155,6 +163,13 @@ static func _rank(check: Callable) -> void:
 	notice.take("INIT", {}, "me", 202000)
 	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 203000)
 	check.call(notice.text(220000) == "", "rank: a reconnect starts over")
+	notice.take("INIT", {}, "me", 300000)
+	for step: Array in [[25, 300000, 82.0], [24, 301000, 85.0]]:
+		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0], step[2]), "me", step[1])
+	notice.text(313000)
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(26, 88.0), "me", 400000)
+	check.call(notice.text(460000) == "#24 → #26 · others grew faster", "rank: a fall with a higher score says why")
+	check.call(OrdersBattle.is_prize("Relay Beacon destroyed") and not OrdersBattle.is_prize("Victory"), "a destroyed beacon is a prize")
 
 
 	var board := func(order: Array) -> Dictionary:
@@ -276,3 +291,26 @@ static func _route_change(check: Callable, session: LiveSession) -> void:
 	var wire := [{"origin": {"x": 1, "y": 1}, "target": {"x": 2, "y": 1}, "action": "EXPAND"}]
 	check.call(OrdersRouteChange.from_wire(wire, func(point: Dictionary) -> int: return int(point["x"]) + 10 * int(point["y"])) == [agreed[0]], "a march waiting its turn knows the route it was ordered for")
 	session.tiles = before
+
+
+## client-fort-perimeter-garrison.ts: what a finished fort goes on to garrison is on its card.
+static func _fort_garrison(check: Callable) -> void:
+	var session := TownParityTest._session()
+	var at := TownParityTest._at(20, 20)
+	for spot: Array in [[20, 20, "SETTLED", ""], [21, 20, "FRONTIER", ""], [22, 22, "FRONTIER", ""], [19, 20, "FRONTIER", "FARM"], [23, 20, "FRONTIER", ""], [20, 21, "FRONTIER", ""]]:
+		var tile := {"ownerId": TownParityTest.ME, "ownershipState": spot[2]}
+		if spot[3] != "":
+			tile["resource"] = spot[3]
+		session.tiles[TownParityTest._at(spot[0], spot[1])] = tile
+	for key: String in ["21,20", "22,22", "19,20", "23,20"]:  # not 20,21: the server garrisons nothing out of reach
+		session.reach[key] = true
+	var costs := {}
+	for tier: Dictionary in BuildCatalogRules.new(BuildCatalogState.new(session), at).fort_tiers():
+		costs[tier["variant"]] = tier["cost"]
+	check.call(String(costs.get("FORT", "")).contains("then garrisons 2 tiles around it (40 manpower)"), "a Fort's card says what it garrisons around it")
+	check.call(String(costs.get("PALISADE", "")).contains("then garrisons 1 tile around it (20 manpower)"), "a Palisade reaches one tile")
+	var batch := {"won": {}}
+	for again in 2:
+		BattleTally.note_won(batch, 7, "Lothlenvale")
+	check.call(int(batch["rewon"]) == 1 and (batch["won"] as Dictionary).size() == 1, "a town won twice is one town")
+	session.free()

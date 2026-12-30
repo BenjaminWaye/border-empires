@@ -80,5 +80,6 @@ export const affordableUpgradeCount = (upgrades: Iterable<TownsUpgrade>, state: 
   return ready;
 };
 
+/** "affordable", not "can upgrade": beside two upgrade buttons that read as a miscount (fast playtest run 14, pt-oldphone). */
 export const townsUpgradeCountHtml = (ready: number): string =>
-  ready > 0 ? `<span class="v2s-meta v2lu-count"><b>${ready}</b> can upgrade</span>` : "";
+  ready > 0 ? `<span class="v2s-meta v2lu-count"><b>${ready}</b> ${ready === 1 ? "upgrade" : "upgrades"} affordable</span>` : "";
