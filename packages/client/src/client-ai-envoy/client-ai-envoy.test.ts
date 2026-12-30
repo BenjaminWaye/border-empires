@@ -443,6 +443,9 @@ describe("envoy card", () => {
   it("gives such a House's rough direction, but not one whose land is in sight, and nothing it doesn't know", () => {
     const where = (extra: Record<string, unknown>, direction: unknown): string | null | undefined => {
       resetAiEnvoyCardsForTests();
+      resetAiEnvoyContactForTests();
+      resetFullscreenCardQueueForTests();
+      document.body.innerHTML = "";
       setAiEnvoyCardDeps(cardDeps());
       const { anchor: _anchor, ...unplaced } = envoy();
       receiveAiEnvoyMessage({ type: "HOUSES_SAW_YOU", houseIds: [unplaced.targetPlayerId], directions: { [unplaced.targetPlayerId]: direction } });

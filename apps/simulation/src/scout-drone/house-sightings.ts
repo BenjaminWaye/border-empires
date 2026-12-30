@@ -1,7 +1,8 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { AI_ENVOY_MAX_SHOWN, compassDirection, HOUSES_SAW_YOU_MESSAGE_TYPE, WORLD_HEIGHT, WORLD_WIDTH, type CompassDirection, type HousesSawYouPayload } from "@border-empires/shared";
+import { AI_ENVOY_MAX_SHOWN, compassDirection, wrappedChebyshevDistance, HOUSES_SAW_YOU_MESSAGE_TYPE, WORLD_HEIGHT, WORLD_WIDTH, type CompassDirection, type HousesSawYouPayload } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { isAiControlledActor } from "../runtime-player-factory.js";
+import { AI_HOUSE_BAND_MAX_DISTANCE } from "../spawn-placement/ai-house-band.js";
 import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 
 // First contact from the other side (owner decision 2026-12-27): when another House sees a player's land first, its
@@ -9,13 +10,20 @@ import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 // tells the player's client, which asks the gateway for the card as it does for a House it sees itself. The message
 // names no place, only which way that House's base lies (owner decision 2026-12-30), and any House that sees the land counts, human or AI, so it says neither where nor what they are.
 //
-// A House sees land two ways: a tile comes into its sight (every coverage 0→1 edge), or a tile already in its sight
+// A landing is seen from far off: the nearest House, and any within LANDING_SEEN_DISTANCE, sees a base come down, so a
+// new player hears from a House in their first session (owner decision 2026-11-30) even if no drone finds the other. In
+// fast playtest run 15 a rival sat 26 tiles northwest, eight drones flew every other way, and nobody ever called.
+//
+// Otherwise a House sees land two ways: a tile comes into its sight (every coverage 0→1 edge), or a tile already in its sight
 // becomes the player's. Nothing counts before the runtime is armed (the first tick): boot rebuilds all coverage, and
 // Houses that saw each other before this shipped must not all send a card at once.
 
-export const HOUSE_SIGHTING_OUTCOMES = ["noted", "list_full"] as const;
+/** As far as a joining player may land from the nearest AI House (ai-house-band.ts). */
+export const LANDING_SEEN_DISTANCE = AI_HOUSE_BAND_MAX_DISTANCE;
+
+export const HOUSE_SIGHTING_OUTCOMES = ["noted", "noted_landing", "list_full"] as const;
 type HouseSightingOutcome = (typeof HOUSE_SIGHTING_OUTCOMES)[number];
-const totals: Record<HouseSightingOutcome, number> = { noted: 0, list_full: 0 };
+const totals: Record<HouseSightingOutcome, number> = { noted: 0, noted_landing: 0, list_full: 0 };
 
 /** Lines for /metrics; monotonic across a runtime rebuild. */
 export const renderHouseSightingPrometheusLines = (): string[] => [
@@ -27,6 +35,7 @@ export type HouseSightingsDeps = {
   readonly tiles: () => ReadonlyMap<string, DomainTileState>;
   readonly players: () => ReadonlyMap<string, DomainPlayer>;
   readonly afcTileKeys: (playerId: string) => Iterable<string>;
+  readonly now: () => number;
   readonly isVisible: (playerId: string, x: number, y: number) => boolean;
   readonly emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
   readonly isPlayerSubscribed?: (playerId: string) => boolean;
@@ -84,7 +93,7 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
     return player && !isAiControlledActor(playerId, player.isAi) ? player : undefined;
   };
 
-  const note = (viewerId: string, seen: DomainPlayer): void => {
+  const note = (viewerId: string, seen: DomainPlayer, outcome: "noted" | "noted_landing" = "noted"): void => {
     if (viewerId === seen.id || isPlanetaryDefenseId(viewerId) || seen.allies.has(viewerId)) return;
     const known = seen.seenByHouseIds ?? [];
     if (known.includes(viewerId)) return;
@@ -93,8 +102,21 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
       return;
     }
     seen.seenByHouseIds = [...known, viewerId];
-    totals.noted += 1;
+    totals[outcome] += 1;
     if (deps.isPlayerSubscribed?.(seen.id) ?? true) send(seen);
+  };
+
+  /** A base that came down this moment on ground nobody held; a captured one landed long ago. */
+  const justLanded = (tile: DomainTileState): boolean => tile.afc?.landedAt !== undefined && tile.afc.landedAt >= deps.now() - 1_000;
+
+  const noteLanding = (seen: DomainPlayer, landing: DomainTileState): void => {
+    const houses: Array<{ id: string; distance: number }> = [];
+    for (const [id, house] of deps.players()) {
+      const base = id === seen.id || house.knockOut !== undefined ? undefined : baseOf(id);
+      if (base) houses.push({ id, distance: wrappedChebyshevDistance(landing.x, landing.y, base.x, base.y) });
+    }
+    houses.sort((a, b) => a.distance - b.distance || (a.id < b.id ? -1 : 1));
+    houses.forEach((house, index) => { if (index === 0 || house.distance <= LANDING_SEEN_DISTANCE) note(house.id, seen, "noted_landing"); });
   };
 
   return {
@@ -112,6 +134,7 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
       const seen = cardReceiver(ownerId);
       const tile = seen && deps.tiles().get(tileKey);
       if (!seen || !tile) return;
+      if (justLanded(tile)) noteLanding(seen, tile);
       for (const viewerId of deps.players().keys()) {
         if (viewerId !== ownerId && !seen.seenByHouseIds?.includes(viewerId) && deps.isVisible(viewerId, tile.x, tile.y)) note(viewerId, seen);
       }

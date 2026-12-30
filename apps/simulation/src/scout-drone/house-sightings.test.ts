@@ -4,16 +4,17 @@ import { AI_ENVOY_MAX_SHOWN } from "@border-empires/shared";
 import { aiScoutRoutes } from "./ai-scout-flights.js";
 import { createHouseSightings } from "./house-sightings.js";
 
-const setup = (options: { visibleTo?: string[]; subscribed?: boolean; bases?: Record<string, [number, number]> } = {}) => {
+const setup = (options: { visibleTo?: string[]; subscribed?: boolean; landedAt?: number; bases?: Record<string, [number, number]> } = {}) => {
   const me = { id: "me", isAi: false, allies: new Set(["friend"]) } as unknown as DomainPlayer;
   const others = ["human-2", "friend", "ai-1", "barbarian-1"].map((id) => ({ id, isAi: id.startsWith("ai-"), allies: new Set<string>() }) as unknown as DomainPlayer);
   const tiles = new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me" } as DomainTileState], ["6,5", { x: 6, y: 5, terrain: "LAND", ownerId: "ai-1" } as DomainTileState]]);
-  for (const [ownerId, [x, y]] of Object.entries(options.bases ?? {})) tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId, afc: { ownerId, status: "active" } } as unknown as DomainTileState);
+  for (const [ownerId, [x, y]] of Object.entries(options.bases ?? {})) tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId, afc: { ownerId, status: "active", ...(options.landedAt === undefined || ownerId !== "me" ? {} : { landedAt: options.landedAt }) } } as unknown as DomainTileState);
   const messages: Array<Record<string, unknown>> = [];
   const sightings = createHouseSightings({
     tiles: () => tiles,
     players: () => new Map([me, ...others].map((player) => [player.id, player])),
     afcTileKeys: (id) => (options.bases?.[id] ? [options.bases[id].join(",")] : []),
+    now: () => 10_000,
     isVisible: (id) => options.visibleTo?.includes(id) ?? false,
     emitPlayerMessage: (_command, payload) => messages.push(payload),
     isPlayerSubscribed: () => options.subscribed ?? true
@@ -45,6 +46,26 @@ describe("house sightings", () => {
     sightings.onTileSighted("ai-1", "5,5");
     sightings.onTileSighted("human-2", "5,5");
     expect(messages.at(-1)).toEqual({ type: "HOUSES_SAW_YOU", houseIds: ["ai-1", "human-2"], directions: { "ai-1": "northeast" } });
+  });
+
+  // Fast playtest run 15, pt-predator: a rival 26 tiles off, and no House ever called.
+  it("a landing is seen by every House near it, and always by the nearest", () => {
+    const near = setup({ landedAt: 10_000, bases: { me: [100, 100], "ai-1": [130, 80], "human-2": [100, 120], friend: [90, 100] } });
+    near.sightings.arm();
+    near.sightings.onTileOwned("me", "100,100");
+    expect(near.me.seenByHouseIds).toEqual(["human-2", "ai-1"]);
+    const far = setup({ landedAt: 10_000, bases: { me: [100, 100], "ai-1": [160, 100], "human-2": [100, 180] } });
+    far.sightings.arm();
+    far.sightings.onTileOwned("me", "100,100");
+    expect(far.me.seenByHouseIds).toEqual(["ai-1"]);
+    expect(far.messages.at(-1)).toMatchObject({ directions: { "ai-1": "east" } });
+  });
+
+  it("taking a base that landed long ago is no landing", () => {
+    const { sightings, me } = setup({ landedAt: 1, bases: { me: [100, 100], "ai-1": [120, 100] } });
+    sightings.arm();
+    sightings.onTileOwned("me", "100,100");
+    expect(me.seenByHouseIds).toBeUndefined();
   });
 
   it("notes a House already watching ground the player just took", () => {

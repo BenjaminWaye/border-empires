@@ -164,7 +164,8 @@ static func hero(s: HudScreenPlayer) -> Control:
 		column.add_child(badges)
 	var actions := HudKit.column(8)
 	actions.add_child(_not_met() if not s.met() else HudScreenProfileHero.action("Diplomacy ▸", "", false, s.open_diplomacy))
-	_map_button(s, actions, "Land not on your map yet")
+	var way := SocialEnvoyCard.direction_text({"targetPlayerId": s.target}, s.session.houses_saw_us)
+	_map_button(s, actions, way if way != "" else "Land not on your map yet")
 	column.add_child(HudScreenProfileHero.inset(actions, 14))
 	return made[0]
 
