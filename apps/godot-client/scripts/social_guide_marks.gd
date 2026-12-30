@@ -58,7 +58,7 @@ static func expand_targets(session: LiveSession) -> Array:
 
 ## No land left to claim inside reach, only past it, where it can't be garrisoned: the step is done.
 static func reach_claimed(session: LiveSession) -> bool:
-	return not session.reach.is_empty() and _expand_targets(session, true).is_empty() and not _expand_targets(session, false).is_empty()
+	return not session.reach.is_empty() and _expand_targets(session, true).is_empty() and not _beside_targets(session, false).is_empty()
 
 
 static func _expand_targets(session: LiveSession, inside: bool) -> Array:
@@ -73,11 +73,11 @@ static func _expand_targets(session: LiveSession, inside: bool) -> Array:
 					found[target] = true
 		if not found.is_empty():
 			return _by_distance(session, found.keys()).slice(0, 3)
-	return _beside_targets(session) if inside and not session.reach.is_empty() else []
+	return _beside_targets(session, true) if inside and not session.reach.is_empty() else []
 
 
-## besideTargets: free land inside reach beside our own, which no line of two or three reaches.
-static func _beside_targets(session: LiveSession) -> Array:
+## besideTargets: free land beside our own, docks included, which no line of two or three reaches; only inside reach with `inside`.
+static func _beside_targets(session: LiveSession, inside: bool) -> Array:
 	var world := session.world
 	var found := {}
 	for index: int in session.tiles:
@@ -86,7 +86,7 @@ static func _beside_targets(session: LiveSession) -> Array:
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				var at := _wrapped(world, index % world.width + dx, index / world.width + dy)
-				if _neutral_land(session, at) and not bool(session.tiles.get(at, {}).get("fogged", false)) and TileActionCosts.in_reach(session, world, at):
+				if _neutral_land(session, at, true) and not bool(session.tiles.get(at, {}).get("fogged", false)) and (not inside or TileActionCosts.in_reach(session, world, at)):
 					found[at] = true
 	return _by_distance(session, found.keys()).slice(0, 3)
 
@@ -111,11 +111,11 @@ static func _wrapped(world: WorldData, x: int, y: int) -> int:
 	return world.index_of(posmod(x, world.width), posmod(y, world.height))
 
 
-static func _neutral_land(session: LiveSession, index: int) -> bool:
+static func _neutral_land(session: LiveSession, index: int, docks := false) -> bool:
 	if session.world.terrain[index] != WorldData.TERRAIN_LAND or not (session.tiles.has(index) or session.explored.has(index)):
 		return false
 	var tile: Dictionary = session.tiles.get(index, {})
-	return String(tile.get("ownerId", "")) == "" and tile.get("town") == null and String(tile.get("dockId", "")) == ""
+	return String(tile.get("ownerId", "")) == "" and tile.get("town") == null and (docks or String(tile.get("dockId", "")) == "")
 
 
 static func _by_distance(session: LiveSession, found: Array) -> Array:

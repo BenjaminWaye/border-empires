@@ -139,8 +139,17 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
   return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison|expand)\|/.test(key)));
 };
 
-/** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
-export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string): string[] => {
+let heldAtStart: { visit: number; count: number } | undefined;
+
+/** Manifests gained since the visit that began at `visit`; call it while the game runs, so the visit's first count is known. */
+export const manifestsThisVisit = (visit: number, held: number): number => {
+  if (heldAtStart?.visit !== visit || held < heldAtStart.count) heldAtStart = { visit, count: held };
+  return held - heldAtStart.count;
+};
+
+/** `manifests`: commissioned this visit; the activity has no card for them, and the recap left them out (fast playtest run 15, pt-techtree).
+ * What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
+export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string, manifests = 0): string[] => {
   let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0, won = 0, beaten = 0, coin = 0;
   for (const card of cards) {
     if (card.occurredAt < since) continue;
@@ -172,6 +181,7 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
     ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
     ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),
     ...(grown > 0 ? [`${plural(grown, "town")} upgraded`] : []),
+    ...(manifests > 0 ? [plural(manifests, "Manifest")] : []),
     ...(built > 0 ? [`${count(built)} built`] : []),
     ...(caches > 0 ? [plural(caches, "waystation")] : [])
   ];

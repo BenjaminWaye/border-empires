@@ -91,6 +91,8 @@ func _covered() -> bool:
 func _process(_delta: float) -> void:
 	var orb := _hud()._orb
 	face.visible = game.session.self_id != ""
+	if face.visible:
+		_manifests()
 	if (not face.visible or not orb.is_visible_in_tree()) and showing == "":
 		return
 	if showing != "" and _covered():
@@ -285,6 +287,10 @@ func _render() -> void:
 	sheet.position = Vector2(0.0, view.y - _hud().nav_inset() - sheet.size.y) if phone else Vector2(view.x - 16.0 - wide, view.y - 188.0 - sheet.size.y)
 
 
+func _manifests() -> int:
+	return HudDoneData.manifests_this_visit(HudScreenChronicleLapsed.sitting_started(), HudScreenBase.as_array(game.session.player.get("techIds")).size())
+
+
 ## The forecast reads every tile: only when the last check says something may have changed (`_shown_key` is cleared).
 func _render_recap() -> void:
 	var key := "off|%d|%s" % [int(game.session.player.get("manpower", 0)), _timeline == null and Time.get_ticks_msec() - _signed_off < RESULTS_WAIT_MS]
@@ -293,7 +299,7 @@ func _render_recap() -> void:
 	_shown_key = key
 	var results: Variant = null
 	if _timeline is Dictionary:
-		results = HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
+		results = HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id, _manifests())
 	elif Time.get_ticks_msec() - _signed_off >= RESULTS_WAIT_MS:
 		results = []
 	recap.fill(HudScreenChronicleAhead.forecast(game.session, HudScreenTownsData.rows(game.session), game), results, int(game.session.player.get("manpower", 0)))

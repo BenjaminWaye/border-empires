@@ -1,7 +1,7 @@
 // The "I'm done" lamp's suggestions: danger first, only what can be done now, none dropped.
 import { describe, expect, it } from "vitest";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
-import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
+import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, manifestsThisVisit, type DoneInput } from "./client-visit-done.js";
 
 const input = (extra: Partial<DoneInput> = {}): DoneInput => ({ attacks: [], flags: [], agenda: [], manpower: 692, garrisonCost: 20, plots: [], ...extra });
 const kinds = (extra: Partial<DoneInput>): string[] => doneSuggestions(input(extra)).map((row) => row.kind);
@@ -94,7 +94,10 @@ describe("this visit's results", () => {
 
   it("counts only what happened since the visit began", () => {
     expect(visitResults(cards, 100, "me")).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
+    expect(visitResults(cards, 100, "me", 4)).toEqual(["+12 tiles", "−1 tile", "1 town taken", "4 Manifests", "1 built"]);
     expect(visitResults(cards, 1_000, "me")).toEqual([]);
+    // Counted from what the visit began with; the next visit, or a new season's empty tree, starts over.
+    expect([manifestsThisVisit(1, 3), manifestsThisVisit(1, 5), manifestsThisVisit(2, 5), manifestsThisVisit(2, 6), manifestsThisVisit(2, 0), manifestsThisVisit(2, 1)]).toEqual([0, 2, 0, 1, 0, 1]);
   });
 });
 

@@ -209,8 +209,20 @@ static func _plural(count: int, one: String) -> String:
 	return "%s %s%s" % [HudScreenBase.num(count), one, "" if count == 1 else "s"]
 
 
+static var _held_visit := -1.0
+static var _held_count := 0
+
+
+## manifestsThisVisit: Manifests gained since the visit that began at `visit`.
+static func manifests_this_visit(visit: float, held: int) -> int:
+	if visit != _held_visit or held < _held_count:
+		_held_visit = visit
+		_held_count = held
+	return held - _held_count
+
+
 ## visitResults: "+12 tiles", "3 built" from the activity cards since the visit began.
-static func results(cards: Array, since: float, me: String) -> Array:
+static func results(cards: Array, since: float, me: String, manifests := 0) -> Array:
 	var tally := {}
 	var coin := 0.0
 	for card: Variant in cards:
@@ -237,6 +249,8 @@ static func results(cards: Array, since: float, me: String) -> Array:
 			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
 	if roundi(coin) > 0:
 		out.append("+%s coin plundered" % HudScreenBase.num(roundi(coin)))
+	if manifests > 0:
+		out.append(_plural(manifests, "Manifest"))
 	if tally.has("BUILDING_COMPLETED"):
 		out.append("%s built" % HudScreenBase.num(tally["BUILDING_COMPLETED"]))
 	if tally.has("WAYSTATION_ACTIVATED"):

@@ -1,3 +1,4 @@
+import { structureBuildManpowerCost } from "@border-empires/shared";
 import { describe, expect, it } from "vitest";
 import type { TechInfo, Tile } from "../client-types.js";
 import { CLUE_NEARBY_RADIUS, hasProspectClueNearTerritory, manifestFit, type ManifestFitInput } from "./client-manifest-fit.js";
@@ -69,8 +70,11 @@ describe("manifestFit", () => {
   // Regression (fast playtest run 13, pt-explorer): 70 coin for Aether Bridge, then no bridge and no reason.
   it("says an Aether ability needs a tower while you hold none", () => {
     const bridge = tech({ unlockNavalInfiltration: true });
-    expect(manifestFit(bridge, input({ ownsAetherTower: false })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet. A tower takes 1 Crystal slot, and you have 0 free");
-    expect(manifestFit(bridge, input({ ownsAetherTower: false, resourceSlots: { supply: slots({ CRYSTAL: 2 }), demand: slots() } })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet");
+    expect(manifestFit(bridge, input({ ownsAetherTower: false })).notUsefulYet).toBe(`Aether Bridge is cast from an Aether Tower, and you hold none yet. A tower costs ${structureBuildManpowerCost("OBSERVATORY")} manpower and takes 1 Crystal slot, and you have 0 free`);
+    expect(manifestFit(bridge, input({ ownsAetherTower: false, resourceSlots: { supply: slots({ CRYSTAL: 2 }), demand: slots() } })).notUsefulYet).toBe(`Aether Bridge is cast from an Aether Tower, and you hold none yet. A tower costs ${structureBuildManpowerCost("OBSERVATORY")} manpower`);
+    // Fast playtest run 15, pt-techtree: Augury Office and Siphon said nothing of it.
+    expect(manifestFit(tech({ unlockSurveySweep: true, unlockRevealEmpire: true }), input({ ownsAetherTower: false })).notUsefulYet).toContain("Survey Sweep is cast from an Aether Tower");
+    expect(manifestFit(tech({ unlockSabotage: true }), input({ ownsAetherTower: false })).notUsefulYet).toContain("Siphon is cast from an Aether Tower");
     expect(manifestFit(bridge, input({ ownsAetherTower: true })).notUsefulYet).toBeUndefined();
     expect(manifestFit(tech({ unlockForts: true }), input({ ownsAetherTower: false })).notUsefulYet ?? "").not.toContain("Aether Tower");
   });

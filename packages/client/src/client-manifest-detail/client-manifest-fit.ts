@@ -166,7 +166,13 @@ const TOWER_ABILITIES: ReadonlyArray<readonly [effect: string, name: string]> = 
   ["unlockAetherWall", "Aether Wall"],
   ["unlockAetherEmp", "Aether EMP"],
   ["unlockTerrainShaping", "Terrain Works"],
-  ["unlockRevealEmpireStats", "Reveal Empire Stats"]
+  ["unlockRevealEmpireStats", "Reveal Empire Stats"],
+  // Left out, 210 coin of these said nothing of a tower (fast playtest run 15, pt-techtree).
+  ["unlockSurveySweep", "Survey Sweep"],
+  ["unlockRevealEmpire", "Reveal Empire"],
+  ["unlockSabotage", "Siphon"],
+  ["unlockAetherLance", "Aether Purge"],
+  ["unlockRetortRecasting", "Retort Transmutation"]
 ];
 
 /** 70 coin for Aether Bridge, and no word that it needs a tower (fast playtest run 13, pt-explorer). */
@@ -176,7 +182,7 @@ const towerNote = (tech: Pick<TechInfo, "effects">, input: ManifestFitInput): st
   if (!ability) return undefined;
   // The tower was only half the way: it takes a Crystal slot too (fast playtest run 14, pt-explorer).
   const slot = structureSlotRequirements("OBSERVATORY").find((requirement) => freeSlots(input, requirement.resource) < requirement.count);
-  return `${ability[1]} is cast from an Aether Tower, and you hold none yet${slot ? `. A tower takes ${slot.count} ${RESOURCE_LABEL[slot.resource]} slot${slot.count === 1 ? "" : "s"}, and you have ${Math.max(0, freeSlots(input, slot.resource))} free` : ""}`;
+  return `${ability[1]} is cast from an Aether Tower, and you hold none yet. A tower costs ${structureBuildManpowerCost("OBSERVATORY")} manpower${slot ? ` and takes ${slot.count} ${RESOURCE_LABEL[slot.resource]} slot${slot.count === 1 ? "" : "s"}, and you have ${Math.max(0, freeSlots(input, slot.resource))} free` : ""}`;
 };
 
 const freeSlots = (input: ManifestFitInput, resource: SlotResource): number =>

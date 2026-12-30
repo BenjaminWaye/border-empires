@@ -30,6 +30,10 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "The 2D map notice shows once per device, and the Towns list says how many upgrades you can afford.",
     "The Under attack banner names a town you win back, wherever you are.",
     "Asking for a town back says when your own attack on it has to end first.",
-    "Aether Bridge and the other tower abilities say when the tower itself lacks a Crystal slot."
+    "Aether Bridge and the other tower abilities say when the tower itself lacks a Crystal slot.",
+    "The guide's Expand To step moves on when a narrow coast has no free land left within your reach, and marks a free dock.",
+    "The town screen says which land it will garrison automatically, and tapping \"City needs sedative biota\" says what biota is.",
+    "Survey Sweep, Reveal Empire, Siphon and Aether Purge say they are cast from an Aether Tower, and a building short of a slot still shows its price.",
+    "\"I'm done\" counts the Manifests you commissioned, and Cross the sea says how far from the tile you tapped it lands."
   ]
 };

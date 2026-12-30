@@ -102,6 +102,12 @@ static func _expand_marks(check: Callable) -> void:
 	session.reach.erase("6,5")
 	session.reach["5,5"] = true
 	check.call(SocialGuideMarks.tiles(session, "grow-expand").is_empty() and SocialGuideMarks.reach_claimed(session), "with none left in reach nothing is marked, and the step is done")
+	# Regression (fast playtest run 15, pt-grandparent): on a narrow coast with only a dock beside us the step never ended.
+	session.world.terrain[home + 2] = WorldData.TERRAIN_SEA
+	session.tiles[home + 1] = {"dockId": "d1"}
+	check.call(SocialGuideMarks.reach_claimed(session), "a dock out of reach on a narrow coast ends the step too")
+	session.reach["6,5"] = true
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 1], "a free dock in reach is marked")
 	session.free()
 
 

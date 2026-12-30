@@ -39,6 +39,7 @@ it("names the visit after the best thing in it", () => {
   expect(title("+2 tiles", "1 attack won")).toBe("Victorious");
   expect(title("+2 tiles", "8 built")).toBe("A bigger empire");
   expect(title("8 built")).toBe("A stronger empire");
+  expect(title("4 Manifests")).toBe("A stronger empire");
   expect(title("1 waystation")).toBe("Well played");
   expect(title("−2 tiles")).toBe("Until next time");
   expect(title()).toBe("Until next time");
