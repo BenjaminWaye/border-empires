@@ -51,7 +51,7 @@ static func _batch(player: Dictionary) -> float:
 	return float(amount) if HudScreenTownsData.number(amount) else -1.0
 
 
-static func _town_item(kind: String, towns: Array, title: String, sub: String, many: String) -> Variant:
+static func _town_item(kind: String, towns: Array, title: String, sub: String, many: String, risk := "") -> Variant:
 	if towns.is_empty():
 		return null
 	if towns.size() == 1:
@@ -60,7 +60,14 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 	for town: Dictionary in towns.slice(0, 3):
 		names.append(String(town["name"]))
 	var shown := ", ".join(names)
-	return {"kind": kind, "title": many, "sub": "%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown, "open": "Towns"}
+	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown) + risk, "open": "Towns"}
+
+
+## The risk of an upgrade worth doing now (it would leave the town Unruly), else `have`.
+static func upgrade_note(session: LiveSession, row: Dictionary, have: String) -> String:
+	var target := String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", ""))
+	var warning := HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(BuildCatalogState.new(session), int(row["index"]), target))
+	return warning if warning != "" else have
 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}, most urgent first.
@@ -117,7 +124,8 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	if not unfed.is_empty():
 		items.append(_town_item("town_unfed", unfed, "%s is unfed" % unfed[0]["name"], "It earns no Coin and does not grow until it gets FOOD", "%d towns are unfed" % unfed.size()))
 	if not affordable.is_empty():
-		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), have], "%d towns can be upgraded" % affordable.size()))
+		var unruly := 0 if affordable.size() == 1 else affordable.filter(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "").size()
+		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), upgrade_note(session, affordable[0], have)], "%d towns can be upgraded" % affordable.size(), " · %d will be Unruly" % unruly if unruly > 0 else ""))
 	if session.current_research == null:
 		for tech: Variant in session.tech_catalog:
 			if not (tech is Dictionary) or session.has_tech(String(tech.get("id", ""))) or tech.get("lockedReason") != null:

@@ -3,10 +3,10 @@ import { isFirstTimeVisitor, latestClientChangelogTimestamp, markClientChangelog
 import { changelogAutoOpenPending, recordChangelogAutoOpened } from "../client-changelog/client-changelog-auto-open.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { storageSet } from "../client-state/client-storage.js";
-import { latestWelcomeBack, longAbsenceUnseen } from "../client-welcome-back/client-welcome-back.js";
+import { latestWelcomeBack, longAbsenceUnseen, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { sendHintStateUpdate } from "../client-discovery-tips/client-hint-server-sync.js";
 
-type ActivityDashboardState = Pick<ClientState, "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
+type ActivityDashboardState = Pick<ClientState, "me" | "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
 
 type NetworkDeps = {
   sendGameMessage: (payload: unknown, message?: string) => boolean;
@@ -76,7 +76,7 @@ export const requestWorldPulse = (state: ActivityDashboardState, deps: NetworkDe
  * never arrive, and reconnects deliberately do not refetch. Release the
  * in-flight guards so reopening the tab asks again instead of waiting forever.
  */
-export const releaseActivityRequestsOnDisconnect = (state: Pick<ClientState, "activityDashboard">): void => {
+export const releaseActivityRequestsOnDisconnect = (state: Pick<ClientState, "me" | "activityDashboard">): void => {
   const dash = state.activityDashboard;
   if (dash.loading) {
     dash.loading = false;
@@ -104,7 +104,7 @@ export const applyPersonalActivityTimelineMessage = (msg: Record<string, unknown
   // A quiet night is news too: with no cards to show, a returning player landed on the bare map and was told neither
   // what came in nor that nobody attacked (fast playtest run 6, pt-grandparent).
   const seenAt = state.activitySeen.lastActivitySeenAt;
-  const hasUnseenPersonalActivity = newestCardAt(timeline) > seenAt || longAbsenceUnseen(latestWelcomeBack(), seenAt);
+  const hasUnseenPersonalActivity = newestCardAt(timeline) > seenAt || longAbsenceUnseen(latestWelcomeBack(welcomeBackKey(state)), seenAt);
   // A season's first login never auto-opens the dashboard (What's New or Yours):
   // a fresh season has nothing to brief and the login is already crowded. The
   // season is recorded on the server (SET_HINT_STATE) so later logins -- on any

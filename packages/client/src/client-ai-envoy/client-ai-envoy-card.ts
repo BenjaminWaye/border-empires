@@ -7,7 +7,7 @@
 // to Diplomacy. Show on map closes the card the same way and moves the camera
 // to where the player met the House. Every answer is reported
 // (AI_ENVOY_ANSWER): counted, and a refused demand costs that AI's goodwill.
-import { noteEnvoyTruceAccepted } from "./client-ai-envoy-accepted.js";
+import { noteEnvoyAccepted } from "./client-ai-envoy-accepted.js";
 import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPayload } from "@border-empires/shared";
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
@@ -184,7 +184,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
       const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending fealty offers.";
       if (!cardDeps.sendGameMessage({ ...proposal.payload, ...envoyCounters(cardDeps.state, proposal.kind, envoy.targetPlayerId) }, notSignedIn)) return;
-      if (proposal.kind === "truce" && envoy.kind === "AI") noteEnvoyTruceAccepted(envoy.targetPlayerId);
+      noteEnvoyAccepted(proposal.kind, envoy.targetPlayerId);
     } else if (proposal.kind === "trade" || proposal.kind === "talks") {
       close("ACCEPTED");
       cardDeps.openDeal(envoy, proposal.kind === "trade" ? "trade" : "truce");

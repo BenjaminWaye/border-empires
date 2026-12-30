@@ -270,8 +270,7 @@ func _accept(card: Dictionary, offer: Dictionary) -> void:
 	var id := String(card.get("targetPlayerId", ""))
 	match String(offer["kind"]):
 		"truce", "fealty":
-			if offer["kind"] == "truce":
-				state.note_envoy_truce(id)
+			state.note_envoy_accepted(String(offer["kind"]), id)
 			state.session.send(String(offer["type"]), with_counter(offer, id))
 			state.envoy.answer("ACCEPTED")
 		_:

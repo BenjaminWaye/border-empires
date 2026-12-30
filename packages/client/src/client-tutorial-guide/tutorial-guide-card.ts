@@ -174,6 +174,11 @@ export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi
   root?.classList.toggle("tg-over-charges", overCharges);
 };
 
+/** Skip guide's second tap. */
+export const END_GUIDE_CONFIRM = "End guide?";
+const END_GUIDE_SETTLE_MS = 700;
+const END_GUIDE_LAPSE_MS = 6_000;
+
 /** Re-renders the card (cheap; callers only call it when the view's signature changes). */
 export const renderGuideCard = (view: StepView, expanded: boolean, handlers: GuideCardHandlers): void => {
   if (typeof document === "undefined") return;
@@ -189,11 +194,22 @@ export const renderGuideCard = (view: StepView, expanded: boolean, handlers: Gui
     root.className = "onb-root";
     document.body.appendChild(root);
     root.addEventListener("click", (ev) => {
-      const action = (ev.target as Element | null)?.closest("[data-guide-action]")?.getAttribute("data-guide-action");
+      const button = (ev.target as Element | null)?.closest<HTMLElement>("[data-guide-action]");
+      const action = button?.getAttribute("data-guide-action");
       if (action === "show-me") handlers.onShowMe();
       else if (action === "skip") handlers.onSkip();
       else if (action === "finish") handlers.onFinish();
-      else if (action === "hide") handlers.onHide();
+      else if (action === "hide" && button) {
+        // It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap.
+        // A double tap is one tap, and the question lapses.
+        const asked = Date.now() - Number(button.dataset.guideAskedAt ?? 0);
+        if (asked < END_GUIDE_SETTLE_MS) return;
+        if (asked < END_GUIDE_LAPSE_MS) return handlers.onHide();
+        const label = button.textContent;
+        button.dataset.guideAskedAt = String(Date.now());
+        button.textContent = END_GUIDE_CONFIRM;
+        setTimeout(() => { button.textContent = label; }, END_GUIDE_LAPSE_MS);
+      }
       else if (action === "toggle") handlers.onToggle();
       else if (action === "path-battle") handlers.onChoosePath("battle");
       else if (action === "path-grow") handlers.onChoosePath("grow");

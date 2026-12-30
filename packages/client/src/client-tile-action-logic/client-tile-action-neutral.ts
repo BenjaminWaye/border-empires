@@ -17,6 +17,7 @@ import { authoritativeIsInReach } from "../client-reach-authoritative/client-rea
 import { relayBeaconTowardAction } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { formatWaypointSummary } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
+import type { WaypointPlan } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import {
@@ -50,6 +51,16 @@ import {
 // -- e.g. openUnexploredTileActionMenu's UnexploredTileMenuDeps -- can call
 // this directly without fabricating the rest of that interface.
 export const NO_WAY_BY_LAND = "No way there by land";
+
+/**
+ * Why a route can't be paid. One that costs more than the pool can ever hold says how long the way is: a town just
+ * across a channel read "Need 10000 manpower", with nothing about the walk around it (fast playtest run 11, pt-explorer).
+ */
+export const routeManpowerReason = (plan: Pick<WaypointPlan, "steps" | "totalManpower">, manpowerCap: number): string => {
+  if (manpowerCap <= 0 || plan.totalManpower <= manpowerCap) return `Need ${plan.totalManpower} manpower`;
+  const way = plan.steps.some((step) => step.viaDock) ? "" : " by land";
+  return `${plan.steps.length} tiles${way} · needs ${plan.totalManpower.toLocaleString("en-US")} manpower`;
+};
 
 export const expandToAction = (
   state: ClientState,
@@ -96,7 +107,7 @@ export const expandToAction = (
     label: "Expand To",
     ...tileActionAvailability(
       canAffordCost(state.gold, plan.totalGold) && state.manpower >= plan.totalManpower,
-      state.manpower < plan.totalManpower ? `Need ${plan.totalManpower} manpower` : `Need ${plan.totalGold} coin`,
+      state.manpower < plan.totalManpower ? routeManpowerReason(plan, state.manpowerCap) : `Need ${plan.totalGold} coin`,
       formatWaypointSummary(plan)
     )
   };
