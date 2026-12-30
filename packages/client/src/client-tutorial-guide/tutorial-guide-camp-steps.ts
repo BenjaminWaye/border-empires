@@ -30,6 +30,13 @@ const marchNote = (i: GuideInput): string => (campCutOff(i) ? cutOffNote(i) : NO
 
 /** The chapter's camp is on the map and still standing. */
 const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
+/**
+ * Something to fight: a camp on the map, or an enemy tile touching the player's land. A House seen only across water or
+ * neutral land is not: the guide had a flag raised on a coast and two regiments trained for 200 manpower, and the flag
+ * then said "Nothing in reach yet" (six-player playtest 2026-12-31, pt-oldphone).
+ */
+const fightInReach = (i: GuideInput): boolean => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0);
+const fightNote = (i: GuideInput): string => (campCutOff(i) ? cutOffNote(i) : i.musterUnlocked ? "Expand until an enemy tile borders your land: this starts then." : NO_CAMP_NOTE);
 const campTile = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => (i.camp.target ? [i.camp.target] : []);
 
 const scoutTitle = (i: GuideInput): string =>
@@ -81,8 +88,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     title: musterTitle,
     why: musterWhy,
     isDone: (i) => i.ownsMusterFlag,
-    isAvailable: (i) => i.musterUnlocked && !campCutOff(i),
-    waitingNote: marchNote,
+    isAvailable: fightInReach,
+    waitingNote: fightNote,
     // A camp with no land route yet shows its line ("expand toward it") rather than skipping on to Finish.
     waitBlocksFinish: campCutOff,
     highlight: (i) => (campStands(i) ? i.camp.flagTiles : i.musterTargetTiles),
@@ -127,10 +134,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     why: attackWhy,
     // A march to the camp is the attack ordered: without it this step kept asking for one already on its way (run 5, pt-oldphone).
     isDone: (i) => i.attackLaunched || i.camp.marching || i.camp.won,
-    // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
-    // (an enemy seen only across neutral land has nothing to attack yet, and would block Finish).
-    isAvailable: (i) => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0),
-    waitingNote: (i) => (campCutOff(i) ? cutOffNote(i) : "Expand until an enemy tile borders your land: this starts then."),
+    isAvailable: fightInReach,
+    waitingNote: fightNote,
     highlight: (i) => (campStands(i) ? campTile(i) : i.attackTargetTiles()),
     anchor: "attack"
   },

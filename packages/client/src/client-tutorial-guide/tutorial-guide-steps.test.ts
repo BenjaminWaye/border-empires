@@ -105,7 +105,12 @@ describe("tutorial guide steps", () => {
     expect(view.title).toMatch(/Insurgents/);
     expect(view.highlightTiles).toEqual([]);
 
-    const unlocked = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }] }), allButContest);
+    // A House seen only across water: a flag there has nothing to fight (six-player playtest 2026-12-31, pt-oldphone).
+    const outOfReach = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }] }), allButContest);
+    expect(outOfReach).toEqual(expect.objectContaining({ waiting: true, highlightTiles: [], title: "Expand until an enemy tile borders your land: this starts then." }));
+
+    const enemyBesideLand = { attackTargetTiles: () => [{ x: 3, y: 2 }] };
+    const unlocked = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }], ...enemyBesideLand }), allButContest);
     expect(unlocked.kind === "step" && unlocked.highlightTiles).toEqual([{ x: 2, y: 2 }]);
   });
 
@@ -193,7 +198,9 @@ describe("tutorial guide steps", () => {
     const noContact = evaluateGuide(baseInput({ checklist: footholdDone }), waitingOnly);
     expect(noContact).toEqual(expect.objectContaining({ step: expect.objectContaining({ id: "turn-finish" }), waiting: false }));
 
-    const contact = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true }), waitingOnly);
+    const outOfReach = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true }), waitingOnly);
+    expect(outOfReach.kind === "step" && outOfReach.step.id).toBe("turn-finish");
+    const contact = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, attackTargetTiles: () => [{ x: 3, y: 2 }] }), waitingOnly);
     expect(contact.kind === "step" && contact.step.id).toBe("contest-muster");
   });
 
