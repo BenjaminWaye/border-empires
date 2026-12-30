@@ -17,6 +17,7 @@ const FRONTIER_CLAIM_MS := 7500.0
 const FOREST_CLAIM_MULT := 1.5
 const HILLS_CLAIM_PENALTY_MS := 3750.0
 const STRUCTURE_BUILD_MS := 60000.0
+const BEACON_BUILD_MS := 30000.0
 const STRUCTURE_REMOVAL_MS := 30000.0
 const BEACON_FIRST_TIER_COUNT := 5
 const BEACON_FIRST_TIER_MANPOWER := 50
@@ -166,7 +167,7 @@ static func beacon_manpower(session: LiveSession) -> int:
 
 
 static func beacon_build_ms(session: LiveSession) -> float:
-	return 0.0 if beacon_count(session) < BEACON_FIRST_TIER_COUNT else STRUCTURE_BUILD_MS
+	return 0.0 if beacon_count(session) < BEACON_FIRST_TIER_COUNT else BEACON_BUILD_MS
 
 
 static func free_slots(session: LiveSession, resource: String) -> int:

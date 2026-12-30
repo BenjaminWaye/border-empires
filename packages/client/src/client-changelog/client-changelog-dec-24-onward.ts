@@ -1,3 +1,4 @@
+import { SHORTER_WAITS_ENTRY } from "./client-changelog-shorter-waits.js";
 import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
@@ -242,5 +243,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SLOW_FLAG_ENTRY,
   GUIDE_CHARGES_ENTRY,
   ORB_EXPLORE_ENTRY,
-  RUN10_CLARITY_ENTRY
+  RUN10_CLARITY_ENTRY,
+  SHORTER_WAITS_ENTRY
 ];

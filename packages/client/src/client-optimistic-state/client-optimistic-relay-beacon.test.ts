@@ -54,9 +54,10 @@ describe("optimistic Relay Beacon build time", () => {
     expect(completesAt - now).toBeLessThan(1_000);
   });
 
-  it("shows the flat build minute for the 6th beacon", () => {
+  it("shows half the flat build minute for the 6th beacon", () => {
     const { completesAt, now } = completesAtFor(5);
-    expect(completesAt - now).toBeGreaterThanOrEqual(60_000);
+    expect(completesAt - now).toBeGreaterThanOrEqual(30_000);
+    expect(completesAt - now).toBeLessThan(31_000);
   });
 });
 

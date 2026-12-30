@@ -16,8 +16,8 @@ const REFILL_MS := 4 * 60 * 60_000.0
 const MAX_STOPS := 8
 const MAX_ROUTE_STOPS := MAX_STOPS * 2
 const MAX_LEG_TILES := 20
-const STEP_MS := 3000.0
-const HOME_STEP_MS := 1000.0
+const STEP_MS := 1500.0
+const HOME_STEP_MS := 500.0
 const LEAD_LEG_TILES := MAX_LEG_TILES - 2
 
 var session: LiveSession
