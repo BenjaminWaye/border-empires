@@ -43,6 +43,7 @@ var _dev_hold_until := 0.0
 var _claim_hold_until := 0.0
 ## The Expand To planner (OrdersRoute) and driver (OrdersWaypoints).
 var route: OrdersRoute
+var march_eta: OrdersMarchEta
 var expansions: OrdersWaypoints
 
 
@@ -51,6 +52,7 @@ func setup(live: LiveSession, world_data: WorldData) -> void:
 	world = world_data
 	expansions = OrdersWaypoints.new(self)
 	route = expansions.route
+	march_eta = OrdersMarchEta.new(session, world)
 	walls = session.init.get("activeAetherWalls", []) if session.init.get("activeAetherWalls") is Array else []
 	bridges = session.init.get("activeAetherBridges", []) if session.init.get("activeAetherBridges") is Array else []
 	session.raw.connect(_on_raw)
@@ -132,9 +134,10 @@ func _held_by_orders(muster: Dictionary) -> bool:
 
 
 ## The flag's status line (client-side-panel-html.ts musterStatusText).
-func flag_status(index: int) -> String:
+## `timed`: with the time of a march's strike, as the tracker and the Manpower panel show it.
+func flag_status(index: int, timed := false) -> String:
 	var muster: Dictionary = flags.get(index, {})
-	var status := _base_status(index, muster)
+	var status := _base_status(index, muster) + (march_eta.note(index, muster, bridges) if timed else "")
 	var skipped: Variant = muster.get("unfundableTarget")
 	if not (skipped is Dictionary):
 		return status

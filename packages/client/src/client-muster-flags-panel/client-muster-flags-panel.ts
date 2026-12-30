@@ -3,6 +3,7 @@ import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side
 import type { Tile } from "../client-types.js";
 import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
 import { setManpowerInfoOpen } from "../client-manpower-panel-info/client-manpower-panel-info.js";
+import { marchEtaFor, type MarchEta, type MarchEtaState } from "../client-march-attack-actions/client-march-eta.js";
 import { marchFlagCommitment } from "../client-muster-flag-badge/client-muster-flag-badge.js";
 import { forgetMusterDrawsExcept, musterDrawLog, musterDrawnRecently, observeMusterSample, type MusterDrawLog } from "../client-muster-draw-log/client-muster-draw-log.js";
 
@@ -26,7 +27,8 @@ export const buildManpowerPanelMusterFlags = (
   musterAmountRateByTile: MusterRateCache,
   tileAt: (x: number, y: number) => Tile | undefined = () => undefined,
   drawLog: MusterDrawLog = musterDrawLog,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  marchEta: MarchEta = () => undefined
 ): ManpowerPanelMusterFlag[] => {
   const flags: ManpowerPanelMusterFlag[] = [];
   const seen = new Set<string>();
@@ -39,12 +41,14 @@ export const buildManpowerPanelMusterFlags = (
     observeMusterSample(drawLog, key, tile.muster, nowMs);
     const ratePerMin = tile.muster.ratePerMin ?? 0;
     const strike = marchFlagCommitment(tile.muster, tileAt, nowMs);
+    const strikeInMs = marchEta(tile, amount, strike, ratePerMin, nowMs);
     flags.push({
       x: tile.x,
       y: tile.y,
       amount,
       cap,
       ...(strike !== undefined ? { strike } : {}),
+      ...(strikeInMs !== undefined ? { strikeInMs } : {}),
       drawnRecently: musterDrawnRecently(drawLog, key, nowMs),
       // Inflow stops at the flag's cap and when the pool is empty (runtime-muster-tick.ts).
       refillPerMin: ratePerMin > 0 && amount < cap - 0.5 && manpower > 0 ? ratePerMin : 0,
@@ -72,6 +76,13 @@ export const buildManpowerPanelMusterFlags = (
   forgetMusterDrawsExcept(drawLog, seen);
   return flags;
 };
+
+/** The player's own flags as the HUD tracker and the Manpower panel list them. */
+export const ownMusterFlags = (
+  state: MarchEtaState & { me: string; manpowerCap: number; musterAmountRateByTile: MusterRateCache }
+): ManpowerPanelMusterFlag[] =>
+  buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile,
+    (x, y) => state.tiles.get(`${x},${y}`), undefined, undefined, marchEtaFor(state));
 
 export const wireMusterFocusButtons = (
   root: ParentNode,

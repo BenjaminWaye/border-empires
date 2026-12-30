@@ -308,7 +308,7 @@ func _build() -> void:
 			var flag: Dictionary = state.flags[index]
 			var cap := state.flag_cap(int(flag.get("capLevel", 0)))
 			var amount := int(floor(float(flag.get("amount", 0))))
-			_row("⚑ %s · %s" % [state.at(index), OrdersState.order_name(flag)], "%d / %d" % [amount, cap], state.flag_status(index), clampf(round(float(amount) / maxf(cap, 1.0) * 100.0), 0.0, 100.0), index)
+			_row("⚑ %s · %s" % [state.at(index), OrdersState.order_name(flag)], "%d / %d" % [amount, cap], state.flag_status(index, true), clampf(round(float(amount) / maxf(cap, 1.0) * 100.0), 0.0, 100.0), index)
 		_more(flags.size() - GROUP_CAP, "more")
 	var waypoints := state.waypoints()
 	if not waypoints.is_empty():
