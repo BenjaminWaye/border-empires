@@ -26,6 +26,22 @@ const planningState = (stops: Array<{ x: number; y: number }>) => {
 
 afterEach(() => resetCaptureCardGhostTapForTests());
 
+// Fast playtest run 15: three players flew all eight charges in minutes, then learned how slowly they come back.
+describe("the dock says how fast charges come back", () => {
+  it("once a stop is placed, not over an empty plan", () => {
+    const state = planningState([]);
+    const deps = { send: vi.fn(() => true), rerender: vi.fn(), now: () => 0 };
+    const note = (): string => document.querySelector("#scout-drone-dock .sd-note")?.textContent ?? "";
+    renderScoutDroneDock(state, deps);
+    expect(note()).toBe("");
+    state.scoutDronePicking.stops.push({ x: 50, y: 56 });
+    renderScoutDroneDock(state, deps);
+    expect(note()).toBe("+1 drone every 4h");
+    cancelScoutPlan(state);
+    renderScoutDroneDock(state, deps);
+  });
+});
+
 describe("Blocked and moved stops say why", () => {
   it("does not block a plan at a rival's border: the drone flies over it (owner 2026-12-05)", () => {
     const state = planningState([{ x: 50, y: 56 }]);

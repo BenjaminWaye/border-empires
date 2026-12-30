@@ -3,6 +3,7 @@
 // over the live map; town and battle have their own runtimes. Opening one
 // hides the map HUD (CSS, keyed off body classes set in the context module).
 
+import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { profileCrestClick, profileCrestFields } from "./client-hud-v2-profile-crest.js";
 import { profileCourtFields } from "./client-hud-v2-profile-court.js";
@@ -332,7 +333,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     truceBreaks: self ? state.truceBreaksThisSeason : social === "loading" || social === undefined ? social : social.truceBreaksThisSeason,
     nameOf: (other) => nameOf(deps, other) || undefined,
     nowMs: Date.now(),
-    ...(self ? {} : { mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen" }),
+    ...(self ? {} : { mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen", direction: houseDirection(id) }),
     ...(self ? { combat: { attack: state.modBreakdown.attack ?? [], defense: state.modBreakdown.defense ?? [] }, houseCharges: houseChargesWithLiveNames(state.houseCharges, state.playerNames) ?? null, ...(state.achievements ? { achievements: state.achievements } : {}), ownNetCoinPerMinute: empireCoinIncome(state).netPerMinute, share: state.authIsGuest && getGuestSave() ? "guest" : ownPublicProfileShareView() } : {})
   }));
 };

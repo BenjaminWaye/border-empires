@@ -105,7 +105,10 @@ describe("building many plot buildings in a town", () => {
   it("phone: Build here stays on the map with the next plot framed, one tap per building", () => {
     const { sent, click } = setup(true);
     click(ROW);
+    const label = (): string | undefined => document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent ?? undefined;
+    expect(label()).toBe("Build here");
     click('[data-v2-plot-pick="confirm"]');
+    expect(label()).toBe("Build another");
     click('[data-v2-plot-pick="confirm"]');
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(3);

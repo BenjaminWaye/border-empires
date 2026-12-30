@@ -1,4 +1,4 @@
-import { manifestGoldCost } from "@border-empires/shared";
+import { manifestGoldCost, pricedManifestCount } from "@border-empires/shared";
 import type { DomainPlayer } from "@border-empires/game-domain";
 
 /**
@@ -7,8 +7,8 @@ import type { DomainPlayer } from "@border-empires/game-domain";
  * existing size — this is the only caller.
  */
 export const goldCostForTechResearch = (
-  player: Pick<DomainPlayer, "techIds" | "wonderTechGoldDiscount">,
+  player: Pick<DomainPlayer, "techIds" | "manifestsGifted" | "wonderTechGoldDiscount">,
   _tech: { cost?: { gold?: number } }
 ): number => {
-  return manifestGoldCost(player.techIds.size, player.wonderTechGoldDiscount ?? 0);
+  return manifestGoldCost(pricedManifestCount(player.techIds.size, player.manifestsGifted), player.wonderTechGoldDiscount ?? 0);
 };

@@ -212,6 +212,8 @@ body.hud-v2-compact #scout-drone-dock {
   /* Wraps: on a phone the reason was cut off ("range limit from your neares..."). */
   text-align: center;
 }
+/* A plain fact, not a stop that went wrong. */
+#scout-drone-dock .sd-note.is-info { border-color: rgba(240, 216, 144, 0.35); color: #e8dcc0; }
 
 body.hud-v2-compact #scout-drone-dock {
   align-items: flex-start;

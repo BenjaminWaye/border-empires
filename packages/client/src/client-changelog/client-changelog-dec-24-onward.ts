@@ -26,6 +26,7 @@ import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { PLOTS_FULL_ENTRY } from "./client-changelog-plots-full.js";
 import { REMEMBERED_BORDERS_ENTRY } from "./client-changelog-remembered-borders.js";
+import { FIRST_CONTACT_ENTRY } from "./client-changelog-first-contact.js";
 import { RUN13_MESSAGES_ENTRY } from "./client-changelog-run13-messages.js";
 import { FOUND_TOWNS_ENTRY } from "./client-changelog-found-towns.js";
 import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
@@ -273,5 +274,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   },
   VISIT_RECAP_ENTRY,
   REMEMBERED_BORDERS_ENTRY,
+  FIRST_CONTACT_ENTRY,
   RUN13_MESSAGES_ENTRY
 ];

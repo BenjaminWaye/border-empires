@@ -96,6 +96,15 @@ static func gold_cost(researched: int, discount := 0.0) -> int:
 	return maxi(0, int(ceil(cost * (1.0 - discount) - 0.000001)))
 
 
+## pricedManifestCountForPrice (tech-economy.ts): how many Manifests the server's price counts. One a waystation gave is held but not counted.
+static func priced_count(requirements: Dictionary) -> int:
+	var base := int(requirements.get("goldBeforeDiscount", requirements.get("gold", 0)))
+	var count := 0
+	while gold_cost(count) < base:
+		count += 1
+	return count
+
+
 ## "70 − 10% Calculating Engine", or "" at full price.
 static func discount_note(tech: Dictionary) -> String:
 	var base: Variant = needs(tech).get("goldBeforeDiscount")

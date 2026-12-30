@@ -73,6 +73,16 @@ describe("action marker layer", () => {
     expect(center).toHaveBeenCalledWith({ x: 100, y: 15 });
   });
 
+  // Fast playtest run 15 (pt-warlord, pt-predator): the camp fell out of view, and only an unlabelled arrow said so.
+  it("announces a prize won out of view mid-screen, with the arrow", () => {
+    showActionMarker(500, 5, "Camp taken · +35 coin", Date.now(), 0, true);
+    createActionMarkerLayer(mountCanvas()).render(projection);
+    const [marker] = visible(".action-marker-away");
+    expect(marker?.textContent).toBe("Camp taken · +35 coin");
+    expect(marker?.style.left).toBe("200px");
+    expect(visible(".action-marker-arrow")).toHaveLength(1);
+  });
+
   it("fades the marker out and removes it when its time is up", () => {
     showActionMarker(5, 5, "Hydrogarden started");
     const layer = createActionMarkerLayer(mountCanvas());

@@ -12,7 +12,7 @@ export const applyProgressionUpdateToRecoveredPlayer = (
   if (!payload) return;
   applyRecoveredAfcState(player, payload);
   // Explicit reserve state also accompanies factory conversions outside AFC campaigns.
-  for (const key of ["manpower", "manpowerUpdatedAt", "manpowerBanked", "waystationManpowerOverflow"] as const) {
+  for (const key of ["manpower", "manpowerUpdatedAt", "manpowerBanked", "waystationManpowerOverflow", "manifestsGifted"] as const) {
     const value = payload[key];
     if (typeof value === "number" && Number.isFinite(value) && value >= 0) player[key] = value;
   }

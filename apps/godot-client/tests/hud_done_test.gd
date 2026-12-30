@@ -36,6 +36,7 @@ static func run(check: Callable) -> void:
 	_face(check)
 	_with_build(check)
 	_seen(check)
+	_offer_holds(check)
 	_build_due(check)
 	_drones(check)
 	_spend(check)
@@ -155,6 +156,23 @@ static func _press_ticks_guide(check: Callable) -> void:
 	check.call(HudPanelManpower.ever_opened, "orb button: pressing it ticks the guide's gauge step")
 	done.free()
 	HudPanelManpower.ever_opened = was
+
+
+## Fast playtest run 15 (pt-predator, pt-warlord): the button changed job between the look and the press.
+static func _offer_holds(check: Callable) -> void:
+	var done := HudDone.new()
+	var garrison := {"kind": "garrison", "title": "Garrison 6 plots by Bromhall"}
+	var flag := {"kind": "attack", "title": "You are under attack"}
+	done._rows.assign([garrison])
+	done._note_offer(HudDoneData.key(done._next()))
+	check.call(not done._changed_under_press(), "orb button: the first offer can be pressed at once")
+	done._note_offer(HudDoneData.key(garrison))
+	done._rows.assign([flag, garrison])
+	check.call(done._next() == garrison, "orb button: keeps its offer when something comes up ahead of it")
+	done._rows.assign([flag])
+	done._note_offer(HudDoneData.key(done._next()))
+	check.call(done._changed_under_press(), "orb button: a press right after it changed by itself is let go")
+	done.free()
 
 
 static func _face(check: Callable) -> void:

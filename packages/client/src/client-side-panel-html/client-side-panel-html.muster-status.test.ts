@@ -34,6 +34,12 @@ describe("musterStatusText unfundable target", () => {
 
 // First-15 round 2 (Priya): a march whose next step was being fought over read "No target within range".
 describe("march waiting on a fight", () => {
+  // Fast playtest run 15 (pt-warlord): "No target within range" seconds after a march order.
+  it("says a march is being planned, never that it has no target", () => {
+    const now = Date.now();
+    expect(musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 2_000, noTargetInRange: true }, now)).toBe("Planning the march to (570, 288) — 2s.");
+  });
+
   it("names the fight it is waiting for", () => {
     const now = Date.now();
     const text = musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 12_000, blockedByFight: { x: 557, y: 301 } }, now);

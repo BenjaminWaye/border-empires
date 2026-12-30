@@ -78,7 +78,7 @@ var actions := {}
 var welcome_back := {}
 var _welcome := WelcomeBackStore.new()
 ## Houses that saw our land first (HOUSES_SAW_YOU comes right after INIT, before SocialEnvoy exists).
-var houses_saw_us: Array = []
+var houses_saw_us := {}
 var reach := {}
 ## Kept as tiles change by LiveTileBooks, so nothing scans every tile: our
 ## AFC, town, working-structure (index -> type), any-structure (index -> type),
@@ -281,7 +281,7 @@ func _on_message(type: String, body: Dictionary) -> void:
 	afc.take(type, body)
 	_welcome.take(self, type, body)
 	if type == "HOUSES_SAW_YOU" and body.get("houseIds") is Array:
-		houses_saw_us = body["houseIds"]
+		houses_saw_us = body
 	raw.emit(type, body)
 	match type:
 		"LOGIN_PHASE":
