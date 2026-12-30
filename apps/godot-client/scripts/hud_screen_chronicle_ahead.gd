@@ -60,10 +60,10 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 	for town: Dictionary in towns.slice(0, 3):
 		names.append(String(town["name"]))
 	var shown := ", ".join(names)
-	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown) + risk, "open": "Towns"}
+	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown), "open": "Towns"}
 
 
-## The risk of an upgrade worth doing now (it would leave the town Unruly), else `have`.
+## Why an upgrade is not worth doing now (it would leave the town Unruly), else `have`.
 static func upgrade_note(session: LiveSession, row: Dictionary, have: String) -> String:
 	var target := String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", ""))
 	var warning := HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(BuildCatalogState.new(session), int(row["index"]), target))
