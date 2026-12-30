@@ -49,13 +49,20 @@ const pick = (candidates: SynergyCandidate[], type: SynergyCandidate["type"]) =>
 
 describe("synergyCandidatesForTown — coin engine", () => {
   it("values a Manufactory more once a Clearing House is in reach, and more again in a bigger town", () => {
-    const plain = pick(synergyCandidatesForTown(town(), ctx()), "MANUFACTORY")!;
-    const withClearingHouse = pick(synergyCandidatesForTown(town({ clearingHouseInReach: true }), ctx()), "MANUFACTORY")!;
-    const metropolis = pick(synergyCandidatesForTown(town({ clearingHouseInReach: true, baseGoldWeight: 2.1 }), ctx()), "MANUFACTORY")!;
+    const plain = pick(synergyCandidatesForTown(town({ manufactories: 1 }), ctx()), "MANUFACTORY")!;
+    const withClearingHouse = pick(synergyCandidatesForTown(town({ manufactories: 1, clearingHouseInReach: true }), ctx()), "MANUFACTORY")!;
+    const metropolis = pick(synergyCandidatesForTown(town({ manufactories: 1, clearingHouseInReach: true, baseGoldWeight: 2.1 }), ctx()), "MANUFACTORY")!;
     expect(plain.gain).toBeCloseTo(0.1);
     expect(withClearingHouse.gain).toBeCloseTo(0.35);
     expect(withClearingHouse.score).toBeGreaterThan(plain.score);
     expect(metropolis.score).toBeGreaterThan(withClearingHouse.score);
+  });
+
+  it("puts a town's first Manufactory above another one elsewhere, since it starts that town's own coin", () => {
+    const first = pick(synergyCandidatesForTown(town({ manufactories: 0 }), ctx()), "MANUFACTORY")!;
+    const second = pick(synergyCandidatesForTown(town({ manufactories: 1, clearingHouseInReach: true }), ctx()), "MANUFACTORY")!;
+    expect(first.gain).toBeCloseTo(1 + 0.1);
+    expect(first.score).toBeGreaterThan(second.score);
   });
 
   it("keeps a first Manufactory at or above the old flat score of 54", () => {

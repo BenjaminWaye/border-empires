@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import { plainTownCoinPerMinute, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
 import { DOMAIN_TOWN_BONUS_LABEL, buildPlayerUpdateEconomySnapshot, townGoldPerMinuteForPlayer } from "./player-update-economy.js";
 import { applyTileToPlayerSummary, createEmptyPlayerRuntimeSummary } from "../player-runtime-summary.js";
 
@@ -20,7 +20,11 @@ const makePlayer = (domainIds: string[] = []): DomainPlayer => ({
 });
 
 const townTile: DomainTileState = { x: 10, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "TOWN", name: "T" } };
-const tiles = new Map<string, DomainTileState>([["10,10", townTile]]);
+const tiles = new Map<string, DomainTileState>([
+  ["10,10", townTile],
+  // A town makes coin once it has a working coin building.
+  ["11,10", { x: 11, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "MANUFACTORY", status: "active" } }]
+]);
 const summary = () => {
   const result = createEmptyPlayerRuntimeSummary();
   for (const [tileKey, tile] of tiles) applyTileToPlayerSummary(result, tileKey, tile);
@@ -36,9 +40,9 @@ describe("Economy Towns line agrees with the per-town coin rates", () => {
     const townRate = townGoldPerMinuteForPlayer(boosted, townTile, townTile.town!, tiles, new Set(["10,10"]));
     expect(townRate).toBeGreaterThan(0);
     expect(goldSource(economy, "Towns")).toBeCloseTo(townRate, 6);
-    expect(goldSource(economy, DOMAIN_TOWN_BONUS_LABEL)).toBeCloseTo(townRate * 0.25, 6);
+    expect(goldSource(economy, DOMAIN_TOWN_BONUS_LABEL)).toBeCloseTo(plainTownCoinPerMinute(1, 1) * 0.25, 6) // measured on the plain coin;
     const unboosted = buildPlayerUpdateEconomySnapshot(makePlayer(), summary(), tiles);
-    expect(economy.incomePerMinute).toBeCloseTo(unboosted.incomePerMinute * 1.25, 4);
+    expect(economy.incomePerMinute).toBeCloseTo(unboosted.incomePerMinute + plainTownCoinPerMinute(1, 1) * 0.25, 5);
   });
 
   it("adds no domain line without a town-coin domain", () => {

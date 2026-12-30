@@ -1,3 +1,4 @@
+import { TOWN_BASE_GOLD_PER_MIN } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
@@ -72,7 +73,9 @@ describe("buildSnapshotTileDetail — converter town-support gold attribution", 
       JSON.parse(buildSnapshotTileDetail(withConverter, "player-1", 241, 150)?.townJson as string) as Record<string, unknown>
     ).goldPerMinute as number;
 
-    expect(goldPerMinuteWith).toBeCloseTo(goldPerMinuteWithout + 10 / 1440, 5);
+    // Selling off its slot also starts the town's own coin; without any coin building it makes none.
+    expect(goldPerMinuteWithout).toBe(0);
+    expect(goldPerMinuteWith).toBeCloseTo(TOWN_BASE_GOLD_PER_MIN + 10 / 1440, 5);
   });
 
   it("does not attribute a REFINE-mode (default) converter's gold to the town", () => {

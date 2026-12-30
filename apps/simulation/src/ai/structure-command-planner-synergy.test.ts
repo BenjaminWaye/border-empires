@@ -111,11 +111,12 @@ describe("chooseBestEconomicBuild — economic synergy", () => {
 
   it("builds a Vivarium in a town short of sedative biota once Census Office is researched", () => {
     const tiles = townSite(10, 10, "METROPOLIS");
-    const short = [entry("10,10", { biotaShortSlots: 3 })];
+    // Its coin is running already: a town's first Manufactory would come before the Vivarium.
+    const short = [entry("10,10", { manufactories: 1, biotaShortSlots: 3 })];
     expect(plan(player(short, ["census-records"]), tiles)?.structureType).toBe("VIVARIUM");
     // Without the tech, or with the town fully supplied, the coin build wins as before.
     expect(plan(player(short), tiles)?.structureType).toBe("MANUFACTORY");
-    expect(plan(player([entry("10,10")], ["census-records"]), tiles)?.structureType).toBe("MANUFACTORY");
+    expect(plan(player([entry("10,10", { manufactories: 1 })], ["census-records"]), tiles)?.structureType).toBe("MANUFACTORY");
   });
 
   it("holds off on a Vivarium during a food shortage, since it would go dormant without its FOOD slot", () => {

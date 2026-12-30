@@ -11,6 +11,8 @@ import {
   plainTownCoinPerMinute,
   townFlatCoinPerMinute,
   townModifierTotalsFromCounts,
+  townCoinBonusMultiplier,
+  townPopulationMultiplier,
   type ModifierStructureType
 } from "@border-empires/game-domain";
 import { afcEffectMultiplier } from "../client-afc-upgrades/client-afc-effect.js";
@@ -37,6 +39,19 @@ const plainCoinPerMinute = (town: Town, landBiome: Tile["landBiome"]): number =>
   return plainTownCoinPerMinute(terrain.goldMultiplier, max > 0 ? held / max : 1);
 };
 
+/** The coin a town making none yet starts to make with its first coin building; 0 for one already running. */
+const startingCoinPerMinute = (town: Town, landBiome: Tile["landBiome"]): number => {
+  if ((town.goldPerMinute ?? 0) > 0.0001 || (town.manufactoryCount ?? 0) > 0) return 0;
+  const outerHeld = town.supportCurrent - (town.supportInnerCurrent ?? 0);
+  const outerMax = town.supportMax - (town.supportInnerMax ?? 0);
+  return plainCoinPerMinute(town, landBiome) * townCoinBonusMultiplier({
+    tierMultiplier: townPopulationMultiplier(town.populationTier),
+    outerRatio: outerMax > 0 ? outerHeld / outerMax : 0,
+    connectedTownBonus: town.connectedTownBonus ?? 0,
+    manufactoryMultiplier: 1
+  });
+};
+
 /**
  * The town's coin per minute with `count` more working Manufactories: townGoldPerMinuteForPlayer
  * (player-update-economy.ts) run from the figure the server sent, since each copy adds its own share of the plain coin. Undefined while that figure is unknown.
@@ -45,14 +60,16 @@ export const coinPerMinuteWithManufactories = (town: Town, count: number, cleari
   const now = town.goldPerMinute;
   if (typeof now !== "number" || !Number.isFinite(now)) return undefined;
   const share = manufactoryGoldProductionMultiplier(count, Boolean(town.clearingHouseActive), clearingHouseUpliftMult) - 1;
-  return now + townFocusMultipliers(town).coin * (plainCoinPerMinute(town, landBiome) * share + townFlatCoinPerMinute(count));
+  const starts = count > 0 ? startingCoinPerMinute(town, landBiome) : 0;
+  return now + townFocusMultipliers(town).coin * (starts + plainCoinPerMinute(town, landBiome) * share + townFlatCoinPerMinute(count));
 };
 
 /** The town's coin per minute once `linked` towns are joined to it by the network's first Trade Nexus: like every bonus, a share of the plain coin. */
 const coinPerMinuteWithLinks = (town: Town, linked: number, stepBonusAdd: number, landBiome: Tile["landBiome"]): number | undefined => {
   const now = town.goldPerMinute;
   if (typeof now !== "number" || !Number.isFinite(now)) return undefined;
-  return now + townFocusMultipliers(town).coin * plainCoinPerMinute(town, landBiome) * connectedTownCoinBonus(linked, stepBonusAdd);
+  // The Nexus is a coin building too, so it starts the town's own coin.
+  return now + townFocusMultipliers(town).coin * (startingCoinPerMinute(town, landBiome) + plainCoinPerMinute(town, landBiome) * connectedTownCoinBonus(linked, stepBonusAdd));
 };
 
 /** The town screen's coin per day now and once the town makes what `after` returns; undefined while its coin is unknown. */

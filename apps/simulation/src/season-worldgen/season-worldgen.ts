@@ -1,4 +1,4 @@
-import { STARTING_CAPITAL_MANPOWER_CAP, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
+import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_MODULE_TECH_ID, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
 import { DEFAULT_AUTO_SETTLE_PREFS, PLANETARY_DEFENSE_DISPLAY_NAME, seasonalAiNameForId, type WorldStyle } from "@border-empires/shared";
 
 import { createSeasonSeedWorldAsync } from "../season-seed-world-async.js";
@@ -29,7 +29,8 @@ const createRuntimePlayer = (id: string): DomainPlayer => ({
   name: seasonalPlayerNameForId(id),
   points: id === "barbarian-1" ? 100 : 100,
   manpower: id === "barbarian-1" ? Number.MAX_SAFE_INTEGER : STARTING_CAPITAL_MANPOWER_CAP,
-  techIds: new Set<string>(),
+  techIds: new Set<string>(id === "barbarian-1" ? [] : [STARTING_MODULE_TECH_ID]),
+  ...(id === "barbarian-1" ? {} : { manifestsGifted: 1 }),
   domainIds: new Set<string>(),
   mods: { attack: 1, defense: 1, income: 1, vision: 1 },
   techRootId: "rewrite-seasonal",

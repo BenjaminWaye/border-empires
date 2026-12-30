@@ -10,7 +10,7 @@ extends RefCounted
 ## names the building that supplies it, "Build Aether Condenser in Ashford →"
 ## (client-hud-v2-slot-supplier-pointer.ts).
 
-const MANUFACTORY_BONUS := 10  # MANUFACTORY_INSTANT_GOLD_BONUS (server-game-constants.ts)
+const MANUFACTORY_BONUS := 20  # MANUFACTORY_INSTANT_GOLD_BONUS (server-game-constants.ts)
 const FARM_PLOT_ACTION := "build_farm_plot"
 const NEED_COIN := "^Need ([\\d,]+) coin\\.?$"
 const FOOD_SLOT := "^Need (a|\\d+) free FOOD slots?\\b"

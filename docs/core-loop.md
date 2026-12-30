@@ -466,6 +466,9 @@ to expansion and war.
   friction between expanding and optimising.
 - **Diminishing MP regen per settlement** and the empire-wide storage cap
   (income × 12h).
+- **Towns are a cost first** (2026-12-30). A taken town gives manpower at once
+  but costs coin every day and earns none until it has a coin building, so
+  taking it and developing it are two choices.
 - **Coin limits** (2026-12-28). A town's coin bonuses add up instead of
   multiplying, and past 5 towns each new town raises the coin upkeep of all of
   them (`town-administration.ts`).

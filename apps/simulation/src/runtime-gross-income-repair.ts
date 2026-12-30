@@ -1,4 +1,6 @@
+import { STARTING_MODULE_TECH_ID } from "@border-empires/game-domain";
 import type { RuntimePlayer } from "./runtime-types.js";
+import { grantFreeTech, type TechGrantContext } from "./tech-grant-side-effects/tech-grant-side-effects.js";
 import { DEFAULT_AUTO_SETTLE_PREFS } from "@border-empires/shared";
 import { createAiRuntimePlayer, createHumanRuntimePlayer, isAiPlayerId } from "./runtime-player-factory.js";
 
@@ -8,6 +10,8 @@ export type GrossIncomeRepairContext = {
   /** The season's AFC upgrade rules; a rebuilt record without them could install no upgrade at all. */
   afcUpgradeRuleset?: "afc-v1" | undefined;
   ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean;
+  /** Gives a House already in play the Manifest every House now lands with; without it its towns could earn nothing. */
+  techGrantContext?: () => TechGrantContext;
 };
 
 export type GrossIncomeRepairResult = {
@@ -46,6 +50,10 @@ export const repairZeroGrossIncomeSettlements = (
     } else if (isAiId && !player.isAi) {
       player = { ...player, isAi: true };
       ctx.players.set(playerId, player);
+    }
+    if (playerId !== "barbarian-1" && !player.techIds.has(STARTING_MODULE_TECH_ID)) {
+      const grant = ctx.techGrantContext?.();
+      if (grant) grantFreeTech(grant, player, STARTING_MODULE_TECH_ID, `starting-manifest:${playerId}`);
     }
     if (ctx.ensureGrossIncomeSettlementForPlayer(playerId, `startup-gross-income-settlement:${playerId}`)) {
       repaired += 1;

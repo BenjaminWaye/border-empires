@@ -262,7 +262,7 @@ export const loadLegacySnapshotBootstrap = (snapshotDir: string): LegacySnapshot
         ? 0
         : tier === "SETTLEMENT"
           ? baseGoldPerMinute * incomeMod * PASSIVE_INCOME_MULT
-          : !isFed
+          : !isFed || manufactoryCount === 0
             ? 0
             : plainTownCoinPerMinute(1, supportRatio) * incomeMod * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
                 tierMultiplier: townPopulationMultiplier(town),

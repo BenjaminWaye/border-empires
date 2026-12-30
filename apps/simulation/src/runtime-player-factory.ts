@@ -1,4 +1,4 @@
-import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_GOLD } from "@border-empires/game-domain";
+import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_GOLD, STARTING_MODULE_TECH_ID } from "@border-empires/game-domain";
 import { DEFAULT_AUTO_SETTLE_PREFS, NEW_PLAYER_AUTO_SETTLE_PREFS } from "@border-empires/shared";
 
 import type { RuntimePlayer } from "./runtime-types.js";
@@ -40,7 +40,8 @@ export const createHumanRuntimePlayer = (playerId: string): RuntimePlayer => ({
   // §4.3: a new player starts at their full starting-capital cap, not the
   // generic per-town MANPOWER_BASE_CAP.
   manpower: STARTING_CAPITAL_MANPOWER_CAP,
-  techIds: new Set<string>(),
+  techIds: new Set<string>([STARTING_MODULE_TECH_ID]),
+  manifestsGifted: 1, // the starting module never raises the first price
   domainIds: new Set<string>(),
   mods: { attack: 1, defense: 1, income: 1, vision: 1 },
   techRootId: "rewrite-runtime",

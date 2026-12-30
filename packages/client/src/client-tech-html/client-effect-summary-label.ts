@@ -11,7 +11,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockCrystalRefinery" && value === true) return `Unlocks the ${economicStructureName("CRYSTAL_REFINERY")}`;
   if (key === "unlockCultivationEstate" && value === true) return "Unlocks Cultivation Estate";
   if (key === "unlockReclamationWorks" && value === true) return "Unlocks Reclamation Works";
-  if (key === "unlockManufactory" && value === true) return "Unlocks Manufactories";
+  if (key === "unlockManufactory" && value === true) return "Unlocks Manufactories: a town earns coin once it has one";
   if (key === "unlockForts" && value === true) return "Unlocks forts";
   if (key === "unlockObservatory" && value === true) return "Unlocks Aether Towers";
   if (key === "unlockSiegeBatteries" && value === true) return "Unlocks Siege Batteries";

@@ -236,7 +236,7 @@ static func _upgrade_confirm(check: Callable) -> void:
 	var send := func() -> void: sent.append(true)
 	HudScreenTownUpgradeConfirm.ask(session, TOWN, show, send)
 	check.call(shown[0]["title"] == "Upgrade Aelwatch to Great City?" and shown[0]["subtitle"] == "At (10, 10)." and shown[0]["label"] == "Upgrade", "the sheet names the upgrade")
-	check.call(shown[0]["lines"] == ["80 coin", "1 more FOOD slot, for good"] and sent.is_empty(), "it lists what it takes and sends nothing yet")
+	check.call(shown[0]["lines"] == ["80 coin", "Upkeep 6 → 18 coin a day", "1 more FOOD slot, for good"] and sent.is_empty(), "it lists what it takes and sends nothing yet")
 	session.tiles[_at(11, 10)] = _mine(_works("CENSUS_HALL"))
 	shown[0]["go"].call()
 	check.call(sent.is_empty() and shown.size() == 2 and shown[1]["lines"][0] == "40 coin (Census Hall −50%)", "a price that changed is asked again")

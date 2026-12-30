@@ -28,7 +28,10 @@ const setup = (secondTileResource: "FISH" | undefined) => {
       tiles: [
         { x: 40, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { name: "Home", type: "FARMING", populationTier: "TOWN", population: 50_000, maxPopulation: 5_000_000, isFed: false, supportCurrent: 0, supportMax: 0 } },
         { x: 40, y: 41, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FISH" },
-        { x: 41, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", ...(secondTileResource ? { resource: secondTileResource } : {}) }
+        { x: 41, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "FRONTIER", ...(secondTileResource ? { resource: secondTileResource } : {}) },
+        // A town makes coin once it has a working coin building, which takes the FARM's 1 FOOD.
+        { x: 39, y: 41, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FARM" },
+        { x: 39, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "TRADE_NEXUS", status: "active" } }
       ],
       activeLocks: []
     }

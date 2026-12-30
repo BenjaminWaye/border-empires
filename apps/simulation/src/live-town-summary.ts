@@ -14,6 +14,7 @@ import {
   SETTLEMENT_BASE_GOLD_PER_MIN,
   townSizeGrowthRateMult,
   TOWN_BASE_GOLD_PER_MIN,
+  townEarnsCoin,
   TOWN_MODIFIER_AGGREGATE_TYPES,
   townModifierTotalsFromCounts
 } from "@border-empires/game-domain";
@@ -338,7 +339,7 @@ export const buildTownSummary = (
       ? 0
       : isSettlement
         ? baseGoldPerMinute * incomeMultiplier * PASSIVE_INCOME_MULT
-        : !isFed
+        : !isFed || !townEarnsCoin({ manufactories: manufactoryCount, hasTradeNexus: Boolean(tile.ownerId && hasSupportedStructure(tileKey, tile.ownerId, "TRADE_NEXUS", tilesByKey, dormantEconomicStructureKeys)), converterCoin: converterSupport.total })
           ? 0
           : // Base from the inner ring, tier bonus from the outer (town-support-coin.ts); a short City+ earns part of
             // its tier's coin (biota-town-output.ts). Bonuses add up (town-coin.ts), as in townGoldPerMinuteForPlayer.
