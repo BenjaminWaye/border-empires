@@ -173,3 +173,21 @@ describe("bestRelayBeaconSites", () => {
     expect(sites(tilesMap([owned(10, 10, { ownershipState: "FRONTIER", terrain: "SEA" }), owned(11, 10, { ownerId: "rival" }), land(14, 10)]))).toEqual([]);
   });
 });
+
+// Regression (fast playtest run 11, pt-explorer): only the first 400 tiles in map order were looked at, so with a big
+// empire "Relay Beacon to..." went to the same tile in the north-west for every place in the east.
+describe("a big empire", () => {
+  const strip: Tile[] = [];
+  for (let x = 100; x < 300; x += 1) for (let y = 100; y < 103; y += 1) strip.push(owned(x, y));
+  const tiles = tilesMap(strip);
+
+  it("finds the site by the target, wherever its tiles come in the map", () => {
+    expect(sites(tiles, { targets: [{ x: 304, y: 101 }] })[0]).toMatchObject({ coversTarget: true });
+    expect(sites(tiles, { targets: [{ x: 330, y: 101 }] })[0]?.x).toBe(299);
+    expect(sites(tiles, { targets: [{ x: 70, y: 101 }] })[0]?.x).toBe(100);
+  });
+
+  it("looks across the whole of it with no target", () => {
+    expect(sites(tiles, { limit: 40 }).some((site) => site.x > 280)).toBe(true);
+  });
+});

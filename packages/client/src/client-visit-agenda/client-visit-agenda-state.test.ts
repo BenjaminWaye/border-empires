@@ -1,6 +1,7 @@
 // The agenda reads towns with the same checks as the map badges and the Towns screen.
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
+import { visitAgenda } from "./client-visit-agenda.js";
 import { agendaInputForState, agendaTown } from "./client-visit-agenda-state.js";
 
 const townTile = (town: Partial<NonNullable<Tile["town"]>>, extra: Partial<Tile> = {}): Tile => ({
@@ -30,7 +31,7 @@ describe("agenda town facts", () => {
 
 describe("agenda input from client state", () => {
   const state = (extra: Record<string, unknown> = {}): Parameters<typeof agendaInputForState>[0] => ({
-    me: "me", tiles: new Map(), settleProgressByTile: new Map(), developmentQueue: [], activeDevelopmentProcessCount: 0, developmentProcessLimit: 3,
+    me: "me", tiles: new Map(), manpowerBreakdown: {}, settleProgressByTile: new Map(), developmentQueue: [], activeDevelopmentProcessCount: 0, developmentProcessLimit: 3,
     manpower: 300, manpowerCap: 750, manpowerRegenPerMinute: 1, settleManpowerCost: 20, autoSettleTargets: new Set<string>(), pendingTechUnlockId: "",
     resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 } }, nextManpowerBatchAmount: undefined, nextManpowerBatchAmountAt: undefined, gold: 412.9,
     techCatalog: [], techIds: [], techChoices: [], domainCatalog: [], domainChoices: [], domainIds: [], strategicResources: {}, pendingDomainUnlockId: "",
@@ -46,6 +47,16 @@ describe("agenda input from client state", () => {
     expect(input.manifestCost).toBeUndefined();
     expect(input.afcUpgradesReady).toBe(0);
     expect(input.manpower).toMatchObject({ current: 300, cap: 750, nextBatchAmount: undefined });
+  });
+
+  // Regression (fast playtest run 11, pt-techtree): the agenda recommended an upgrade its own card warned against.
+  it("says when an upgrade it lists would turn the town Unruly", () => {
+    const upgradable = townTile({ nextPopulationTierUpgrade: ready });
+    const rows = (sites: number) => visitAgenda(agendaInputForState(state({
+      gold: 900, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 }, bonusSupply: { supply: { LUXURY_BIOTA: sites } } }
+    }), [upgradable], 1_000_000, () => false)).filter((item) => item.kind === "town_upgrade");
+    expect(rows(0)).toMatchObject([{ title: "Rivergate can become a City", sub: "500 Coin · Will be Unruly: needs sedative biota (0 of 1)" }]);
+    expect(rows(1)).toMatchObject([{ sub: "500 Coin · you have 900" }]);
   });
 
   it("leaves a town with a queued garrison out", () => {

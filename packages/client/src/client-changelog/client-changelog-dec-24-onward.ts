@@ -1,3 +1,4 @@
+import { RUN11_CLARITY_ENTRY } from "./client-changelog-run11-clarity.js";
 import { SHORTER_WAITS_ENTRY } from "./client-changelog-shorter-waits.js";
 import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
@@ -244,5 +245,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   GUIDE_CHARGES_ENTRY,
   ORB_EXPLORE_ENTRY,
   RUN10_CLARITY_ENTRY,
-  SHORTER_WAITS_ENTRY
+  SHORTER_WAITS_ENTRY,
+  RUN11_CLARITY_ENTRY
 ];

@@ -258,6 +258,7 @@ describe("tutorial guide in the onboarding corner", () => {
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([{ x: 2, y: 0 }]);
     click("hide");
+    click("hide");
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([]);
   });
@@ -417,6 +418,10 @@ describe("tutorial guide in the onboarding corner", () => {
     expect(skipGuide?.textContent).toBe("Skip guide");
     expect(skipGuide?.classList.contains("tg-btn")).toBe(true); // a button, not the old faint underlined link
     expect(skipGuide?.closest(".tg-card .tg-actions")).not.toBeNull(); // in the card's own action row: no new HUD element on crowded phones
+    click("hide");
+    // Fast playtest run 11: one tap beside Skip ended the guide for the season.
+    expect(card()?.querySelector('[data-guide-action="hide"]')?.textContent).toBe("End guide?");
+    expect(readGuideProgress(EMAIL).status).toBe("active");
     click("hide");
     expect(card()).toBeNull();
     expect(readGuideProgress(EMAIL).status).toBe("dismissed");

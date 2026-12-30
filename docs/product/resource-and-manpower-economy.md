@@ -93,7 +93,9 @@ defines what these systems mean in the fiction; follow the
   in memory only; after a restart coin is estimated at the current rate), and
   whether coin stopped at the 24h inactivity limit. The gateway replays the
   latest one to a tab that attaches without a fresh subscribe; the Chronicle's
-  "Since you last looked" card leads with it.
+  "Since you last looked" card leads with it. The client keeps the newest one for
+  each House on the device, so a reload doesn't lose the night, and a summary of a
+  short absence within 30 minutes of a night's never replaces it (2026-12-30).
 - Taking a tile that holds another player's muster flag in combat credits
   the captor with the flag's staged manpower (minus any amount reserved by the
   owner's in-flight attacks), clamped to the captor's manpower ceiling; the

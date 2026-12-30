@@ -63,6 +63,13 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 	return {"kind": kind, "title": many, "sub": "%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown, "open": "Towns"}
 
 
+## The risk of an upgrade worth doing now (it would leave the town Unruly), else `have`.
+static func upgrade_note(session: LiveSession, row: Dictionary, have: String) -> String:
+	var target := String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", ""))
+	var warning := HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(BuildCatalogState.new(session), int(row["index"]), target))
+	return warning if warning != "" else have
+
+
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}, most urgent first.
 ## `slots_row`: also look for somewhere to use a free development slot (slow: it reads towns' build lists).
 static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Array:
@@ -117,7 +124,7 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	if not unfed.is_empty():
 		items.append(_town_item("town_unfed", unfed, "%s is unfed" % unfed[0]["name"], "It earns no Coin and does not grow until it gets FOOD", "%d towns are unfed" % unfed.size()))
 	if not affordable.is_empty():
-		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), have], "%d towns can be upgraded" % affordable.size()))
+		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), upgrade_note(session, affordable[0], have)], "%d towns can be upgraded" % affordable.size()))
 	if session.current_research == null:
 		for tech: Variant in session.tech_catalog:
 			if not (tech is Dictionary) or session.has_tech(String(tech.get("id", ""))) or tech.get("lockedReason") != null:

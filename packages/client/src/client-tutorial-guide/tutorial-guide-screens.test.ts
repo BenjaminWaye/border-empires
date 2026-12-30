@@ -242,6 +242,7 @@ describe("discovery tips while the guide runs", () => {
     expect(isDiscoveryTipSeen("TOWN", EMAIL)).toBe(true);
 
     click("hide");
+    click("hide");
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(pinned()).toEqual(["DOCK"]);
   });

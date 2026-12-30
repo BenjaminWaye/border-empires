@@ -120,6 +120,18 @@ static func terrain_note(world: WorldData, index: int) -> String:
 
 
 ## frontierClaimCostLabelForTile: "10 manpower + 0 coin • 11s (Forest)".
+## routeManpowerReason (client-tile-action-neutral.ts): a route that costs more than the pool can hold says how long it is.
+static func route_short(session: LiveSession, route: PackedInt32Array, total: int) -> String:
+	var cap := float(session.player.get("manpowerCap", 0))
+	if cap <= 0.0 or total <= cap:
+		return "Need %d manpower" % total
+	var width := session.world.width
+	var by_sea := false
+	for i in range(1, route.size()):
+		by_sea = by_sea or ReachDisk.chebyshev(session.world, route[i - 1] % width, route[i - 1] / width, route[i] % width, route[i] / width) > 1
+	return "%d tiles%s · %s manpower" % [route.size(), "" if by_sea else " by land", HudScreenChronicleAhead._count(total)]
+
+
 static func claim_label(world: WorldData, index: int, cost: int) -> String:
 	return "%d manpower + %d coin • %ds%s" % [cost, FRONTIER_CLAIM_COST, int(round(claim_ms(world, index) / 1000.0)), terrain_note(world, index)]
 

@@ -2,7 +2,7 @@
 // explanation. The server's WELCOME_BACK message was never shown; it now feeds
 // the Chronicle's "Since you last looked" card.
 import type { PersonalActivityTimeline } from "@border-empires/game-domain";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyMapPushMessage } from "../client-network/client-map-push-messages.js";
 import { chronicleHeadlineHtml } from "../client-hud-v2/client-hud-v2-chronicle-headline.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -49,6 +49,24 @@ describe("welcome-back summary", () => {
     expect(html).toContain("Since you last looked");
     expect(html).toContain("Away 9h: +1,240 coin · +300 manpower · 210 manpower to flags.");
     expect(html).not.toContain("v2c-headline-loss");
+  });
+
+  // Regression (fast playtest run 11, pt-oldphone): a page reloaded right after opening lost the night, so the report
+  // opened with the player's own work from the evening before.
+  it("is kept for the House across a reload, which cannot replace it", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) } });
+    applyWelcomeBackMessage(message(), 2_000, "me");
+    resetWelcomeBack();
+    expect(latestWelcomeBack("me")).toMatchObject({ goldEarned: 1_240.7, elapsedMs: 9 * 3_600_000, at: 2_000 });
+    // Reloaded three minutes in: the server's new summary covers those minutes only.
+    resetWelcomeBack();
+    expect(applyWelcomeBackMessage(message({ at: 182_000, elapsedMs: 180_000, goldEarned: 1 }), 182_000, "me")).toBe(false);
+    expect(latestWelcomeBack("me")?.at).toBe(2_000);
+    // Hours later, or for another House on this browser, it no longer stands in the way.
+    expect(applyWelcomeBackMessage(message({ at: 7_202_000, elapsedMs: 3_600_000 }), 0, "me")).toBe(true);
+    expect(latestWelcomeBack("other")).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it("is not shown again once the player has read past it", () => {

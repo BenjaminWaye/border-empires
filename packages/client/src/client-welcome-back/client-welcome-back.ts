@@ -6,9 +6,13 @@
 // The Chronicle's "Since you last looked" card folds it in as one line.
 //
 // Held here rather than on ClientState (at its 500-line budget): one summary,
-// replaced by each newer one, so nothing grows.
+// replaced by each newer one, so nothing grows. The server sends it once, so
+// this browser keeps the newest for each House: a page reloaded a moment after
+// opening lost the night, and the report opened with the player's own work
+// from the evening before (fast playtest run 11, pt-oldphone and pt-explorer).
 
 import { listNames } from "../client-activity-dashboard/client-activity-dashboard-names.js";
+import { storageGet, storageSet } from "../client-state/client-storage.js";
 
 /** Land and towns when the player left and now, and who took the most tiles (server: welcome-back/away-land.ts). */
 export type AwayLandReport = {
@@ -32,6 +36,12 @@ export type WelcomeBackSummary = {
 };
 
 let latest: WelcomeBackSummary | undefined;
+/** Whose summary is held; the stored copy is read once, when a House is first asked about. */
+let heldFor = "";
+
+const STORAGE_KEY = "border-empires-welcome-back-v1";
+/** A summary of a short absence this soon after a night's is the same visit, reloaded: it must not replace the night. */
+const SAME_VISIT_MS = 30 * 60_000;
 
 const num = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0);
 
@@ -44,14 +54,12 @@ const landReport = (value: unknown): AwayLandReport | undefined => {
   return { tilesBefore: num(raw.tilesBefore), tilesNow: num(raw.tilesNow), townsBefore: num(raw.townsBefore), townsNow: num(raw.townsNow), takenBy };
 };
 
-/** Parses and keeps a WELCOME_BACK message. False when it is malformed or not newer than the one held. */
-export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now()): boolean => {
-  if (msg.type !== "WELCOME_BACK" || typeof msg.elapsedMs !== "number") return false;
+const parseSummary = (msg: Record<string, unknown>, receivedAt: number): WelcomeBackSummary | undefined => {
+  if (typeof msg.elapsedMs !== "number") return undefined;
   // Older servers sent no `at`: stamp the arrival time instead.
   const at = typeof msg.at === "number" && Number.isFinite(msg.at) ? msg.at : receivedAt;
-  if (latest && at <= latest.at) return false;
   const land = landReport(msg.land);
-  latest = {
+  return {
     elapsedMs: num(msg.elapsedMs),
     goldEarned: num(msg.goldEarned),
     manpowerRefilled: num(msg.manpowerRefilled),
@@ -60,14 +68,46 @@ export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt
     ...(land ? { land } : {}),
     at
   };
+};
+
+const readStored = (playerId: string): WelcomeBackSummary | undefined => {
+  try {
+    const raw: unknown = JSON.parse(storageGet(`${STORAGE_KEY}:${playerId}`) ?? "null");
+    return raw && typeof raw === "object" ? parseSummary(raw as Record<string, unknown>, 0) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Switches to `playerId`'s summary. One received before the player was known is theirs, and stays. */
+const holdFor = (playerId: string | undefined): void => {
+  if (!playerId || playerId === heldFor) return;
+  if (heldFor || !latest) latest = readStored(playerId);
+  heldFor = playerId;
+};
+
+/** Parses and keeps a WELCOME_BACK message. False when it is malformed, not newer than the one held, or only a reload. */
+export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now(), playerId?: string): boolean => {
+  if (msg.type !== "WELCOME_BACK") return false;
+  const next = parseSummary(msg, receivedAt);
+  if (!next) return false;
+  holdFor(playerId);
+  if (latest && next.at <= latest.at) return false;
+  if (latest && latest.elapsedMs >= LONG_ABSENCE_MS && next.elapsedMs < LONG_ABSENCE_MS && next.at - latest.at < SAME_VISIT_MS) return false;
+  latest = next;
+  if (heldFor) storageSet(`${STORAGE_KEY}:${heldFor}`, JSON.stringify(next));
   return true;
 };
 
-export const latestWelcomeBack = (): WelcomeBackSummary | undefined => latest;
+export const latestWelcomeBack = (playerId?: string): WelcomeBackSummary | undefined => {
+  holdFor(playerId);
+  return latest;
+};
 
-/** Test seam. */
+/** Test seam: forgets what is in memory, as a page reload does. */
 export const resetWelcomeBack = (): void => {
   latest = undefined;
+  heldFor = "";
 };
 
 /** An absence this long is a night away: the Chronicle opens for it even when nothing happened. */

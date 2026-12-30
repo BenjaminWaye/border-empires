@@ -49,7 +49,7 @@ export const applyMapPushMessage = (state: ClientState, msg: Record<string, unkn
   }
   // What the empire did while the player was away (client-welcome-back/); the Chronicle's headline shows it.
   if (msg.type === "WELCOME_BACK") {
-    if (applyWelcomeBackMessage(msg)) renderHud();
+    if (applyWelcomeBackMessage(msg, Date.now(), state.me)) renderHud();
     return true;
   }
   // Per-House message threads (client-house-threads/): the Diplomacy badge, cards and an open thread.

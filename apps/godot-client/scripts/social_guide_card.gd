@@ -29,6 +29,8 @@ static var live: SocialGuideCard
 const AVOID_GROUP := "guide_avoids"
 ## The strip's height (--v2c-guide-dock) that Manifest, Diplomacy and the Manpower panel end above.
 const DOCK_CUT := 88.0
+## Skip guide's second tap.
+const END_GUIDE_CONFIRM := "End guide?"
 var _last_cut := 0.0
 
 
@@ -67,6 +69,14 @@ func _clear(box: Control) -> void:
 
 ## .tg-btn (12px bold, padding 5px 10px, radius 8, green hairline; primary
 ## tinted) and .tg-skip-guide (11px, padding 4px 8px, parchment hairline).
+## It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap.
+func _skip_guide(button: Button) -> void:
+	if button.text == END_GUIDE_CONFIRM:
+		state.guide.hide_guide()
+	else:
+		button.text = END_GUIDE_CONFIRM
+
+
 func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -85,7 +95,8 @@ func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> 
 	var ink := Color("fbf3e6") if quiet else Color("eafff0")
 	for color_name: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(color_name, ink)
-	button.pressed.connect(on_press)
+	if on_press.is_valid():
+		button.pressed.connect(on_press)
 	return button
 
 
@@ -185,7 +196,9 @@ func _build(view: Dictionary) -> void:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(gap)
-		actions.add_child(_small("Skip guide", false, guide.hide_guide, true))
+		var skip_all := _small("Skip guide", false, Callable(), true)
+		skip_all.pressed.connect(_skip_guide.bind(skip_all))
+		actions.add_child(skip_all)
 		_box.add_child(actions)
 	elif kind == "complete":
 		_box.add_child(HudKit.label("Guide complete", HudKit.body_font, 11, Color("9fe0b0")))

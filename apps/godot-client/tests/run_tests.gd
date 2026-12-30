@@ -32,6 +32,7 @@ func _initialize() -> void:
 	GoalsInAheadTest.run(_check)
 	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)
+	BeaconSiteTest.run(_check)
 	HudDoneTest.run(_check)
 	preload("res://tests/scout_report_test.gd").run(_check)
 	preload("res://tests/away_land_test.gd").run(_check)

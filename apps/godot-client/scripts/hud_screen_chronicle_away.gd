@@ -374,7 +374,9 @@ static func record(session: LiveSession) -> void:
 	if key == "" or (String(_visit.get("key", "")) == key and not rank_is_news and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
 		return
 	var current := _snapshot(session, now)
-	if (current["paths"] as Dictionary).is_empty():
+	# A House on no victory path still has a rank to remember.
+	var no_paths := (current["paths"] as Dictionary).is_empty()
+	if no_paths and not current.has("rank"):
 		return
 	var held: Dictionary = _visit if String(_visit.get("key", "")) == key else _load(key)
 	if String(held.get("key", "")) != key:
@@ -382,6 +384,9 @@ static func record(session: LiveSession) -> void:
 	var latest: Variant = held.get("latest")
 	if latest is Dictionary and now - float(latest.get("at", 0)) > VISIT_GAP_MS:
 		held = {"key": key, "baseline": latest}
+	# The victory race can arrive after the standings: remembered figures stay until it does.
+	if no_paths and latest is Dictionary:
+		current["paths"] = HudScreenBase.as_dict(latest.get("paths"))
 	held["latest"] = current
 	_visit = held
 	_recorded_at = now
@@ -418,21 +423,14 @@ static func deltas(session: LiveSession) -> Array:
 	return out.slice(0, PROGRESS_CAP)
 
 
-## .v2c-progress: one button that opens Ranks, or null when neither a path nor the rank moved.
+## .v2c-progress: one button that opens Ranks, or null when no path moved.
 static func progress(s: HudScreenChronicle) -> Control:
 	var moved := deltas(s.session)
-	var ranked := rank_move(s.session)
-	if moved.is_empty() and ranked.is_empty():
+	if moved.is_empty():
 		return null
 	var column := HudKit.column(2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(s.text(PROGRESS_HEADING, HudKit.mono_font, 10, HudKit.MUTED, true, 1.3, 1.2))
-	if not ranked.is_empty():
-		var place := HudKit.row(8)
-		place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		place.add_child(s.text("Rank", HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
-		place.add_child(s.text("#%d → #%d" % ranked, HudKit.mono_bold_font, 13, HudKit.GREEN_HI if int(ranked[1]) < int(ranked[0]) else HudKit.RED_HI, false, 1.35))
-		column.add_child(place)
 	for entry: Dictionary in moved:
 		var line := HudKit.row(8)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -440,7 +438,23 @@ static func progress(s: HudScreenChronicle) -> Control:
 		var gain: bool = int(entry["now"]) > int(entry["before"])
 		line.add_child(s.text("%d%% → %d%%" % [entry["before"], entry["now"]], HudKit.mono_bold_font, 13, HudKit.GREEN_HI if gain else HudKit.RED_HI, false, 1.35))
 		column.add_child(line)
-	var box := s.pad(column, [12, 8, 12, 8], HudKit.CHIP, HudKit.EDGE, HudScreenChronicle.AETHER)
+	return _opens_ranks(s, column)
+
+
+## .v2c-rank-move: the rank move in one row right under the headline, or null. Under every unread result it was missed.
+static func rank_row(s: HudScreenChronicle) -> Control:
+	var ranked := rank_move(s.session)
+	if ranked.is_empty():
+		return null
+	var place := HudKit.row(8)
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.add_child(s.text("Rank since your last visit", HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
+	place.add_child(s.text("#%d → #%d" % ranked, HudKit.mono_bold_font, 13, HudKit.GREEN_HI if int(ranked[1]) < int(ranked[0]) else HudKit.RED_HI, false, 1.35))
+	return _opens_ranks(s, place)
+
+
+static func _opens_ranks(s: HudScreenChronicle, content: Control) -> Control:
+	var box := s.pad(content, [12, 8, 12, 8], HudKit.CHIP, HudKit.EDGE, HudScreenChronicle.AETHER)
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	box.tooltip_text = "Open Ranks"
 	box.gui_input.connect(func(event: InputEvent) -> void:

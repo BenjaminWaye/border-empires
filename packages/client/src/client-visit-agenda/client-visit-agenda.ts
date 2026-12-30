@@ -22,7 +22,7 @@ export type AgendaTown = {
   ungarrisoned: boolean;
   unfed: boolean;
   /** Set when the town's population has passed the next tier's threshold. */
-  upgrade?: { tier: string; goldCost: number };
+  upgrade?: { tier: string; goldCost: number; warning?: string };
 };
 
 /** Where an idle development slot has work: a town with an open build plot, else a plot by a town to garrison. */
@@ -141,7 +141,7 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
       (town) => ({ title: `${town.name} is unfed`, sub: "It earns no Coin and does not grow until it gets FOOD" }),
       (n) => `${n} towns are unfed`),
     townItem("town_upgrade", affordable,
-      (town) => ({ title: `${town.name} can become a ${town.upgrade?.tier ?? "City"}`, sub: `${count(town.upgrade?.goldCost ?? 0)} Coin · ${have}` }),
+      (town) => ({ title: `${town.name} can become a ${town.upgrade?.tier ?? "City"}`, sub: `${count(town.upgrade?.goldCost ?? 0)} Coin · ${town.upgrade?.warning ?? have}` }),
       (n) => `${n} towns can be upgraded`),
     input.manifestCost !== undefined && input.manifestCost <= gold
       ? { kind: "manifest", title: "A Manifest can be commissioned", sub: `${count(input.manifestCost)} Coin · ${have}`, open: "manifest" }
