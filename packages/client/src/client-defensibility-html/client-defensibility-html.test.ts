@@ -33,7 +33,7 @@ describe("renderDefensibilityPanelHtml", () => {
 
     expect(html).not.toContain("Very Exposed");
     expect(html).toContain("Where does the % come from?");
-    expect(html).toContain("Great shape: no more open sides than the most compact empire your size.");
+    expect(html).toContain("Great shape.");
     expect(html).toContain('<span>A perfect blob your size would have</span><strong>8</strong>');
     expect(html).toContain('<span>You score 100% if you stay at or below</span><strong>10</strong>');
     expect(html).toContain('<span>You actually have</span><strong class="is-positive">8</strong>');
@@ -64,7 +64,7 @@ describe("renderDefensibilityPanelHtml", () => {
       terrainAt: (x, y) => tiles.get(keyFor(x, y))?.terrain ?? "LAND"
     });
 
-    expect(html).toContain("Too many sides of your land face open ground.");
+    expect(html).toContain("Too many open sides.");
     expect(html).not.toContain("Too little garrisoned</span><strong class=\"is-negative\"");
     expect(html).toContain('<span>A perfect blob your size would have</span><strong>8</strong>');
     expect(html).toContain('<span>You actually have</span><strong class="is-negative">30</strong>');
@@ -84,7 +84,7 @@ describe("renderDefensibilityPanelHtml", () => {
       keyFor, wrapX: (x) => x, wrapY: (y) => y, terrainAt: () => "LAND"
     });
     expect(html).not.toContain("tight blob");
-    expect(html).toContain("Great shape: no more open sides than the most compact empire your size.");
+    expect(html).toContain("Great shape.");
     expect(html).not.toContain("New empires keep");
   });
 
@@ -97,8 +97,8 @@ describe("renderDefensibilityPanelHtml", () => {
       keyFor, wrapX: (x) => x, wrapY: (y) => y, terrainAt: () => "LAND"
     });
     expect(html).not.toContain("New empires keep");
-    expect(html).toContain("Only 0% of your land is garrisoned: −30% until you garrison 10%.");
-    expect(html).toContain("Garrison at least 10% of your land to avoid the penalty.");
+    expect(html).toContain("0% garrisoned: −30% until 10%.");
+    expect(html).toContain("Garrison 10% of your land.");
   });
 
   it("lists each weak tile with its reason and a go-to button while the highlight is on", () => {

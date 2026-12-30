@@ -7,10 +7,13 @@ import { DONE_SUGGESTION_CAP, doneFace, doneKey, type DoneSuggestion } from "../
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Suggestions the button carries out on the map itself, having no one place to go. */
+const MAP_KINDS: ReadonlySet<DoneSuggestion["kind"]> = new Set<DoneSuggestion["kind"]>(["explore", "expand", "beacon"]);
+
 /** Where a suggestion goes, for the HUD's own click handler, and which one it is, so it counts as looked at. */
 const goAttrs = (row: DoneSuggestion): string =>
   (row.focus ? ` data-hud-v2-focus-x="${row.focus.x}" data-hud-v2-focus-y="${row.focus.y}"${row.kind === "attack" ? " data-hud-v2-focus-attack" : ""}`
-    : row.kind === "explore" ? ` data-hud-v2-done="explore"`
+    : MAP_KINDS.has(row.kind) ? ` data-hud-v2-done="${row.kind}"`
     : row.open ? ` data-hud-v2-open="${esc(row.open)}"` : "") + ` data-hud-v2-done-next="${esc(doneKey(row))}"`;
 
 /**
@@ -29,7 +32,7 @@ const headHtml = (title: string): string =>
 const GO_LABEL: Readonly<Record<string, string>> = { towns: "Towns", manifest: "Manifest", afc: "AFC" };
 
 const suggestionHtml = (row: DoneSuggestion): string => {
-  const go = row.focus ? "Show" : row.kind === "explore" ? "Explore" : GO_LABEL[row.open ?? ""] ?? "Open";
+  const go = row.focus ? "Show" : row.kind === "explore" ? "Explore" : row.kind === "expand" ? "Map" : row.kind === "beacon" ? "Place" : GO_LABEL[row.open ?? ""] ?? "Open";
   return `<button type="button" class="v2c-agenda-row hud-v2-done-row hud-v2-done-${row.kind.replace(/_/g, "-")}"${goAttrs(row)}><span class="v2c-agenda-text"><span class="v2c-agenda-title">${esc(row.title)}</span><span class="v2c-agenda-sub">${esc(row.sub)}</span></span><span class="v2c-agenda-go" aria-hidden="true">${esc(go)} ›</span></button>`;
 };
 

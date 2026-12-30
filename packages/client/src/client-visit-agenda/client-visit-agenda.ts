@@ -92,13 +92,13 @@ const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined
     return { kind: "manpower_full", title: `+${count(current - cap)} manpower bonus`, sub: `Refill resumes below ${count(cap)}`, open: "manpower" };
   }
   if (current >= cap) {
-    return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} adds nothing until you spend some`, open: "manpower" };
+    return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} is wasted`, open: "manpower" };
   }
   // The server caps its figure at the room left. A batch that fills the pool while a full window of regen is
   // more than that room means some of it has nowhere to go; how much is banked is not known here, so no number.
   const room = cap - current;
   if (nextBatchAmount === undefined || nextBatchAmount < room || fullBatch - room < 1) return undefined;
-  return { kind: "manpower_near_full", title: "Manpower is nearly full", sub: `The next batch${when} fills it: spend some first so none is lost`, open: "manpower" };
+  return { kind: "manpower_near_full", title: "Manpower is nearly full", sub: `The next batch${when} fills it`, open: "manpower" };
 };
 
 // Only with somewhere to use a slot, and it goes there: "→ Towns" with no open plot and nothing to garrison led

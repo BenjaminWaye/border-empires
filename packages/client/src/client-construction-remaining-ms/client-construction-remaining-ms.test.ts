@@ -42,7 +42,7 @@ describe("construction paused by an attack on the tile", () => {
 
     const paused = constructionProgressForTile(pausedTile(NOW), clock, quickforge, "me");
     expect(paused?.remainingLabel).toBe("60s · Paused: ongoing attack");
-    expect(paused?.note).toContain("Paused due to an ongoing attack");
+    expect(paused?.note).toContain("Paused: resumes after the battle");
     expect(paused?.rushBuyLabel).toBeUndefined();
     expect(paused?.cancelLabel).toBe("Cancel construction");
 

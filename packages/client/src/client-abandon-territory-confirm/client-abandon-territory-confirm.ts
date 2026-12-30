@@ -12,7 +12,7 @@ export const abandonTerritoryConsequences = (tile: Pick<Tile, "town">): string[]
   ...(tile.town
     ? [`You lose the town${tile.town.name ? ` ${tile.town.name}` : ""}: its coin, manpower cap and build plots.`]
     : []),
-  "The tile goes neutral. Finished buildings go to whoever claims it next; Siege Batteries, Relay Beacons and unfinished builds are lost.",
+  "The tile goes neutral. Buildings stay for whoever claims it; Siege Batteries, Relay Beacons and unfinished builds are lost.",
   "Ground cut off from your empire by this can be lost with it.",
   "This can't be undone."
 ];

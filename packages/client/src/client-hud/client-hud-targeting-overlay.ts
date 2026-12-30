@@ -61,11 +61,11 @@ export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElemen
     const validCount = state.crystalTargeting.validTargets.size;
     const detail =
       ability === "aether_bridge"
-        ? "Pick a coastal land tile. This links the nearest garrisoned coast and opens a temporary sea lane. Enemy land glowing red inside a red outline is shielded by an Aether Tower and can't be landed on."
+        ? "Pick a coast. Red land is shielded."
         : ability === "siphon"
-          ? "Pick an enemy town or resource tile. One of your Aether Towers drains the 3x3 around it (resource slots move to you) until you cancel it from that tower. Land glowing red inside a red outline is shielded by an enemy Aether Tower and can't be siphoned."
+          ? "Pick an enemy town or resource. Red land is shielded."
           : ability === "sovereign_siege_engine_strike"
-            ? "Step through the best targets or tap any enemy tile (fogged land works too), then Fire. The 3x3 crater destroys every building and takes 5 million people from every town, destroying any it empties. Your own and allied land is spared."
+            ? "Pick a target, then Fire. Your own and allied land is spared."
             : "Pick a highlighted target tile.";
     const worldbreaker = ability === "sovereign_siege_engine_strike";
     if (worldbreaker && state.crystalTargeting.focusPending && camera && state.selected) {

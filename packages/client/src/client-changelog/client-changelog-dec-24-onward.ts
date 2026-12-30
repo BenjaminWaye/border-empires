@@ -254,5 +254,16 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   RUN12_CLARITY_ENTRY,
   PLOTS_FULL_ENTRY,
   WAYSTATION_BOTH_FINDS_ENTRY,
+  {
+    createdAt: 1798584821276,
+    introducedIn: "2026.12.29",
+    title: "Less to read, and an honest \"I'm done\"",
+    why: "The game should show you what things do, not explain them at length.",
+    changes: [
+      "Buildings, tiles, abilities and tips say it in one short line. Build rows with icons have no paragraph.",
+      "The round button offers a Relay Beacon, open land in reach and ungarrisoned deposits before it says \"I'm done\".",
+      "Finding a desert or tundra your House asked about shows its name and size."
+    ]
+  },
   VISIT_RECAP_ENTRY
 ];

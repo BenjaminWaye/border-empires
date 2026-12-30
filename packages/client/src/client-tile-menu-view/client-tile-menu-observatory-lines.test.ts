@@ -11,7 +11,7 @@ describe("observatoryOverviewLines", () => {
   it("explains the map glow when an Aether Tower is selected -- yours or an enemy's", () => {
     expect(observatoryOverviewLines(towerTile("me"), deps())).toContain(AETHER_SHIELD_LEGEND_LINE);
     expect(observatoryOverviewLines(towerTile("enemy"), deps())).toContain(AETHER_SHIELD_LEGEND_LINE);
-    expect(AETHER_SHIELD_LEGEND_LINE).toMatch(/blue.*red/s);
+    expect(AETHER_SHIELD_LEGEND_LINE).toMatch(/blue.*red/is);
   });
 
   it("says which enemy tower shields a selected enemy tile", () => {
@@ -27,7 +27,7 @@ describe("observatoryOverviewLines", () => {
 
   it("says an empty tower isn't shielding and when its next shot comes back", () => {
     const lines = observatoryOverviewLines(towerTile("me", { shotsUsedAt: [NOW - 3_600_000, NOW - 1, NOW], cooldownUntil: NOW + 82_800_000 }), deps());
-    expect(lines.some((line) => line.includes("out of shots") && line.includes("not protecting"))).toBe(true);
+    expect(lines.some((line) => line === "Out of shots: shield down.")).toBe(true);
     expect(lines.some((line) => line.startsWith("Shots: 0 of 3 left · next back in 23h."))).toBe(true);
   });
 

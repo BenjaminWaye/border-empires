@@ -88,15 +88,15 @@ func breakdown(tiles: Array) -> Dictionary:
 	var border := shield + exposed
 	var tips: Array = []
 	if exposed > shield:
-		tips.append("Build next to water or mountains. They work like walls that enemies can't walk through.")
+		tips.append("Grow along water and mountains.")
 	if tiles.size() > 0 and float(exposed) / tiles.size() > 1.6:
-		tips.append("Your land is too long and thin. Fill the gaps so your shape looks like a fat blob, not a snake.")
+		tips.append("Too long and thin. Fill the gaps.")
 	if internal < border * 1.4:
-		tips.append("Fat blobs are safer than long lines. Connect your scattered tiles into one big chunk.")
+		tips.append("Join your scattered tiles.")
 	if tiles.size() > 0 and float(settled) / tiles.size() < MIN_GARRISON_SHARE:
-		tips.append("Garrison at least %d%% of your land to avoid the penalty." % roundi(MIN_GARRISON_SHARE * 100.0))
+		tips.append("Garrison %d%% of your land." % roundi(MIN_GARRISON_SHARE * 100.0))
 	if tips.is_empty():
-		tips.append("Nice shape! Keep growing in fat chunks and keep your water and mountain walls.")
+		tips.append("Nice shape!")
 	return {"exposed": exposed, "internal": internal, "shield": shield, "tips": tips}
 
 

@@ -12,6 +12,8 @@ const CHECK_MS := 5000
 const BUILD_CHECK_MS := 30000
 ## The recap stops waiting for this visit's results after this.
 const RESULTS_WAIT_MS := 4000
+## Suggestions carried out on the map itself, having no one place to go.
+const GO_MAP := {"explore": "Explore", "expand": "Map", "beacon": "Place"}
 const GO := {"Towns": "Towns", "Manifest": "Manifest", "AFC": "AFC"}
 
 var game: LiveGame
@@ -24,6 +26,8 @@ var showing := ""
 var _seen := {}
 ## Buildings and garrisons under way at the last look.
 var _last_busy := -1
+## Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them.
+var _last_beacons := -1
 var _rows: Array = []
 var _build_rows: Array = []
 var _checked := -CHECK_MS
@@ -151,6 +155,11 @@ func _check() -> void:
 	_checked = now
 	_shown_key = ""
 	var session := game.session
+	var beacons := TileActionCosts.beacon_count(session)
+	if beacons != _last_beacons:
+		_last_beacons = beacons
+		_builds_checked = -BUILD_CHECK_MS
+		_build_rows = []
 	var towns := HudScreenTownsData.rows(session)
 	var needs: Array = game.orders.tracker.needs()
 	var fix: Dictionary = game.orders.tracker.rows.food().get("fix", {})
@@ -160,10 +169,26 @@ func _check() -> void:
 	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false, _drones())
 	if showing != "off" and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
 		_builds_checked = now
-		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones())
+		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones(), _beacon())
 	_rows = HudDoneData.with_build(cheap, _build_rows)
 	if not _hud()._pending():
 		_forget_seen()
+
+
+## Where a Relay Beacon would add most reach: {index, manpower, owned}, or {} when none can be built. Scoring sites is
+## slow, so what rules every site out is asked first. With no AFC the server refuses every build.
+func _beacon() -> Dictionary:
+	if not can_build_beacon(game.session):
+		return {}
+	var beacon := game.orders.select.place.beacon_rules()
+	var site := beacon.best_site()
+	return {} if site < 0 else {"index": site, "manpower": int(beacon.cost(site)[0]), "owned": _last_beacons}
+
+
+static func can_build_beacon(session: LiveSession) -> bool:
+	return HudDoneData.slot_open(session.player) and not TileActionCosts.afc_offline(session) \
+		and float(session.player.get("manpower", 0)) >= float(session.player.get("settleManpowerCost", 20)) \
+		and TileActionCosts.beacon_slot_reason(session) == ""
 
 
 ## Scout drones a flight plan could send now; none until the server has said how many are left.
@@ -201,12 +226,20 @@ func _sign_off() -> void:
 func _go(item: Dictionary) -> void:
 	_seen[HudDoneData.key(item)] = true
 	close()
-	if item["kind"] == "explore":
-		# The dock hides under a screen, so the press would seem to do nothing.
+	if item["kind"] in GO_MAP:
+		# What the map shows next hides under a screen, so the press would seem to do nothing.
 		if game.screens != null and bool(game.screens.call("is_open")):
 			game.screens.call("close")
 		_hud().hide_tile()
-		game.orders.select.scout.open_plan()
+		match String(item["kind"]):
+			"explore":
+				game.orders.select.scout.open_plan()
+			"beacon":  # a preview: nothing is spent before Confirm
+				game.orders.select.place.begin("RELAY_BEACON", int(item["at"]))
+				game.fly_to(int(item["at"]))
+			"expand":  # the map at home; which tile to take is the player's to work out
+				if game.session.home >= 0:
+					game.fly_to(game.session.home)
 		return
 	if item.has("open"):
 		game.open_screen(String(item["open"]))
@@ -327,7 +360,7 @@ func _row(item: Dictionary) -> Control:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(label)
 	line.add_child(words)
-	var go := "Show" if item.has("focus") else "Explore" if item["kind"] == "explore" else String(GO.get(String(item.get("open", "")), "Open"))
+	var go := "Show" if item.has("focus") else String(GO_MAP[item["kind"]]) if item["kind"] in GO_MAP else String(GO.get(String(item.get("open", "")), "Open"))
 	line.add_child(K.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI))
 	button.add_child(line)
 	button.pressed.connect(_go.bind(item))

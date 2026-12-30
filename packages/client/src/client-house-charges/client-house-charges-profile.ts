@@ -17,7 +17,7 @@ export const houseChargesProfileSectionHtml = (payload: HouseChargesPayload | nu
   // After "Show me" in the Charges panel (client-house-charges-profile-tip.ts) the button glows for a few seconds.
   const callout = manageChargesCalloutActive(nowMs) ? " is-callout" : "";
   const manage = `<button class="panel-btn hc-manage${callout}" type="button" data-v2-open-charges>Manage charges</button>`;
-  if (!payload) return `<section class="v2p-panel"><h3>House Charges</h3><p class="v2p-none">Your House's sealed charges arrive once your AFC has landed.</p></section>`;
+  if (!payload) return `<section class="v2p-panel"><h3>House Charges</h3><p class="v2p-none">Your charges arrive when your AFC lands.</p></section>`;
   if (payload.charges.length === 0) return `<section class="v2p-panel"><h3>House Charges</h3><p class="v2p-none">No charges for this world.</p></section>`;
   const kept = payload.charges.filter((charge) => charge.kept);
   const choosing = nowMs < payload.choiceClosesAt && payload.charges.length > Math.min(HOUSE_CHARGES_KEPT, payload.charges.length);

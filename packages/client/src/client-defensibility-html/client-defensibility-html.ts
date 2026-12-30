@@ -99,11 +99,11 @@ const defensibilityBreakdown = (args: Pick<DefensibilityArgs, "tiles" | "me" | "
   }
   const borderEdges = naturalShieldEdges + exposedEdges;
   const tips: string[] = [];
-  if (exposedEdges > naturalShieldEdges) tips.push("Build next to water or mountains. They work like walls that enemies can't walk through.");
-  if (tiles.length > 0 && exposedEdges / tiles.length > 1.6) tips.push("Your land is too long and thin. Fill the gaps so your shape looks like a fat blob, not a snake.");
-  if (internalEdges < borderEdges * 1.4) tips.push("Fat blobs are safer than long lines. Connect your scattered tiles into one big chunk.");
-  if (tiles.length > 0 && tiles.filter((tile) => tile.ownershipState === "SETTLED").length / tiles.length < INTEGRITY_MIN_GARRISON_SHARE) tips.push(`Garrison at least ${Math.round(INTEGRITY_MIN_GARRISON_SHARE * 100)}% of your land to avoid the penalty.`);
-  if (tips.length === 0) tips.push("Nice shape! Keep growing in fat chunks and keep your water and mountain walls.");
+  if (exposedEdges > naturalShieldEdges) tips.push("Grow along water and mountains.");
+  if (tiles.length > 0 && exposedEdges / tiles.length > 1.6) tips.push("Too long and thin. Fill the gaps.");
+  if (internalEdges < borderEdges * 1.4) tips.push("Join your scattered tiles.");
+  if (tiles.length > 0 && tiles.filter((tile) => tile.ownershipState === "SETTLED").length / tiles.length < INTEGRITY_MIN_GARRISON_SHARE) tips.push(`Garrison ${Math.round(INTEGRITY_MIN_GARRISON_SHARE * 100)}% of your land.`);
+  if (tips.length === 0) tips.push("Nice shape!");
   return {
     exposedEdges,
     internalEdges,
@@ -139,9 +139,9 @@ export const renderDefensibilityPanelHtml = (args: DefensibilityArgs): string =>
   const fullScoreCutoff = ownedTiles > 0 ? fullDefensibilityExposureForTiles(ownedTiles) : 0;
   const weightedExposureClass = openSides <= fullScoreCutoff ? "is-positive" : "is-negative";
   const shapeClause = shapePct >= 100
-    ? "Great shape: no more open sides than the most compact empire your size."
-    : "Too many sides of your land face open ground. Grow into one fat blob, not long thin lines.";
-  const garrisonClause = penaltyPct > 0 ? ` Only ${garrisonPct}% of your land is garrisoned: −${penaltyPct}% until you garrison ${minGarrisonPct}%.` : "";
+    ? "Great shape."
+    : "Too many open sides.";
+  const garrisonClause = penaltyPct > 0 ? ` ${garrisonPct}% garrisoned: −${penaltyPct}% until ${minGarrisonPct}%.` : "";
   const economicClause = args.empireIntegrityEnabled
     ? (rounded >= 100 ? " You're earning the full income and growth bonus." : " Your income and growth bonus scales with this score.")
     : "";

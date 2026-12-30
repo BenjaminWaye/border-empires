@@ -11,8 +11,8 @@ const TIERS := {"METROPOLIS": "Monumental City", "GREAT_CITY": "Great City", "SE
 ## SETTLEMENT_BASE_GOLD_PER_MIN = TOWN_BASE_GOLD_PER_MIN = 2 / GOLD_RESCALE_DIVISOR.
 const BASE_GOLD_PER_MIN := 2.0 / 288.0
 const POP_MULT := {"CITY": 1.25, "GREAT_CITY": 1.75, "METROPOLIS": 2.1}
-const OUTPUT_NOTE := "These are the town's terrain-adjusted base outputs. Support tiles and structures can improve the coin rate further."
-const BASE_OUTPUT_NOTE := "These are the town's terrain-adjusted base outputs. Coin production and manpower gains begin once the town is garrisoned; support tiles and structures can then improve the coin rate further."
+const OUTPUT_NOTE := "Build on its plots for more."
+const BASE_OUTPUT_NOTE := "Starts once garrisoned."
 const NOTE := Color(230 / 255.0, 214 / 255.0, 195 / 255.0, 0.7)
 
 var watch: TownCaptureWatch
