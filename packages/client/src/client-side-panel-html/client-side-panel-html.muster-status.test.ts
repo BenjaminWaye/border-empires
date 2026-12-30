@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { trackerNeeds } from "../client-hud-v2/client-hud-v2-tracker.js";
 import { musterFightIsClaim, musterStatusText } from "./client-side-panel-html.js";
 
 const flag = { mode: "ADVANCE" as const, amount: 30, x: 5, y: 6 };
@@ -37,6 +38,20 @@ describe("march waiting on a fight", () => {
     const now = Date.now();
     const text = musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 12_000, blockedByFight: { x: 557, y: 301 } }, now);
     expect(text).toBe("Waiting for the fight at (557, 301) — 12s.");
+  });
+});
+
+// Fast playtest run 15: a march said "stalled, no target in range" between steps and "Fighting nearby" over empty land.
+describe("march between steps", () => {
+  const march = { ...flag, mode: "MARCH" as const, targetX: 42, targetY: 264, noTargetInRange: true };
+  it("is on its way, not stalled or fighting", () => {
+    const now = Date.now();
+    expect(musterStatusText({ ...march, nextActionAt: now + 5_000 }, now)).toBe("Finding a way toward (42, 264) — 5s.");
+    expect(musterStatusText({ ...march, inFlight: true })).toBe("Marching toward (42, 264).");
+    expect(trackerNeeds({ afcReady: 0, manpowerCap: 1200, flags: [march] })).toEqual([]);
+  });
+  it("still lists an idle Take towns flag, and says what it lacks", () => {
+    expect(trackerNeeds({ afcReady: 0, manpowerCap: 1200, flags: [{ ...flag, focus: "TOWNS", noTargetInRange: true }] })).toMatchObject([{ sub: "No enemy town in range" }]);
   });
 });
 

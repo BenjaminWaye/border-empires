@@ -156,6 +156,8 @@ func _base_status(index: int, muster: Dictionary) -> String:
 	if bool(muster.get("inFlight", false)):
 		var count := int(muster.get("inFlightCount", 1))
 		var suffix := " (%d actions active)" % count if count > 1 else ""
+		if not muster.has("fightX") and mode == "MARCH" and muster.has("targetX"):
+			return "Marching toward (%d, %d)%s." % [int(muster["targetX"]), int(muster["targetY"]), suffix]
 		if not muster.has("fightX"):
 			return "Fighting nearby%s." % suffix
 		var fight := index_of(muster, "fightX", "fightY")
@@ -178,6 +180,10 @@ func _base_status(index: int, muster: Dictionary) -> String:
 			return "Waiting for the fight at (%d, %d) — %ds." % [int(fight.get("x", 0)), int(fight.get("y", 0)), left]
 		if bool(muster.get("insufficientManpower", false)):
 			return "Not enough manpower for the nearest target — retrying in %ds." % left
+		if bool(muster.get("noTargetInRange", false)) and mode == "MARCH" and muster.has("targetX"):
+			return "Finding a way toward (%d, %d) — %ds." % [int(muster["targetX"]), int(muster["targetY"]), left]
+		if bool(muster.get("noTargetInRange", false)) and focus == "TOWNS":
+			return "No enemy town in range — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)):
 			return "No target within range — retrying in %ds." % left
 		return "Planning next move — %ds." % left

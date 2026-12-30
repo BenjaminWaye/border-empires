@@ -166,7 +166,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     vivariaComing: biotaShort ? townVivariaComing(deps.state, town) : 0,
     biota,
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
-    ...(biotaShort ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
+    ...(biotaShort || growthShortfall?.kind === "town" ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
     ...(upgrade && upgradeShortfall ? { upgradeBiota: { target: upgrade.targetTier, shortfall: upgradeShortfall } } : {}),
     ...(growthShortfall ? { growthBiota: growthShortfall } : {}),
     ...(upgradeNote ? { upgradeNote } : {}),
