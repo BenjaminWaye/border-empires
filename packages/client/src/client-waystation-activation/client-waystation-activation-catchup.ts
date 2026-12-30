@@ -1,3 +1,4 @@
+import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
 import { storageGet, storageSet } from "../client-state/client-state.js";
 import { buildWaystationActivationInfo, type WaystationTech } from "./client-waystation-activation-detect.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
@@ -204,10 +205,7 @@ export type WaystationEventLogClientState = CatchupState & {
   camSubX: number;
   camSubY: number;
   selected: { x: number; y: number } | undefined;
-  techUiSelectedId: string;
-  techDetailOpen: boolean;
-  domainDetailOpen: boolean;
-};
+} & Parameters<typeof openTechDetailFromTileMenu>[0];
 
 /**
  * Builds the "jump to location" / "open tech panel" deps notifyWaystationActivationsFromEventLog
@@ -238,9 +236,7 @@ export const eventLogDepsFromClientState = (
     requestViewRefresh(1, true);
   },
   onViewTech: (techId) => {
-    state.techUiSelectedId = techId;
-    state.techDetailOpen = true;
-    state.domainDetailOpen = false;
+    openTechDetailFromTileMenu(state, techId);
     renderHud();
   }
 });

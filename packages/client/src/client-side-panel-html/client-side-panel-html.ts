@@ -109,10 +109,10 @@ const musterBaseStatusText = (
   nowMs: number
 ): string => {
   if (flag.mode === "HOLD" && flag.marchStopped) {
-    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+    return `Holding ${Math.floor(flag.amount)} manpower. No route to (${flag.marchStopped.x}, ${flag.marchStopped.y}).`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower; Clear returns it.`;
+    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower.`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
@@ -127,7 +127,7 @@ const musterBaseStatusText = (
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
-    if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
+    if (flag.routeBlockedBy) return `Blocked by another House at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}). Pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;

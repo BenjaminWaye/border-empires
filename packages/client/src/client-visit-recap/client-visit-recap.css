@@ -1,0 +1,84 @@
+/* The full-screen recap "I'm done" ends on (client-visit-recap.ts). On <body>, over the HUD, the tab bar and everything
+   docked there; under the unlock celebration (75), which may still be due, and the deploy countdown (80). */
+.hud-v2-recap {
+  position: fixed; inset: 0; z-index: 74; display: flex; flex-direction: column; overflow: hidden; pointer-events: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: var(--v2-text); font-family: var(--v2-body); text-align: center; font-variant-numeric: tabular-nums;
+  background: radial-gradient(circle at 50% 24%, #573a13, #1a1209 46%, #090705 85%);
+  animation: hud-v2-recap-fade 0.35s ease-out both;
+}
+.hud-v2-recap[hidden], body.hud-v2-waiting .hud-v2-recap { display: none; }
+.hud-v2-recap:focus { outline: none; }
+.hud-v2-recap p, .hud-v2-recap h2, .hud-v2-recap h3, .hud-v2-recap ul { margin: 0; padding: 0; }
+.hud-v2-recap ul { list-style: none; }
+
+.hud-v2-recap-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hud-v2-recap-rays {
+  position: absolute; left: 50%; top: 24%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax;
+  background: repeating-conic-gradient(rgba(255, 208, 110, 0.1) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 46%); mask-image: radial-gradient(circle, #000 0, transparent 46%);
+  animation: hud-v2-recap-turn 90s linear infinite;
+}
+.hud-v2-recap-sky i {
+  position: absolute; left: calc(var(--x) * 1%); bottom: -10px; width: 5px; height: 5px; border-radius: 50%; opacity: 0;
+  background: #ffd77a; box-shadow: 0 0 8px 2px rgba(255, 186, 74, 0.6);
+  animation: hud-v2-recap-ember 7s ease-in calc(var(--d) * 0.7s) infinite;
+}
+
+.hud-v2-recap-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 28px 20px 20px; }
+/* Auto margins centre it when it fits and leave the top reachable when it scrolls. */
+.hud-v2-recap-body::before, .hud-v2-recap-body::after { content: ""; margin: auto; }
+.hud-v2-recap-eyebrow { font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: var(--v2-gold); }
+.hud-v2-recap-title { min-height: 1.15em; font-family: var(--v2-display); font-size: clamp(30px, 5.4vw, 60px); font-weight: 700; line-height: 1.15; color: var(--v2-gold-hi); text-shadow: 0 2px 24px rgba(255, 190, 80, 0.45); }
+.hud-v2-recap-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 44px; max-width: 900px; }
+.hud-v2-recap-stat { display: grid; min-width: 110px; animation: hud-v2-recap-pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) calc(0.2s + var(--i) * 0.14s) both; }
+.hud-v2-recap-stat b { font-family: var(--v2-display); font-size: clamp(40px, 6vw, 72px); font-weight: 700; line-height: 1.1; color: #fff3d6; }
+.hud-v2-recap-stat span { font-size: 16px; color: var(--v2-soft); }
+/* Past "+99,999": still fits half a phone. */
+.hud-v2-recap-long b { font-size: clamp(22px, 5vw, 56px); line-height: 2; }
+.hud-v2-recap-loss b { color: var(--v2-red-hi); }
+.hud-v2-recap-back { display: grid; gap: 4px; font-size: 16px; }
+.hud-v2-recap-see { font-family: var(--v2-display); font-size: clamp(22px, 3vw, 30px); font-weight: 700; color: var(--v2-gold-hi); }
+.hud-v2-recap-ahead { font-size: 15px; line-height: 1.5; }
+.hud-v2-recap-ahead h3 { font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: var(--v2-gold); }
+.hud-v2-recap-more { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--v2-gold-hi); font: inherit; }
+.hud-v2-recap-left { font-size: 14px; color: var(--v2-soft); }
+.hud-v2-recap-left b { font-family: var(--v2-mono); color: var(--v2-gold-hi); }
+.hud-v2-recap-ahead:empty, .hud-v2-recap-left:empty, .hud-v2-recap-stats:empty { display: none; }
+
+.hud-v2-recap-foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 12px 20px 28px; }
+.hud-v2-recap-foot button { min-width: 200px; min-height: 52px; padding: 0 24px; border-radius: 0; font-family: var(--v2-display); font-size: 17px; font-weight: 700; cursor: pointer; }
+.hud-v2-recap-exit { border: 1px solid #ffe08a; background: linear-gradient(180deg, #ffe08a, #d3952f); color: #3a2506; }
+.hud-v2-recap-stay { border: 1px solid var(--v2-gold); background: rgba(15, 13, 10, 0.6); color: var(--v2-gold-hi); }
+.hud-v2-recap-foot button:hover { filter: brightness(1.12); }
+.hud-v2-recap button:focus-visible { outline: 3px solid var(--v2-gold-hi); outline-offset: 3px; }
+.hud-v2-recap-note { flex-basis: 100%; font-size: 15px; }
+
+body.hud-v2-compact .hud-v2-recap-body { gap: 20px; }
+body.hud-v2-compact .hud-v2-recap-stats { gap: 12px 20px; }
+@media (max-width: 520px) {
+  .hud-v2-recap-stats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .hud-v2-recap-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .hud-v2-recap-foot { padding-bottom: 20px; }
+  .hud-v2-recap-foot button { width: 100%; }
+}
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .hud-v2-recap-body { gap: 10px; padding-top: 12px; }
+  .hud-v2-recap-stat b { font-size: 34px; }
+  .hud-v2-recap-foot { padding: 8px 20px 10px; }
+  .hud-v2-recap-foot button { min-height: 44px; }
+}
+
+@keyframes hud-v2-recap-fade { from { opacity: 0; } }
+@keyframes hud-v2-recap-turn { to { transform: rotate(360deg); } }
+@keyframes hud-v2-recap-pop { from { opacity: 0; transform: translateY(18px) scale(0.6); } }
+@keyframes hud-v2-recap-ember {
+  0% { opacity: 0; transform: translate(0, 0); }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(calc((var(--d) - 5) * 8px), -92vh) scale(0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-v2-recap, .hud-v2-recap-rays, .hud-v2-recap-stat { animation: none; }
+  .hud-v2-recap-sky i { display: none; }
+}

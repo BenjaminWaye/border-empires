@@ -172,7 +172,6 @@ export const renderCompactTechChoiceGridHtml = (args: TechTreeArgs): string => {
           <div class="tech-tier-copy">
             <span class="tech-tier-kicker">Tier ${tier}</span>
             <h4>${age.name}</h4>
-            <p>${age.blurb}</p>
           </div>
           <span class="tech-tier-badge">${tierChoices.length} ${tierChoices.length === 1 ? "option" : "options"}</span>
         </div>
@@ -385,7 +384,6 @@ export const renderExpandedTechChoiceTreeHtml = (args: TechTreeArgs): string => 
     return `<div class="tech-tree-stage-tier" style="left:${left}px;width:${techTierSlotWidth()}px;">
       <span class="tech-tree-stage-tier-kicker">Tier ${tier}</span>
       <strong>${age.name}</strong>
-      <span class="tech-tree-stage-tier-copy">${age.stageBlurb}</span>
     </div>`;
   }).join("");
 

@@ -1,3 +1,4 @@
+import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
 import { hasPost } from "../client-garrison-post/post.js";
 import { defenderGarrisonField } from "../client-map-3d-capture-hold-garrison.js";
 import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-garrison.js";
@@ -249,9 +250,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
         deps.requestViewRefresh();
       },
       onViewTech: (techId) => {
-        state.techUiSelectedId = techId;
-        state.techDetailOpen = true;
-        state.domainDetailOpen = false;
+        openTechDetailFromTileMenu(state, techId);
         deps.renderHud();
       }
     }, {

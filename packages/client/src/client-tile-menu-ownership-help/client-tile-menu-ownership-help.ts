@@ -11,9 +11,9 @@ export const LAST_SEEN_UNCLAIMED_LABEL = "Last seen unclaimed";
 // `onlyWhenCurrent`: explained only on the tile it describes, not in every tile's list.
 const HELP: Array<{ kind: OwnershipHelpKind; name: string; text: string; onlyWhenCurrent?: true }> = [
   { kind: "last-seen-unclaimed", name: LAST_SEEN_UNCLAIMED_LABEL, text: "In fog: it may have an owner now.", onlyWhenCurrent: true },
-  { kind: "unclaimed", name: "Unclaimed", text: "Nobody owns it. Claim it to turn it into frontier." },
-  { kind: "frontier", name: "Frontier", text: "Yours, but it has no real defense yet and produces nothing. Garrison it to gain defense. Plain land garrisons only inside your reach; a Relay Beacon extends it." },
-  { kind: "settled", name: "Garrisoned", text: "Fully part of your empire: defended, and its town, resource or buildings work for you." }
+  { kind: "unclaimed", name: "Unclaimed", text: "Nobody owns it." },
+  { kind: "frontier", name: "Frontier", text: "Yours, but undefended and idle. Garrison it inside your reach; a Relay Beacon extends that." },
+  { kind: "settled", name: "Garrisoned", text: "Defended and producing." }
 ];
 
 /**

@@ -103,7 +103,7 @@ describe("guide island dock", () => {
     it("with no dock seen, asks for a nearby Explore to look for one, not the far town", () => {
       const { view: far } = view(islandTiles({ ...open, dock: null }), { x: 60, y: 8 });
       expect(far).toEqual(
-        expect.objectContaining({ title: "No town close by: tap the marked ground, then Explore and Go", why: "Look for a dock. On an island, it's how your troops cross the sea.", highlightTiles: [{ x: 12, y: 20 }] })
+        expect.objectContaining({ title: "No town close by: tap the marked ground, then Explore and Go", why: "A dock is your way off an island.", highlightTiles: [{ x: 12, y: 20 }] })
       );
     });
 

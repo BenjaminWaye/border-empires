@@ -1,7 +1,7 @@
 // The land a kept desert or tundra charge names. Finding it was silent (fast playtest run 6, pt-explorer: a day's
 // search ended on a tile that only said "Sand"): the first tile of it seen gets a celebration card, once per deal,
 // and its tiles carry the name.
-import { HOUSE_CHARGE_REGION_GARRISON_SHARE, type HouseChargeView } from "@border-empires/shared";
+import type { HouseChargeView } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { markUnlockSeen, readSeenUnlocks } from "../client-unlock-celebration/client-unlock-celebration-detect.js";
 import { queueUnlockCelebration, type UnlockCelebration } from "../client-unlock-celebration/client-unlock-celebration.js";
@@ -21,7 +21,7 @@ export const foundCelebration = (charge: HouseChargeView): UnlockCelebration => 
     kind: "charge",
     eyebrow: "Found",
     title: charge.targets[0]?.name ?? charge.title,
-    line: `${size} tiles · your charge asks for ${Math.ceil(size * HOUSE_CHARGE_REGION_GARRISON_SHARE)} garrisoned`,
+    line: `${size} tiles of ${charge.kind === "TUNDRA" ? "tundra" : "desert"}`,
     iconHtml: houseChargeCardArtSvg({ kind: charge.kind })
   };
 };

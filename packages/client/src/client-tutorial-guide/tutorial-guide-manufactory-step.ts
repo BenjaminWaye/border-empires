@@ -27,8 +27,8 @@ export const buildFirstTitle = (i: GuideInput): string => {
 
 export const buildFirstWhy = (i: GuideInput): string => {
   if (needsTownForBuild(i)) return townWhy(i);
-  if (plotsFull(i)) return "A Manufactory goes on a garrisoned plot next to a town. Every plot there is in use.";
-  return "Build it on your town or right next to it. It earns coin.";
+  if (plotsFull(i)) return "It goes on a garrisoned plot next to a town.";
+  return "It earns coin.";
 };
 
 export const buildFirstHighlight = (i: GuideInput): ReadonlyArray<Point> => {

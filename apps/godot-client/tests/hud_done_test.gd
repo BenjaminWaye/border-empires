@@ -38,7 +38,9 @@ static func run(check: Callable) -> void:
 	_seen(check)
 	_build_due(check)
 	_drones(check)
+	_spend(check)
 	_tabs_hold_still(check)
+	_recap(check)
 
 
 static func _ask(session: LiveSession, needs: Array = [], incoming := {}, fix := {}, builds := false) -> Array:
@@ -162,7 +164,7 @@ static func _face(check: Callable) -> void:
 	check.call(said.call({"kind": "waystation", "title": "A Waystation is unopened", "sub": "", "focus": 403}) == "Activate|Waystation", "orb button: an unopened waystation")
 	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
 	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
-	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc", "explore"]:
+	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc", "explore", "expand"]:
 		check.call(HudKit.icon("actions/%s.svg" % icon, 34).texture != null, "orb button: %s icon" % icon)
 
 
@@ -217,6 +219,43 @@ static func _drones(check: Callable) -> void:
 	scout.free()
 
 
+## Owner, 2026-12-29: "I'm done" lit up gold over a full pool with land and beacons to buy.
+static func _spend(check: Callable) -> void:
+	var session := _full()
+	var open := TownParityTest._at(13, 10)
+	var grain := TownParityTest._at(13, 11)
+	session.tiles[open] = {"terrain": "LAND"}
+	session.tiles[grain] = {"ownerId": ME, "ownershipState": "FRONTIER", "terrain": "LAND", "resource": "FARM"}
+	session.reach["13,10"] = true
+	session.reach["13,11"] = true
+	var rows := HudDoneData.suggestions(session, HudScreenTownsData.rows(session), [], {}, {}, true, 0, {"index": open, "manpower": 80})
+	check.call(rows.map(func(row: Dictionary) -> String: return row["kind"]) == ["beacon", "garrison", "expand"], "I'm done: a beacon, a held deposit and open land come before it: %s" % [rows])
+	if rows.size() == 3:
+		check.call(rows[1]["title"] == "Garrison your grain" and rows[1]["focus"] == grain and rows[2]["title"] == "1 open tile in reach" and not rows[2].has("focus"), "I'm done: open land is counted, never pointed at")
+		check.call(HudDoneData.face(rows[2], 100)["sub"] == "1 open tile" and HudDoneData.face(rows[1], 100)["sub"] == "grain", "orb button: expand and a deposit")
+	var next: Dictionary = rows[0].duplicate()
+	next["owned"] = 1
+	check.call(HudDoneData.key(rows[0]) != HudDoneData.key(next), "I'm done: the next beacon is offered once one more stands")
+	var fewer: Dictionary = rows[2].duplicate()
+	fewer["title"] = "9 open tiles in reach"
+	check.call(HudDoneData.key(rows[2]) == HudDoneData.key(fewer), "I'm done: the count of open land alone is nothing new")
+	session.tiles[grain] = {"ownerId": ME, "ownershipState": "SETTLED", "terrain": "LAND"}
+	session.tiles[TownParityTest._at(30, 30)] = {"ownerId": ME, "ownershipState": "FRONTIER", "terrain": "LAND", "dockId": "d"}
+	check.call(HudDoneData.open_land(session, 100.0, 20.0).get("name", "") == "dock", "I'm done: a held dock outside reach garrisons too")
+	session.player["developmentProcessLimit"] = 3
+	check.call(HudDone.can_build_beacon(session), "I'm done: a beacon can be built")
+	session.player["afcRecovery"] = {"requiredSince": 1}
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon without an AFC")
+	session.player.erase("afcRecovery")
+	session.player["activeDevelopmentProcessCount"] = 3
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon with every slot busy")
+	session.player["activeDevelopmentProcessCount"] = 0
+	session.tiles.erase(TownParityTest._at(30, 30))
+	session.player["manpower"] = 5
+	check.call(_ask(session).is_empty(), "I'm done: nothing the pool can't pay for")
+	session.free()
+
+
 ## A badge clearing moved the Chronicle's next tabs under the finger.
 static func _tabs_hold_still(check: Callable) -> void:
 	var widths := func(baseline: float) -> Array:
@@ -231,3 +270,46 @@ static func _tabs_hold_still(check: Callable) -> void:
 	var without: Array = widths.call(9.0e15)
 	check.call(with_badge[0] == 1 and without[0] == 0 and with_badge[1].size() == 4, "Chronicle tabs: the badge shows and clears")
 	check.call(with_badge[1] == without[1], "Chronicle tabs: a badge clearing moves no tab")
+
+
+## The full-screen recap, against client-visit-recap.test.ts.
+static func _recap(check: Callable) -> void:
+	var hour := 3600000.0
+	check.call([40 * 60000.0, hour, 14.63 * hour, 53 * hour].map(HudDoneRecap.headline_ahead) == ["40m", "1h", "14h", "2d"], "recap: the headline is in whole hours and days")
+	var list := HudDoneRecap.stats(["+1,271 tiles", "−3 tiles", "1 town lost", "8 built"])
+	check.call(list.map(func(stat: Dictionary) -> int: return stat["value"]) == [1271, 8, 3, 1] and not list[1]["loss"] and list[2]["loss"] and list[3]["loss"], "recap: every result is a figure, losses last")
+	var title := func(results: Array) -> String: return HudDoneRecap.title(HudDoneRecap.stats(results))
+	check.call(title.call(["+271 tiles", "2 towns taken"]) == "Conqueror" and title.call(["+2 tiles", "8 built"]) == "A bigger empire" and title.call(["−2 tiles"]) == "Until next time", "recap: named after the best thing in it")
+	check.call(title.call(["+2 tiles", "8 built", "−300 tiles"]) == "Hard fought" and title.call(["1 attack won", "3 towns lost"]) == "Hard fought" and title.call(["2 towns taken", "−3 tiles"]) == "Conqueror", "recap: no boast over a visit that lost more than it took")
+	check.call(HudDoneRecap.close_label("Android") == "Close app" and HudDoneRecap.close_label("macOS") == "Close game" and HudDoneRecap.close_label("iOS") == "", "recap: the way out each system has")
+	# Owner, 2026-12-29: it said 14h 38m with the next batch due in 2h 54m.
+	var session := TownParityTest._session()
+	session.player.merge({"manpower": 126.0, "manpowerCap": 1818.0, "manpowerRegenPerMinute": 1.5, "nextManpowerBatchAmount": 353.0}, true)
+	session._clock_offset += HudScreenTownsData.next_refill_at(session.self_id, session.now_ms()) - session.now_ms() - 2.9 * hour
+	var ahead := HudScreenChronicleAhead.forecast(session, [], null)
+	check.call(HudDoneRecap.headline_ahead(float(ahead["return_in"])) == "2h" and ahead["reason"] == "the next manpower batch lands", "recap: see you when the next manpower batch lands")
+	session.free()
+
+
+## Review of PR #3434: the recap was rebuilt every 5 s, which lost presses and jumped the scroll to the top.
+static func run_live(tree: SceneTree, check: Callable) -> void:
+	var recap := HudDoneRecap.new()
+	tree.root.add_child(recap)
+	recap.start()
+	var ahead := func(batch: String) -> Dictionary:
+		var items: Array = [{"text": batch, "in": 7200000.0}]
+		for i in 40:
+			items[0]["text"] += "\nline"  # taller than any window
+		return {"items": items, "return_in": 7200000.0}
+	recap.fill(ahead.call("in 2h"), ["+271 tiles"], 126)
+	for i in 3:
+		await tree.process_frame
+	var buttons := recap.find_children("*", "Button", true, false)
+	recap._scroll.scroll_vertical = 200
+	var at := recap._scroll.scroll_vertical
+	recap.fill(ahead.call("in 1h 59m"), ["+271 tiles"], 126)
+	for i in 3:
+		await tree.process_frame
+	check.call(at > 0 and recap._scroll.scroll_vertical == at, "recap: the scroll stays put when the times change")
+	check.call(not buttons.is_empty() and recap.find_children("*", "Button", true, false) == buttons, "recap: so do its buttons")
+	recap.queue_free()

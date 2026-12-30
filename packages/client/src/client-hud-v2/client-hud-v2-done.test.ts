@@ -6,7 +6,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { resetDoneForTests } from "./client-hud-v2-done-runtime.js";
-import { doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { doneSuggestionsHtml } from "./client-hud-v2-done.js";
 import { guideInputSignals, resetGuideInputSignalsForTests } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { installHudV2 } from "./client-hud-v2.js";
 import { forgetMyTowns } from "./client-hud-v2-town-runtime.js";
@@ -34,6 +34,7 @@ afterAll(() => { vi.useRealTimers(); });
 const q = <T extends HTMLElement>(selector: string): T | null => document.querySelector<T>(selector);
 const press = (): void => q("#hud-v2-orb-wrap [data-hud-v2-done='press']")!.click();
 const sheet = (): HTMLElement => q("#hud-v2-done")!;
+const recap = (): HTMLElement => q("#hud-v2-recap")!;
 
 const install = (setup: (s: typeof state) => void) => {
   resetDoneForTests();
@@ -43,6 +44,7 @@ const install = (setup: (s: typeof state) => void) => {
   state.tiles.clear();
   state.tilesRevision += 1;
   state.incomingAttacksByTile.clear();
+  state.activeDevelopmentProcessCount = 0;
   state.activityDashboard.loading = false;
   state.activityDashboard.autoOpenedThisSession = false;
   setup(state);
@@ -50,7 +52,11 @@ const install = (setup: (s: typeof state) => void) => {
   return { state, deps, q, press, sheet };
 };
 
+/** Every development slot taken, so no building or beacon is on offer. */
+const slotsBusy = (s: typeof state): void => { s.activeDevelopmentProcessCount = s.developmentProcessLimit; };
+
 const underAttack = (state: ReturnType<typeof createInitialState>): void => {
+  slotsBusy(state);
   state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
   state.incomingAttacksByTile.set("4,4", { attackerName: "Konrad", resolvesAt: START + 3_600_000 });
 };
@@ -76,9 +82,10 @@ describe("the orb's action button", () => {
     // The ring and plate round it still open Manpower.
     expect(hud.q(".hud-v2-orb")?.dataset.hudV2Open).toBe("manpower");
     hud.press();
-    expect(hud.sheet().hidden).toBe(false);
-    expect(hud.sheet().textContent).toContain("See you");
-    expect(hud.sheet().textContent).toContain("692 manpower unspent");
+    expect(hud.sheet().hidden).toBe(true);
+    expect(recap().hidden).toBe(false);
+    expect(recap().textContent).toContain("See you");
+    expect(recap().textContent).toContain("692 manpower unspent");
     // This visit's results are asked for, without the answer opening the Chronicle over the sheet.
     expect(hud.deps.sendGameMessage).toHaveBeenCalledWith({ type: "REQUEST_PERSONAL_ACTIVITY" }, expect.any(String));
     expect(hud.state.activityDashboard.autoOpenedThisSession).toBe(true);
@@ -111,10 +118,10 @@ describe("the orb's action button", () => {
     expect(hud.sheet().textContent).toContain("692 manpower left");
     expect(hud.sheet().textContent).toContain("You are under attack");
     hud.q("[data-hud-v2-done='anyway']")!.click();
-    expect(hud.sheet().textContent).toContain("See you");
+    expect(recap().textContent).toContain("See you");
     // It must not fall back to the list on the next checks.
     later(12_000);
-    expect(hud.sheet().textContent).toContain("See you");
+    expect(recap().textContent).toContain("See you");
   });
 
   it("can be done early from the Manpower panel, whatever is still offered", () => {
@@ -203,25 +210,106 @@ describe("the orb's action button", () => {
     Object.assign(hud.state, { scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
   });
 
+  const openGround = (s: typeof state): void => {
+    slotsBusy(s);
+    s.homeTile = { x: 7, y: 7 };
+    s.tiles.set("7,7", { x: 7, y: 7, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+    s.tiles.set("7,8", { x: 7, y: 8, terrain: "LAND" } as Tile);
+    s.serverReach = new Set(["7,7", "7,8"]);
+    s.serverReachRevision = 1;
+  };
+
+  // Regression (owner, 2026-12-29): gold "I'm done" over a full pool with land to claim.
+  it("offers open land in reach and shows the map at home, never which tile", () => {
+    const hud = install(openGround);
+    expect(face().textContent).toBe("Expand1 open tile");
+    screen.id = "chronicle";
+    face().click();
+    expect(screen.id).toBeNull();
+    expect(hud.state.camX).toBe(7);
+    expect(openSingleTileActionMenu).not.toHaveBeenCalled();
+    later();
+    expect(face().textContent).toBe("I'm done");
+    expect(face().className).not.toContain("hud-v2-face-lit");
+    Object.assign(hud.state, { homeTile: undefined, serverReach: undefined, serverReachRevision: 0 });
+  });
+
+  it("offers a Relay Beacon and opens its preview, spending nothing", () => {
+    const hud = install((s) => { openGround(s); s.activeDevelopmentProcessCount = 0; });
+    expect(face().textContent).toBe("BuildRelay Beacon");
+    hud.state.activePanel = "manpower";
+    // An open flight plan would take the tap that moves the beacon.
+    hud.state.scoutDronePicking.active = true;
+    face().click();
+    expect(hud.state.scoutDronePicking.active).toBe(false);
+    expect(hud.deps.setActivePanel).toHaveBeenCalledWith(null);
+    expect(hud.state.buildingPlacement).toMatchObject({ active: true, structureType: "RELAY_BEACON" });
+    expect(hud.deps.sendGameMessage).not.toHaveBeenCalled();
+    Object.assign(hud.state, { homeTile: undefined, serverReach: undefined, serverReachRevision: 0, activePanel: null, buildingPlacement: { active: false, structureType: "", x: 0, y: 0 } });
+  });
+
   it("closes on Esc without also opening Settings", () => {
     const hud = install(() => undefined);
     hud.press();
+    expect(recap().hidden).toBe(false);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(hud.sheet().hidden).toBe(true);
+    expect(recap().hidden).toBe(true);
     expect(hud.deps.setActivePanel).not.toHaveBeenCalledWith("settings");
     expect(screen.id).toBeNull();
   });
 });
 
-it("escapes names in the sign-off and shows three things ahead", () => {
-  const items = ["<b>x</b>", "two", "three", "four"].map((text) => ({ kind: "queue" as const, text }));
-  const html = signOffHtml({ forecast: { items, returnIn: { inMs: 13_500_000, reason: "manpower is full" } }, results: ["+12 tiles", "3 built"], manpower: 0 });
-  expect(html).toContain("See you in 3h 45m");
-  expect(html).toContain("+12 tiles · 3 built");
-  expect(html).toContain("&lt;b&gt;x");
-  expect(html).toContain("+1 more");
-  expect(html).not.toContain("four");
-  expect(html).not.toContain("unspent");
+describe("the recap", () => {
+  it("counts this visit's results up to the real figures, once they have loaded", () => {
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 16));
+    const hud = install(() => undefined);
+    hud.press();
+    hud.state.activityDashboard.loading = false;
+    hud.state.activityDashboard.timeline = { cards: [{ kind: "TERRITORY_FLIP_GROUP", direction: "GAINED", tileCount: 1_271, occurredAt: Date.now() + 1 }] } as never;
+    later();
+    expect(recap().querySelector(".hud-v2-recap-title")?.textContent).toBe("A bigger empire");
+    expect(recap().querySelector(".hud-v2-recap-stat")?.textContent).toBe("+1,271tiles");
+    hud.state.activityDashboard.timeline = undefined as never;
+    vi.unstubAllGlobals();
+  });
+
+  // Review of PR #3434: a drone or a freed slot swapped it for "Before you go" while it was being read.
+  it("stays up when something new turns up to do", () => {
+    const hud = install(() => undefined);
+    hud.press();
+    underAttack(hud.state);
+    later(12_000);
+    expect(recap().hidden).toBe(false);
+    expect(hud.sheet().hidden).toBe(true);
+  });
+
+  it("shows at once on I'm done anyway, even while reconnecting", () => {
+    const hud = install(underAttack);
+    hud.q("#side-panel button")!.click();
+    hud.state.awaitingFreshPlayerUntil = Date.now() + 8_000;
+    hud.q("[data-hud-v2-done='anyway']")!.click();
+    expect(recap().hidden).toBe(false);
+    later(9_000);
+  });
+
+  it("goes back to the map on Keep playing", () => {
+    install(() => undefined).press();
+    expect(q("#hud-v2-done")!.parentElement!.hasAttribute("inert")).toBe(true);
+    q("#hud-v2-recap [data-hud-v2-done='close']")!.click();
+    expect(recap().hidden).toBe(true);
+    expect(q("#hud-v2-done")!.parentElement!.hasAttribute("inert")).toBe(false);
+  });
+
+  it("says so when the browser won't let it close the tab", () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => undefined);
+    install(() => undefined).press();
+    q("#hud-v2-recap [data-hud-v2-done='exit']")!.click();
+    expect(close).toHaveBeenCalledOnce();
+    later(1_000);
+    expect(recap().textContent).toContain("Your browser won't let the game close this tab");
+    expect(q("#hud-v2-recap [data-hud-v2-done='close']")).not.toBeNull();
+    close.mockRestore();
+  });
 });
 
 it("lists three things and says how many more there are", () => {

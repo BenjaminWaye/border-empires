@@ -37,13 +37,13 @@ describe("menuOverviewForTile — Aether Tower shots vs. protection status", () 
   it("says an Aether Tower out of shots is not currently protecting nearby tiles", () => {
     const lines = menuOverviewForTile(ownObservatoryTile(Date.now() + 90_000), deps);
     expect(
-      lines.some((line) => line.html.includes("out of shots") && line.html.includes("not protecting its owner's nearby tiles"))
+      lines.some((line) => line.html === "Out of shots: shield down.")
     ).toBe(true);
-    expect(lines.some((line) => line.html === "Aether Tower is active here and protects its owner\'s nearby tiles from hostile Aether abilities.")).toBe(false);
+    expect(lines.some((line) => line.html === "Shield up.")).toBe(false);
   });
 
   it("says a ready Aether Tower protects its owner's nearby tiles", () => {
     const lines = menuOverviewForTile(ownObservatoryTile(Date.now() - 1_000), deps);
-    expect(lines.some((line) => line.html === "Aether Tower is active here and protects its owner\'s nearby tiles from hostile Aether abilities.")).toBe(true);
+    expect(lines.some((line) => line.html === "Shield up.")).toBe(true);
   });
 });

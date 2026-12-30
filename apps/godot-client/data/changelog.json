@@ -1,5 +1,67 @@
 [
  {
+  "createdAt": 1798620030274,
+  "introducedIn": "2026.12.30",
+  "title": "A full town says how to make room",
+  "why": "Build buttons said there was no open plot, but not that you can remove a building to free one.",
+  "changes": [
+   "When every plot is built on, build buttons read \"Plots full. Remove a building first\"."
+  ]
+ },
+ {
+  "createdAt": 1798616060320,
+  "introducedIn": "2026.12.30",
+  "title": "Straight answers from sweeps, attacks and Waystations",
+  "why": "Players swept up deposits that then looked like plain forest, and attacks were refused without a reason.",
+  "changes": [
+   "Survey Sweep says how many of its finds your Manifests can't identify yet.",
+   "An attack on a tile that has gone out of sight says so.",
+   "Wear on a Waystation find no longer closes the card, so Go there stays.",
+   "Colonial Charter states what each town gets and costs, now and later.",
+   "A place no way was found to says so instead of hiding Expand To.",
+   "A Trade Nexus that would add no coin shows it as a warning.",
+   "Long names in the Manifest tree take two lines.",
+   "A drone report you have read stays closed after you open another screen.",
+   "Tapping anywhere on a House Charge card keeps it.",
+   "A town short of sedative biota points to the Manifest you can commission first, not a locked one.",
+   "Worth doing now leaves out upgrades that would turn a town Unruly.",
+   "A group attack says when some tiles' win chances are not known yet.",
+   "A build short of a slot links to the Manifest for the building that gives one.",
+   "The march window says when it strikes, the way there included, and a marching flag says how many tiles are left.",
+   "A growing town says ahead of time how much sedative biota its next size needs.",
+   "A House keeps to the truce price on its envoy's card, unless you attack it first.",
+   "The Chronicle shows your score beside a rank change, and says when other Houses grew faster.",
+   "Skip guide waits longer for the second tap."
+  ]
+ },
+ {
+  "createdAt": 1798603657312,
+  "introducedIn": "2026.12.30",
+  "title": "Clearer answers, costs and beacon sites",
+  "why": "Players accepted a truce and were told they had offered one, and a big empire's beacons were suggested on the wrong side.",
+  "changes": [
+   "Accepting a House's truce or oath says your answer was sent, never that you made an offer.",
+   "Relay Beacon toward here starts on the side of your land nearest the place you picked.",
+   "Your rank change sits at the top of the Chronicle, and shows for every House.",
+   "Reloading the game no longer loses the report of what happened while you were away.",
+   "Expand To says how many tiles away a place is when the way there costs more manpower than you can hold.",
+   "Colonial Charter says how many FOOD slots it takes before you install it.",
+   "The Chronicle warns when a town upgrade would leave the town Unruly.",
+   "Skip guide asks before it ends the guide."
+  ]
+ },
+ {
+  "createdAt": 1798584821276,
+  "introducedIn": "2026.12.29",
+  "title": "Less to read, and an honest \"I'm done\"",
+  "why": "The game should show you what things do, not explain them at length.",
+  "changes": [
+   "Buildings, tiles, abilities and tips say it in one short line. Build rows with icons have no paragraph.",
+   "The round button offers a Relay Beacon, open land in reach and ungarrisoned deposits before it says \"I'm done\".",
+   "Finding a desert or tundra your House asked about shows its name and size."
+  ]
+ },
+ {
   "createdAt": 1798584684612,
   "introducedIn": "2026.12.29",
   "title": "Half the wait for drones and beacons",
@@ -576,71 +638,6 @@
    "On the 3D map, the crater and burnt ground now show on top of the territory colour, dark and clear",
    "The crater is redrawn as a real hole: broken walls, a deep pit and a crust of cooling lava, instead of a flat ring with a few glowing lines. On the 3D map you look down into it",
    "Trees caught in the crater are gone, on both the 2D and 3D maps"
-  ]
- },
- {
-  "createdAt": 1798093290335,
-  "introducedIn": "2026.12.24",
-  "title": "Marches keep to what you approved",
-  "why": "One yes to an attack on the way used to cover every later attack on that route.",
-  "changes": [
-   "Expand To makes only the attacks it asked about, on the Houses it named. If the way there needs another, it waits, and its tile offers Approve attack or Cancel.",
-   "The march sheet names a town, AFC or building you could lose if a fight is beaten back.",
-   "Your empire fell still says who took it and when after a server restart.",
-   "Aether Bridge's card says you can't land on a rival's land covered by their active Aether Tower.",
-   "On phones, the attack sheet stays where you scrolled when you pick an option."
-  ]
- },
- {
-  "createdAt": 1798070796530,
-  "introducedIn": "2026.12.24",
-  "title": "The Court is redesigned",
-  "why": "The shop felt clumsy to buy from, and some items showed an empty frame instead of a picture.",
-  "changes": [
-   "Every item in the Court now has a picture, even before its 3D preview loads or where 3D is unavailable.",
-   "The Void Legion set leads the Court, then the Count's title, then looks and crests as cards you can browse.",
-   "Each item has its own page with a large preview in your House colour, what it includes, and what you already own.",
-   "Buying is clearer: two plain confirmations, a locked button while checkout opens, and plain words if anything goes wrong.",
-   "After paying you land on a confirmation page, with Equip now once the item is on your account.",
-   "On phones the Court fills the screen and scrolls smoothly."
-  ]
- },
- {
-  "createdAt": 1798070519172,
-  "introducedIn": "2026.12.24",
-  "title": "Worldbreaker craters stay all season",
-  "why": "A Worldbreaker Shot scars the planet for good, not for a day.",
-  "changes": [
-   "Its crater stays on the map until the season ends, for every player, including those who join later"
-  ]
- },
- {
-  "createdAt": 1798069397644,
-  "introducedIn": "2026.12.23",
-  "title": "Chrome vanguard is withdrawn",
-  "why": "It was the standard soldiers with chrome boots and helmets, not a look worth finding or buying.",
-  "changes": [
-   "Chrome vanguard is no longer in the Court or among the looks waystations can give.",
-   "Soldiers that wore it show the standard look again. Void plate is the waystation look for ancillaries."
-  ]
- },
- {
-  "createdAt": 1798068731673,
-  "introducedIn": "2026.12.23",
-  "title": "Your crest fills its button again",
-  "why": "The new insignia left your House's crest as a small badge inside a dark tile in the top bar.",
-  "changes": [
-   "The profile button in the top bar is your House colour again, edge to edge, with your crest or initial on it."
-  ]
- },
- {
-  "createdAt": 1798068135893,
-  "introducedIn": "2026.12.24",
-  "title": "Garrison bunkers now mark exposed borders",
-  "why": "Keep developed territory readable and show where open borders need defenders.",
-  "changes": [
-   "Tiny bunkers appear only where garrisoned land borders neutral or rival land.",
-   "Land protected by a fort perimeter uses the fort walls alone."
   ]
  }
 ]
