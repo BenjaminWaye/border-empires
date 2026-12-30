@@ -117,10 +117,16 @@ const flagSpotsHtml = (spots: readonly BattleFlagSpot[] | undefined): string =>
         <div class="v2b-efforts" role="radiogroup" aria-label="Where to raise the muster flag">${spots.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort v2b-flag-spot${s.active ? " v2b-effort-on" : ""}" data-tone="${esc(s.tone)}" data-v2-battle-flag-spot="${esc(s.index)}" title="${esc(s.hint)}" aria-label="${esc(`${s.label}: ${s.hint}`)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
     : "";
 
+/** What the picked order does, in sight: a phone has no tooltips (fast playtest run 10, pt-grandparent). */
+const flagOrderHintHtml = (orders: readonly BattleFlagOrder[]): string => {
+  const hint = orders.find((o) => o.active)?.hint;
+  return hint ? `<p class="v2b-flag-hint">${esc(hint)}</p>` : "";
+};
+
 const flagOrdersHtml = (orders: readonly BattleFlagOrder[] | undefined): string =>
   orders && orders.length > 0
     ? `<div class="v2b-flag v2b-flag-orders"><span class="v2b-panel-title">Then the flag</span>
-        <div class="v2b-efforts" role="radiogroup" aria-label="What the new flag does after the attack">${orders.map((o) => `<button type="button" role="radio" aria-checked="${o.active}" class="v2b-effort${o.active ? " v2b-effort-on" : ""}" data-v2-battle-flag-order="${esc(o.index)}" title="${esc(o.hint)}" aria-label="${esc(`${o.label}: ${o.hint}`)}"><b>${esc(o.label)}</b></button>`).join("")}</div></div>`
+        <div class="v2b-efforts" role="radiogroup" aria-label="What the new flag does after the attack">${orders.map((o) => `<button type="button" role="radio" aria-checked="${o.active}" class="v2b-effort${o.active ? " v2b-effort-on" : ""}" data-v2-battle-flag-order="${esc(o.index)}" title="${esc(o.hint)}" aria-label="${esc(`${o.label}: ${o.hint}`)}"><b>${esc(o.label)}</b></button>`).join("")}</div>${flagOrderHintHtml(orders)}</div>`
     : "";
 
 const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>

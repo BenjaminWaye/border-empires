@@ -14,7 +14,7 @@ import type { OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { awayNewsSince, awayNewsUntil, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
-import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
+import { chronicleProgressHtml, type ProgressDelta, type RankMove } from "./client-hud-v2-chronicle-progress.js";
 import { awayDiplomacyHtml } from "./client-hud-v2-chronicle-away-diplomacy.js";
 import type { ChronicleSurvey } from "../client-occupation-survey.js";
 import type { TruceRequest } from "../client-types.js";
@@ -50,6 +50,8 @@ export type ChronicleInput = {
   manifest?: { gold: number; cost: number | undefined };
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
+  /** How the rank changed since the last visit. */
+  rankMove?: RankMove | undefined;
   /** Open resource survey clues (not yet researched); they outlive the timeline. */
   surveys?: readonly ChronicleSurvey[];
 };
@@ -228,7 +230,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
     `<div class="v2c-day${g.heading === AWAY_LOSSES_HEADING ? " v2c-day-away" : g.heading === AWAY_RESULTS_HEADING ? " v2c-day-results" : ""}">${g.heading === AWAY_RESULTS_HEADING && newsSince !== input.awaySince ? NIGHT_RESULTS_HEADING : g.heading}</div>${g.cards.map((c) => rowHtml(c, input, isLifted(g))).join("")}`;
   // Progress is about the player's own standing, so a rival filter hides it. It sits in the scrolling list, after
   // the unread results and losses: above the list it left a short phone one visible row.
-  const progress = input.rivalFilter ? "" : chronicleProgressHtml(input.progress ?? []);
+  const progress = input.rivalFilter ? "" : chronicleProgressHtml(input.progress ?? [], input.rankMove);
   const days = groups.filter((g) => !isLifted(g));
   const list = groups.length > 0 || progress
     ? `${groups.filter(isLifted).map(groupHtml).join("")}${progress}${days.map(groupHtml).join("")}`

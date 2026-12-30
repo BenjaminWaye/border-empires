@@ -161,16 +161,17 @@ export const guideCardRect = (): { left: number; top: number; right: number; bot
 };
 
 /**
- * Lifts the card above an open side panel (Manpower, Manifests) or one of
+ * Lifts the card above an open side panel (Manpower, Manifests, the House Charges cards on their step) or one of
  * the new HUD's screens (it is shown on its Manifest and Diplomacy screens), so the step that sent the player there stays in view
  * while they do it. Called every frame; a class toggle is cheap.
  */
-export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi = raised): void => {
+export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi = raised, overCharges = false): void => {
   if (typeof document === "undefined") return;
   const root = document.getElementById(ROOT_ID);
   root?.classList.toggle(RAISED_CLASS, raised);
   root?.classList.toggle("tg-over-manpower", overManpower);
   root?.classList.toggle(OVER_UI_CLASS, overUi);
+  root?.classList.toggle("tg-over-charges", overCharges);
 };
 
 /** Re-renders the card (cheap; callers only call it when the view's signature changes). */
@@ -253,6 +254,20 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 .tg-btn-primary { background: rgba(126,224,138,0.18); }
 .tg-path-steps { font-weight: 500; opacity: 0.75; }
 .tg-skip-guide { margin-left: auto; padding: 4px 8px; font-size: 11px; border-color: rgba(240,224,200,0.4); color: #fbf3e6; }
+/* A phone on its side has no room for the foot strip, and the card lay on the first charge: it steps aside. */
+@media (orientation: landscape) {
+  body.hud-v2-compact #${ROOT_ID}.tg-over-charges { display: none !important; }
+}
+/* Over the desktop House Charges cards the card lay on the first one: it becomes a slim strip at the foot, and the cards end above it. */
+@media (min-width: 901px) {
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges { left: 50% !important; right: auto; bottom: 12px !important; transform: translateX(-50%); }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-card { display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 40px); padding: 8px 12px; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges :is(.tg-chapter, .tg-why, .tg-lookfor, .tg-later, .tg-note, .tg-progress-row) { display: none; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-head { order: 3; margin: 0; }
+  body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges .tg-actions { margin: 0; flex-wrap: nowrap; }
+  body:not(.hud-v2-compact):has(#${ROOT_ID}.tg-over-charges .tg-card:not([hidden])) #hud #side-panel.charges-panel-active { bottom: 60px; }
+  body:not(.hud-v2-compact):has(#${ROOT_ID}.tg-over-charges .tg-card:not([hidden])) #hud #side-panel.charges-panel-active .hcd-card.hc-card { max-height: max(320px, calc(100dvh - 210px)); }
+}
 .tg-launcher {
   position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
   border: 1px solid rgba(126, 224, 138, 0.4); background: rgba(3, 7, 14, 0.85); color: #a7f3b0;

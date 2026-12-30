@@ -14,7 +14,7 @@ import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
 import { commissionableManifestCost } from "./client-hud-v2-manifest.js";
 import { createChronicleSession, VISIT_AWAY_AFTER_MS } from "./client-hud-v2-chronicle-session.js";
-import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
+import { chronicleProgressForState, chronicleRankMove } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
 import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
@@ -110,6 +110,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack())),
       manifest: { gold: state.gold, cost: commissionableManifestCost(state.techCatalog, new Set(state.techIds ?? []), new Set(state.techChoices ?? [])) },
       progress: chronicleProgressForState(state),
+      rankMove: chronicleRankMove(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));
     if (dash.timeline) acknowledgeActivitySeen(state, state.bridgeDebugSeasonId, deps);

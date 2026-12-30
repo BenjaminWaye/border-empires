@@ -411,7 +411,7 @@ export function handleBuildStructureCommand(context: RuntimeStructureCommandCont
 
   // Every structure that costs manpower builds in a flat STRUCTURE_BUILD_MS
   // (structure-costs.ts); a 0-manpower one is instant. RELAY_BEACON's
-  // first-tier beacons build instantly (D12) while still paying manpower, so
+  // first-tier beacons build instantly (D12) and later ones in half that, so
   // its duration comes from relayBeaconBuildDurationMs, not the cost.
   const structureDurationMs = afcInstantBuild(actor, structureType) ? 0 : structureType === "RELAY_BEACON"
     ? relayBeaconBuildDurationMs(context.ownedStructureCountForPlayer(command.playerId, structureType))

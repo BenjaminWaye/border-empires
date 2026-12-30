@@ -29,11 +29,12 @@ import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, guideScopeSteps, 
 import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
+import { GUIDE_CHARGES_STEP } from "./tutorial-guide-charges-step.js";
 import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
 export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
@@ -47,7 +48,7 @@ const FOOD_ICONS: ReadonlyArray<GuideLookForIcon> = ["FOOD", "FISH"];
 export type { GuideInput } from "./tutorial-guide-input-types.js";
 export type { GuidePath } from "./tutorial-guide-paths.js";
 
-export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "manifest" | "afc" | "build" | "diplomacy" | "turn" | "choice" | "contest" | "grow";
+export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "charges" | "manifest" | "afc" | "build" | "diplomacy" | "turn" | "choice" | "contest" | "grow";
 
 export type GuideStepDef = {
   id: string;
@@ -62,7 +63,8 @@ export type GuideStepDef = {
   /** While this step waits, Finish isn't offered: the wait ends by itself (e.g. saving up Coin), unlike meeting a rival. */
   waitBlocksFinish?: boolean | ((input: GuideInput) => boolean);
   highlight?: (input: GuideInput) => ReadonlyArray<{ x: number; y: number }>;
-  anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId);
+  /** The button to outline; a function may return undefined for nothing to outline right now. */
+  anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId | undefined);
   /** Resource icons the card shows as "Look for", so the player knows what the target looks like on the map. */
   lookFor?: ReadonlyArray<GuideLookForIcon>;
   /** Completed by pressing the card's Finish button instead of by game state. */
@@ -88,6 +90,7 @@ export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
   foothold: "A foothold",
   reach: "Your reach",
   manpower: "Manpower",
+  charges: "House charges",
   manifest: "Manifests",
   afc: "AFC upgrade",
   build: "Build",
@@ -182,6 +185,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     isDone: (i) => i.openPanel === "manpower" || i.manpowerExplained === true,
     anchor: "manpower"
   },
+  // The keep choice closes a day after the deal, so it comes early (tutorial-guide-charges-step.ts).
+  GUIDE_CHARGES_STEP,
   {
     id: "manifest-open",
     chapter: "manifest",
@@ -380,6 +385,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const step = available ?? remaining[0]!;
   const waiting = !available;
   const stepIndex = GUIDE_STEPS.indexOf(step);
+  const anchor = waiting ? undefined : typeof step.anchor === "function" ? step.anchor(input) : step.anchor;
   const laterChapterTitles = [
     ...new Set(remaining.filter((s) => GUIDE_STEPS.indexOf(s) < stepIndex && !s.acknowledge).map((s) => GUIDE_CHAPTER_TITLES[s.chapter]))
   ];
@@ -397,7 +403,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     waiting,
     laterChapterTitles,
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
-    ...(step.anchor && !waiting ? { anchor: typeof step.anchor === "function" ? step.anchor(input) : step.anchor } : {}),
+    ...(anchor ? { anchor } : {}),
     ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
     ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: pathStepCounts() } } : {})
   };

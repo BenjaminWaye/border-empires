@@ -16,6 +16,9 @@ const OUTLINE_PADDING_PX = 4;
 export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
   manufactory: '[data-hud-v2-action="build_manufactory"], [data-v2-build-pick="build_manufactory"], [data-action="build_manufactory"], [data-v2-build-recommended="build_manufactory"], [data-v2-build-category="town_support"]',
   manpower: '[data-hud-v2-open="manpower"]',
+  // The sealed cards; once they have put themselves away, Manage charges on your profile, else the crest that opens it.
+  charges: '#house-charges-bubble .hcb-orb, [data-v2-open-charges], .hud-v2-crest',
+  chargesSave: '[data-house-charges-save]:not([disabled])',
   manifest: '[data-hud-v2-open="manifest"]',
   afc: '[data-hud-v2-open="afc"]',
   // The confirm sheet first: while it is open the tile's Stage Muster button is still on screen behind it.
