@@ -435,6 +435,12 @@ static func _slot_supplier(check: Callable) -> void:
 	var tower := {"id": "build_observatory", "disabled": true, "reason": "Need a free CRYSTAL slot"}
 	var link := func(row: Dictionary) -> Dictionary: return HudScreenTownPointers.new(session, TOWN).slot_supplier(row)
 	check.call(link.call(tower).is_empty(), "no link to a Condenser that isn't researched")
+	# Regression (run 12, pt-predator): "Need a free UMBRITE slot" said nothing of where a slot comes from.
+	var catalog := session.tech_catalog
+	var goal := String(BuildCatalogState.action("build_aether_condenser").get("tech", ""))
+	session.tech_catalog = [{"id": goal, "name": "Lattices", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
+	check.call(HudScreenTownPointers.new(session, TOWN).slot_manifest(tower) == {"text": "Aether Condenser: Reserve (1 of 2)", "tech": "a"}, "but one to the Manifest that leads to it")
+	session.tech_catalog = catalog
 	session.player["techIds"].append("crystal-lattices")
 	session.player["manpower"] = 0
 	check.call(link.call(tower) == {"text": "Build Aether Condenser in Aelwatch", "town": TOWN, "action": "build_aether_condenser"}, "a build short of Crystal names the Condenser (%s)" % link.call(tower))

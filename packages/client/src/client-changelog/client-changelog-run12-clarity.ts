@@ -17,6 +17,8 @@ export const RUN12_CLARITY_ENTRY: ClientChangelogEntry = {
     "Tapping anywhere on a House Charge card keeps it.",
     "A town short of sedative biota points to the Manifest you can commission first, not a locked one.",
     "Worth doing now leaves out upgrades that would turn a town Unruly.",
+    "A group attack says when some tiles' win chances are not known yet.",
+    "A build short of a slot links to the Manifest for the building that gives one.",
     "Skip guide waits longer for the second tap."
   ]
 };

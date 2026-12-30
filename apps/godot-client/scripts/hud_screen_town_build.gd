@@ -189,6 +189,9 @@ func _row(row: Dictionary) -> Control:
 			var supplier := pointers.slot_supplier(row)
 			if not supplier.is_empty():
 				item.add_child(_pointer("%s →" % supplier["text"], screen.open_town.bind(int(supplier["town"]), String(supplier["action"]))))
+			var manifest := pointers.slot_manifest(row)
+			if not manifest.is_empty():
+				item.add_child(_pointer("%s →" % manifest["text"], screen.open_tech.bind(String(manifest["tech"]))))
 	var rule := ColorRect.new()
 	rule.color = K.ROW_RULE
 	rule.custom_minimum_size = Vector2(0, 1)

@@ -87,6 +87,22 @@ func slot_supplier(row: Dictionary) -> Dictionary:
 	return {"text": "Build %s" % String(BuildCatalogState.structure(supplier[0]).get("name", "")) + (" in %s" % name if name != "" else ""), "town": town, "action": supplier[2]}
 
 
+## slotSupplierManifestFor: {text, tech} when that building isn't researched: the first Manifest that leads to it.
+func slot_manifest(row: Dictionary) -> Dictionary:
+	var found := RegEx.create_from_string(SUPPLIED_SLOT).search(String(row.get("reason", "")).strip_edges())
+	if found == null or not row.get("disabled", false) or String(row.get("tech_id", "")) != "":
+		return {}
+	var supplier: Array = SUPPLIERS[found.get_string(1)]
+	var tech := String(BuildCatalogState.action(supplier[2]).get("tech", ""))
+	if tech == "" or state.has_build_tech(tech):
+		return {}
+	var first := HudScreenTownExtras.first_open_tech(state.session, tech)
+	if first.is_empty():
+		return {}
+	var step := " (1 of %d)" % first["of"] if int(first["of"]) > 1 else ""
+	return {"text": "%s: %s%s" % [BuildCatalogState.structure(supplier[0]).get("name", ""), first["name"], step], "tech": first["tech"]}
+
+
 func _queued(type: String) -> bool:
 	var list: Variant = state.session.player.get("devQueue")
 	return list is Array and (list as Array).any(func(entry: Variant) -> bool: return entry is Dictionary and String(entry.get("structureType", "")) == type)
