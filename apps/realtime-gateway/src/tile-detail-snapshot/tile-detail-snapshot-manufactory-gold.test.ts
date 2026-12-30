@@ -58,8 +58,8 @@ describe("buildSnapshotTileDetail — Manufactory flat gold bonus", () => {
     expect(town).toBeDefined();
     // TOWN_BASE_GOLD_PER_MIN(2/288) * supportRatio(1) * tierMult(1) *
     // (1+connectedBonus=1) * manufactoryGoldProductionMultiplier(1, false)=1.10
-    // + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN(8/1440) * 1 = 0.013194.
-    expect(town?.goldPerMinute).toBeCloseTo(0.013194, 5);
+    // + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN(4/1440) * 1 = 0.010417.
+    expect(town?.goldPerMinute).toBeCloseTo(0.010417, 5);
   });
 
   // The client projects what further Manufactories add from the coin sent here and this flag; without it, coin

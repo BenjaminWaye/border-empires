@@ -305,7 +305,7 @@ export const menuOverviewForTile = (
       // the current count/bonus instead.
       if (town.town?.manufactoryCount) {
         const currentMult = manufactoryGoldProductionMultiplier(town.town.manufactoryCount, Boolean(town.town.clearingHouseActive), afcEffectMultiplier(deps.state.domainIds, "clearingHouseUpliftMult"));
-        pushLine(`Nearby town has ${town.town.manufactoryCount} active ${town.town.manufactoryCount === 1 ? "Manufactory" : "Manufactories"} (+${Math.round((currentMult - 1) * 100)}% town coin production).`);
+        pushLine(`Nearby town has ${town.town.manufactoryCount} active ${town.town.manufactoryCount === 1 ? "Manufactory" : "Manufactories"} (+${Math.round((currentMult - 1) * 100)}% base town coin).`);
       }
     }
   } else if (supportedTowns.length > 1) {

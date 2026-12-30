@@ -15,15 +15,15 @@ export type TownSupportCounts = {
 };
 
 /**
- * Multiplier on a town's base coin: inner-ring garrisoned share × (townMultiplier + tier bonus × outer-ring
- * garrisoned share). `tierMultiplier` is the town's own tier multiplier (after any biota shortfall), and
- * `townMultiplier` the Town tier's. A ring with no land counts as fully held.
+ * Garrisoned share of each ring: `inner` scales the town's plain coin, `outer` its tier bonus. A ring with no land
+ * counts as fully held.
  */
-export const townSupportCoinMultiplier = (support: TownSupportCounts, townMultiplier: number, tierMultiplier: number): number => {
-  const innerRatio = support.innerMax <= 0 ? 1 : support.innerCurrent / support.innerMax;
+export const townSupportCoinRatios = (support: TownSupportCounts): { inner: number; outer: number } => {
   const outerMax = support.supportMax - support.innerMax;
-  const outerRatio = outerMax <= 0 ? 1 : (support.supportCurrent - support.innerCurrent) / outerMax;
-  return innerRatio * (townMultiplier + (tierMultiplier - townMultiplier) * outerRatio);
+  return {
+    inner: support.innerMax <= 0 ? 1 : support.innerCurrent / support.innerMax,
+    outer: outerMax <= 0 ? 1 : (support.supportCurrent - support.innerCurrent) / outerMax
+  };
 };
 
 /** Distance-1 tiles are the inner ring; anything further is the outer ring. */
