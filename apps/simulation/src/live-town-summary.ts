@@ -3,8 +3,10 @@ import {
   CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES,
   LONG_PEACE_GROWTH_MULT,
   LONG_PEACE_MS,
-  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
+  townFlatCoinPerMinute,
   converterExchangeGoldPerMinute,
   PASSIVE_INCOME_MULT,
   POPULATION_GROWTH_BASE_RATE,
@@ -15,7 +17,7 @@ import {
   TOWN_MODIFIER_AGGREGATE_TYPES,
   townModifierTotalsFromCounts
 } from "@border-empires/game-domain";
-import { arsenalMultiplierForFactoryCount, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinMultiplier, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
+import { arsenalMultiplierForFactoryCount, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinRatios, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
 import {
   buildConnectedTownNetworkForPlayer,
   enrichTownWithConnectedNetwork,
@@ -330,6 +332,7 @@ export const buildTownSummary = (
       : { total: 0, countsByType: {} };
   // Town focus (docs/town-focus-plan.md) scales the town's whole Coin, as townGoldPerMinuteForPlayer does.
   const focus = townFocusMultipliers(townPartial);
+  const coinRatios = townSupportCoinRatios(support);
   const goldPerMinute = focus.coin * (
     !tile.ownerId || tile.ownershipState !== "SETTLED"
       ? 0
@@ -337,17 +340,15 @@ export const buildTownSummary = (
         ? baseGoldPerMinute * incomeMultiplier * PASSIVE_INCOME_MULT
         : !isFed
           ? 0
-          : (
-              TOWN_BASE_GOLD_PER_MIN * terrain.goldMultiplier *
-              // Base from the inner ring, tier bonus from the outer (town-support-coin.ts); a short City+ earns part of
-              // its tier's coin (biota-town-output.ts), as the live path does.
-              townSupportCoinMultiplier(support, townPopulationMultiplier("TOWN"), biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(populationTier), biotaShareMet(player?.manpowerBreakdown?.biotaTowns?.find((entry) => entry.tileKey === tileKey)))) *
-              (1 + (townPartial.connectedTownBonus ?? 0)) *
-              manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1) *
-              firstThreeTownMult *
-              incomeMultiplier *
-              PASSIVE_INCOME_MULT
-            ) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * manufactoryCount + converterSupport.total);
+          : // Base from the inner ring, tier bonus from the outer (town-support-coin.ts); a short City+ earns part of
+            // its tier's coin (biota-town-output.ts). Bonuses add up (town-coin.ts), as in townGoldPerMinuteForPlayer.
+            plainTownCoinPerMinute(terrain.goldMultiplier, coinRatios.inner) * incomeMultiplier * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
+              tierMultiplier: biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(populationTier), biotaShareMet(player?.manpowerBreakdown?.biotaTowns?.find((entry) => entry.tileKey === tileKey))),
+              outerRatio: coinRatios.outer,
+              connectedTownBonus: townPartial.connectedTownBonus ?? 0,
+              manufactoryMultiplier: manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1),
+              firstThreeTownMultiplier: firstThreeTownMult
+            }) + townFlatCoinPerMinute(manufactoryCount, converterSupport.total));
   const populationView = resolvedTownPopulation(townPartial, tile.x, tile.y, populationTier);
   if (!populationView && !hasCompleteAuthoritativeTown) return undefined;
   const population = populationView?.population ?? townPartial.population!;

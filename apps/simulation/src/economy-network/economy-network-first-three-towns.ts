@@ -4,6 +4,7 @@ import { usesAfcSpecializations } from "@border-empires/shared";
 // out of economy-network.ts to keep that file under the repo's 500-line
 // cap.
 import type { DomainPlayer } from "@border-empires/game-domain";
+import { summedBonusMultiplierForPlayer } from "../tech-domain-bridge/summed-bonus.js";
 import { multiplicativeEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 
 /**
@@ -42,7 +43,7 @@ export const firstThreeTownKeysForPlayer = (
 
 export const firstThreeTownsGoldOutputMultiplierForPlayer = (
   player: Pick<DomainPlayer, "techIds" | "domainIds">
-): number => multiplicativeEffectForPlayer(player, "firstThreeTownsGoldOutputMult");
+): number => summedBonusMultiplierForPlayer(player, "firstThreeTownsGoldOutputMult");
 
 export const firstThreeTownsPopulationGrowthMultiplierForPlayer = (
   player: Pick<DomainPlayer, "techIds" | "domainIds">

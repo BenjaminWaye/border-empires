@@ -134,23 +134,22 @@ const coinScore = (gain: number, ctx: SynergyContext): number => {
 
 const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCandidate[] => {
   const out: SynergyCandidate[] = [];
-  const connectedMult = 1 + town.connectedTownBonus;
-  const manufactoryMult = 1 + manufactoryPerCopy(town.clearingHouseInReach) * town.manufactories;
+  // Coin bonuses add up on a town's plain coin (town-coin.ts), so one build's gain does not grow with the others.
 
-  const manufactoryGain = manufactoryPerCopy(town.clearingHouseInReach) * connectedMult * town.baseGoldWeight;
+  const manufactoryGain = manufactoryPerCopy(town.clearingHouseInReach) * town.baseGoldWeight;
   out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx), gain: manufactoryGain });
 
   const manufactoriesInReach = town.manufactories + town.connectedTownCount * ctx.averageManufactoriesPerTown;
   if (!town.clearingHouseInReach && manufactoriesInReach >= AMPLIFIER_MIN_TARGETS) {
     const lift = MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE - MANUFACTORY_GOLD_PRODUCTION_BONUS;
-    const gain = lift * manufactoriesInReach * connectedMult * town.baseGoldWeight;
+    const gain = lift * manufactoriesInReach * town.baseGoldWeight;
     out.push({ type: "CLEARING_HOUSE", score: coinScore(gain, ctx), gain });
   }
 
   // A Trade Nexus in an isolated town, or in a neighbourhood that already has
   // one, adds nothing — the old need-only catalog score built it anyway.
   if (!town.tradeNexusInReach && town.connectedTownCount >= 1) {
-    const gain = connectedTownBonusFor(town.connectedTownCount) * manufactoryMult * town.baseGoldWeight * (1 + town.connectedTownCount);
+    const gain = connectedTownBonusFor(town.connectedTownCount) * town.baseGoldWeight * (1 + town.connectedTownCount);
     out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx), gain });
   }
   return out;

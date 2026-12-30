@@ -69,12 +69,12 @@ describe("Vivarium in the real runtime", () => {
       expect(missing?.missingGoldPerMinute).toBeGreaterThan(0);
       expect(missing?.missingGoldPerMinute).toBeCloseTo(income(covered) - income(short), 4);
     }
-    // On the town's own Coin figure's basis, as the town screen shows it: a town-coin domain's share is not in it.
+    // A town-coin domain is measured on the plain coin (town-coin.ts), so it neither grows nor hides the missing tier bonus.
     const short = fixture({ tier: "GREAT_CITY", vivaria: 0, biotaSite: true, domains: ["provincial-governors"] });
     const covered = fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true, domains: ["provincial-governors"] });
     const income = (runtime: SimulationRuntime): number => { runtime.applyPassiveIncome(boundary, Number.MAX_SAFE_INTEGER); return player(runtime).incomePerMinute!; };
     const gain = income(covered) - income(short);
-    expect(player(short).manpowerBreakdown?.biotaTowns?.[0]?.missingGoldPerMinute).toBeCloseTo(gain / 1.25, 4);
+    expect(player(short).manpowerBreakdown?.biotaTowns?.[0]?.missingGoldPerMinute).toBeCloseTo(gain, 5);
     expect(player(fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true })).manpowerBreakdown?.biotaTowns?.[0]).not.toHaveProperty("missingCap");
   });
   it("raises a Monumental City's manpower by a sixth of the Town-to-Monumental City gap for every slot, Vivarium or site", () => {

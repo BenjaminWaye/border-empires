@@ -1,27 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { isInnerSupportRing, townSupportCoinMultiplier } from "./town-support-coin.js";
+import { isInnerSupportRing, townSupportCoinRatios } from "./town-support-coin.js";
 import { isPreferredSupportTown } from "./town-support-ring.js";
 
-// Owner rule 2026-11-24: a City's base coin comes from its inner ring, its tier bonus from its outer ring.
-describe("townSupportCoinMultiplier", () => {
+// Owner rule 2026-11-24: a City's base coin comes from its inner ring, its tier bonus from its outer ring. How the two
+// become coin is town-coin.ts's (game-domain), tested there.
+describe("townSupportCoinRatios", () => {
   const counts = (innerCurrent: number, innerMax: number, outerCurrent: number, outerMax: number) =>
     ({ innerCurrent, innerMax, supportCurrent: innerCurrent + outerCurrent, supportMax: innerMax + outerMax });
 
-  it("earns exactly the Town's coin with an empty outer ring, and the full tier bonus with a full one", () => {
-    expect(townSupportCoinMultiplier(counts(8, 8, 0, 16), 1, 1.25)).toBe(1);
-    expect(townSupportCoinMultiplier(counts(8, 8, 16, 16), 1, 1.25)).toBe(1.25);
-    expect(townSupportCoinMultiplier(counts(8, 8, 8, 16), 1, 1.25)).toBeCloseTo(1.125);
+  it("gives each ring its own garrisoned share", () => {
+    expect(townSupportCoinRatios(counts(8, 8, 0, 16))).toEqual({ inner: 1, outer: 0 });
+    expect(townSupportCoinRatios(counts(4, 8, 8, 16))).toEqual({ inner: 0.5, outer: 0.5 });
   });
 
-  // Regression: the whole ring scaled the coin, so a full Town that became a City dropped from 8/8 to 8/24.
-  it("never earns less as a City than the same town did as a Town", () => {
-    const asTown = townSupportCoinMultiplier(counts(8, 8, 0, 0), 1, 1);
-    expect(townSupportCoinMultiplier(counts(8, 8, 0, 16), 1, 1.25)).toBeGreaterThanOrEqual(asTown);
-  });
-
-  it("scales the whole coin by the inner ring, and counts a ring with no land as held", () => {
-    expect(townSupportCoinMultiplier(counts(4, 8, 16, 16), 1, 1.25)).toBeCloseTo(0.625);
-    expect(townSupportCoinMultiplier(counts(0, 0, 0, 0), 1, 1.25)).toBe(1.25);
+  it("counts a ring with no land as held", () => {
+    expect(townSupportCoinRatios(counts(0, 0, 0, 0))).toEqual({ inner: 1, outer: 1 });
   });
 
   it("splits the rings at distance 1", () => {

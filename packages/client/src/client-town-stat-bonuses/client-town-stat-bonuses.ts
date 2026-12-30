@@ -4,7 +4,7 @@
 // which town's Trade Nexus switches it on), tier multiplier, support ring,
 // Mercantile Charter and per-building totals. Each line is that factor's own
 // effect from apps/simulation/src/live-town-summary.ts's goldPerMinute
-// product (factors multiply; empire-wide income multipliers aren't listed);
+// sum (bonuses add up on the plain coin, town-coin.ts; empire-wide ones aren't listed);
 // terrain and coastal modifiers are rendered separately by townStatGridHtml.
 import { townPopulationMultiplier } from "@border-empires/game-domain";
 import { biotaBlend, biotaShareMet, type TownTerrainProfileId } from "@border-empires/shared";
@@ -70,7 +70,7 @@ export const townGoldBonuses = (town: Town, options: { includeBuildings?: boolea
   const biotaShare = biotaShareMet(options.biota);
   if (options.biota && biotaShare < 1) {
     const earned = biotaBlend(townPopulationMultiplier("TOWN"), tierMult, biotaShare);
-    bonuses.push({ label: `Short of biota ${options.biota.received}/${options.biota.needed}`, effect: percent((earned / tierMult - 1) * 100), tone: "negative" });
+    bonuses.push({ label: `Short of biota ${options.biota.received}/${options.biota.needed}`, effect: percent((earned - tierMult) * 100), tone: "negative" });
   }
   const connected = connectedTownBonus(town);
   if (connected) bonuses.push(connected);
