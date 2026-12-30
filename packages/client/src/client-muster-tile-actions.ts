@@ -94,7 +94,7 @@ export { musterOrderName } from "./client-muster-orders/client-muster-order-name
 const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
   id: "muster_clear",
   label: "Send Flag Home",
-  detail: `Return this ally's ${Math.floor(tile.muster?.amount ?? 0)} staged manpower to them and remove their flag from your land.`,
+  detail: `Gives the ally back ${Math.floor(tile.muster?.amount ?? 0)} manpower.`,
   disabled: false
 });
 
@@ -137,8 +137,8 @@ export const buildMusterActions = (
       id: "muster_hold",
       label: raiseFlagLabel(),
       detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
-        ? `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`
-        : "Raise a flag here, then send regiments to it. Then pick a target with Attack…, or give it Orders.",
+        ? `Gathers up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower to attack with.`
+        : "Raise a flag here, then send regiments to it.",
       ...(full ? { disabled: true, disabledReason: full } : { ...avail(), ...(landIsExposed(state, tile) ? { cost: EXPOSED_FLAG_SHORT } : {}) })
     });
   } else {
@@ -161,8 +161,8 @@ export const buildMusterActions = (
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
       detail: muster.mode === "MARCH"
-        ? `${status ? `${status} · tap` : "Tap"} a new tile to march to, or drag the march target on the map.`
-        : `Pick a target tile (up to ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles away) for this flag to fight toward.`,
+        ? `${status ? `${status} · tap` : "Tap"} or drag to change target`
+        : `Pick a target within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.`,
       flagMenu: true,
       ...siegeLock()
     });
@@ -186,7 +186,7 @@ export const buildMusterActions = (
         id: "muster_expand_cap",
         label: "Grow Flag",
         cost: `Holds ${nextCap} MP`,
-        detail: `Raise this flag's cap from ${cap} to ${nextCap} manpower so it can afford the target it is skipping.`,
+        detail: `Cap ${cap} → ${nextCap} manpower.`,
         flagMenu: true,
         ...avail()
       });
@@ -200,7 +200,7 @@ export const buildMusterActions = (
       out.push({
         id: "muster_cancel_queued_attack",
         label: queued.length === 1 ? `Cancel Attack on ${targets}` : `Cancel ${queued.length} Queued Attacks`,
-        detail: `Stop waiting to attack ${targets}. Manpower already staged stays on this flag.`,
+        detail: `Stop waiting to attack ${targets}.`,
         flagMenu: true,
         ...avail()
       });

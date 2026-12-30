@@ -2,30 +2,27 @@ import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
 import { regionAttackAction } from "./client-tile-action-region-attack.js";
-import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
+import { OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor } from "@border-empires/shared";
 import { resourceBuildActions } from "./client-resource-build-actions.js";
 import { gateTownPlotBuilds, supportPlacementBlockedReason } from "./client-town-tile-support-gate.js";
 export { canPlaceAetherWallFromOrigin, validAetherWallDirectionsForTile, aetherWallDirectionTargetTiles } from "./client-aether-wall-placement.js";
 import { afcTowerSuppressionAction } from "../client-afc-upgrades/client-afc-tower-action.js";
-import { afcEffectMultiplier } from "../client-afc-upgrades/client-afc-effect.js";
 import {
   type BuildableStructureType,
   SETTLE_COST,
   structureBuildDurationMs,
   terrainAt,
   structureSkipsSettledRequirement,
-  HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS,
   retortResourceClassForTarget,
   retortResourceClassForTile,
   type ResourceType,
   type RetortTargetResource,
 } from "@border-empires/shared";
-import { manufactoryGoldProductionMultiplier, playerHasAbilityTech } from "@border-empires/game-domain";
+import { playerHasAbilityTech } from "@border-empires/game-domain";
 import { townGrowthAndPlotActions } from "./client-tile-action-town-growth.js";
 import { diplomacyActionForOwner } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { allyLaunchAttackAction, breakTruceAction, gateAttackRowsOnTruce } from "../client-pact-attack-gate/client-pact-attack-gate.js";
 import { structureToggleMenuEntries } from "../client-observatory-toggle/client-observatory-toggle.js";
-import { SKY_DOCK_BOMBARD_RADIUS, OBSERVATORY_VISION_BONUS } from "../client-constants.js";
 import { connectedEnemyRegionKeys } from "../client-connected-region/client-connected-region.js";
 import { hasQueuedSettlementForTile } from "../client-development-queue/client-development-queue.js";
 import { economicStructureName, MONUMENT_COMPONENT_KEYS } from "../client-map-display.js";
@@ -557,7 +554,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
               : tile.siegeBattery || tile.economicStructure
                 ? "Tile already has structure"
                 : missingResourceSlotReason(state, "OBSERVATORY") ?? "Unavailable",
-            `${deps.structureCostText("OBSERVATORY")} • ${buildTimeLabel(structureBuildDurationMs("OBSERVATORY"))} • +${OBSERVATORY_VISION_BONUS} vision${upkeepSuffixFor("OBSERVATORY", ownedActiveOrBuildingObservatoryCount(state))}`
+            `${deps.structureCostText("OBSERVATORY")} • ${buildTimeLabel(structureBuildDurationMs("OBSERVATORY"))}${upkeepSuffixFor("OBSERVATORY", ownedActiveOrBuildingObservatoryCount(state))}`
           )
         )
       });
@@ -600,7 +597,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "SKY_DOCK") ?? "Unavailable",
-              `${deps.structureCostText("SKY_DOCK")} • ${buildTimeLabel(economicBuildMsForState(state, "SKY_DOCK"))} • ${SKY_DOCK_BOMBARD_RADIUS}-tile bombard range • 200 crystal + 5k coin/shot • 20m cooldown${upkeepSuffixFor("SKY_DOCK")}`
+              `${deps.structureCostText("SKY_DOCK")} • ${buildTimeLabel(economicBuildMsForState(state, "SKY_DOCK"))}${upkeepSuffixFor("SKY_DOCK")}`
             )
           )
         });
@@ -619,7 +616,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "AMBARIC_TRANSFORMER") ?? "Unavailable",
-              `${deps.structureCostText("AMBARIC_TRANSFORMER")} • ${buildTimeLabel(economicBuildMsForState(state, "AMBARIC_TRANSFORMER"))} • powers nearby late structures${upkeepSuffixFor("AMBARIC_TRANSFORMER")}`
+              `${deps.structureCostText("AMBARIC_TRANSFORMER")} • ${buildTimeLabel(economicBuildMsForState(state, "AMBARIC_TRANSFORMER"))}${upkeepSuffixFor("AMBARIC_TRANSFORMER")}`
             )
           )
         });
@@ -638,7 +635,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "RESONANCE_GRID") ?? "Unavailable",
-              `${deps.structureCostText("RESONANCE_GRID")} • ${buildTimeLabel(economicBuildMsForState(state, "RESONANCE_GRID"))} • blocks bombardment within 30 tiles${upkeepSuffixFor("RESONANCE_GRID")}`
+              `${deps.structureCostText("RESONANCE_GRID")} • ${buildTimeLabel(economicBuildMsForState(state, "RESONANCE_GRID"))}${upkeepSuffixFor("RESONANCE_GRID")}`
             )
           )
         });
@@ -831,7 +828,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "MINISTRY_HALL") ?? "Unavailable",
-              `${deps.structureCostText("MINISTRY_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "MINISTRY_HALL"))} • reduces local town FOOD-slot demand${upkeepSuffixFor("MINISTRY_HALL")}`
+              `${deps.structureCostText("MINISTRY_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "MINISTRY_HALL"))}${upkeepSuffixFor("MINISTRY_HALL")}`
             )
           )
         });
@@ -852,7 +849,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hydroworksHasManpower
                   ? `Need ${buildManpowerCostForState(state, "HYDROWORKS")} manpower`
                   : missingResourceSlotReason(state, "HYDROWORKS") ?? "Unavailable",
-              `${deps.structureCostText("HYDROWORKS")} • ${buildTimeLabel(economicBuildMsForState(state, "HYDROWORKS"))} • every Hydrogarden within 10 tiles gains +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots${upkeepSuffixFor("HYDROWORKS")}`
+              `${deps.structureCostText("HYDROWORKS")} • ${buildTimeLabel(economicBuildMsForState(state, "HYDROWORKS"))}${upkeepSuffixFor("HYDROWORKS")}`
             )
           )
         });
@@ -876,7 +873,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "TITANIUM_WEAPONS_FACTORY") ?? "Unavailable",
-              `${deps.structureCostText("TITANIUM_WEAPONS_FACTORY")} (rises with each one you own) • ${buildTimeLabel(economicBuildMsForState(state, "TITANIUM_WEAPONS_FACTORY"))} • Arsenal District concentration amplifies all factories assigned to this town • +1.5% attack / +3% defense per copy${upkeepSuffixFor("TITANIUM_WEAPONS_FACTORY")}`
+              `${deps.structureCostText("TITANIUM_WEAPONS_FACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "TITANIUM_WEAPONS_FACTORY"))}${upkeepSuffixFor("TITANIUM_WEAPONS_FACTORY")}`
             )
           )
         });
@@ -895,7 +892,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : tile.siegeBattery || tile.observatory
                   ? "Tile already has structure"
                   : missingResourceSlotReason(state, "UMBRITE_WEAPONS_FACTORY") ?? "Unavailable",
-              `${deps.structureCostText("UMBRITE_WEAPONS_FACTORY")} (rises with each one you own) • ${buildTimeLabel(economicBuildMsForState(state, "UMBRITE_WEAPONS_FACTORY"))} • Arsenal District concentration amplifies all factories assigned to this town • +3% attack / +1.5% defense per copy${upkeepSuffixFor("UMBRITE_WEAPONS_FACTORY")}`
+              `${deps.structureCostText("UMBRITE_WEAPONS_FACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "UMBRITE_WEAPONS_FACTORY"))}${upkeepSuffixFor("UMBRITE_WEAPONS_FACTORY")}`
             )
           )
         });
@@ -955,7 +952,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
               : !hasBuildTech(state, "trade")
                 ? "Requires Industrial Tooling Module"
                 : missingResourceSlotReason(state, "MANUFACTORY") ?? "Unavailable",
-            `${deps.structureCostText("MANUFACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "MANUFACTORY"))} • +${Math.round((manufactoryGoldProductionMultiplier(1, Boolean(townBuildSource.town?.clearingHouseActive), afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult")) - 1) * 100)}% town coin production (stacks)${upkeepSuffixFor("MANUFACTORY")}`
+            `${deps.structureCostText("MANUFACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "MANUFACTORY"))}${upkeepSuffixFor("MANUFACTORY")}`
           )
         )
       });
@@ -974,7 +971,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "pottery")
                   ? "Requires Kiln Craft"
                   : missingResourceSlotReason(state, "INCUBATION_ENGINE") ?? "Unavailable",
-            `${deps.structureCostText("INCUBATION_ENGINE")} • ${buildTimeLabel(economicBuildMsForState(state, "INCUBATION_ENGINE"))} • +${INCUBATION_ENGINE_INSTANT_POPULATION_BURST.toLocaleString("en-US")} population burst on completion (one-time)${upkeepSuffixFor("INCUBATION_ENGINE")}`
+            `${deps.structureCostText("INCUBATION_ENGINE")} • ${buildTimeLabel(economicBuildMsForState(state, "INCUBATION_ENGINE"))}${upkeepSuffixFor("INCUBATION_ENGINE")}`
           )
         )
       });
@@ -993,7 +990,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "census-records")
                   ? "Requires Census Bureau"
                   : missingResourceSlotReason(state, "CENSUS_HALL") ?? "Unavailable",
-            `${deps.structureCostText("CENSUS_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "CENSUS_HALL"))} • +40,000 population per connected Incubation Engine • −50% town upgrade cost${upkeepSuffixFor("CENSUS_HALL")}`
+            `${deps.structureCostText("CENSUS_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "CENSUS_HALL"))}${upkeepSuffixFor("CENSUS_HALL")}`
           )
         )
       });
@@ -1012,7 +1009,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "coinage")
                   ? "Requires Imperial Tender Warrant"
                   : missingResourceSlotReason(state, "CLEARING_HOUSE") ?? "Unavailable",
-            `${deps.structureCostText("CLEARING_HOUSE")} • ${buildTimeLabel(economicBuildMsForState(state, "CLEARING_HOUSE"))} • connected Manufactory coin bonus: +${Math.round((manufactoryGoldProductionMultiplier(1, false) - 1) * 100)}% → +${Math.round((manufactoryGoldProductionMultiplier(1, true, afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult")) - 1) * 100)}% per copy${upkeepSuffixFor("CLEARING_HOUSE")}`
+            `${deps.structureCostText("CLEARING_HOUSE")} • ${buildTimeLabel(economicBuildMsForState(state, "CLEARING_HOUSE"))}${upkeepSuffixFor("CLEARING_HOUSE")}`
           )
         )
       });
@@ -1031,7 +1028,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "ledger-keeping")
                   ? "Requires Double-Entry Ledgers"
                   : missingResourceSlotReason(state, "TRADE_NEXUS") ?? "Unavailable",
-            `${deps.structureCostText("TRADE_NEXUS")} • ${buildTimeLabel(economicBuildMsForState(state, "TRADE_NEXUS"))} • +50/40/30% town coin for the first 3 connected towns${upkeepSuffixFor("TRADE_NEXUS")}`
+            `${deps.structureCostText("TRADE_NEXUS")} • ${buildTimeLabel(economicBuildMsForState(state, "TRADE_NEXUS"))}${upkeepSuffixFor("TRADE_NEXUS")}`
           )
         )
       });
@@ -1111,7 +1108,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "global-trade-networks")
                   ? "Requires Neural Assembly Core"
                   : (missingResourceSlotReason(state, "NEURAL_WORKS") ?? "Unavailable"),
-            `${deps.structureCostText("NEURAL_WORKS")} • ${buildTimeLabel(economicBuildMsForState(state, "NEURAL_WORKS"))} • amplifies every Ancillary Factory in this connected-town network (+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} manpower per batch each) • boosts outpost muster within 50 tiles • one per connected-town network${upkeepSuffixFor("NEURAL_WORKS")}`
+            `${deps.structureCostText("NEURAL_WORKS")} • ${buildTimeLabel(economicBuildMsForState(state, "NEURAL_WORKS"))}${upkeepSuffixFor("NEURAL_WORKS")}`
           )
         )
       });
@@ -1140,7 +1137,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                   : !hasBuildTech(state, def.techId)
                     ? `Requires ${def.techLabel}`
                     : (missingResourceSlotReason(state, def.structureType) ?? "Unavailable")),
-              `${deps.structureCostText(def.structureType)} • ${buildTimeLabel(economicBuildMsForState(state, def.structureType))} • 1 of 3 unique components for the ${def.monumentLabel}${upkeepSuffixFor(def.structureType)}`
+              `${deps.structureCostText(def.structureType)} • ${buildTimeLabel(economicBuildMsForState(state, def.structureType))}${upkeepSuffixFor(def.structureType)}`
             )
           )
         });
@@ -1163,7 +1160,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "conveyor-networks")
                   ? "Requires Reserve Lattice Module"
                   : (missingResourceSlotReason(state, "RESERVE_LATTICE") ?? "Unavailable"),
-            `${deps.structureCostText("RESERVE_LATTICE")} • ${buildTimeLabel(economicBuildMsForState(state, "RESERVE_LATTICE"))} • changes connected Ancillary Depots to +${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} cap and +${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% of local terrain-adjusted base capacity • one per connected-town network${upkeepSuffixFor("RESERVE_LATTICE")}`
+            `${deps.structureCostText("RESERVE_LATTICE")} • ${buildTimeLabel(economicBuildMsForState(state, "RESERVE_LATTICE"))}${upkeepSuffixFor("RESERVE_LATTICE")}`
           )
         )
       });
@@ -1182,7 +1179,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
               : !state.techIds.includes("remade-concordat")
                   ? "Requires Ancillary Control Core"
                   : (missingResourceSlotReason(state, "ANCILLARY_FACTORY") ?? "Unavailable"),
-            `${deps.structureCostText("ANCILLARY_FACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "ANCILLARY_FACTORY"))} • +${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch empire-wide, +${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} per batch if a Neural Works is in this town's connected network${upkeepSuffixFor("ANCILLARY_FACTORY")}`
+            `${deps.structureCostText("ANCILLARY_FACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "ANCILLARY_FACTORY"))}${upkeepSuffixFor("ANCILLARY_FACTORY")}`
           )
         )
       });
@@ -1203,7 +1200,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
               : !state.techIds.includes("harborcraft")
                 ? "Requires Harbor Engineering"
                 : (missingResourceSlotReason(state, "HARBOR_EXCHANGE") ?? "Unavailable"),
-            `${deps.structureCostText("HARBOR_EXCHANGE")} • ${buildTimeLabel(economicBuildMsForState(state, "HARBOR_EXCHANGE"))} • +1440 coin/day per connected dock${upkeepSuffixFor("HARBOR_EXCHANGE")}`
+            `${deps.structureCostText("HARBOR_EXCHANGE")} • ${buildTimeLabel(economicBuildMsForState(state, "HARBOR_EXCHANGE"))}${upkeepSuffixFor("HARBOR_EXCHANGE")}`
           )
         )
       });

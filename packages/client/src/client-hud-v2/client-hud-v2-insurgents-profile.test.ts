@@ -31,7 +31,7 @@ describe("Insurgents profile screen", () => {
     openScreen(depsFor(state), "profile");
     const body = document.getElementById("v2s-body");
     expect(body?.querySelector("[data-v2-insurgents-profile]")).not.toBeNull();
-    expect(body?.textContent).toContain("Court's purge");
+    expect(body?.textContent).toContain("The planet's own defenders");
     expect(body?.textContent).not.toContain("Charge Cards");
     expect(body?.querySelector(".v2p-rank")).toBeNull();
     expect(document.getElementById("v2s-title")?.textContent).toBe("Insurgents");

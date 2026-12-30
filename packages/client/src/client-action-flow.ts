@@ -900,7 +900,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
           title: "Garrison moving in",
           detail: progress.awaitingServerConfirm
             ? "Garrison finished. Confirming..."
-            : "Troops are moving in. Once garrisoned, this tile can be defended and built on, and its town or resource starts producing. Nothing is built here.",
+            : "",
           remainingLabel: progress.awaitingServerConfirm ? "Syncing..." : formatCountdownClock(remainingMs),
           progress: progress.awaitingServerConfirm
             ? 1

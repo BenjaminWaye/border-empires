@@ -12,16 +12,16 @@ describe("buildDetailTextForAction fort tier text", () => {
   const thunderTile: Tile = { ...emptyTile, fort: { ownerId: "me", status: "active", variant: "THUNDER_BASTION" } };
   const palisadeTile: Tile = { ...emptyTile, fort: { ownerId: "me", status: "active", variant: "PALISADE" } };
 
-  it("shows 'Fortify this tile' for a tile with no fort (no regression to upgrade text)", () => {
+  it("names the first tiers for a tile with no fort (no regression to upgrade text)", () => {
     const detail = buildDetailTextForAction("build_fortification", emptyTile);
-    expect(detail).toContain("Fortify this tile");
+    expect(detail).toContain("Palisade 1.35x");
     expect(detail).not.toContain("Upgrade");
   });
 
   it("names the standing tier, never a fixed upgrade target (the picker chooses)", () => {
-    expect(buildDetailTextForAction("build_fortification", palisadeTile)).toContain("Upgrade this Palisade to a stronger tier");
-    expect(buildDetailTextForAction("build_fortification", fortTile)).toContain("Upgrade this Fort to a stronger tier");
-    expect(buildDetailTextForAction("build_fortification", ironTile)).toContain("Upgrade this Titanium Bastion to a stronger tier");
+    expect(buildDetailTextForAction("build_fortification", palisadeTile)).toContain("Upgrade this Palisade.");
+    expect(buildDetailTextForAction("build_fortification", fortTile)).toContain("Upgrade this Fort.");
+    expect(buildDetailTextForAction("build_fortification", ironTile)).toContain("Upgrade this Titanium Bastion.");
     expect(buildDetailTextForAction("build_fortification", thunderTile)).toContain("Upgrade this Thunder Bastion");
   });
 });
@@ -71,12 +71,12 @@ describe("buildDetailTextForAction never returns undefined for a real build acti
   it("returns real detail text for build_census_hall", () => {
     const detail = buildDetailTextForAction("build_census_hall", supportTile, supportedTown);
     expect(detail).not.toContain("undefined");
-    expect(detail).toContain("Testford");
+    expect(detail).toContain("per linked Incubation Engine");
   });
 
   it("returns real detail text for build_clearing_house", () => {
     const detail = buildDetailTextForAction("build_clearing_house", supportTile, supportedTown);
     expect(detail).not.toContain("undefined");
-    expect(detail).toContain("Manufactory");
+    expect(detail).toContain("Linked Manufactories");
   });
 });

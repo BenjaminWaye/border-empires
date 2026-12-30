@@ -111,7 +111,7 @@ export const houseChargeFocusPoint = (charge: HouseChargeView, isExplored?: (x: 
 /** Why "Keep these" is (or is not) ready, so a greyed button never goes unexplained. */
 const choiceHintHtml = (ticked: number, wanted: number): string => {
   const text = ticked > wanted
-    ? `You have ${ticked} cards kept. Tap one to set it aside: you can keep only ${wanted}.`
+    ? `Keep only ${wanted}. Tap one to drop it.`
     : ticked < wanted
       ? `Tap ${wanted - ticked} more ${wanted - ticked === 1 ? "card" : "cards"} to keep ${wanted}.`
       : `Press Keep these ${wanted} to confirm your new choice.`;
@@ -122,10 +122,10 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
   // A rival House under the name the player knows it by now (client-house-charges-live-names.ts).
   const payload = houseChargesWithLiveNames(state.houseCharges, state.playerNames);
   if (!payload) {
-    return `<section class="card house-charges-card"><p class="house-charges-intro">Your House's sealed charges arrive once your AFC has landed.</p></section>`;
+    return `<section class="card house-charges-card"><p class="house-charges-intro">Your charges arrive when your AFC lands.</p></section>`;
   }
   if (payload.charges.length === 0) {
-    return `<section class="card house-charges-card"><p class="house-charges-intro">Your House sent no charges for this world: nothing near your landing site qualified.</p></section>`;
+    return `<section class="card house-charges-card"><p class="house-charges-intro">No charges for this world.</p></section>`;
   }
   const wanted = Math.min(HOUSE_CHARGES_KEPT, payload.charges.length);
   const choosing = nowMs < payload.choiceClosesAt && payload.charges.length > wanted;

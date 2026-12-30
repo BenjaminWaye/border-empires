@@ -120,9 +120,9 @@ func build(body: VBoxContainer) -> void:
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pad.add_child(column)
 	if _state == null or not _state.has_payload():
-		column.add_child(wrapped("Your House's sealed charges arrive once your AFC has landed.", POPOVER_TEXT, 13))
+		column.add_child(wrapped("Your charges arrive when your AFC lands.", POPOVER_TEXT, 13))
 	elif _state.charges().is_empty():
-		column.add_child(wrapped("Your House sent no charges for this world: nothing near your landing site qualified.", POPOVER_TEXT, 13))
+		column.add_child(wrapped("No charges for this world.", POPOVER_TEXT, 13))
 	else:
 		column.add_child(_deck(area.size.x - (24.0 if phone else 16.0), view.y - cut, phone))
 		_popovers(root, area, phone)
@@ -238,7 +238,7 @@ func _popovers(root: Control, area: Rect2, phone: bool) -> void:
 		var warn := ticked != wanted
 		var hint := "Press Keep these %d to confirm your new choice." % wanted
 		if ticked > wanted:
-			hint = "You have %d cards kept. Tap one to set it aside: you can keep only %d." % [ticked, wanted]
+			hint = "Keep only %d. Tap one to drop it." % wanted
 		elif ticked < wanted:
 			hint = "Tap %d more %s to keep %d." % [wanted - ticked, "card" if wanted - ticked == 1 else "cards", wanted]
 		column.add_child(wrapped(hint, Color("f0b45c") if warn else Color("8fd18a"), 13))

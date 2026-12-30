@@ -34,10 +34,10 @@ export const captureAttackProgressView = (
       title: "Battle in progress",
       detail: battle
         ? battleOddsDetail(battle)
-        : "Your forces are attacking this tile. The outcome resolves when the timer ends.",
+        : "",
       remainingLabel: formatCountdownClock(remainingMs),
       progress,
-      note: "The fight was already rolled when the attack launched; the result shows when the timer ends.",
+      note: "",
       cancelLabel: "Cancel attack",
       cancelActionId: "cancel_capture" as const,
       ...(battle ? { battle } : {})
@@ -45,10 +45,10 @@ export const captureAttackProgressView = (
   }
   return {
     title: "Frontier expansion in progress",
-    detail: "This tile is being claimed and will become your frontier when the expansion completes.",
+    detail: "",
     remainingLabel: formatCountdownClock(remainingMs),
     progress,
-    note: "This tile will become frontier territory.",
+    note: "",
     cancelLabel: "Cancel expansion",
     cancelActionId: "cancel_capture" as const,
     rushBuyLabel: `Rush ◉${rushBuyPriceGold(remainingMs, totalMs, EXPAND_MANPOWER_COST)}`,
@@ -88,10 +88,10 @@ export const incomingAttackProgressView = (
   return undefended
     ? {
         title: marching ? "Attack incoming" : "Being captured",
-        detail: `${marchingDetail}Frontier tiles have no defending force, so ${name} takes this tile when the timer ends.`,
+        detail: `${marchingDetail}Undefended: ${name} takes it when the timer ends.`,
         remainingLabel: formatCountdownClock(remainingMs),
         progress,
-        note: "Only Aegis Lock can repel an attack on frontier ground."
+        note: "Only Aegis Lock stops this."
       }
     : {
         title: marching ? "Attack incoming" : "Under attack",
@@ -99,8 +99,8 @@ export const incomingAttackProgressView = (
         remainingLabel: formatCountdownClock(remainingMs),
         progress,
         note: holdingGround
-          ? "Your troops are still holding this captured tile, so it fights back. The result shows when the timer ends."
-          : "The fight was already rolled when the attack launched; the result shows when the timer ends.",
+          ? "Your troops still hold it, so it fights back."
+          : "",
         ...(odds ? { battle: odds } : {})
       };
 };

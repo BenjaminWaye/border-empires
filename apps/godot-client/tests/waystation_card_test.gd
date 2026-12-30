@@ -23,8 +23,60 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	var wear: Button = card._about.find_children("*", "Button", true, false).filter(func(node: Button) -> bool: return node.text == "Wear")[0]
 	wear.pressed.emit()
 	check.call(worn == [1] and wear.text == "Wearing" and wear.disabled, "waystation: Wear puts the look on, and says so")
+	_leaving_unread(tree, check)
 	for id: String in WaystationCard.finds():
 		check.call(WaystationCard.find_texture({"cosmeticId": id, "color": Color("b8322a")}) != null, "waystation: %s has a picture" % id)
 	for file: String in WaystationCard.ART.values():
 		check.call(HudKit.icon(file, 124).texture != null, "waystation: %s is there" % file)
 	card.queue_free()
+
+
+## Owner, 2026-12-29: Open on one of two finds lost the other for good.
+static func _leaving_unread(tree: SceneTree, check: Callable) -> void:
+	var left := []
+	var opened := []
+	var make := func(info: Dictionary) -> WaystationCard:
+		var made := WaystationCard.make(info)
+		made.left_unread.connect(func(looking: bool) -> void: left.append(looking))
+		tree.root.add_child(made)
+		made._shown_at -= FullscreenCard.ARRIVAL_GUARD_MS
+		return made
+	var find := {"cosmeticId": "flag-aether-circuit", "wear": func() -> void: pass}
+	var tech := {"x": 3, "y": 4, "grantedEffect": "TECH", "grantedTechId": "custody", "grantedTechName": "Reserve Custody Cadre", "find": find,
+		"view_tech": func(id: String) -> void: opened.append(id)}
+	var card: WaystationCard = make.call(tech)
+	card._medals[0].button.pressed.emit()
+	card._press_action(card._medals[0])
+	check.call(opened == ["custody"] and card._done and left == [false], "waystation: Open with the other find unread asks for the card back")
+	var again: WaystationCard = make.call(tech)
+	check.call(again._medals[1].open and again._about.visible, "waystation: it comes back open on the unread find")
+	again._press_action(again._medals[0])
+	check.call(again._done and left == [false], "waystation: with both read it stays closed")
+	var town: WaystationCard = make.call({"x": 3, "y": 4, "grantedEffect": "VISION", "revealedTown": true, "find": find})
+	town._medals[0].button.pressed.emit()
+	town._press_action(town._medals[0])
+	check.call(left == [false, true], "waystation: Go there gives a look at the map first")
+	# The watch's own wiring: the card it makes asks the queue for its return.
+	var queue := QueueStub.new()
+	var watch := WaystationWatch.new(queue)
+	var watched := watch._card({"x": 7, "y": 8, "grantedEffect": "TECH", "grantedTechId": "custody", "grantedTechName": "Reserve Custody Cadre", "find": find})
+	tree.root.add_child(watched)
+	watched._toggle(watched._medals[0])
+	watched._press_action(watched._medals[0])
+	check.call(queue.asked.size() == 1 and queue.asked[0][0] == "waystation-return:7,8", "waystation: the watch queues the card's return")
+	if queue.asked.size() == 1:
+		var back: WaystationCard = (queue.asked[0][1] as Callable).call()
+		tree.root.add_child(back)
+		check.call(back._medals[1].open, "waystation: the queued card opens on the unread find")
+		back.queue_free()
+	queue.free()
+
+
+class QueueStub extends FullscreenCards:
+	var asked := []
+
+	func popup_blocked() -> bool:
+		return false
+
+	func enqueue(key: String, show: Callable) -> void:
+		asked.append([key, show])

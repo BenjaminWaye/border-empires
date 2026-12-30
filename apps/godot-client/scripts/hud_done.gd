@@ -3,30 +3,37 @@ extends Control
 ## Runs the manpower orb's action button (client-hud-v2-done.ts,
 ## client-hud-v2-done-runtime.ts): the next thing to do, one at a time, then
 ## "I'm done". Pressing it changes nothing in the game. A suggestion goes to
-## its place; "I'm done" lists what is left, or signs the visit off.
+## its place; "I'm done" lists what is left, or ends on the full-screen recap
+## (HudDoneRecap).
 
 const K := preload("res://scripts/hud_screen_town_kit.gd")
 const CHECK_MS := 5000
 ## Towns are asked for a building to start less often still.
 const BUILD_CHECK_MS := 30000
-const AHEAD_CAP := 3
+## The recap stops waiting for this visit's results after this.
+const RESULTS_WAIT_MS := 4000
+## Suggestions carried out on the map itself, having no one place to go.
+const GO_MAP := {"explore": "Explore", "expand": "Map", "beacon": "Place"}
 const GO := {"Towns": "Towns", "Manifest": "Manifest", "AFC": "AFC"}
 
 var game: LiveGame
 var face := HudDoneFace.new()
 var sheet := PanelContainer.new()
-## "" closed, "todo" the suggestions, "off" the sign-off.
+var recap := HudDoneRecap.new()
+## "" closed, "todo" the suggestions, "off" the recap.
 var showing := ""
-var _anyway := false
 ## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
 var _seen := {}
 ## Buildings and garrisons under way at the last look.
 var _last_busy := -1
+## Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them.
+var _last_beacons := -1
 var _rows: Array = []
 var _build_rows: Array = []
 var _checked := -CHECK_MS
 var _builds_checked := -BUILD_CHECK_MS
 var _timeline: Variant = null
+var _signed_off := 0
 var _shown_key := ""
 
 
@@ -36,6 +43,7 @@ static func attach(live: LiveGame) -> HudDone:
 	done.name = "HudDone"
 	live.host.hud.add_child(done)
 	live.host.hud.blockers.append(done.sheet)
+	live.host.hud.blockers.append(done.recap)
 	return done
 
 
@@ -47,6 +55,10 @@ func _ready() -> void:
 	sheet.z_index = 70  # over Explore and the other raised buttons at the foot of the screen
 	_hud()._orb.add_child(face)
 	add_child(sheet)
+	recap.visible = false
+	add_child(recap)
+	recap.stay.connect(close)
+	recap.more.connect(_open_ahead)
 	face.pressed.connect(_press_face)
 	game.session.raw.connect(func(type: String, body: Dictionary) -> void:
 		if type == "PERSONAL_ACTIVITY_TIMELINE" and body.get("timeline") is Dictionary:
@@ -62,8 +74,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func close() -> void:
 	showing = ""
-	_anyway = false
 	sheet.visible = false
+	recap.visible = false
 	_hud()._orb.modulate.a = 1.0
 
 
@@ -93,8 +105,7 @@ func _process(_delta: float) -> void:
 	if showing != "" and not _hud()._pending():
 		if showing == "todo" and _rows.is_empty():
 			_sign_off()
-		elif showing == "off" and not _anyway and not _rows.is_empty():
-			showing = "todo"
+		# The recap stays up until the player leaves it, whatever turns up to do meanwhile.
 		_render()
 
 
@@ -144,6 +155,11 @@ func _check() -> void:
 	_checked = now
 	_shown_key = ""
 	var session := game.session
+	var beacons := TileActionCosts.beacon_count(session)
+	if beacons != _last_beacons:
+		_last_beacons = beacons
+		_builds_checked = -BUILD_CHECK_MS
+		_build_rows = []
 	var towns := HudScreenTownsData.rows(session)
 	var needs: Array = game.orders.tracker.needs()
 	var fix: Dictionary = game.orders.tracker.rows.food().get("fix", {})
@@ -151,12 +167,28 @@ func _check() -> void:
 	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
 	_hud()._orb.set_flags(flags.x, flags.y)
 	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false, _drones())
-	if not _anyway and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
+	if showing != "off" and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
 		_builds_checked = now
-		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones())
+		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones(), _beacon())
 	_rows = HudDoneData.with_build(cheap, _build_rows)
 	if not _hud()._pending():
 		_forget_seen()
+
+
+## Where a Relay Beacon would add most reach: {index, manpower, owned}, or {} when none can be built. Scoring sites is
+## slow, so what rules every site out is asked first. With no AFC the server refuses every build.
+func _beacon() -> Dictionary:
+	if not can_build_beacon(game.session):
+		return {}
+	var beacon := game.orders.select.place.beacon_rules()
+	var site := beacon.best_site()
+	return {} if site < 0 else {"index": site, "manpower": int(beacon.cost(site)[0]), "owned": _last_beacons}
+
+
+static func can_build_beacon(session: LiveSession) -> bool:
+	return HudDoneData.slot_open(session.player) and not TileActionCosts.afc_offline(session) \
+		and float(session.player.get("manpower", 0)) >= float(session.player.get("settleManpowerCost", 20)) \
+		and TileActionCosts.beacon_slot_reason(session) == ""
 
 
 ## Scout drones a flight plan could send now; none until the server has said how many are left.
@@ -185,18 +217,29 @@ func _press() -> void:
 func _sign_off() -> void:
 	showing = "off"
 	_shown_key = ""
+	_timeline = null
+	_signed_off = Time.get_ticks_msec()
+	recap.start()
 	game.session.send("REQUEST_PERSONAL_ACTIVITY")
 
 
 func _go(item: Dictionary) -> void:
 	_seen[HudDoneData.key(item)] = true
 	close()
-	if item["kind"] == "explore":
-		# The dock hides under a screen, so the press would seem to do nothing.
+	if item["kind"] in GO_MAP:
+		# What the map shows next hides under a screen, so the press would seem to do nothing.
 		if game.screens != null and bool(game.screens.call("is_open")):
 			game.screens.call("close")
 		_hud().hide_tile()
-		game.orders.select.scout.open_plan()
+		match String(item["kind"]):
+			"explore":
+				game.orders.select.scout.open_plan()
+			"beacon":  # a preview: nothing is spent before Confirm
+				game.orders.select.place.begin("RELAY_BEACON", int(item["at"]))
+				game.fly_to(int(item["at"]))
+			"expand":  # the map at home; which tile to take is the player's to work out
+				if game.session.home >= 0:
+					game.fly_to(game.session.home)
 		return
 	if item.has("open"):
 		game.open_screen(String(item["open"]))
@@ -211,8 +254,13 @@ func _go(item: Dictionary) -> void:
 
 
 func _render() -> void:
+	recap.visible = showing == "off"
+	if showing == "off":
+		sheet.visible = false
+		_render_recap()
+		return
 	var view := get_viewport_rect().size
-	var key := "%s|%s|%d" % [showing, view, int(game.session.player.get("manpower", 0))]
+	var key := "%s|%d" % [view, int(game.session.player.get("manpower", 0))]
 	if key != _shown_key:
 		_shown_key = key
 		for child in sheet.get_children():
@@ -237,47 +285,35 @@ func _render() -> void:
 	sheet.position = Vector2(0.0, view.y - _hud().nav_inset() - sheet.size.y) if phone else Vector2(view.x - 16.0 - wide, view.y - 188.0 - sheet.size.y)
 
 
+## The forecast reads every tile: only when the last check says something may have changed (`_shown_key` is cleared).
+func _render_recap() -> void:
+	var key := "off|%d|%s" % [int(game.session.player.get("manpower", 0)), _timeline == null and Time.get_ticks_msec() - _signed_off < RESULTS_WAIT_MS]
+	if key == _shown_key:
+		return
+	_shown_key = key
+	var results: Variant = null
+	if _timeline is Dictionary:
+		results = HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
+	elif Time.get_ticks_msec() - _signed_off >= RESULTS_WAIT_MS:
+		results = []
+	recap.fill(HudScreenChronicleAhead.forecast(game.session, HudScreenTownsData.rows(game.session), game), results, int(game.session.player.get("manpower", 0)))
+
+
 func _body() -> Control:
 	var column := HudKit.column(0)
-	if showing == "todo":
-		column.add_child(_head("Before you go"))
-		column.add_child(_line("%s manpower left" % HudScreenBase.num(float(game.session.player.get("manpower", 0))), HudKit.TEXT))
-		for item: Dictionary in _rows.slice(0, HudDoneData.CAP):
-			column.add_child(_row(item))
-		if _rows.size() > HudDoneData.CAP:
-			column.add_child(_line("+%d more" % (_rows.size() - HudDoneData.CAP), HudKit.TAN, 0))
-		var anyway := K.label_button("I'm done anyway", HudKit.title_font, 14, HudKit.GOLD_HI, HudKit.CHIP, HudKit.GOLD, HudKit.GOLD_HI)
-		anyway.custom_minimum_size.y = 44
-		anyway.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		anyway.pressed.connect(func() -> void:
-			_anyway = true
-			_sign_off())
-		column.add_child(K.pad(anyway, [12, 14, 0, 14]))
-		return column
-	var forecast := HudScreenChronicleAhead.forecast(game.session, HudScreenTownsData.rows(game.session), game)
-	var back := float(forecast["return_in"])
-	column.add_child(_head("See you in %s" % HudScreenChronicleAhead.format_ahead(back) if back >= 0.0 else "See you soon"))
-	if back >= 0.0:
-		column.add_child(_line("When %s" % forecast["reason"], HudKit.TEXT))
-	var left := int(game.session.player.get("manpower", 0))
-	if left > 0:
-		column.add_child(_line("%s manpower unspent" % HudScreenBase.num(left), HudKit.TEXT))
-	if _timeline is Dictionary:
-		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
-		if not done.is_empty():
-			column.add_child(_title("This visit"))
-			column.add_child(_line(" · ".join(done), HudKit.TEXT))
-	var items: Array = forecast["items"]
-	if not items.is_empty():
-		column.add_child(_title("While you are away"))
-		for item: Dictionary in items.slice(0, AHEAD_CAP):
-			column.add_child(_line("•  " + String(item["text"]), HudKit.TEXT, 6))
-		if items.size() > AHEAD_CAP:
-			var more := K.label_button("+%d more ›" % (items.size() - AHEAD_CAP), HudKit.body_font, 13, HudKit.GOLD_HI, Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
-			more.custom_minimum_size.y = 44
-			more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			more.pressed.connect(_open_ahead)
-			column.add_child(K.pad(more, [0, 14, 0, 14]))
+	column.add_child(_head("Before you go"))
+	column.add_child(_line("%s manpower left" % HudScreenBase.num(float(game.session.player.get("manpower", 0))), HudKit.TEXT))
+	for item: Dictionary in _rows.slice(0, HudDoneData.CAP):
+		column.add_child(_row(item))
+	if _rows.size() > HudDoneData.CAP:
+		column.add_child(_line("+%d more" % (_rows.size() - HudDoneData.CAP), HudKit.TAN, 0))
+	var anyway := K.label_button("I'm done anyway", HudKit.title_font, 14, HudKit.GOLD_HI, HudKit.CHIP, HudKit.GOLD, HudKit.GOLD_HI)
+	anyway.custom_minimum_size.y = 44
+	anyway.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	anyway.pressed.connect(func() -> void:
+		_sign_off()
+		_render())
+	column.add_child(K.pad(anyway, [12, 14, 0, 14]))
 	return column
 
 
@@ -299,10 +335,6 @@ func _head(words: String) -> Control:
 	shut.pressed.connect(close)
 	row.add_child(shut)
 	return K.pad(row, [0, 4, 0, 14])
-
-
-func _title(words: String) -> Control:
-	return K.pad(K.text(words, HudKit.title_font, 12, HudKit.GOLD), [2, 14, 4, 14])
 
 
 func _line(words: String, tint: Color, below := 10) -> Control:
@@ -328,7 +360,7 @@ func _row(item: Dictionary) -> Control:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(label)
 	line.add_child(words)
-	var go := "Show" if item.has("focus") else "Explore" if item["kind"] == "explore" else String(GO.get(String(item.get("open", "")), "Open"))
+	var go := "Show" if item.has("focus") else String(GO_MAP[item["kind"]]) if item["kind"] in GO_MAP else String(GO.get(String(item.get("open", "")), "Open"))
 	line.add_child(K.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI))
 	button.add_child(line)
 	button.pressed.connect(_go.bind(item))

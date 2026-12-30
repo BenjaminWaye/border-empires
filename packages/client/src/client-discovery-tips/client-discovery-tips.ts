@@ -28,12 +28,12 @@ const capitalizeFirst = (s: string): string => s.charAt(0).toUpperCase() + s.sli
 // (name/flavor/boon) so the copy stays in sync with NATURAL_WONDER_LABELS
 // instead of being duplicated here.
 const NATURAL_WONDER_DISCOVERY_TIPS: Record<NaturalWonderType, DiscoveryTipDef> = Object.fromEntries(
-  (Object.entries(NATURAL_WONDER_LABELS) as [NaturalWonderType, { name: string; flavor: string; boon: string }][]).map(([type, { name, flavor, boon }]) => [
+  (Object.entries(NATURAL_WONDER_LABELS) as [NaturalWonderType, { name: string; flavor: string; boon: string }][]).map(([type, { name, boon }]) => [
     type,
     {
       id: type,
       title: `Natural Wonder Discovered: ${capitalizeFirst(name)}!`,
-      body: `${capitalizeFirst(flavor)}. Claim ${name} for: ${boon}.`
+      body: `Claim it for: ${boon}.`
     }
   ])
 ) as Record<NaturalWonderType, DiscoveryTipDef>;
@@ -44,73 +44,73 @@ const RELIC_DISCOVERY_TIPS = Object.fromEntries(Object.entries(RELIC_DEFINITIONS
 
 export const DISCOVERY_TIPS: Record<DiscoveryTipId, DiscoveryTipDef> = {
   ...RELIC_DISCOVERY_TIPS,
-  DEPLETED_RELIC: { id: "DEPLETED_RELIC", title: "Depleted Relic Discovered", body: "This Concordance installation has exhausted its surviving reserve. The ruin can still be claimed, but capture cannot replenish it." },
+  DEPLETED_RELIC: { id: "DEPLETED_RELIC", title: "Depleted Relic Discovered", body: "Its reserve is used up." },
   TOWN: {
     id: "TOWN",
-    title: "First Town Discovered!",
-    body: "Towns generate Coin, increase your Manpower cap and regeneration, and require Food to remain productive. Keep your towns fed to sustain your economy. Capture and garrison towns to expand your empire."
+    title: "First town",
+    body: "Towns give Coin and Manpower. They need Food."
   },
   TOWN_TERRAIN_PROFILE: {
     id: "TOWN_TERRAIN_PROFILE",
-    title: "Every Town Has a Civic Character",
-    body: "Terrain shapes a town's coin, manpower capacity, and regeneration at every population tier. Trade Towns excel at coin, Standard Towns take no bonus or penalty, and Tundra Towns favor industry. Coastal Town adds extra coin and manpower on top of any terrain. Check the town's Coin and Manpower cards to plan its role."
+    title: "Town character",
+    body: "Terrain changes what a town gives. See its Coin and Manpower."
   },
   DOCK: {
     id: "DOCK",
     title: "Dock Discovered!",
-    body: "Docks generate Coin and connect to other docks across the sea, allowing your armies to attack and expand onto distant shores. Capture a dock to unlock maritime routes."
+    body: "Docks give Coin and let your troops cross the sea."
   },
   BARBARIAN: {
     id: "BARBARIAN",
     title: "Insurgents Discovered!",
-    body: "Insurgents are the planet's own defense forces that survived the Court's purge of this world. They hold out in fortified camps, picket the land around them (marked with a raised fist) and raid your empire. Attack and clear their tiles to earn Coin. They cannot raise new troops, so every camp you take is gone for good, but a town or harbour they seize becomes a new camp."
+    body: "They hold camps and raid you. Clear their tiles for Coin."
   },
   FOOD: {
     id: "FOOD",
     title: "Food Resource Discovered",
-    body: "Grain and fishing tiles produce Food, which keeps your towns productive. Capture food to feed your towns and sustain supporting infrastructure."
+    body: "Food keeps your towns working."
   },
   TITANIUM: {
     id: "TITANIUM",
     title: "Titanium Resource Discovered",
-    body: "Titanium deposits provide Titanium, a strategic resource used to build defensive structures. Capture Titanium to strengthen your defenses."
+    body: "Used for defenses."
   },
   CRYSTAL: {
     id: "CRYSTAL",
     title: "Crystal Resource Discovered",
-    body: "Crystal deposits provide Crystal, a rare strategic resource used to power Aether abilities. Capture Crystal to secure this valuable resource."
+    body: "Powers Aether abilities."
   },
   UMBRITE: {
     id: "UMBRITE",
     title: "Umbrite Resource Discovered",
-    body: "Umbrite deposits provide Umbrite, a strategic resource used for offensive military structures and coordinating attacks with multiple Mustering Flags."
+    body: "Used for attack buildings."
   },
   FIRST_MUSTER: {
     id: "FIRST_MUSTER",
     title: "First Muster Flag Placed!",
-    body: "Muster Flags gather your forces to attack from. Distance to your target sets how long the strike takes. Cracking a garrisoned tile takes 60 manpower; a fort takes far more."
+    body: "It gathers your forces to attack. A garrisoned tile takes 60 manpower; a fort far more."
   },
   ENEMY_EMPIRE: {
     id: "ENEMY_EMPIRE",
     title: "First Contact!",
     // Fires on the first sighting of anyone's land, a House you may want as a friend included: no "enemy".
-    body: "You've spotted land held by another power. Rival Houses can be offered a truce, or fealty, in Diplomacy. Mustering is now unlocked too: a Muster Flag on your border gathers your forces to attack."
+    body: "Offer a truce or fealty in Diplomacy, or place a Muster Flag to attack."
   },
   OUT_OF_REACH_EXPAND: {
     id: "OUT_OF_REACH_EXPAND",
     title: "Beyond Your Reach",
-    body: "Frontier outside your reach is lost if its supply route is cut. Only Towns, Docks, AFCs and relics can still be garrisoned here. Garrison a Town or Dock, or build a Relay Beacon, to extend your reach."
+    body: "Land out here is lost if cut off. A garrisoned Town, Dock or Relay Beacon extends your reach."
   },
   FIRST_DOCK: {
     id: "FIRST_DOCK",
     title: "Your First Dock",
     // Mechanics: packages/shared/src/dock-landing/dock-landing.ts (landing ground = linked dock + coast within 1).
-    body: "This dock has sea lanes to docks on other islands. From here you can expand or attack across to those docks and the beaches around them. Select the dock to see its lanes."
+    body: "Cross from here to other islands. Select it to see its lanes."
   },
   WAYSTATION: {
     id: "WAYSTATION",
     title: "Waystation Discovered!",
-    body: "Claim a Waystation tile, then press Activate on its hovering prompt to collect one random reward: a map reveal, population, a Manifest, a resource site, Coin, or manpower. The survey rig disappears once collected."
+    body: "Claim it, then Activate for one random reward."
   },
   ...NATURAL_WONDER_DISCOVERY_TIPS
 };

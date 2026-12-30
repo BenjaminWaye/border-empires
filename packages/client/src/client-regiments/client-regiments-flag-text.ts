@@ -22,13 +22,12 @@ export const healingNote = (muster: Pick<MusterState, "regiments" | "inFlight">,
 
 /**
  * The flag's status with regiments on: the plain "Holding N manpower at (x, y)." goes (the panel's title already
- * names the tile), and any other "N manpower" says how many regiments it is; they walk home when the flag goes.
+ * names the tile), and any other "N manpower" says how many regiments it is.
  */
 export const regimentFlagStatus = (status: string, regiments: readonly FlagRegiment[] | undefined, note: string): string => {
   const count = regimentCountText(regiments).toLowerCase();
   const said = status
     .replace(/^Holding \d+ (?:manpower|regiments?) at \(-?\d+, -?\d+\)\.\s*/, "")
-    .replace(/([;.]) Clear returns (?:it|the manpower)\.$/, count === "no regiments" ? "." : `. Disband Flag sends ${regiments?.length === 1 ? "it" : "them"} home.`)
     .replace(/\b\d+ manpower\b/g, count === "no regiments" ? "no regiments" : count);
   return [said, note].filter(Boolean).join(" ");
 };

@@ -44,7 +44,8 @@ const flush = (state: WaystationPopupGateState): void => {
  * Shows the activation popup now, or holds it (latest wins, matching how a
  * second popup replaces the first) until the dashboard/lobby is gone.
  */
-export const showWaystationActivationOverlayWhenClear = (info: WaystationActivationInfo, state: WaystationPopupGateState): void => {
+export const showWaystationActivationOverlayWhenClear = (granted: WaystationActivationInfo, state: WaystationPopupGateState): void => {
+  const info: WaystationActivationInfo = { ...granted, popupBlocked: () => isWaystationPopupBlocked(state) };
   // The Activated card answers the Discovered tip: drop a tip still queued so it can't show after the card.
   retireWaystationDiscoveryTip(state.discoveryTipQueue, state.authEmail);
   expectWaystationCard(info.x, info.y); // a cosmetic found in this waystation waits for its card

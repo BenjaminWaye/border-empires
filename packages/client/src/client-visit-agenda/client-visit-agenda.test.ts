@@ -23,7 +23,7 @@ describe("visit agenda", () => {
 
   it("flags a full pool first", () => {
     expect(visitAgenda(input({ manpower: { current: 750, cap: 750, nextBatchInMs: 80 * 60_000, nextBatchAmount: 0, fullBatch: 240 } }))).toEqual([
-      { kind: "manpower_full", title: "Manpower is full", sub: "The next batch in 1h 20m adds nothing until you spend some", open: "manpower" }
+      { kind: "manpower_full", title: "Manpower is full", sub: "The next batch in 1h 20m is wasted", open: "manpower" }
     ]);
   });
 
@@ -44,7 +44,7 @@ describe("visit agenda", () => {
   // and the row could not appear. 600/750 with 240 of regen due arrives as a batch of 150.
   it("flags a batch that fills the pool with regen to spare as nearly full", () => {
     expect(visitAgenda(input({ manpower: { current: 600, cap: 750, nextBatchInMs: 2 * HOUR, nextBatchAmount: 150, fullBatch: 240 } }))).toEqual([
-      { kind: "manpower_near_full", title: "Manpower is nearly full", sub: "The next batch in 2h fills it: spend some first so none is lost", open: "manpower" }
+      { kind: "manpower_near_full", title: "Manpower is nearly full", sub: "The next batch in 2h fills it", open: "manpower" }
     ]);
     // The batch leaves room, exactly fits a full window, or its size is unknown: no row.
     expect(visitAgenda(input({ manpower: { current: 300, cap: 750, nextBatchInMs: HOUR, nextBatchAmount: 240, fullBatch: 240 } }))).toEqual([]);

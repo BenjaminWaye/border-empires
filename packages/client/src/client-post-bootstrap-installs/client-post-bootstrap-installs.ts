@@ -68,7 +68,7 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   installAutoSettleTileOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installTownCaptureGarrison(state, actionFlow.settleSelected); // the capture card's Garrison now
   installCosmeticWear({ // the Waystation card's Wear
-    openCrests: () => { setProfileEditOpen(true); renderHud(); },
+    openCrests: (crest) => { setProfileEditOpen(true, crest); renderHud(); },
     send: (payload) => { sendGameMessage(payload, "Finish sign-in before changing a cosmetic."); }
   });
   installRelicCaptureGarrison(state, actionFlow.settleSelected, requestViewRefresh); // the relic card's Garrison now

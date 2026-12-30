@@ -33,7 +33,7 @@ describe("House Charges keep choice", () => {
     expect(toggleHouseChargePick(["b"], "c")).toEqual(["b", "c"]);
     expect(toggleHouseChargePick(["a", "b"], "c")).toEqual(["a", "b", "c"]);
     const html = houseChargesPanelHtml({ activePanel: "charges", houseCharges: { type: "HOUSE_CHARGES", dealtAt: 1_000, choiceClosesAt: 10_000, charges }, houseChargesDraftKeep: ["a", "b", "c"] }, 5_000);
-    expect(html).toContain("You have 3 cards kept. Tap one to set it aside: you can keep only 2.");
+    expect(html).toContain("Keep only 2. Tap one to drop it.");
     expect(html).toMatch(/data-house-charges-save disabled/);
   });
 

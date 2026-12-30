@@ -11,7 +11,7 @@ const FLAG_CAP := 3
 const MIN_RETURN_MS := 15.0 * 60000.0
 const MANIFEST_MAX_MS := 3.0 * 86400000.0
 const RETURN_REASON := {
-	"builds": "your slots are free again", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
+	"builds": "your slots are free again", "manpower_batch": "the next manpower batch lands", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
 	"manifest": "you can afford your next Manifest", "hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
 }
 const BUILD_KEYS := ["fort", "observatory", "siegeBattery", "economicStructure"]
@@ -87,9 +87,9 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	if current > cap:
 		items.append({"kind": "manpower_full", "title": "+%s manpower bonus" % _count(current - cap), "sub": "Refill resumes below %s" % _count(cap), "open": "manpower"})
 	elif current >= cap:
-		items.append({"kind": "manpower_full", "title": "Manpower is full", "sub": "The next batch%s adds nothing until you spend some" % when, "open": "manpower"})
+		items.append({"kind": "manpower_full", "title": "Manpower is full", "sub": "The next batch%s is wasted" % when, "open": "manpower"})
 	elif batch >= 0.0 and batch >= cap - current and full_batch - (cap - current) >= 1.0:
-		items.append({"kind": "manpower_near_full", "title": "Manpower is nearly full", "sub": "The next batch%s fills it: spend some first so none is lost" % when, "open": "manpower"})
+		items.append({"kind": "manpower_near_full", "title": "Manpower is nearly full", "sub": "The next batch%s fills it" % when, "open": "manpower"})
 	var ungarrisoned: Array = []
 	var unfed: Array = []
 	var upgradable: Array = []

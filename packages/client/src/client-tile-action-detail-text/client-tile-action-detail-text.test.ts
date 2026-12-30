@@ -26,15 +26,12 @@ const baseTile: Tile = {
 };
 
 describe("buildDetailTextForAction — build_observatory", () => {
-  it("states the protection radius, the 3 daily shots, and that protection pauses when they run out", () => {
+  it("states what it casts, what it blocks and its vision", () => {
     const text = buildDetailTextForAction("build_observatory", baseTile);
-    expect(text).toContain("protects your own tiles within");
-    expect(text).toContain("never covers unclaimed land or other players' tiles");
-    expect(text).toMatch(/within \d+ tiles/);
+    expect(text).toMatch(/blocks hostile ones within \d+ tiles/);
+    expect(text).toContain("Casts Aether abilities");
     // The count depends on upgrades (Resonance Governor doubles it), so the text names none.
     expect(text).not.toMatch(/\d shots/);
-    expect(text).toContain("Casts the Aether abilities");
-    expect(text).toContain("out of shots");
   });
 });
 
@@ -42,19 +39,19 @@ describe("buildDetailTextForAction — build_manufactory", () => {
   it("describes the flat income, production bonus, and completion reward", () => {
     const text = buildDetailTextForAction("build_manufactory", baseTile);
     expect(text).toContain("+8 coin/day");
-    expect(text).toContain("+10% town coin production");
-    expect(text).toContain("+40 instant coin on completion");
+    expect(text).toContain("+10% town coin");
+    expect(text).toContain("+40 coin at once");
   });
 });
 
 describe("buildDetailTextForAction — build_hydrogarden (Hydrogarden)", () => {
   it("says it adds +2 FOOD slots on grain resource tiles", () => {
     const text = buildDetailTextForAction("build_hydrogarden", { ...baseTile, resource: "FARM" });
-    expect(text).toBe("Adds +2 FOOD slots on grain resource tiles.");
+    expect(text).toBe("+2 FOOD slots.");
   });
 
   it("says it does not boost fish tiles", () => {
-    expect(buildDetailTextForAction("build_hydrogarden", { ...baseTile, resource: "FISH" })).toBe("Hydrogardens do not boost fish output.");
+    expect(buildDetailTextForAction("build_hydrogarden", { ...baseTile, resource: "FISH" })).toBe("No effect on fish.");
   });
 });
 
@@ -68,7 +65,7 @@ describe("buildDetailTextForAction — manpower structures", () => {
   it("describes the Ancillary Factory with its regen numbers from shared constants", () => {
     const text = buildDetailTextForAction("build_ancillary_factory", baseTile);
     expect(text).toContain(`+${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch`);
-    expect(text).toContain(`+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} more if a Neural Works`);
+    expect(text).toContain(`+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} more with a linked Neural Works`);
   });
 
   it("describes the Reserve Lattice and Ancillary Depot with the capacity shares the server pays", () => {
@@ -80,8 +77,8 @@ describe("buildDetailTextForAction — manpower structures", () => {
     expect(ancillaryFactoryCapacityBonus(1000, 1, true)).toBe(950);
     expect(lattice).toContain("35%");
     expect(lattice).toContain("instead of 10%");
-    expect(depot).toContain("+600 manpower cap plus 10%");
-    expect(depot).toContain("35% if a Reserve Lattice");
+    expect(depot).toContain("+600 manpower cap, plus 10%");
+    expect(depot).toContain("35% with a linked Reserve Lattice");
     expect(`${lattice} ${depot}`).not.toContain("300");
   });
 
@@ -109,9 +106,8 @@ describe("buildDetailTextForAction — manpower structures", () => {
   });
 
   it("describes resource-network buildings from their deposit", () => {
-    for (const resource of NETWORK_RESOURCES) {
-      expect(buildDetailTextForAction(networkBuildAction(resource), baseTile)).toContain(RESOURCE_NETWORKS[resource].description);
-    }
+    expect(buildDetailTextForAction(networkBuildAction("LUXURY_BIOTA"), baseTile)).toBe("+2 biota slots.");
+    expect(buildDetailTextForAction(networkBuildAction("PRECURSOR_SALVAGE"), baseTile)).toBe(RESOURCE_NETWORKS.PRECURSOR_SALVAGE.effect);
   });
 });
 
@@ -124,7 +120,6 @@ describe("Hydroworks detail text", () => {
   ])("does not claim a support tile is needed on a %s tile", (_label, tile) => {
     const detail = buildDetailTextForAction("build_hydroworks", tile) ?? "";
     expect(detail).not.toMatch(/this support tile|supported town|settled tile/);
-    expect(detail).toContain("no town, support or resource tile needed");
   });
 });
 
@@ -132,7 +127,15 @@ describe("buildDetailTextForAction — build_incubation_engine", () => {
   it("states the 50,000 population burst from the shared constant, not a stale hardcoded number", () => {
     const text = buildDetailTextForAction("build_incubation_engine", baseTile);
     expect(INCUBATION_ENGINE_INSTANT_POPULATION_BURST).toBe(50_000);
-    expect(text).toContain(`+${INCUBATION_ENGINE_INSTANT_POPULATION_BURST.toLocaleString("en-US")} population burst on completion`);
+    expect(text).toContain(`+${INCUBATION_ENGINE_INSTANT_POPULATION_BURST.toLocaleString("en-US")} people at once`);
     expect(text).not.toContain("+10,000");
   });
+});
+
+// Owner, 2026-12-29: "People don't play games to read text about how the game works." One short line per building.
+it("keeps every build description short", () => {
+  const ids = [...NETWORK_RESOURCES.map((resource) => networkBuildAction(resource)), ...MONUMENT_COMPONENT_BUILD_DEFS.map((def) => def.actionId),
+    "build_observatory", "build_siege_camp", "build_fortification", "build_manufactory", "build_ancillary_depot", "build_ancillary_factory", "build_neural_works", "build_census_hall", "build_hydroworks", "build_relay_beacon"];
+  const long = ids.map((id) => buildDetailTextForAction(id, baseTile) ?? "").filter((text) => text.length > 130);
+  expect(long).toEqual([]);
 });

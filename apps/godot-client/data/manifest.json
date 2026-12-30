@@ -1462,80 +1462,80 @@
   "reveal_empire": {
    "name": "Reveal Empire",
    "art": "abilities/reveal-empire.svg",
-   "gain": "Reveal Empire: Shows every tile one hostile empire owns, live, until you cancel it."
+   "gain": "Reveal Empire: See all of one empire's land, live, until you cancel."
   },
   "reveal_empire_stats": {
    "name": "Reveal Empire Stats",
    "art": "abilities/reveal-empire-stats.svg",
-   "gain": "Reveal Empire Stats: Extracts a one-time intelligence snapshot of a hostile empire's economy, stockpiles, manpower, and territory totals."
+   "gain": "Reveal Empire Stats: One look at an empire's coin, manpower and land."
   },
   "aether_wall": {
    "name": "Aether Wall",
    "art": "abilities/aether-wall.svg",
-   "gain": "Aether Wall: Projects a temporary crystal wall along up to 3 border edges."
+   "gain": "Aether Wall: Nothing crosses up to 3 border edges, either way."
   },
   "survey_sweep": {
    "name": "Survey Sweep",
    "art": "abilities/survey-sweep.svg",
-   "gain": "Survey Sweep: Pulses one of your active Aether Towers to mark hidden resource sites and towns without revealing tile details."
+   "gain": "Survey Sweep: Marks hidden resources and towns in a 50x50 area."
   },
   "aether_lance": {
    "name": "Aether Purge",
    "art": "abilities/aether-purge.svg",
-   "gain": "Aether Purge: Purge enemy control from a tile, turning it neutral."
+   "gain": "Aether Purge: Turns an enemy tile neutral."
   },
   "retort_recasting": {
    "name": "Retort Transmutation",
    "art": "abilities/retort-transmutation.svg",
-   "gain": "Retort Transmutation: Rewrites one exposed resource vein into a different industrial class, turning food, umbrite, titanium, or crystal ground into whatever your empire needs next."
+   "gain": "Retort Transmutation: Turns a deposit into another resource."
   },
   "siphon": {
    "name": "Siphon",
    "art": "abilities/siphon.svg",
-   "gain": "Siphon: Drains an enemy town or resource tile within 20 tiles of your Aether Tower (farther with range upgrades), and those on the 8 tiles around it: working resource sites power your structures instead of theirs, and the towns produce nothing."
+   "gain": "Siphon: Drains an enemy town or resource within 20 tiles of your Aether Tower (farther with range upgrades), and the 8 tiles around it: their slots count for you and their towns produce nothing."
   },
   "aether_emp": {
    "name": "Aether EMP",
    "art": "abilities/aether-emp.svg",
-   "gain": "Aether EMP: Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby, and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them."
+   "gain": "Aether EMP: Knocks out nearby Ambaric Transformers and what they power."
   },
   "city_overclock": {
    "name": "City Overclock",
    "art": "abilities/city-overclock.svg",
-   "gain": "City Overclock: Drives one of your major cities into a short industrial frenzy, boosting its linked urban network for 15 minutes."
+   "gain": "City Overclock: Boosts a city and its linked towns."
   },
   "aether_bridge": {
    "name": "Aether Bridge",
    "art": "abilities/aether-bridge.svg",
-   "gain": "Aether Bridge: Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to 10 sea tiles."
+   "gain": "Aether Bridge: A temporary crossing over up to 10 sea tiles."
   },
   "stormfront": {
    "name": "Stormfront",
    "art": "abilities/stormfront.svg",
-   "gain": "Stormfront: Drops an aether storm over a region, blinding vision and shutting down hostile bombardment and Aether Tower pressure inside it."
+   "gain": "Stormfront: Blinds vision and stops bombardment and Aether Towers inside."
   },
   "aegis_lock": {
    "name": "Aegis Lock",
    "art": "abilities/aegis-lock.svg",
-   "gain": "Aegis Lock: Hardens the Aegis Dome into a temporary untouchable core."
+   "gain": "Aegis Lock: Nothing in the dome can be taken or broken."
   },
   "astral_dock_launch": {
    "name": "Launch Satellite",
    "art": "abilities/launch-satellite.svg",
-   "gain": "Launch Satellite: Launches an aether satellite into orbit from a powered Astral Dock."
+   "gain": "Launch Satellite: See the whole map."
   },
   "create_mountain": {
    "name": "Create Mountain",
    "art": "abilities/create-mountain.svg",
-   "gain": "Create Mountain: Raises impassable mountain terrain to block routes and reshape the frontline."
+   "gain": "Create Mountain: Blocks a route."
   },
   "remove_mountain": {
    "name": "Remove Mountain",
    "art": "abilities/remove-mountain.svg",
-   "gain": "Remove Mountain: Clears a mountain to reopen a pass near your territory."
+   "gain": "Remove Mountain: Reopens a pass."
   }
  },
- "manufactoryPointerLabel": "Manufactory +10 each",
+ "manufactoryPointerLabel": "Manufactory +40 each",
  "synergies": {
   "afc-vanguard-3": [
    {

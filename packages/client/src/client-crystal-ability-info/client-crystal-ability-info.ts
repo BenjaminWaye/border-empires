@@ -99,16 +99,16 @@ export const crystalAbilityInfoForKey = (
   if (key === "reveal_empire") {
     return {
       title: "Reveal Empire",
-      detail: "Shows every tile one hostile empire owns, live, until you cancel it. You can reveal one empire at a time; picking another switches to it.",
-      target: "Tap any hostile tile owned by the empire you want to track.",
+      detail: "See all of one empire's land, live, until you cancel.",
+      target: "A tile of that empire.",
       costBits: []
     };
   }
   if (key === "survey_sweep") {
     return {
       title: "Survey Sweep",
-      detail: "Pulses one of your active Aether Towers to mark hidden resource sites and towns without revealing tile details.",
-      target: "Owned active Aether Tower. Pings towns and resource sites outside current vision in a centered 50x50 survey area.",
+      detail: "Marks hidden resources and towns in a 50x50 area.",
+      target: "One of your active Aether Towers.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL
     };
@@ -116,7 +116,7 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_lance") {
     return {
       title: "Aether Purge",
-      detail: "Purge enemy control from a tile, turning it neutral. Razes its Relay Beacon or siege engine and anything still being built.",
+      detail: "Turns an enemy tile neutral. Destroys its Relay Beacon, siege engine or unfinished building.",
       target: "Enemy garrisoned or frontier tile within Aether Tower range.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL
@@ -125,8 +125,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_bridge") {
     return {
       title: "Aether Bridge",
-      detail: `Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles.`,
-      target: "Target coastal land reachable from one of your garrisoned coastal tiles. You can't land on a rival's land covered by their active Aether Tower.",
+      detail: `A temporary crossing over up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles.`,
+      target: "A coast not shielded by an enemy Aether Tower.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,
       durationLabel: deps.formatCooldownShort(AETHER_BRIDGE_DURATION_MS)
@@ -135,8 +135,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "retort_recasting") {
     return {
       title: "Retort Transmutation",
-      detail: "Rewrites one exposed resource vein into a different industrial class, turning food, umbrite, titanium, or crystal ground into whatever your empire needs next.",
-      target: "Any land resource tile within Aether Tower range that has no town, dock, fort, Aether Tower, siege line, or economic structure on it.",
+      detail: "Turns a deposit into another resource.",
+      target: "A deposit in tower range with nothing built on it.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL
     };
@@ -144,8 +144,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "reveal_empire_stats") {
     return {
       title: "Reveal Empire Stats",
-      detail: "Extracts a one-time intelligence snapshot of a hostile empire's economy, stockpiles, manpower, and territory totals.",
-      target: "Select a hostile tile, then cast to inspect that empire.",
+      detail: "One look at an empire's coin, manpower and land.",
+      target: "A tile of that empire.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL
     };
@@ -153,8 +153,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_wall") {
     return {
       title: "Aether Wall",
-      detail: "Projects a temporary crystal wall along up to 3 border edges. Nothing can cross those edges in either direction until it expires.",
-      target: "Select one of your garrisoned border tiles, then cast. If more than one facing is valid, choose the glowing arrow direction.",
+      detail: "Nothing crosses up to 3 border edges, either way.",
+      target: "One of your garrisoned border tiles.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,
       durationLabel: deps.formatCooldownShort(AETHER_WALL_DURATION_MS)
@@ -164,8 +164,8 @@ export const crystalAbilityInfoForKey = (
     return {
       title: "Siphon",
       detail:
-        `Drains an enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower (farther with range upgrades), and those on the 8 tiles around it: working resource sites power your structures instead of theirs, and the towns produce nothing. Their structures may go dormant, yours may wake up. You get no coin from the towns. Tiles their Aether Towers shield are skipped. It ends when you cancel it, when one of their Aether Towers shields any drained tile again, when a drained tile changes hands, or when you lose your tower, switch it off or lose Siphon. Your tower can't cast anything else meanwhile.`,
-      target: `Enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of one of your ready Aether Towers (farther with range upgrades), not shielded by one of theirs. A tower out of shots or unpowered shields nothing.`,
+        `Drains an enemy town or resource within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower (farther with range upgrades), and the 8 tiles around it: their slots count for you and their towns produce nothing. That tower can't cast meanwhile.`,
+      target: "An unshielded enemy town or resource in tower range.",
       costBits: [],
       towerShotLabel: `${TOWER_SHOT_LABEL}, spent when the siphon starts`,
       durationLabel: "Until cancelled"
@@ -174,8 +174,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_emp") {
     return {
       title: "Aether EMP",
-      detail: "Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby, and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them.",
-      target: "Enemy owned tile within Aether Tower range, near one or more Ambaric Transformers.",
+      detail: "Knocks out nearby Ambaric Transformers and what they power.",
+      target: "An enemy tile near an Ambaric Transformer, in tower range.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,
       durationLabel: deps.formatCooldownShort(AETHER_EMP_DURATION_MS)
@@ -184,8 +184,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "city_overclock") {
     return {
       title: "City Overclock",
-      detail: "Drives one of your major cities into a short industrial frenzy, boosting its linked urban network for 15 minutes.",
-      target: "Owned City, Great City, or Monumental City. The target city and its directly connected towns run overclocked.",
+      detail: "Boosts a city and its linked towns.",
+      target: "One of your cities.",
       costBits: [],
       cooldownLabel: deps.formatCooldownShort(CITY_OVERCLOCK_COOLDOWN_MS),
       durationLabel: deps.formatCooldownShort(CITY_OVERCLOCK_DURATION_MS)
@@ -194,8 +194,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "stormfront") {
     return {
       title: "Stormfront",
-      detail: "Drops an aether storm over a region, blinding vision and shutting down hostile bombardment and Aether Tower pressure inside it.",
-      target: "Cast from an active Resonance Grid to cover a 30-tile region around the target grid.",
+      detail: "Blinds vision and stops bombardment and Aether Towers inside.",
+      target: "30 tiles around a Resonance Grid.",
       costBits: [],
       cooldownLabel: deps.formatCooldownShort(STORMFRONT_COOLDOWN_MS),
       durationLabel: deps.formatCooldownShort(STORMFRONT_DURATION_MS)
@@ -204,8 +204,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "aegis_lock") {
     return {
       title: "Aegis Lock",
-      detail: "Hardens the Aegis Dome into a temporary untouchable core. During the lock, hostile attacks cannot change ownership and hostile structure-breaking abilities fail in the dome's radius.",
-      target: "Activate from your powered Aegis Dome to lock the surrounding 25-tile region.",
+      detail: "Nothing in the dome can be taken or broken.",
+      target: "25 tiles around your Aegis Dome.",
       costBits: [],
       cooldownLabel: deps.formatCooldownShort(AEGIS_LOCK_COOLDOWN_MS),
       durationLabel: deps.formatCooldownShort(AEGIS_LOCK_DURATION_MS)
@@ -214,8 +214,8 @@ export const crystalAbilityInfoForKey = (
   if (key === "astral_dock_launch") {
     return {
       title: "Launch Satellite",
-      detail: "Launches an aether satellite into orbit from a powered Astral Dock. While it stays aloft, your empire sees the entire map.",
-      target: "Activate from your powered Astral Dock monument.",
+      detail: "See the whole map.",
+      target: "Your powered Astral Dock.",
       costBits: [],
       cooldownLabel: deps.formatCooldownShort(ASTRAL_DOCK_COOLDOWN_MS),
       durationLabel: deps.formatCooldownShort(ASTRAL_DOCK_DURATION_MS)
@@ -224,15 +224,15 @@ export const crystalAbilityInfoForKey = (
   if (key === "create_mountain") {
     return {
       title: "Create Mountain",
-      detail: "Raises impassable mountain terrain to block routes and reshape the frontline.",
-      target: "Land tile within 2 tiles of your territory. Cannot target towns, docks, or structured tiles.",
+      detail: "Blocks a route.",
+      target: "Empty land within 2 tiles of yours.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL
     };
   }
   return {
     title: "Remove Mountain",
-    detail: "Clears a mountain to reopen a pass near your territory.",
+    detail: "Reopens a pass.",
     target: "Mountain tile within 2 tiles of your territory.",
     costBits: [],
     towerShotLabel: TOWER_SHOT_LABEL

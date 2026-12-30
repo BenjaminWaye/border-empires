@@ -1,7 +1,8 @@
 // Runs the manpower orb's action button: the next thing to do, one at a time, then "I'm done". Pressing it changes
-// nothing in the game. A suggestion goes to its place; "I'm done" lists what is left, or signs the visit off.
+// nothing in the game. A suggestion goes to its place; "I'm done" lists what is left, or ends on the full-screen recap.
 
 import { requestPersonalActivity } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { ownedRelayBeaconCount } from "../client-relay-beacon-food-slot/client-relay-beacon-food-slot.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
 import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
@@ -9,23 +10,31 @@ import { doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion }
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { AFC_SCOUT_ACTION_ID, dispatchAfcScoutAction } from "../client-scout-drone/client-scout-drone-picking.js";
-import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
+import { focusCamera, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
 import { noteGuideGaugeTapped } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
-import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { closeGame, closeKind } from "../client-visit-recap/client-close-game.js";
+import { countUp, recapHtml } from "../client-visit-recap/client-visit-recap.js";
+import { doneFaceHtml, doneSuggestionsHtml } from "./client-hud-v2-done.js";
 import { setOverMapCard } from "./client-hud-v2-over-map.js";
 import { closeScreen, openScreen } from "./client-hud-v2-screens.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
 import "./client-hud-v2-done.css";
+import "../client-visit-recap/client-visit-recap.css";
 
 export const DONE_FACE_ID = "hud-v2-face-slot";
 export const DONE_SHEET_ID = "hud-v2-done";
+/** On <body>, not in the HUD: the drone report, the guide and the chat live there too and drew over it. */
+export const DONE_RECAP_ID = "hud-v2-recap";
 
 /** The checks read every town's plots and the forecast every tile, so each is redone at most this often. */
 const CHECK_MAX_AGE_MS = 5_000;
 /** A town's build menu (tens of ms) is asked for less often still. */
 const BUILD_CHECK_MAX_AGE_MS = 30_000;
+/** The recap stops waiting for this visit's results after this. */
+const RESULTS_WAIT_MS = 4_000;
 
 type Sheet = "closed" | "todo" | "off";
 
@@ -36,30 +45,32 @@ const setSheet = (next: Sheet): void => {
   if (next !== "closed") noteGuideGaugeTapped();
   setOverMapCard("done", next !== "closed"); // the drone report covered "This visit" (fast playtest run 3)
 };
-/** "I'm done anyway" was pressed: stay on the sign-off while things are still to do. */
-let anyway = false;
 let suggestions: { at: number; rows: DoneSuggestion[] } | undefined;
 let builds: { at: number; rows: DoneSuggestion[] } | undefined;
 /** Suggestions already looked at: the button moves on to the next, and says "I'm done" once it has been through them. */
 let seen = new Set<string>();
 /** Buildings and garrisons under way at the last look. */
 let lastBusy: number | undefined;
+/** Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them. */
+let lastBeacons: number | undefined;
 let panelWired = false;
 let repaintLast: (() => void) | undefined;
 let forecast: { at: number; value: VisitForecast } | undefined;
 const written = new Map<string, string>();
+let signedOffAt = 0;
+let counted = false;
+let closeBlocked = false;
 
 export const doneSheetOpen = (): boolean => sheet !== "closed";
 
 export const closeDoneSheet = (): void => {
   setSheet("closed");
-  anyway = false;
 };
 
 /** Test-only: a fresh button for each case. */
 export const resetDoneForTests = (): void => {
   closeDoneSheet();
-  suggestions = builds = forecast = lastBusy = undefined;
+  suggestions = builds = forecast = lastBusy = lastBeacons = undefined;
   seen.clear();
   written.clear();
 };
@@ -69,22 +80,25 @@ const stale = (cache: { at: number } | undefined, maxAge: number, nowMs: number)
 
 /** Only the building comes from the last slow check: its other rows may be done by now. */
 const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestion[] = []): DoneSuggestion[] => {
-  const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "explore";
+  const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "expand" || row.kind === "explore";
   const last = rows.filter(isLast);
-  return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build"), ...last];
+  return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build" || row.kind === "beacon"), ...last];
 };
 
 const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
   // Something started or finished: the building offered may be the one, or its slot is taken.
   if (deps.state.activeDevelopmentProcessCount !== lastBusy) suggestions = builds = undefined;
   if (!suggestions || stale(suggestions, CHECK_MAX_AGE_MS, nowMs)) {
+    const beacons = ownedRelayBeaconCount(deps.state);
+    if (beacons !== lastBeacons) builds = undefined;
+    lastBeacons = beacons;
     const towns = myTowns(deps, nowMs);
     const cheap = doneSuggestionsForState(deps.state, towns, flags, nowMs);
-    const hasBuild = builds?.rows.some((row) => row.kind === "build") ?? false;
+    const hasBuild = builds?.rows.some((row) => row.kind === "build" || row.kind === "beacon") ?? false;
     // The slow town check waits until the player has been through everything else; a building already found is offered
-    // ahead of a garrison, so it is checked again before that. Drones come after both.
-    const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
-    if (due && !anyway && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
+    // ahead of a garrison, so it is checked again before that. Open land and drones come after both.
+    const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || row.kind === "expand" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
+    if (due && sheet !== "off" && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
       builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
     }
     suggestions = { at: nowMs, rows: withBuild(cheap, builds?.rows) };
@@ -104,40 +118,103 @@ const write = (id: string, html: string, patch = false): void => {
   if (hadFocus && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("button")?.focus();
 };
 
-const sheetHtml = (deps: HudV2Deps, rows: readonly DoneSuggestion[], nowMs: number): string => {
+const recapElement = (): HTMLElement => {
+  const found = document.getElementById(DONE_RECAP_ID);
+  if (found) return found;
+  const el = document.createElement("section");
+  el.id = DONE_RECAP_ID;
+  el.className = "hud-v2-recap";
+  el.tabIndex = -1;
+  el.hidden = true;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "Visit recap");
+  document.body.append(el);
+  return el;
+};
+
+const renderRecap = (deps: HudV2Deps, nowMs: number): void => {
   const { state } = deps;
-  if (sheet === "todo") return doneSuggestionsHtml(rows, state.manpower);
+  const el = recapElement();
+  // Tab must not reach the HUD's buttons behind it.
+  const layer = document.getElementById(DONE_SHEET_ID)?.parentElement;
+  if (layer && layer !== document.body) layer.toggleAttribute("inert", sheet === "off");
+  if (sheet !== "off") {
+    if (el.hidden) return;
+    el.hidden = true;
+    el.innerHTML = ""; // so the next one plays from the start
+    written.delete(DONE_RECAP_ID);
+    return;
+  }
+  // Its clicks don't reach the HUD's own handler from <body>.
+  el.onclick = (event) => { if (event.target instanceof Element) doneClick(deps, event.target, () => repaintLast?.()); };
   if (!forecast || stale(forecast, CHECK_MAX_AGE_MS, nowMs)) {
     forecast = { at: nowMs, value: visitForecast(forecastInputForState(state, myTowns(deps, nowMs), nowMs)) };
   }
   const dash = state.activityDashboard;
-  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me) : undefined;
-  return signOffHtml({ forecast: forecast.value, results, manpower: state.manpower });
+  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me)
+    : nowMs - signedOffAt >= RESULTS_WAIT_MS ? [] : undefined;
+  const opening = el.hidden;
+  el.hidden = false;
+  write(DONE_RECAP_ID, recapHtml({ forecast: forecast.value, results, manpower: state.manpower, close: closeKind(), closeBlocked }), true);
+  if (opening) el.focus({ preventScroll: true });
+  if (!counted && results && results.length > 0) {
+    counted = true;
+    countUp(el);
+  }
 };
 
 /** This visit's results come from the activity timeline: ask for a fresh one without it opening the Chronicle. */
 const signOff = (deps: HudV2Deps): void => {
   setSheet("off");
   forecast = undefined;
+  signedOffAt = Date.now();
+  counted = closeBlocked = false;
   // Unread activity opens the Chronicle on the first timeline of a login. That moment has passed.
   deps.state.activityDashboard.autoOpenedThisSession = true;
   deps.state.activityDashboard.updatesAutoOpenedThisSession = true;
   requestPersonalActivity(deps.state, deps);
 };
 
+/** Leaves any screen or panel: what the map shows next would hide under it, and the tap would seem to do nothing. */
+const backToMap = (deps: HudV2Deps): void => {
+  if (screen.id) closeScreen(deps, { toMap: true });
+  if (deps.state.activePanel) deps.setActivePanel(null);
+};
+
+/** Open land in reach: the map, at home. Which tile to take is the player's to work out. */
+const showHome = (deps: HudV2Deps): void => {
+  backToMap(deps);
+  deps.actionFlow.hideTileActionMenu();
+  const home = deps.state.homeTile;
+  if (home) focusCamera(deps, home.x, home.y);
+  deps.renderHud();
+};
+
+/** One map pick at a time: these would take the next tap. Each one's own sheet goes with it. */
+const dropMapPicks = (deps: HudV2Deps): void => {
+  const { state } = deps;
+  state.garrisonMany.active = false;
+  if (!state.buildingPlacement.active) return;
+  state.buildingPlacement.active = false;
+  state.buildingPlacement.structureType = "";
+  deps.actionFlow.renderPlacementOverlay?.();
+};
+
+/** The placement overlay on the best site: the player can move it, and nothing is spent before Confirm. */
+const placeBeacon = (deps: HudV2Deps): void => {
+  backToMap(deps);
+  dropMapPicks(deps);
+  deps.state.scoutDronePicking.active = false; // its stops stay, for when the plan is opened again
+  deps.actionFlow.hideTileActionMenu();
+  startRelayBeaconPlacement(deps);
+};
+
 /** Drones left: a flight plan with no stops yet. Where to send them is the player's to work out. */
 const openFlightPlan = (deps: HudV2Deps): void => {
   const { state } = deps;
-  // The flight plan's dock hides under a screen or panel, so the tap would seem to do nothing.
-  if (screen.id) closeScreen(deps, { toMap: true });
-  if (state.activePanel) deps.setActivePanel(null);
-  // One map pick at a time: these would take the next tap. Each one's own sheet goes with it.
-  state.garrisonMany.active = false;
-  if (state.buildingPlacement.active) {
-    state.buildingPlacement.active = false;
-    state.buildingPlacement.structureType = "";
-    deps.actionFlow.renderPlacementOverlay?.();
-  }
+  backToMap(deps);
+  dropMapPicks(deps);
   if (!state.scoutDronePicking.active) dispatchAfcScoutAction(AFC_SCOUT_ACTION_ID, state);
   deps.actionFlow.hideTileActionMenu();
   deps.renderHud();
@@ -169,7 +246,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
   if (!waiting) {
     if (sheet === "todo" && rows.length === 0) signOff(deps);
-    else if (sheet === "off" && !anyway && rows.length > 0) setSheet("todo");
+    // The recap stays up until the player leaves it, whatever turns up to do meanwhile: it is being read.
     forgetSeen(rows, state.activeDevelopmentProcessCount);
   }
   const open = sheet !== "closed";
@@ -179,22 +256,26 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   document.body.classList.toggle("hud-v2-done-open", open);
   const el = document.getElementById(DONE_SHEET_ID);
   if (!el) return;
-  el.hidden = !open;
-  if (open && !waiting) write(DONE_SHEET_ID, sheetHtml(deps, rows, nowMs), true);
+  el.hidden = sheet !== "todo";
+  if (sheet === "todo" && !waiting) write(DONE_SHEET_ID, doneSuggestionsHtml(rows, state.manpower), true);
+  renderRecap(deps, nowMs);
 };
+
+const MAP_ACTIONS: Readonly<Record<string, (deps: HudV2Deps) => void>> = { explore: openFlightPlan, expand: showHome, beacon: placeBeacon };
 
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
 export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void): boolean => {
   const action = target.closest<HTMLElement>("[data-hud-v2-done]")?.dataset.hudV2Done;
-  if (!action || action === "explore") {
+  const onMap = action ? MAP_ACTIONS[action] : undefined;
+  if (!action || onMap) {
     const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;
     if (next) seen.add(next);
     // The button is the middle of the gauge: pressed while it says Manifest or Build, it goes there, and the guide's
     // "Tap your manpower gauge" stayed on for minutes (fast playtest run 10, pt-warlord).
     if (target.closest(".hud-v2-face")) noteGuideGaugeTapped();
     if (target.closest(".hud-v2-done-row")) closeDoneSheet();
-    if (action !== "explore") return false;
-    openFlightPlan(deps);
+    if (!onMap) return false;
+    onMap(deps);
     repaint();
     return true;
   }
@@ -208,8 +289,13 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     suggestions = builds = undefined;
     setSheet("todo");
   } else if (action === "anyway") {
-    anyway = true;
     signOff(deps);
+  } else if (action === "exit") {
+    closeGame(() => {
+      closeBlocked = true;
+      repaint();
+    });
+    if (closeKind() === "app") closeDoneSheet(); // the map, not the goodbye, when they are back
   } else {
     closeDoneSheet();
     if (action === "ahead") {
@@ -218,6 +304,6 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     }
   }
   repaint();
-  if (action === "press" && doneSheetOpen()) document.getElementById(DONE_SHEET_ID)?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+  if (action === "press" && sheet === "todo") document.getElementById(DONE_SHEET_ID)?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
   return true;
 };

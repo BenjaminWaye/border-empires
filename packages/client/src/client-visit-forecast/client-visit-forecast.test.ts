@@ -49,7 +49,7 @@ describe("visit forecast", () => {
   it("says when manpower is full, with the next batch only when it does not already fill the pool", () => {
     const twoBatches = visitForecast(input({ manpower: { current: 300, cap: 750, fullInMs: 5 * HOUR + 20 * MIN, nextBatchInMs: HOUR + 20 * MIN, nextBatchGain: 240 } }));
     expect(twoBatches.items.map((item) => item.text)).toEqual(["Next manpower batch +240 in 1h 20m", "Manpower full in 5h 20m"]);
-    expect(twoBatches.returnIn).toEqual({ inMs: 5 * HOUR + 20 * MIN, reason: "manpower is full" });
+    expect(twoBatches.returnIn).toEqual({ inMs: HOUR + 20 * MIN, reason: "the next manpower batch lands" });
     const oneBatch = visitForecast(input({ manpower: { current: 700, cap: 750, fullInMs: HOUR, nextBatchInMs: HOUR, nextBatchGain: 50 } }));
     expect(oneBatch.items.map((item) => item.text)).toEqual(["Manpower full in 1h"]);
     // Not refilling: no time is promised.
@@ -77,8 +77,8 @@ describe("visit forecast", () => {
       "Town1 can be upgraded to City in about 1d 6h"
     ]);
     expect(forecast.items.filter((item) => item.kind === "town_ready")).toHaveLength(FORECAST_TOWN_CAP);
-    // The truce ends too soon to leave for, and a manpower batch alone is not a reason to return.
-    expect(forecast.returnIn).toEqual({ inMs: 6 * HOUR, reason: "a rival's hold is about to complete" });
+    // The truce ends too soon to leave for. The next batch is what the player comes back for (owner, 2026-12-29).
+    expect(forecast.returnIn).toEqual({ inMs: 3 * HOUR, reason: "the next manpower batch lands" });
     expect(forecast.items.find((item) => item.kind === "hold_rival")?.open).toBe("ranks");
     expect(forecast.items.find((item) => item.kind === "truce_end")?.open).toBe("diplomacy");
   });

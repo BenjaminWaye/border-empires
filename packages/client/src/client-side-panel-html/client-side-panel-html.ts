@@ -138,14 +138,11 @@ const musterBaseStatusText = (
   nowMs: number
 ): string => {
   const regiments = flagsFillFromRegimentsOnly();
-  // The button is "Disband Flag" with regiments on, and they walk home.
-  const count = flag.regiments?.length ?? 0;
-  const clearing = (manpowerText: string): string => (!regiments ? manpowerText : count > 0 ? `. Disband Flag sends ${count === 1 ? "it" : "them"} home.` : ".");
   if (flag.mode === "HOLD" && flag.marchStopped) {
-    return `Holding ${heldText(flag)}. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here${clearing(". Clear returns the manpower.")}`;
+    return `Holding ${heldText(flag)}. No route to (${flag.marchStopped.x}, ${flag.marchStopped.y}).`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${heldText(flag)}${clearing("; Clear returns it.")}`;
+    return `Awaiting orders. Holding ${heldText(flag)}.`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${heldText(flag)} at (${flag.x}, ${flag.y}).`;
@@ -161,7 +158,7 @@ const musterBaseStatusText = (
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${heldText(flag)}.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
-    if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
+    if (flag.routeBlockedBy) return `Blocked by another House at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}). Pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower && regimentsAreUnpaid()) return REGIMENTS_UNPAID_TEXT;
     if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE), regimentsComing(flag));

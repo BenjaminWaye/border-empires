@@ -40,8 +40,12 @@ export const toggleReward = (medal: Element): void => {
   for (const other of Array.from(medal.closest(".wsr-rewards")?.querySelectorAll(".wsr-reward") ?? [])) {
     const on = open && other === reward;
     other.classList.toggle("is-open", on);
+    if (on) other.setAttribute("data-read", "");
     other.querySelector(".wsr-medal")?.setAttribute("aria-expanded", String(on));
     const about = other.querySelector<HTMLElement>(".wsr-about");
     if (about) about.hidden = !on;
   }
 };
+
+/** The picture of a reward whose details the player has not opened yet, if any. */
+export const unreadMedal = (overlay: Element): Element | null => overlay.querySelector(".wsr-reward:not([data-read]) .wsr-medal");
