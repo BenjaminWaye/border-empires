@@ -43,6 +43,8 @@ export const createAiEnvoyQuotes = (max = ENVOY_QUOTE_MAX) => {
       count("honoured");
       return true;
     },
+    /** The player refused the card: its price goes with it. */
+    drop: (playerId: string, aiPlayerId: string): void => { quotes.delete(keyOf(playerId, aiPlayerId)); },
     size: (): number => quotes.size,
     renderPrometheus: (): string =>
       "\n" + ["# TYPE gateway_ai_envoy_quote_total counter", ...[...totals].map(([outcome, total]) => `gateway_ai_envoy_quote_total{outcome="${outcome}"} ${total}`),

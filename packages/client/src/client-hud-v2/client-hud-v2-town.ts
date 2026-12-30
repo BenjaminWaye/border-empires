@@ -83,9 +83,9 @@ export type TownScreenInput = {
   biota?: BiotaTownStatus | undefined;
   /** What to do about a biota shortfall, now or after the upgrade (client-hud-v2-town-biota-steps.ts). */
   biotaSteps?: readonly BiotaStep[];
-  /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   /** Still growing: the biota the next tier will be short of. */
   growthBiota?: NextTierBiotaShortfall | undefined;
+  /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
   /** The empire is short of FOOD slots: Food leads the build list's goal cards. */
   foodShort?: boolean;

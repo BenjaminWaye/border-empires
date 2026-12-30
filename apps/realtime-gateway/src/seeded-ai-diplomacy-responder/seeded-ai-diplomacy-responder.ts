@@ -232,7 +232,8 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
         error: "target snapshot unavailable"
       });
     }
-    const quoted = evaluation !== undefined && offer.kind === "truce" && !offer.extendsTruce && offer.durationHours === 12 && (deps.envoyQuotes ?? aiEnvoyQuotes).honours({
+    // Never over a reason the House now has to take no truce at all.
+    const quoted = evaluation !== undefined && !evaluation.truceRefusal && offer.kind === "truce" && !offer.extendsTruce && offer.durationHours === 12 && (deps.envoyQuotes ?? aiEnvoyQuotes).honours({
       playerId: offer.fromPlayerId, aiPlayerId: offer.toPlayerId, terms: offer.terms ?? emptyDiplomacyTerms(), lastPlayerAttackAt: context.memory.lastPlayerAttackAt, now: context.now
     });
     const decision: Decision = quoted ? { kind: "accept", reason: `${aiName} keeps to its envoy's price.` } : decide(offer, aiName, evaluation);

@@ -67,12 +67,20 @@ describe("AI envoy service", () => {
     expect(counters.snapshot()).toMatchObject({ saw_you_first: 2, shown: 1, shown_house: 1 });
   });
 
-  it("keeps the truce price the card shows, and none for a House that refuses one", async () => {
+  it("keeps the price only of a card that offers a truce, until the player refuses it", async () => {
+    const held = (quotes: ReturnType<typeof createAiEnvoyQuotes>) => quotes.honours({ playerId: "human-1", aiPlayerId: "ai-3", terms: { give: { gold: 14 }, ask: { gold: 0 } }, now: 2_000 });
     const quotes = createAiEnvoyQuotes();
+    const truce = async () => aiStance({ allianceRefusal: "No." });
+    await setup({ quotes, answerStance: truce }).request("ai-3");
+    expect(held(quotes)).toBe(true);
+    // ai-3 demands fealty: its card never shows the truce price, so nothing is promised (review of #3432).
     await setup({ quotes }).request("ai-3");
-    expect(quotes.honours({ playerId: "human-1", aiPlayerId: "ai-3", terms: { give: { gold: 14 }, ask: { gold: 0 } }, now: 2_000 })).toBe(true);
-    await setup({ quotes, answerStance: async () => aiStance({ truceRefusal: "No." }) }).request("ai-3");
+    await setup({ quotes, answerStance: async () => aiStance({ allianceRefusal: "No.", truceRefusal: "No." }) }).request("ai-3");
     expect(quotes.size()).toBe(0);
+    const refused = setup({ quotes, answerStance: truce });
+    await refused.request("ai-3");
+    await refused.answer("ai-3", "REFUSED");
+    expect(held(quotes)).toBe(false);
   });
 
   it("sends one envoy per AI House per player per Sector Contest, and records it on the profile", async () => {

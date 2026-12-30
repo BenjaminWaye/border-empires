@@ -14,7 +14,7 @@ const charter = (tiles: DomainTileState[]): string | undefined => afcInstallatio
 
 describe("Colonial Charter preview", () => {
   it("states the rule per town, so it can't go stale as towns grow", () => {
-    const rule = "Every town without an Incubation Engine gets one, now and later. Each takes 1 FOOD slot.";
+    const rule = "Each garrisoned town with an open plot and no Incubation Engine gets one, once. New towns too. Each takes 1 FOOD slot.";
     expect(charter([town(5, 5), mine(6, 5)])).toBe(rule);
     expect(charter([town(5, 5), mine(6, 5), town(20, 20), mine(21, 20)])).toBe(rule);
   });

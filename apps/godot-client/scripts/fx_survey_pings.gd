@@ -104,7 +104,7 @@ static func label(list: Array) -> String:
 		if counts[kind] > 0:
 			parts.append("%d %s%s" % [counts[kind], kind, "" if counts[kind] == 1 else "s"])
 	if unidentified > 0:
-		parts.append("%d unidentified" % unidentified)
+		parts[-1] += " (%d unidentified)" % unidentified
 	return "Nothing new found" if parts.is_empty() else " · ".join(parts)
 
 

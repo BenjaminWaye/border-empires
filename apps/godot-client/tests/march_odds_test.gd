@@ -92,9 +92,12 @@ static func _notes(check: Callable) -> void:
 	check.call(MarchNotes.fill_line(13000.0, 180.0, -1.0) == "Flag fills in ~1h 13m · can be attacked while filling", "an hour and minutes")
 	check.call(MarchNotes.fill_line(100.0, 180.0, 50.0) == "Flag waits for manpower · can be attacked while filling" and MarchNotes.fill_line(0.0, 180.0, 50.0) == "", "short pool waits; nothing missing says nothing")
 	check.call(MarchNotes.overfill_line(1000.0, 0.0, 200.0).begins_with("The flag fills to 250 and keeps") and MarchNotes.overfill_line(1000.0, 0.0, 150.0) == "", "the flag fills past the commitment by a cap step")
+	var route := func(kinds: String) -> Array: return Array(kinds.split("")).map(func(kind: String) -> Array: return [{"C": "CLAIM", "F": "FIGHT"}[kind], 0.0])
 	# Regression (run 12, pt-warlord): "Flag fills in ~5m" for a town that fell after 10m 23s.
-	check.call(MarchNotes.strike_line(5.0, {"steps": 13, "claims": 7, "fights": 6}) == "Strikes in ~12m, 13 tiles away · can be attacked while filling", "the march's time counts the way there")
-	check.call(MarchNotes.sheet_note("me", {}, 600.0, 1000.0, 1000.0, "foe", 1.0, "", "", false, {"steps": 3, "claims": 2, "fights": 1}).contains("3 tiles away") and MarchNotes.sheet_note("me", {}, 600.0, 100.0, 1000.0, "foe", 1.0, "", "", false, {"steps": 3, "claims": 2, "fights": 1}).contains("Flag waits"), "on the sheet, unless the pool can't fill the flag")
+	check.call(MarchNotes.strike_line(5.0, route.call("CCCCCCCFFFFFF")) == "Strikes in ~12m, 13 tiles away · can be attacked while filling", "the march's time counts the way there")
+	check.call(MarchNotes.sheet_note("me", {}, 600.0, 1000.0, 1000.0, "foe", 1.0, "", "", false, route.call("CCF")).contains("3 tiles away") and MarchNotes.sheet_note("me", {}, 600.0, 100.0, 1000.0, "foe", 1.0, "", "", false, route.call("CCF")).contains("Flag waits"), "on the sheet, unless the pool can't fill the flag")
+	# Review of #3432: a crossing took no time, and a march over the map's edge was read the long way round.
+	check.call(MarchNotes.travel(Vector2i(99, 5), [Vector2i(0, 5), Vector2i(1, 5), Vector2i(21, 5)], "me", func(x: int, _y: int) -> String: return {0: "me", 21: "foe"}.get(x, ""), Vector2i(100, 100)) == [["OWN", 0.0], ["CLAIM", 0.0], ["FIGHT", 15.0]] and not MarchNotes.strike_line(0.0, route.call("F")).contains("filling"), "the march's time follows its route, crossings included")
 	check.call(MarchNotes.growth_line([Vector2i(5, 5), Vector2i(40, 40)], [Vector2i(12, 12)], false) == "May pause growth 1h in 1 of your towns", "one town near the fight")
 	check.call(MarchNotes.growth_line([Vector2i(5, 5), Vector2i(8, 9)], [Vector2i(12, 12)], false) == "May pause growth 1h in 2 of your towns" and MarchNotes.growth_line([Vector2i(5, 5)], [Vector2i(12, 12)], true) == "", "two towns; Citadel Reserves says nothing")
 	var muster := {"ownerId": "me", "amount": 0, "capLevel": 0}

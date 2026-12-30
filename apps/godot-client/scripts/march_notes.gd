@@ -123,36 +123,52 @@ static func fill_line(shortfall: float, rate_per_min: float, pool: float) -> Str
 	return "Flag fills in ~%s · %s" % [duration_text(int(ceil(shortfall / rate_per_min))), FILL_WHILE_ATTACKABLE]
 
 
-## marchTravelMs (client-march-time.ts), in minutes. `travel`: {steps, claims, fights}, the target included.
-static func travel_minutes(travel: Dictionary) -> float:
-	var steps := int(travel["steps"])
-	var fought := mini(int(travel["fights"]), steps)
-	var claimed := mini(int(travel["claims"]), steps - fought)
+## marchTravel (client-march-time.ts): [kind, seconds sailed from the flag] for each tile of the march's route, the target last.
+## `owner_at` (x, y) gives a tile's owner id.
+static func travel(origin: Vector2i, way: Array, me: String, owner_at: Callable, size: Vector2i) -> Array:
+	var from := origin
+	var sailed := 0.0
+	var out: Array = []
+	for at: Vector2i in way:
+		var step := maxi(absi(_delta(from.x, at.x, size.x)), absi(_delta(from.y, at.y, size.y)))
+		if step > 1:  # a dock lane or an Aether Bridge
+			sailed += clampf(step * 0.75, 4.0, 30.0)  # MUSTER_SAIL_MS_PER_TILE, MUSTER_SAIL_MIN_MS, MUSTER_SAIL_MAX_MS
+		from = at
+		var owner := String(owner_at.call(at.x, at.y))
+		out.append(["CLAIM" if owner == "" else "OWN" if owner == me else "FIGHT", minf(sailed, 30.0)])
+	return out
+
+
+## marchTravelMs, in minutes.
+static func travel_minutes(route: Array) -> float:
 	var seconds := 0.0
-	for n in range(steps - fought - claimed + 1, steps + 1):
-		var walk := minf(n, 15) * 2.0  # MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE
-		seconds += 15.0 + walk if n > steps - fought else maxf(23.0, 7.5 + walk)  # COMBAT_LOCK_MS, FRONTIER_CLAIM_MS
+	for n in route.size():
+		var there := minf(n + 1, 15) * 2.0 + float(route[n][1])  # MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE
+		if route[n][0] == "FIGHT":
+			seconds += 15.0 + there  # COMBAT_LOCK_MS
+		elif route[n][0] == "CLAIM":
+			seconds += maxf(23.0, 7.5 + there)  # CLAIM_PACE_MS, FRONTIER_CLAIM_MS
 	return seconds / 60.0
 
 
 ## marchStrikeNote.
-static func strike_line(fill_minutes: float, travel: Dictionary) -> String:
-	var crossing := travel_minutes(travel)
-	var total := crossing + fill_minutes if int(travel["fights"]) > 1 else maxf(crossing, fill_minutes)
-	var steps := int(travel["steps"])
-	return "Strikes in ~%s, %d %s away · %s" % [duration_text(int(ceil(total))), steps, "tile" if steps == 1 else "tiles", FILL_WHILE_ATTACKABLE]
+static func strike_line(fill_minutes: float, route: Array) -> String:
+	var crossing := travel_minutes(route)
+	var fights := route.filter(func(step: Array) -> bool: return step[0] == "FIGHT").size()
+	var total := crossing + fill_minutes if fights > 1 else maxf(crossing, fill_minutes)
+	return "Strikes in ~%s, %d %s away%s" % [duration_text(int(ceil(total))), route.size(), "tile" if route.size() == 1 else "tiles", " · " + FILL_WHILE_ATTACKABLE if fill_minutes > 0.0 else ""]
 
 
 ## marchSheetNote. `origin_muster`: the flag tile's muster dictionary ({} when none).
 ## `server_chance`: the march preview's base odds, or -1 while they load.
-static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "", fights_on_the_way := false, travel := {}) -> String:
+static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "", fights_on_the_way := false, route := []) -> String:
 	var mine := String(origin_muster.get("ownerId", "")) == me
 	var held := float(origin_muster.get("amount", 0)) if mine else 0.0
 	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", base_rate(manpower_cap, pool))), pool)
 	var rate := float(origin_muster.get("ratePerMin", base_rate(manpower_cap, pool)))
 	var when := fill
-	if int(travel.get("steps", 0)) > 0 and (commit <= held or (rate > 0.0 and (pool < 0.0 or pool >= commit - held))):
-		when = strike_line(maxf(0.0, commit - held) / maxf(rate, 0.001), travel)
+	if not route.is_empty() and (commit <= held or (rate > 0.0 and (pool < 0.0 or pool >= commit - held))):
+		when = strike_line(maxf(0.0, commit - held) / maxf(rate, 0.001), route)
 	# An empty target can still have rival land in front of it.
 	var risky := fights_on_the_way or (target_owner != "" and target_owner != me and (server_chance < 0.0 or server_chance < CERTAIN_WIN_CHANCE))
 	var overfill := overfill_line(manpower_cap, float(origin_muster.get("capLevel", 0)) if mine else 0.0, commit) if fill != "" else ""

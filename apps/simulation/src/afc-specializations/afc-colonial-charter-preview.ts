@@ -5,4 +5,4 @@ import { structureSlotRequirements } from "@border-empires/shared";
 
 const FOOD_PER_ENGINE = structureSlotRequirements("INCUBATION_ENGINE").find(({ resource }) => resource === "FOOD")?.count ?? 0;
 
-export const COLONIAL_CHARTER_PREVIEW = `Every town without an Incubation Engine gets one, now and later. Each takes ${FOOD_PER_ENGINE} FOOD ${FOOD_PER_ENGINE === 1 ? "slot" : "slots"}.`;
+export const COLONIAL_CHARTER_PREVIEW = `Each garrisoned town with an open plot and no Incubation Engine gets one, once. New towns too. Each takes ${FOOD_PER_ENGINE} FOOD ${FOOD_PER_ENGINE === 1 ? "slot" : "slots"}.`;

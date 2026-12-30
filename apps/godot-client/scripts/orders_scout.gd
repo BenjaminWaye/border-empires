@@ -9,6 +9,7 @@ extends Node
 ## session's server clock.
 
 const CARD_MS := 90_000.0
+const READ_MS := 5_000.0  # SCOUT_REPORT_READ_MS
 const OFFER_WINDOW_MS := 3 * 24 * 3_600_000.0
 const OFFER_FILE := "user://explore_offer_since.cfg"
 
@@ -254,6 +255,10 @@ func _release_camp_look() -> void:
 	_released_after = landing
 
 
+static func read_already(report: Dictionary, now: float) -> bool:
+	return not report.is_empty() and report.get("viewed") != false and now - float(report.get("at", now)) >= READ_MS
+
+
 func _refresh() -> void:
 	var now := session.now_ms()
 	var air := plan.flying(flight, now)
@@ -268,6 +273,10 @@ func _refresh() -> void:
 	if covered:
 		if _covered_since < 0.0:
 			_covered_since = now
+			# One read already goes when the player opens a screen: it came back after every one of them.
+			if read_already(report, now) and not FullscreenCards.showing():
+				state.report = {}
+				report = {}
 	elif _covered_since >= 0.0:
 		if not report.is_empty() and report.get("viewed") != false and float(report["at"]) <= _covered_since and _covered_since - float(report["at"]) < CARD_MS:
 			report["at"] = float(report["at"]) + now - _covered_since

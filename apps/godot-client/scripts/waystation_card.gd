@@ -187,6 +187,10 @@ func _toggle(medal: WaystationMedal) -> void:
 			# Wear leaves the card up: "Go there" was lost with it.
 			if not bool(medal.what.get("keep", false)):
 				dismiss())
+		if bool(medal.what.get("keep", false)):
+			button.pressed.connect(func() -> void:
+				button.text = "Wearing"
+				button.disabled = true)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		lines.add_child(button)
 	_about.add_child(padded(lines, 16, 10, 16, 10))

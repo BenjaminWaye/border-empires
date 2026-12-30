@@ -64,10 +64,6 @@ export const progressDeltas = (baseline: ProgressSnapshot | undefined, objective
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * The rank move, one row right under the headline. Dropping three places overnight was told nowhere (fast playtest
- * run 10, pt-warlord); under every unread result it was still missed (run 11, pt-oldphone). A lower number is better.
- */
 const fmtScore = (score: number): string => Math.round(score).toLocaleString("en-US");
 
 /** Why, as far as the scores say: "Rank fell, no reason given" was the most repeated complaint of run 12. */
@@ -78,6 +74,10 @@ export const rankScoreText = ({ before, now, score }: RankMove): string => {
   return now > before && score.now >= score.before ? `${text} · other Houses grew faster` : text;
 };
 
+/**
+ * The rank move, one row right under the headline. Dropping three places overnight was told nowhere (fast playtest
+ * run 10, pt-warlord); under every unread result it was still missed (run 11, pt-oldphone). A lower number is better.
+ */
 export const chronicleRankHtml = (rank: RankMove | undefined): string => rank
   ? `<button type="button" class="v2c-progress v2c-rank-move" data-hud-v2-open="ranks" title="Open Ranks"><span class="v2c-progress-row"><span>Rank since your last visit</span><b class="${rank.now < rank.before ? "v2c-gain" : "v2c-loss"}">#${rank.before} → #${rank.now}</b></span>${rank.score ? `<span class="v2c-rank-why">${esc(rankScoreText(rank))}</span>` : ""}</button>`
   : "";

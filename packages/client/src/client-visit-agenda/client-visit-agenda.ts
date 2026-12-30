@@ -158,7 +158,7 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
     slotsItem(input.slots),
     townItem("town_upgrade_saving", waiting,
       (town) => ({ title: `${town.name} is big enough to become a ${town.upgrade?.tier ?? "City"}`, sub: needs(town) }),
-      (n) => `${n} towns are big enough to upgrade${waiting.every((town) => town.upgrade?.warning) ? " once they have biota" : hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
+      (n) => `${n} towns are big enough to upgrade${waiting.every((town) => town.upgrade?.warning) ? " once they have biota" : waiting.some((town) => town.upgrade?.warning) ? " once their needs are met" : hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
   ];
   return items
     .filter((item): item is AgendaItem => item !== undefined)

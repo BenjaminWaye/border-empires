@@ -15,7 +15,7 @@ import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMar
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { marchBudget, marchBudgetLine } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
-import { marchStrikeNote, type MarchTravel } from "./client-march-attack-actions/client-march-time.js";
+import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
 import { marchClaimCostNote, marchClaimTilesOnRoute, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
 import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
@@ -76,14 +76,14 @@ export const marchSheetNote = (
   commitManpower: number,
   winChance: number | undefined,
   fightTiles?: ReadonlyArray<{ x: number; y: number }>,
-  travel?: MarchTravel
+  travel?: readonly MarchStep[]
 ): string => {
   const muster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
   const held = muster?.ownerId === state.me ? muster.amount : 0;
   const fillArgs = [commitManpower - held, muster?.ratePerMin ?? musterFillRatePerMin(state.manpowerCap ?? 0, state.manpower ?? 0), state.manpower ?? Number.POSITIVE_INFINITY] as const;
   const fill = musterFillNote(...fillArgs);
   const fillMs = musterFillEtaMs(...fillArgs);
-  const when = travel && travel.steps > 0 && fillMs !== undefined ? marchStrikeNote(fillMs, travel) : fill;
+  const when = travel && travel.length > 0 && fillMs !== undefined ? marchStrikeNote(fillMs, travel) : fill;
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   // An empty target can still have rival land in front of it: those fights cost a launch tile the same way.
   const fightsOnTheWay = (fightTiles ?? []).some((tile) => tile.x !== target.x || tile.y !== target.y);
@@ -120,6 +120,7 @@ export const showArrowGestureConfirmSheet = (
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const travel = marchTravel(state, origin, target, keyFor);
   const originMuster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
   const heldInFlag = originMuster?.ownerId === state.me ? originMuster.amount : 0;
   // The march's whole draw against the pool, and Integrity once the target and the claims on the way are owned.
@@ -196,7 +197,7 @@ export const showArrowGestureConfirmSheet = (
               lead: [marchBudgetLine(budgetFor(commitManpower), targetIsFight), ...(poolFits(commitManpower) ? [poolLine(commitManpower)] : []), reachLine],
               warnings: [...(poolFits(commitManpower) ? [] : [poolLine(commitManpower)]), integrityLine]
             }),
-            marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor), { steps: routeSteps, claims: claimTiles.length, fights: enemyOnLine.length })
+            marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor), travel)
           ),
     goGate: () => marchGoGate(routeSteps),
     onChange: (commitManpower) => {

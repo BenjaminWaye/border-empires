@@ -159,9 +159,9 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 		if not has_food:
 			parts.append("a free FOOD slot")
 		var warning := upgrade_note(session, first, "")
-		var no_biota := waiting.all(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "")
+		var short_of_biota := waiting.filter(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "").size()
 		items.append(_town_item("town_upgrade_saving", waiting, "%s is big enough to become a %s" % [first["name"], tier_of.call(first)], warning if warning != "" else "Needs %s" % " and ".join(parts),
-			"%d towns are big enough to upgrade%s" % [waiting.size(), " once they have biota" if no_biota else " once you have the Coin" if has_food else " once a FOOD slot is free"]))
+			"%d towns are big enough to upgrade%s" % [waiting.size(), " once they have biota" if short_of_biota == waiting.size() else " once their needs are met" if short_of_biota > 0 else " once you have the Coin" if has_food else " once a FOOD slot is free"]))
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return AGENDA_ORDER.find(a["kind"]) < AGENDA_ORDER.find(b["kind"]))
 	return items.slice(0, AGENDA_CAP)
 
