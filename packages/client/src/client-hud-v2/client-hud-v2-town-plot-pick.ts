@@ -13,7 +13,7 @@
 import { DEV_QUEUE_TOTAL_CAP, structureRequiresTownOrSupportTile } from "@border-empires/shared";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { buildActionIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
-import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
+import { TOWN_PLOTS_TAKEN_REASON, TOWN_PLOTS_FULL_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
@@ -231,12 +231,14 @@ const buildMany = (deps: HudV2Deps, pick: TownPlotPlacement, town: Tile, count: 
 };
 
 /** Why a batch stopped short: the money, the resource slots, the build queue, or the plots. */
-const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
+export const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
   const type = repeatablePlotBuilding(actionId);
   const limit = type ? plotBuildLimit(deps.state, type, 1) : undefined;
   if (limit?.count === 0) return limit.slot ? `no free ${limit.slot} slot for more` : "not enough coin or manpower for more";
   if (deps.state.developmentQueue.length >= DEV_QUEUE_TOTAL_CAP) return "the build queue is full";
-  return (townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON).replace(/\.$/, "");
+  const reason = townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON;
+  // Two sentences on a build row; here it ends one ("Queued 3 of 5: ...").
+  return reason === TOWN_PLOTS_FULL_REASON ? "plots full, remove a building first" : reason.replace(/\.$/, "");
 };
 
 /** Cancel (or Esc): back to the town screen, nothing built. */

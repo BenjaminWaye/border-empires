@@ -291,7 +291,13 @@ static func _plot_reasons(check: Callable) -> void:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	rows = BuildCatalog.rows_for_town(session, TOWN)
 	for id: String in ["build_manufactory", "build_vivarium", "build_ancillary_depot"]:
-		check.call(_row(rows, id).get("reason", "") == BuildCatalogTown.PLOTS_TAKEN, "%s says the plots are taken" % id)
+		check.call(_row(rows, id).get("reason", "") == "Plots full. Remove a building first", "%s says to remove a building" % id)
+	# Not while a removal is queued or running: a plot is already on its way.
+	session.player["devQueue"] = [_build(9, 9, "REMOVE_STRUCTURE")]
+	check.call(BuildCatalogTown.open_plot_reason(BuildCatalogState.new(session), TOWN) == BuildCatalogTown.PLOTS_TAKEN, "a queued removal is not asked for again")
+	session.player["devQueue"] = []
+	session.tiles[_at(9, 9)]["economicStructure"]["status"] = "removing"
+	check.call(BuildCatalogTown.open_plot_reason(BuildCatalogState.new(session), TOWN) == BuildCatalogTown.PLOTS_TAKEN, "a running removal is not asked for again")
 	# An AFC's footprint holds no plots.
 	session.tiles[_at(9, 8)] = _mine({"afc": {"status": "active", "ownerId": ME}})
 	session.tiles[_at(9, 9)] = _mine()
