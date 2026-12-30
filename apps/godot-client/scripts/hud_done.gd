@@ -20,7 +20,6 @@ var sheet := PanelContainer.new()
 var recap := HudDoneRecap.new()
 ## "" closed, "todo" the suggestions, "off" the recap.
 var showing := ""
-var _anyway := false
 ## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
 var _seen := {}
 ## Buildings and garrisons under way at the last look.
@@ -71,7 +70,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func close() -> void:
 	showing = ""
-	_anyway = false
 	sheet.visible = false
 	recap.visible = false
 	_hud()._orb.modulate.a = 1.0
@@ -103,8 +101,7 @@ func _process(_delta: float) -> void:
 	if showing != "" and not _hud()._pending():
 		if showing == "todo" and _rows.is_empty():
 			_sign_off()
-		elif showing == "off" and not _anyway and not _rows.is_empty():
-			showing = "todo"
+		# The recap stays up until the player leaves it, whatever turns up to do meanwhile.
 		_render()
 
 
@@ -161,7 +158,7 @@ func _check() -> void:
 	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
 	_hud()._orb.set_flags(flags.x, flags.y)
 	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false, _drones())
-	if not _anyway and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
+	if showing != "off" and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
 		_builds_checked = now
 		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones())
 	_rows = HudDoneData.with_build(cheap, _build_rows)
@@ -281,8 +278,8 @@ func _body() -> Control:
 	anyway.custom_minimum_size.y = 44
 	anyway.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	anyway.pressed.connect(func() -> void:
-		_anyway = true
-		_sign_off())
+		_sign_off()
+		_render())
 	column.add_child(K.pad(anyway, [12, 14, 0, 14]))
 	return column
 

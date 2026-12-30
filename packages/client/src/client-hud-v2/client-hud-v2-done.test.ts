@@ -230,10 +230,31 @@ describe("the recap", () => {
     vi.unstubAllGlobals();
   });
 
+  // Review of PR #3434: a drone or a freed slot swapped it for "Before you go" while it was being read.
+  it("stays up when something new turns up to do", () => {
+    const hud = install(() => undefined);
+    hud.press();
+    underAttack(hud.state);
+    later(12_000);
+    expect(recap().hidden).toBe(false);
+    expect(hud.sheet().hidden).toBe(true);
+  });
+
+  it("shows at once on I'm done anyway, even while reconnecting", () => {
+    const hud = install(underAttack);
+    hud.q("#side-panel button")!.click();
+    hud.state.awaitingFreshPlayerUntil = Date.now() + 8_000;
+    hud.q("[data-hud-v2-done='anyway']")!.click();
+    expect(recap().hidden).toBe(false);
+    later(9_000);
+  });
+
   it("goes back to the map on Keep playing", () => {
     install(() => undefined).press();
+    expect(q("#hud-v2-done")!.parentElement!.hasAttribute("inert")).toBe(true);
     q("#hud-v2-recap [data-hud-v2-done='close']")!.click();
     expect(recap().hidden).toBe(true);
+    expect(q("#hud-v2-done")!.parentElement!.hasAttribute("inert")).toBe(false);
   });
 
   it("says so when the browser won't let it close the tab", () => {

@@ -34,6 +34,8 @@
 .hud-v2-recap-stat { display: grid; min-width: 110px; animation: hud-v2-recap-pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) calc(0.2s + var(--i) * 0.14s) both; }
 .hud-v2-recap-stat b { font-family: var(--v2-display); font-size: clamp(40px, 6vw, 72px); font-weight: 700; line-height: 1.1; color: #fff3d6; }
 .hud-v2-recap-stat span { font-size: 16px; color: var(--v2-soft); }
+/* Past "+99,999": still fits half a phone. */
+.hud-v2-recap-long b { font-size: clamp(22px, 5vw, 56px); line-height: 2; }
 .hud-v2-recap-loss b { color: var(--v2-red-hi); }
 .hud-v2-recap-back { display: grid; gap: 4px; font-size: 16px; }
 .hud-v2-recap-see { font-family: var(--v2-display); font-size: clamp(22px, 3vw, 30px); font-weight: 700; color: var(--v2-gold-hi); }

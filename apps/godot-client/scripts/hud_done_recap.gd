@@ -27,6 +27,8 @@ var _counting := -1
 var _figures: Array = []
 ## The last fill, drawn again when the window changes size.
 var _filled: Array = []
+## Kept from one fill to the next: freed under a finger, the press was lost and the scroll jumped to the top.
+var _scroll: ScrollContainer
 
 
 ## "2h" for 2h 54m, whole days past a day: the exact time is on the line below it.
@@ -52,11 +54,23 @@ static func stats(results: Array) -> Array:
 	return good + bad
 
 
-## recapTitle: the visit in a few words, from the best thing in it.
+## recapTitle: the visit in a few words, from the best thing in it. No boast over one that lost more than it took.
 static func title(list: Array) -> String:
 	var labels := list.filter(func(stat: Dictionary) -> bool: return not stat["loss"]).map(func(stat: Dictionary) -> String: return stat["label"])
-	for rule: Array in [[["town taken", "towns taken"], "Conqueror"], [["attack won", "attacks won"], "Victorious"],
-			[["tile", "tiles"], "A bigger empire"], [["built", "town upgraded", "towns upgraded"], "A stronger empire"]]:
+	var towns := 0
+	var tiles := 0
+	for stat: Dictionary in list:
+		var signed := -int(stat["value"]) if stat["loss"] else int(stat["value"])
+		if stat["label"] in ["town taken", "towns taken", "town lost", "towns lost"]:
+			towns += signed
+		elif stat["label"] in ["tile", "tiles"]:
+			tiles += signed
+	if towns < 0 or (towns == 0 and tiles < 0):
+		return "Until next time" if labels.is_empty() else "Hard fought"
+	if towns > 0:
+		return "Conqueror"
+	for rule: Array in [[["attack won", "attacks won"], "Victorious"], [["tile", "tiles"] if tiles > 0 else [], "A bigger empire"],
+			[["built", "town upgraded", "towns upgraded"], "A stronger empire"]]:
 		if labels.any(func(label: String) -> bool: return label in rule[0]):
 			return rule[1]
 	return "Until next time" if labels.is_empty() else "Well played"
@@ -99,17 +113,22 @@ func start() -> void:
 
 ## `results`: HudDoneData.results, or null while they load.
 func fill(forecast: Dictionary, results: Variant, manpower: int) -> void:
-	_filled = [forecast, results, manpower]
-	_build()
+	var now := [forecast, results, manpower]
+	if now == _filled:
+		return
+	var first := _filled.is_empty()
+	_filled = now
+	if first:
+		_build()
+	else:
+		_build_body()
 
 
+## The page: the part that scrolls and the buttons under it. Only on opening and when the window changes size.
 func _build() -> void:
-	var forecast: Dictionary = _filled[0]
-	var list := stats(_filled[1]) if _filled[1] is Array else []
 	for child in _page.get_children():
 		_page.remove_child(child)
 		child.queue_free()
-	_figures.clear()
 	var view := get_viewport_rect().size
 	var narrow := view.x <= 520.0
 	var short := view.y <= 480.0
@@ -119,11 +138,27 @@ func _build() -> void:
 	var page := HudKit.column(0)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(page)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(_scroll)
+	page.add_child(_foot(narrow, short))
+	_build_body()
+
+
+func _build_body() -> void:
+	var forecast: Dictionary = _filled[0]
+	var list := stats(_filled[1]) if _filled[1] is Array else []
+	var view := get_viewport_rect().size
+	var narrow := view.x <= 520.0
+	var short := view.y <= 480.0
+	var was := _scroll.scroll_vertical
+	for child in _scroll.get_children():
+		if child is MarginContainer:  # not its scroll bars
+			_scroll.remove_child(child)
+			child.queue_free()
+	_figures.clear()
 	var column := HudKit.column(10 if short else 18 if narrow else 24)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -131,7 +166,7 @@ func _build() -> void:
 	var inset := K.pad(column, [12 if short else 24, 20, 12, 20])
 	inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(inset)
+	_scroll.add_child(inset)
 
 	column.add_child(_group([
 		_text("This visit", HudKit.title_font, 14, HudKit.GOLD),
@@ -163,8 +198,10 @@ func _build() -> void:
 		column.add_child(_group(ahead))
 	if int(_filled[2]) > 0:
 		column.add_child(_text("%s manpower unspent" % HudScreenBase.num(float(_filled[2])), HudKit.body_regular_font, 14, HudKit.TAN))
-	page.add_child(_foot(narrow, short))
 	_animate()
+	if was > 0:
+		await get_tree().process_frame  # its height is known once laid out
+		_scroll.scroll_vertical = was
 
 
 func _stats(list: Array, view: Vector2, narrow: bool, short: bool) -> Control:
@@ -183,7 +220,10 @@ func _stats(list: Array, view: Vector2, narrow: bool, short: bool) -> Control:
 		flow = wrap
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for stat: Dictionary in list:
-		var figure := _text(_figure(stat, 1.0), HudKit.title_font, 34 if short else clampi(int(view.x * 0.06), 40, 72), HudKit.RED_HI if stat["loss"] else CREAM, false)
+		var size := 34 if short else clampi(int(view.x * 0.06), 40, 72)
+		if _figure(stat, 1.0).length() > 7:  # past "+99,999": still fits half a phone
+			size = mini(size, clampi(int(view.x * 0.05), 22, 56))
+		var figure := _text(_figure(stat, 1.0), HudKit.title_font, size, HudKit.RED_HI if stat["loss"] else CREAM, false)
 		var box := _group([figure, _text(String(stat["label"]), HudKit.body_regular_font, 16, HudKit.TAN, false)])
 		box.custom_minimum_size.x = 110
 		if narrow:

@@ -43,8 +43,6 @@ const setSheet = (next: Sheet): void => {
   if (next !== "closed") noteGuideGaugeTapped();
   setOverMapCard("done", next !== "closed"); // the drone report covered "This visit" (fast playtest run 3)
 };
-/** "I'm done anyway" was pressed: stay on the sign-off while things are still to do. */
-let anyway = false;
 let suggestions: { at: number; rows: DoneSuggestion[] } | undefined;
 let builds: { at: number; rows: DoneSuggestion[] } | undefined;
 /** Suggestions already looked at: the button moves on to the next, and says "I'm done" once it has been through them. */
@@ -63,7 +61,6 @@ export const doneSheetOpen = (): boolean => sheet !== "closed";
 
 export const closeDoneSheet = (): void => {
   setSheet("closed");
-  anyway = false;
 };
 
 /** Test-only: a fresh button for each case. */
@@ -94,7 +91,7 @@ const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: n
     // The slow town check waits until the player has been through everything else; a building already found is offered
     // ahead of a garrison, so it is checked again before that. Drones come after both.
     const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
-    if (due && !anyway && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
+    if (due && sheet !== "off" && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
       builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
     }
     suggestions = { at: nowMs, rows: withBuild(cheap, builds?.rows) };
@@ -132,6 +129,9 @@ const recapElement = (): HTMLElement => {
 const renderRecap = (deps: HudV2Deps, nowMs: number): void => {
   const { state } = deps;
   const el = recapElement();
+  // Tab must not reach the HUD's buttons behind it.
+  const layer = document.getElementById(DONE_SHEET_ID)?.parentElement;
+  if (layer && layer !== document.body) layer.toggleAttribute("inert", sheet === "off");
   if (sheet !== "off") {
     if (el.hidden) return;
     el.hidden = true;
@@ -213,7 +213,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
   if (!waiting) {
     if (sheet === "todo" && rows.length === 0) signOff(deps);
-    else if (sheet === "off" && !anyway && rows.length > 0) setSheet("todo");
+    // The recap stays up until the player leaves it, whatever turns up to do meanwhile: it is being read.
     forgetSeen(rows, state.activeDevelopmentProcessCount);
   }
   const open = sheet !== "closed";
@@ -225,7 +225,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   if (!el) return;
   el.hidden = sheet !== "todo";
   if (sheet === "todo" && !waiting) write(DONE_SHEET_ID, doneSuggestionsHtml(rows, state.manpower), true);
-  if (!waiting || sheet !== "off") renderRecap(deps, nowMs);
+  renderRecap(deps, nowMs);
 };
 
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
@@ -253,7 +253,6 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     suggestions = builds = undefined;
     setSheet("todo");
   } else if (action === "anyway") {
-    anyway = true;
     signOff(deps);
   } else if (action === "exit") {
     closeGame(() => {

@@ -30,12 +30,17 @@ export const recapStats = (results: readonly string[]): RecapStat[] => {
   return [...stats.filter((stat) => !stat.loss), ...stats.filter((stat) => stat.loss)];
 };
 
-/** The visit in a few words, from the best thing in it. */
+/** The visit in a few words, from the best thing in it. No boast over a visit that lost more than it took. */
 export const recapTitle = (stats: readonly RecapStat[]): string => {
   const has = (label: RegExp): boolean => stats.some((stat) => !stat.loss && label.test(stat.label));
-  if (has(/^towns? taken$/)) return "Conqueror";
+  const net = (gained: RegExp, lost: RegExp): number => stats.reduce((sum, stat) =>
+    sum + (stat.loss ? (lost.test(stat.label) ? -stat.value : 0) : gained.test(stat.label) ? stat.value : 0), 0);
+  const towns = net(/^towns? taken$/, /^towns? lost$/);
+  const tiles = net(/^tiles?$/, /^tiles?$/);
+  if (towns < 0 || (towns === 0 && tiles < 0)) return stats.some((stat) => !stat.loss) ? "Hard fought" : "Until next time";
+  if (towns > 0) return "Conqueror";
   if (has(/^attacks? won$/)) return "Victorious";
-  if (has(/^tiles?$/)) return "A bigger empire";
+  if (tiles > 0) return "A bigger empire";
   if (has(/^built$|^towns? upgraded$/)) return "A stronger empire";
   return stats.some((stat) => !stat.loss) ? "Well played" : "Until next time";
 };
@@ -55,7 +60,7 @@ export type RecapInput = {
 
 const statHtml = (stat: RecapStat, index: number): string => {
   const figure = `${stat.sign}${stat.value.toLocaleString("en-US")}`;
-  return `<li class="hud-v2-recap-stat${stat.loss ? " hud-v2-recap-loss" : ""}" style="--i:${index}"><b data-recap-count="${stat.value}" data-recap-sign="${stat.sign}">${figure}</b><span>${esc(stat.label)}</span></li>`;
+  return `<li class="hud-v2-recap-stat${stat.loss ? " hud-v2-recap-loss" : ""}${figure.length > 7 ? " hud-v2-recap-long" : ""}" style="--i:${index}"><b data-recap-count="${stat.value}" data-recap-sign="${stat.sign}">${figure}</b><span>${esc(stat.label)}</span></li>`;
 };
 
 const CLOSE_LABEL = { app: "Close app", tab: "Close tab" } as const;

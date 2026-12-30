@@ -42,6 +42,10 @@ it("names the visit after the best thing in it", () => {
   expect(title("1 waystation")).toBe("Well played");
   expect(title("−2 tiles")).toBe("Until next time");
   expect(title()).toBe("Until next time");
+  // Review of PR #3434: "A bigger empire" over −300 tiles.
+  expect(title("+2 tiles", "−300 tiles", "8 built")).toBe("Hard fought");
+  expect(title("1 attack won", "3 towns lost")).toBe("Hard fought");
+  expect(title("2 towns taken", "−3 tiles")).toBe("Conqueror");
 });
 
 it("offers the way out each platform has", () => {
