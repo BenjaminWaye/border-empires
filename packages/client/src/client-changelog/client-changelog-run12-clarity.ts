@@ -19,6 +19,7 @@ export const RUN12_CLARITY_ENTRY: ClientChangelogEntry = {
     "Worth doing now leaves out upgrades that would turn a town Unruly.",
     "A group attack says when some tiles' win chances are not known yet.",
     "A build short of a slot links to the Manifest for the building that gives one.",
+    "The march window says when it strikes, the way there included, and a marching flag says how many tiles are left.",
     "Skip guide waits longer for the second tap."
   ]
 };
