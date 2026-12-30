@@ -15,7 +15,7 @@ export const POPUP_TAPS_ENTRY: ClientChangelogEntry = {
     "A Manifest order the server is slow to answer says so, instead of losing its tick without a word.",
     "An explanation with an Open button stays until you tap, so it can't vanish and let your tap buy what is behind it.",
     "On a phone, an unfed town's banner is shorter, so it covers less of the map beside it.",
-    "The 2D map notice waits until the landing page and the first House's letter are closed.",
+    "The 2D map notice waits until the landing page and the first House's letter are closed, and makes way for the Chronicle.",
     "The guide asks for a flag only once there is an enemy it can reach.",
     "The guide no longer asks for a truce while your army marches on a rival.",
     "A town's Garrison button says when you are short of food for it.",

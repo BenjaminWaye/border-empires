@@ -6,9 +6,9 @@ import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-
 import { RENDERER_PROMPT_STORAGE_KEY } from "../client-constants.js";
 import { openReportDialog } from "../client-bug-report/client-bug-report-hud.js";
 import { hasSustainedLowFps } from "../client-fps-monitor/client-fps-monitor.js";
-import { showTwoDimensionalModeNotice } from "../client-renderer-fallback-notice/client-renderer-fallback-notice.js";
+import { showTwoDimensionalModeNotice, stepTwoDimensionalNoticeAside } from "../client-renderer-fallback-notice/client-renderer-fallback-notice.js";
 import { isTrue3DRendererActive, prefers2DRendererMode } from "../client-renderer-mode.js";
-import { noticesHeld } from "../client-notice-gate/client-notice-gate.js";
+import { noticeModalOpen, noticePressRecent } from "../client-notice-gate/client-notice-gate.js";
 import { isSeasonLobbyFullscreenActive } from "../client-season-lobby-fullscreen.js";
 import { switchRenderer } from "../client-renderer-switch/client-renderer-switch.js";
 import type { ClientState, storageSet } from "../client-state/client-state.js";
@@ -37,19 +37,18 @@ let rendererPromptShown = false;
 export const renderRendererPromptOverlay = (deps: RendererPromptOverlayDeps): void => {
   const { state, overlayEl, wsUrl } = deps;
 
-  if (
-    shouldShowTwoDimensionalNotice({
-      prefers2D: prefers2DRendererMode,
-      connectionInitialized: state.connection === "initialized",
-      authSessionReady: state.authSessionReady,
-      profileSetupRequired: state.profileSetupRequired,
-      changelogOpen: state.changelog.open,
-      activityDashboardOpen: briefingInTheWay(state.activityDashboard),
-      coveringSomething: isSeasonLobbyFullscreenActive(state) || document.querySelector(".ae-card") !== null || noticesHeld(document, Date.now())
-    })
-  ) {
-    showTwoDimensionalModeNotice({ onSwitchTo3D: () => switchRenderer("3d") });
-  }
+  const twoDimensionalNoticeFits = shouldShowTwoDimensionalNotice({
+    prefers2D: prefers2DRendererMode,
+    connectionInitialized: state.connection === "initialized",
+    authSessionReady: state.authSessionReady,
+    profileSetupRequired: state.profileSetupRequired,
+    changelogOpen: state.changelog.open,
+    activityDashboardOpen: briefingInTheWay(state.activityDashboard),
+    coveringSomething: isSeasonLobbyFullscreenActive(state) || document.querySelector(".ae-card") !== null || noticeModalOpen(document)
+  });
+  stepTwoDimensionalNoticeAside(!twoDimensionalNoticeFits);
+  // A tap only delays its first showing: hidden on a press, its own buttons went from under the finger.
+  if (twoDimensionalNoticeFits && !noticePressRecent(Date.now())) showTwoDimensionalModeNotice({ onSwitchTo3D: () => switchRenderer("3d") });
 
   const canShowRendererPrompt = shouldShowRendererPrompt({
     dismissed: state.rendererPrompt.dismissed,
