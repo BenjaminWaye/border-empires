@@ -40,6 +40,8 @@ body.hud-v2-compact.v2c-map-overview #scout-drone-pill,
 body.hud-v2-compact.v2c-map-overview #scout-refill-notice,
 body.hud-v2-compact.v2c-map-overview #tutorial-guide-root,
 body.hud-v2-compact.v2c-map-overview #discovery-tip-overlay,
+body.hud-v2-compact.v2c-map-overview .hcb-root,
+body.hud-v2-compact.v2c-map-overview .hcb-crest-pointer,
 body.hud-v2-compact.v2c-map-overview .onb-root { display: none !important; }
 
 /* ---- Header: title, how to use it, close ---- */

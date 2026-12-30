@@ -4,9 +4,9 @@ import { addRememberedBorder } from "../client-map-3d-fogged-mist/client-map-3d-
 import type { OwnershipOverlay } from "../client-map-3d-ownership-overlay.js";
 import { drawMiniMapRememberedRivals } from "../client-minimap/client-minimap-tile-layer.js";
 import { makeFakeCtx } from "../client-minimap/client-minimap.test-helpers.js";
+import { drawExploredLandTint2D } from "../client-resource-lens/client-resource-lens.js";
 import type { Tile } from "../client-types.js";
 import { rememberedBorderSides } from "./client-remembered-borders.js";
-import { drawTileOwnershipAndBreachBorder } from "./client-tile-borders.js";
 
 // Fast playtest run 15 (pt-oldphone): a neighbour's explored land was a faint tint with no border on the main map,
 // and nothing at all on the overview, once the drone had left.
@@ -30,15 +30,12 @@ describe("another House's remembered land", () => {
 
   it("2D: strokes the owner's colour over a dark line", () => {
     const strokes: string[] = [];
-    const ctx = { strokeStyle: "", save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, setLineDash() {}, stroke() { strokes.push(this.strokeStyle); } };
+    const ctx = { strokeStyle: "", save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, setLineDash() {}, fillRect() {}, stroke() { strokes.push(this.strokeStyle); } };
     const tiles = mapOf([land(5, 5)]);
-    const draw = (is3D: boolean): void => drawTileOwnershipAndBreachBorder(tiles.get("5,5"), "fogged", 0, 0, 20, {
-      ...deps(tiles), ctx: ctx as unknown as CanvasRenderingContext2D, is3D, shouldDrawOwnershipBorder: () => true, borderColorForOwner: () => "#8844cc", isTileOwnedByAlly: () => false, borderLineWidthForOwner: () => 2
-    });
-    draw(false);
+    drawExploredLandTint2D(ctx as unknown as CanvasRenderingContext2D, { me: "me", tiles }, tiles.get("5,5")!, () => "#8844cc", 0, 0, 20);
     expect(strokes).toEqual(["rgba(8, 12, 20, 0.6)", "#8844cc"]);
-    draw(true); // the 3D map draws its own
-    expect(strokes).toHaveLength(2);
+    drawExploredLandTint2D(ctx as unknown as CanvasRenderingContext2D, { me: "me", tiles, showResourceOverlay: true }, tiles.get("5,5")!, () => "#8844cc", 0, 0, 20);
+    expect(strokes).toHaveLength(2); // the Resources lens hides borders
   });
 
   it("true 3D: lays one strip along each side where it ends, cut into pieces over a hill", () => {

@@ -1,6 +1,5 @@
 import type { Tile, TileVisibilityState } from "../client-types.js";
 import { clampOwnershipBorderWidth } from "../client-ownership-borders/client-ownership-borders.js";
-import { drawRememberedBorder2D, rememberedBorderSides } from "./client-remembered-borders.js";
 import { drawBreachTornBorder } from "../client-breach-border/client-breach-border.js";
 
 type TileMap = Map<string, Tile>;
@@ -115,9 +114,6 @@ export const drawTileOwnershipAndBreachBorder = (
     deps.ctx.lineWidth = 1;
   } else if (!deps.is3D && tile && vis === "visible" && isOutlinedFrontierTile(tile)) {
     drawFrontierTerritoryEdge(deps.ctx, tile, px, py, size, deps);
-  } else if (!deps.is3D && tile && vis === "fogged" && deps.shouldDrawOwnershipBorder(tile)) {
-    const sides = rememberedBorderSides(tile, deps);
-    if (sides) drawRememberedBorder2D(deps.ctx, sides, deps.borderColorForOwner(tile.ownerId!, tile.ownershipState), px, py, size, clampOwnershipBorderWidth(2, size));
   }
 
   if (breached && breachSides) {

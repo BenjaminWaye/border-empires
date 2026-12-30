@@ -33,10 +33,11 @@ export const drawRememberedBorder2D = (ctx: CanvasRenderingContext2D, sides: Bor
   const x1 = px + 1, y1 = py + 1, x2 = px + size - 2, y2 = py + size - 2;
   const trace = (): void => {
     ctx.beginPath();
-    if (sides.top) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); }
-    if (sides.right) { ctx.moveTo(x2, y1); ctx.lineTo(x2, y2); }
-    if (sides.bottom) { ctx.moveTo(x2, y2); ctx.lineTo(x1, y2); }
-    if (sides.left) { ctx.moveTo(x1, y2); ctx.lineTo(x1, y1); }
+    // Each side runs edge to edge, so a straight border has no gap between two tiles.
+    if (sides.top) { ctx.moveTo(px, y1); ctx.lineTo(px + size, y1); }
+    if (sides.right) { ctx.moveTo(x2, py); ctx.lineTo(x2, py + size); }
+    if (sides.bottom) { ctx.moveTo(px, y2); ctx.lineTo(px + size, y2); }
+    if (sides.left) { ctx.moveTo(x1, py); ctx.lineTo(x1, py + size); }
     ctx.stroke();
   };
   ctx.save();
