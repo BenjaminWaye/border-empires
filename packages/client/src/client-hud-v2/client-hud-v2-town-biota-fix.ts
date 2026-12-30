@@ -13,6 +13,7 @@ import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, TECH_REQUIREMENTS_BY_STRUCTURE
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { townPopulationMultiplier } from "@border-empires/game-domain";
 import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
+import type { FirstOpenTech } from "./client-hud-v2-first-open-tech.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 
 const esc = (text: string): string =>
@@ -81,13 +82,17 @@ export type BiotaFix = { label: string; attrs: string; vivarium?: true };
  */
 export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
   const goto = (label: string, x: number, y: number): BiotaFix => ({ label: `${label} (${x}, ${y})`, attrs: `data-v2-town-goto="${x},${y}"` });
+  // The Manifest that can be commissioned now, and how many the goal takes.
+  const research = (first: FirstOpenTech | undefined, techId: string, techName: string): BiotaFix => first && first.of > 1
+    ? { label: `Research ${first.techName} (1 of ${first.of})`, attrs: `data-view-tech="${esc(first.techId)}"` }
+    : { label: `Research ${techName}`, attrs: `data-view-tech="${esc(techId)}"` };
   for (const step of steps) {
     switch (step.kind) {
       case "vivarium":
-        if (!step.researched) return { label: "Research Census Office", attrs: `data-view-tech="${esc(TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!)}"`, vivarium: true };
+        if (!step.researched) return { ...research(step.first, TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!, "Census Office"), vivarium: true };
         if (step.plots === "full" || step.plots === "garrison") continue;
         return { label: "Build Vivarium", attrs: `data-v2-town-build="build_vivarium"`, vivarium: true };
-      case "research": return { label: `Research ${step.techName}`, attrs: `data-view-tech="${esc(step.techId)}"` };
+      case "research": return research(step.first, step.techId, step.techName);
       case "build": return goto("Build Estate at", step.x, step.y);
       case "owned": return goto("Go to your biota", step.x, step.y);
       case "garrison": return goto("Garrison biota at", step.x, step.y);

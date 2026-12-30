@@ -15,6 +15,8 @@ export const RUN12_CLARITY_ENTRY: ClientChangelogEntry = {
     "Long names in the Manifest tree take two lines.",
     "A drone report you have read stays closed after you open another screen.",
     "Tapping anywhere on a House Charge card keeps it.",
+    "A town short of sedative biota points to the Manifest you can commission first, not a locked one.",
+    "Worth doing now leaves out upgrades that would turn a town Unruly.",
     "Skip guide waits longer for the second tap."
   ]
 };

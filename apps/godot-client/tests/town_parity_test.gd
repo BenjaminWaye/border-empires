@@ -409,15 +409,18 @@ static func _agenda(check: Callable) -> void:
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
 	# Regression (fast playtest run 11): the agenda recommended an upgrade its own card warned against.
 	session.tiles[TOWN]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
-	var upgrade := func() -> String: return String(HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return item["kind"] == "town_upgrade")[0]["sub"])
-	check.call(upgrade.call() == "500 Coin · Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly says so (%s)" % upgrade.call())
+	var upgrade := func() -> Dictionary: return HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return String(item["kind"]).begins_with("town_upgrade"))[0]
+	check.call(upgrade.call()["kind"] == "town_upgrade_saving" and upgrade.call()["sub"] == "Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly is not worth doing now (%s)" % upgrade.call())
 	session.player["resourceSlots"]["bonusSupply"] = {"supply": {"LUXURY_BIOTA": 1}}
-	check.call(upgrade.call() == "500 Coin · you have 1,000", "and says nothing of it once supplied")
+	check.call(upgrade.call()["kind"] == "town_upgrade" and upgrade.call()["sub"] == "500 Coin · you have 1,000", "and says nothing of it once supplied")
 	session.tiles[_at(25, 25)] = _town("TOWN", "Bray")
 	session.tiles[_at(25, 25)]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
 	session.own_towns[_at(25, 25)] = true
 	session.player["resourceSlots"].erase("bonusSupply")
-	check.call(upgrade.call().ends_with(" · 2 will be Unruly"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	check.call(String(upgrade.call()["title"]).ends_with(" once they have biota"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	# Regression (run 12, pt-oldphone): "Research Census Office" opened a locked page needing two more Manifests.
+	session.tech_catalog = [{"id": "c", "name": "Census", "tier": 3, "prereqIds": ["b"]}, {"id": "b", "name": "Corps", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
+	check.call(HudScreenTownExtras.first_open_tech(session, "c") == {"tech": "a", "name": "Reserve", "of": 3}, "the first Manifest on the way to a locked one")
 	# Regression (same run, pt-explorer): "Need 10000 manpower" for a town just across a channel.
 	session.player["manpowerCap"] = 1410
 	var route := PackedInt32Array([_at(1, 1), _at(2, 1), _at(3, 1)])

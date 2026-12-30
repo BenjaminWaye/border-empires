@@ -105,7 +105,7 @@ func steps(status: Dictionary) -> Array:
 	var state := BuildCatalogState.new(session)
 	var has_charter := state.researched(charter)
 	if not has_charter:
-		out.append({"kind": "research", "tech": charter, "name": state.tech_name(charter)})
+		out.append({"kind": "research", "tech": charter, "name": state.tech_name(charter), "first": first_open_tech(session, charter)})
 	var breakdown: Variant = session.player.get("manpowerBreakdown")
 	var others := 0
 	for entry: Variant in breakdown.get("biotaTowns", []) if breakdown is Dictionary else []:
@@ -139,7 +139,7 @@ func steps(status: Dictionary) -> Array:
 		out.append(_at("capture", found["seen"]))
 	else:
 		out.append({"kind": "more" if owns_any else "search"})
-	var vivarium := {"kind": "vivarium", "researched": state.researched(String(BuildCatalogState.action("build_vivarium").get("tech", ""))), "plots": _vivarium_plots(state)}
+	var vivarium := {"kind": "vivarium", "researched": state.researched(String(BuildCatalogState.action("build_vivarium").get("tech", ""))), "plots": _vivarium_plots(state), "first": first_open_tech(session, String(BuildCatalogState.action("build_vivarium").get("tech", "")))}
 	if found.has("idle") or found.has("inactive") or found.has("building"):
 		out.append(vivarium)
 		return out
@@ -209,6 +209,42 @@ func step_text(step: Dictionary) -> String:
 	return "%s a Vivarium on this town's support tiles %s%s" % ["Build" if lead else "Or build", gives, note]
 
 
+## The Manifest that can be commissioned now, and how many the goal takes: the goal's own page is locked until then.
+func _research(step: Dictionary, tech: String, tech_name: String) -> Array:
+	var first: Dictionary = step.get("first", {})
+	if int(first.get("of", 0)) > 1:
+		return ["Research %s (1 of %d)" % [first["name"], first["of"]], screen.open_tech.bind(String(first["tech"]))]
+	return ["Research %s" % tech_name, screen.open_tech.bind(tech)]
+
+
+## firstOpenTech (client-hud-v2-first-open-tech.ts): {tech, name, of}, or {} once the goal is held.
+static func first_open_tech(live: LiveSession, goal: String) -> Dictionary:
+	var by_id := {}
+	for tech: Variant in live.tech_catalog:
+		if tech is Dictionary:
+			by_id[String(tech.get("id", ""))] = tech
+	var missing := {}
+	var queue: Array[String] = [goal]
+	while not queue.is_empty():
+		var id: String = queue.pop_back()
+		if live.has_tech(id) or missing.has(id) or not by_id.has(id):
+			continue
+		missing[id] = true
+		for before: Variant in _prereqs(by_id[id]):
+			queue.append(String(before))
+	var open: Array = missing.keys().map(func(id: String) -> Dictionary: return by_id[id]).filter(func(tech: Dictionary) -> bool:
+		return _prereqs(tech).all(func(id: Variant) -> bool: return live.has_tech(String(id))))
+	if open.is_empty():
+		return {}
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("tier", 0)) < int(b.get("tier", 0)) if int(a.get("tier", 0)) != int(b.get("tier", 0)) else String(a.get("name", "")).naturalnocasecmp_to(String(b.get("name", ""))) < 0)
+	return {"tech": String(open[0].get("id", "")), "name": String(open[0].get("name", "")), "of": missing.size()}
+
+
+static func _prereqs(tech: Dictionary) -> Array:
+	return tech["prereqIds"] if tech.get("prereqIds") is Array else []
+
+
 ## biotaFix: the first step one tap acts on, as [label, Callable], or [].
 func fix(list: Array) -> Array:
 	for step: Dictionary in list:
@@ -216,12 +252,12 @@ func fix(list: Array) -> Array:
 		match String(step["kind"]):
 			"vivarium":
 				if not step["researched"]:
-					return ["Research Census Office", screen.open_tech.bind(String(BuildCatalogState.action("build_vivarium").get("tech", "")))]
+					return _research(step, String(BuildCatalogState.action("build_vivarium").get("tech", "")), "Census Office")
 				if step["plots"] in ["full", "garrison"]:
 					continue
 				return ["Build Vivarium", screen.pick_build.bind("build_vivarium")]
 			"research":
-				return ["Research %s" % step["name"], screen.open_tech.bind(String(step["tech"]))]
+				return _research(step, String(step["tech"]), String(step["name"]))
 			"build":
 				return ["Build Estate at %s" % at, _goto.bind(step["index"])]
 			"owned":

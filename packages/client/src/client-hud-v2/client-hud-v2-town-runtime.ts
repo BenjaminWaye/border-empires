@@ -103,6 +103,7 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
     tiles: state.tiles.values(),
     techIds: state.techIds,
     techName: state.techCatalog.find((tech) => tech.id === techId)?.name,
+    techs: state.techCatalog,
     otherTownsSlots,
     from: town,
     plots
