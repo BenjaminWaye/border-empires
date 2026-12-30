@@ -2,6 +2,7 @@ import { MARCH_SHORT_OF_MANPOWER } from "../client-march-arrival/client-march-ar
 import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, wrappedChebyshevDistance, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
+import { fillDurationText } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
 import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
@@ -28,6 +29,8 @@ export type ManpowerPanelMusterFlag = {
   drawnRecently?: number | undefined;
   /** Manpower/min this flag is drawing from the pool right now; 0 when full or the pool is empty. */
   refillPerMin?: number | undefined;
+  /** MARCH: time until its strike, as far as this map shows (client-march-eta.ts). */
+  strikeInMs?: number | undefined;
   mode: "HOLD" | "ADVANCE" | "MARCH";
   targetX?: number | undefined;
   targetY?: number | undefined;
@@ -81,11 +84,11 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "healing"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "strikeInMs" | "healing"
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${arrivalText(flag)}${flag.healing ? ` ${flag.healing}` : ""}`;
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${whenText(flag)}${flag.healing ? ` ${flag.healing}` : ""}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -124,6 +127,10 @@ const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
   return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}${short}.`;
 };
 
+/** When a march fights for its target: a flag that fills from the pool counts its filling too, one of regiments only the way there. */
+const whenText = (flag: Parameters<typeof musterStatusText>[0]): string =>
+  flag.strikeInMs !== undefined && !flagsFillFromRegimentsOnly() ? ` Strikes in ~${fillDurationText(flag.strikeInMs)}.` : arrivalText(flag);
+
 /** "3 regiments" with regiments on, else "300 manpower". */
 const heldText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "regiments">): string => {
   if (!flagsFillFromRegimentsOnly() || !flag.regiments) return `${Math.floor(flag.amount)} manpower`;
@@ -156,6 +163,8 @@ const musterBaseStatusText = (
     return flag.fightX !== undefined && flag.fightY !== undefined
       // The flag reports its target from the first step of the walk ("Fighting nearby" for minutes: playtest 2026-12-29).
       ? `${regiments ? "Attacking" : "Fighting at"} (${flag.fightX}, ${flag.fightY})${countSuffix}.`
+      // A march between two known steps is on its way: it read "Fighting nearby" for minutes over empty land (fast playtest run 15, pt-predator).
+      : flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined ? `Marching toward (${flag.targetX}, ${flag.targetY})${countSuffix}.`
       : `${regiments ? "Attacking" : "Fighting nearby"}${countSuffix}.`;
   }
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
@@ -171,6 +180,7 @@ const musterBaseStatusText = (
     // A march keeps the reason its last search left until its first step is planned: "No target within range" read as a
     // failed order seconds after giving it (fast playtest run 15, pt-warlord).
     if (flag.noTargetInRange && flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `Planning the march to (${flag.targetX}, ${flag.targetY}) — ${remainingS}s.`;
+    if (flag.noTargetInRange && flag.focus === "TOWNS") return `No enemy town in range — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     // Nothing to plan with: it said "Planning next move — 2s" over and over.
     if (regiments && (flag.regiments?.length ?? 0) === 0) return emptyFlagNote(flag) || "Waiting for regiments.";

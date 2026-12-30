@@ -11,8 +11,8 @@ import { applyGatewayTileUpdate, type GatewayTileSyncDeps, type GatewayTileUpdat
 import { applyLostTileMemory } from "../client-lost-tile-memory/client-lost-tile-memory.js";
 import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
 
-// The server keeps at most 1000 structure and 1000 resource tiles per player (remembered-tiles-store.ts).
-const REMEMBERED_TILES_MAX = 2_000;
+// The server keeps at most 1000 structure, 1000 resource and 1500 bare House-land tiles per player (remembered-tiles-store.ts).
+const REMEMBERED_TILES_MAX = 3_500;
 
 const REMEMBERED_FIELDS = ["resource", "town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "waystation", "afc", "naturalWonder"] as const satisfies readonly (keyof Tile)[];
 

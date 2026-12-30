@@ -4,7 +4,7 @@ import type { RelicMapHint } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { setTrue3DRendererActive } from "../client-renderer-mode.js";
 import { relicPlatePassesTaps } from "./relic-site-plate-model.js";
-import { createRelicSitePlates } from "./relic-site-plates.js";
+import { createRelicSitePlates, openRelicSiteCardAt } from "./relic-site-plates.js";
 
 const stateWith = (hint: RelicMapHint): ClientState => ({
   me: "me", meName: "Me", playerNames: new Map(), leaderboard: { overall: [], byTiles: [], byIncome: [], bySettledTiles: [], byTechs: [] }, playerColors: new Map(),
@@ -40,6 +40,26 @@ describe("relic site plates on screen", () => {
       expect(wake.classList.contains("is-passive")).toBe(true);
     });
   }
+});
+
+// Fast playtest run 16 (pt-grandparent): the card covered the town the guide named, and had nothing to close it with.
+describe("relic card", () => {
+  it("closes from its own button", () => {
+    setTrue3DRendererActive(false);
+    const host = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    host.append(canvas); document.body.append(host);
+    const state = { ...stateWith({ x: 10, y: 12, kind: "RELIC" }), discoveredTiles: new Set(["10,12"]) } as unknown as ClientState;
+    const plates = createRelicSitePlates(canvas, state, { renderHud: () => {}, requestViewRefresh: () => {}, wrapX: (x) => x, wrapY: (y) => y });
+    const draw = (): void => plates.render({ size: 32, project: () => ({ sx: 0, sy: 0 }) }, true);
+    expect(openRelicSiteCardAt(state, 10, 12)).toBe(true);
+    draw();
+    const card = host.querySelector<HTMLElement>(".relic-card")!;
+    expect(card.hidden).toBe(false);
+    card.querySelector<HTMLButtonElement>("[data-relic-close]")!.click();
+    draw();
+    expect(card.hidden).toBe(true);
+  });
 });
 
 describe("relicPlatePassesTaps", () => {

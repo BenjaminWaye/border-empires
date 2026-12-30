@@ -125,7 +125,7 @@ describe("describeMarchWinChance", () => {
     const state = stateWith([["2,0", settledEnemy(2, 0)]]);
     const text = describeMarchWinChance(state, { x: 2, y: 0 }, keyFor, { committedManpower: 60, baseMusterCost: 60 });
     expect(text).toMatch(/^Win chance \d+% at \(2, 0\)/);
-    expect(text).toContain("commits 60 manpower");
+    expect(text).toContain("60 manpower spent, win or lose");
   });
 
   it("rises as the slider commits more manpower", () => {

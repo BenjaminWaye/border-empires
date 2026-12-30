@@ -169,7 +169,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const ownershipOverlay = createOwnershipOverlay(scene, MAX_VISIBLE_TILES, undefined, undefined, undefined, undefined, { settledEdgeGlow: DEFAULT_SETTLED_EDGE_GLOW, frontierHatch: DEFAULT_FRONTIER_HATCH }); const prospectClues = createProspectClueLayer(scene, MAX_VISIBLE_TILES);
   const frontierDecayPulse = createFrontierDecayPulseTracker(); const barbarianFrontierTint = createBarbarianFrontierTintTracker();
   const fogOverlays = createFogOverlays(scene, MAX_VISIBLE_TILES, atmosphere.foggedMist.edgeUniforms, atmosphere.foggedMist.hazeUniforms); // remembered land's slate wash + last-known-owner tint
-  const { fogDarkenOverlay, fogOwnershipOverlay } = fogOverlays;
+  const { fogDarkenOverlay, fogOwnershipOverlay, rememberedBorderOverlay } = fogOverlays;
   await deps.onStage?.("structures");
   const townOverlay = createTownOverlay(scene, MAX_VISIBLE_TILES, atmosphere.buildingEnvironmentTexture);
   const roadOverlay = createMonorailRoadOverlay(scene, { envMap: atmosphere.buildingEnvironmentTexture, wrapX: deps.wrapX, wrapY: deps.wrapY, qualityTier, ownerColorAt: monorailOwnerColorAt(deps.state.tiles, deps.keyFor, deps.effectiveOverlayColor) }); // town links: maglev freight line
@@ -588,7 +588,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     forest.clear(); tropicalForest.clear();
     ownershipOverlay.clear(); prospectClues.clear(); frontierDecayPulse.reset(); barbarianFrontierTint.reset(Date.now());
     fogDarkenOverlay.clear();
-    fogOwnershipOverlay.clear();
+    fogOwnershipOverlay.clear(); rememberedBorderOverlay.clear();
     townOverlay.clear();
     district.clear(window);
     roadOverlay.clear(window, roadDirsAt);
@@ -630,7 +630,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     ambaricTransformerOverlay.clear();
     tileIntel3D.begin(deps.state);
     const harbourFrame = buildHarbourFrame(deps.state, deps.keyFor, terrainForWorldTile);
-    const exploredLandDeps = { state: deps.state, fogDarkenOverlay, fogOwnershipOverlay, ownerColor: deps.effectiveOverlayColor, scratch: tmpOwnerColor, cornerYAt: (x: number, y: number) => heightfield.cornerYAt(x, y), rise: OWNERSHIP_RISE_ABOVE_HEIGHTFIELD, isHillsAt: isHillsTile, hillNeighborsAt: (x: number, y: number) => hillNeighborFlagsAt(x, y, isHillsTile, deps.wrapX, deps.wrapY), hillCutAt };
+    const exploredLandDeps = { state: deps.state, fogDarkenOverlay, fogOwnershipOverlay, rememberedBorderOverlay, borders: { me: deps.state.me, tiles: deps.state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY }, ownerColor: deps.effectiveOverlayColor, scratch: tmpOwnerColor, cornerYAt: (x: number, y: number) => heightfield.cornerYAt(x, y), rise: OWNERSHIP_RISE_ABOVE_HEIGHTFIELD, isHillsAt: isHillsTile, hillNeighborsAt: (x: number, y: number) => hillNeighborFlagsAt(x, y, isHillsTile, deps.wrapX, deps.wrapY), hillCutAt };
     const rememberedBuildingContext = { state: deps.state, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, terrainAt: terrainForWorldTile, elevationAt: (x: number, y: number) => heightfield.elevationAt(x, y), dockEndpointKeys: harbourFrame.dockEndpointKeys, rebuildStartAt, afcPadSurfaceY };
     const selectedCoord = deps.state.selected;
     let selectedOwnershipDebug: Record<string, unknown> | undefined;
@@ -883,7 +883,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     forest.commit(); tropicalForest.commit();
     ownershipOverlay.commit(); prospectClues.commit();
     fogDarkenOverlay.commit();
-    fogOwnershipOverlay.commit();
+    fogOwnershipOverlay.commit(); rememberedBorderOverlay.commit();
     townOverlay.commit();
     district.commit(window);
     roadOverlay.commit();
@@ -1136,7 +1136,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     renderer.dispose();
     ownershipOverlay.dispose(); prospectClues.dispose();
     fogDarkenOverlay.dispose();
-    fogOwnershipOverlay.dispose();
+    fogOwnershipOverlay.dispose(); rememberedBorderOverlay.dispose();
     selectedMarker.geometry.dispose();
     hoverMarker.geometry.dispose();
     (selectedMarker.material as LineBasicMaterial).dispose();

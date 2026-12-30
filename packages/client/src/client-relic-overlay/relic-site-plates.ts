@@ -105,7 +105,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       cardFor = signature;
       card.innerHTML =
         `<div class="relic-card-head"><span class="relic-plate-badge">${DIAMOND}</span><div><div class="relic-card-title"></div><div class="relic-card-detail"></div></div>` +
-        `<button type="button" class="relic-card-help" data-relic-help aria-label="What is this?" aria-expanded="false">?</button></div>` +
+        `<button type="button" class="relic-card-help" data-relic-help aria-label="What is this?" aria-expanded="false">?</button><button type="button" class="relic-card-help relic-card-close" data-relic-close aria-label="Close">✕</button></div>` +
         `<p class="relic-card-explainer" hidden></p>` +
         `<div class="relic-card-where">(${plate.x}, ${plate.y})</div>` +
         `<div class="relic-card-actions"><button type="button" data-relic-show>Show</button>${canScout ? "<button type=\"button\" data-relic-scout>Send scout</button>" : ""}</div>`;
@@ -124,6 +124,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       (card.querySelector("[data-relic-show]") as HTMLButtonElement).onclick = (event) => {
         event.stopPropagation(); openKey = undefined; centerOn(plate.x, plate.y); actions.renderHud();
       };
+      (card.querySelector("[data-relic-close]") as HTMLButtonElement).onclick = (event) => { event.stopPropagation(); closeOnMapPress(); actions.renderHud(); };
       const scout = card.querySelector("[data-relic-scout]") as HTMLButtonElement | null;
       if (scout) scout.onclick = (event) => {
         event.stopPropagation(); openKey = undefined;

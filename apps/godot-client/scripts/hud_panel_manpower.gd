@@ -294,7 +294,7 @@ func _flags(column: VBoxContainer, manpower: float, cap: float, now: float) -> v
 		var amount := float(muster.get("amount", 0))
 		_observe(key, muster, now)
 		var per_min := float(muster.get("ratePerMin", 0))
-		rows.append({"x": x, "y": y, "amount": amount, "cap": flag_cap, "strike": _strike(muster, now), "status": orders.flag_status(index),
+		rows.append({"x": x, "y": y, "amount": amount, "cap": flag_cap, "strike": _strike(muster, now), "status": orders.flag_status(index, true),
 			"drawn": _drawn(key, now), "refill": per_min if per_min > 0.0 and amount < flag_cap - 0.5 and manpower > 0.0 else 0.0})
 	for key: String in draw_log.keys():
 		if not seen.has(key):

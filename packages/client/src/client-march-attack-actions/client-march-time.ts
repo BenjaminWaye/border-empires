@@ -38,9 +38,13 @@ export const marchTravelMs = (route: readonly MarchStep[]): number =>
     return kind === "CLAIM" ? total + Math.max(CLAIM_PACE_MS, FRONTIER_CLAIM_MS + there) : total;
   }, 0);
 
-/** "Strikes in ~12m, 13 tiles away". Fights on the way spend what filled, so the flag fills again; otherwise it fills as it walks. */
-export const marchStrikeNote = (fillMs: number, route: readonly MarchStep[]): string => {
+/** Time to the strike. Fights on the way spend what filled, so the flag fills again; otherwise it fills as it walks. */
+export const marchStrikeMs = (fillMs: number, route: readonly MarchStep[]): number => {
   const crossing = marchTravelMs(route);
-  const total = route.filter(({ kind }) => kind === "FIGHT").length > 1 ? crossing + fillMs : Math.max(crossing, fillMs);
-  return `Strikes in ~${fillDurationText(total)}, ${route.length} ${route.length === 1 ? "tile" : "tiles"} away${fillMs > 0 ? ` · ${FILL_WHILE_ATTACKABLE}` : ""}`;
+  return route.filter(({ kind }) => kind === "FIGHT").length > 1 ? crossing + fillMs : Math.max(crossing, fillMs);
+};
+
+/** "Strikes in ~12m, 13 tiles away". */
+export const marchStrikeNote = (fillMs: number, route: readonly MarchStep[]): string => {
+  return `Strikes in ~${fillDurationText(marchStrikeMs(fillMs, route))}, ${route.length} ${route.length === 1 ? "tile" : "tiles"} away${fillMs > 0 ? ` · ${FILL_WHILE_ATTACKABLE}` : ""}`;
 };

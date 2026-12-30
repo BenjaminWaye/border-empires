@@ -420,11 +420,12 @@ static func _agenda(check: Callable) -> void:
 	check.call(note.call(20000.0) == "City needs sedative biota: 0 of 1" and note.call(100000.0) == "", "a growing town says what its next tier will be short of (%s)" % note.call(20000.0))
 	# Regression (run 15, pt-grandparent): the line did nothing when tapped, and "these" named no land.
 	var fold := VBoxContainer.new()
-	HudScreenTownLeft._fold(fold, "need", "what")
+	var acts: Array[Control] = [Control.new()]
+	HudScreenTownLeft._fold(fold, "need", "what", acts)
 	var tap := InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
 	(fold.get_child(0) as Control).gui_input.emit(tap)
-	check.call((fold.get_child(1) as Control).visible, "tapping the biota need says what biota is")
+	check.call((fold.get_child(1) as Control).visible and acts[0].visible, "tapping the biota need says what biota is and offers the first step")
 	fold.free()
 	check.call(HudScreenTownBar.short_label("FISH") == "Garrison fish tiles automatically" and HudScreenTownBar.short_label("towns") == "Garrison towns and docks automatically", "the town bar names the land it garrisons")
 	var upgrade := func() -> Dictionary: return HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return String(item["kind"]).begins_with("town_upgrade"))[0]

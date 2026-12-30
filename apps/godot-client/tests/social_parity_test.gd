@@ -124,6 +124,7 @@ static func _demand_words(check: Callable) -> void:
 	check.call(offer["kind"] == "fealty" and offer["label"] == "Support their claim" and offer["send"]["fealtyStanding"] == "SWEAR", "a demand asks for support of its claim")
 	var truce := card.proposal({"voice": "TRUCE", "houseName": "House Coppergate", "targetPlayerId": "ai-3", "prices": {"alliance": 40, "truce12": 14}})
 	check.call(truce["label"] == "Accept 12h truce" and truce["send"]["durationHours"] == 12, "a truce says how long it lasts (%s)" % truce["label"])
+	check.call(SocialEnvoyCard.price_note({"price": 1}, 10.0, 10.0) == "Leaves 9 coin · next Manifest 10 coin" and SocialEnvoyCard.price_note(truce, 100.0, 10.0) == "", "a price that takes the next Manifest out of reach says what is left")
 	check.call(not card.with_counter(truce, "ai-3").has("counters"), "terms answer no offer when none is waiting")
 	social.session.social = {"truceRequests": [{"id": "t-9", "fromPlayerId": "ai-9"}, {"id": "t-1", "fromPlayerId": "ai-3"}]}
 	check.call(card.with_counter(truce, "ai-3").get("counters") == {"kind": "truce", "requestId": "t-1"}, "accepting an envoy's truce replaces that House's waiting offer")
@@ -167,6 +168,8 @@ static func _seen_first(check: Callable) -> void:
 	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
 	envoy.answer("LATER")
 	envoy._quiet_until = Time.get_ticks_msec()
+	envoy._fight_until = social.session.now_ms() - 1000.0
+	check.call(envoy.current().is_empty(), "an envoy lets the word on a fight just ended be read first")
 	envoy._on_raw("COMBAT_START", {"commandId": MarchTally.STRIKE_PREFIX + "1", "resolvesAt": social.session.now_ms() + 60000.0})
 	check.call(envoy.current().is_empty(), "an envoy waits while our own strike is under way")
 	envoy._held_since -= SocialEnvoy.FIGHT_HOLD_MS

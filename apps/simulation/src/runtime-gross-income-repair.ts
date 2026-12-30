@@ -5,6 +5,8 @@ import { createAiRuntimePlayer, createHumanRuntimePlayer, isAiPlayerId } from ".
 export type GrossIncomeRepairContext = {
   players: Map<string, RuntimePlayer>;
   hasTerritory: (playerId: string) => boolean;
+  /** The season's AFC upgrade rules; a rebuilt record without them could install no upgrade at all. */
+  afcUpgradeRuleset?: "afc-v1" | undefined;
   ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean;
 };
 
@@ -39,7 +41,7 @@ export const repairZeroGrossIncomeSettlements = (
       if (!ctx.hasTerritory(playerId)) continue;
       // A record rebuilt from existing territory is an established player, not a new join: keep the legacy
       // all-on behavior, and never grant the new-empire landing manpower reserve (they already had it).
-      player = { ...(isAiId ? createAiRuntimePlayer(playerId) : { ...createHumanRuntimePlayer(playerId), autoSettle: { ...DEFAULT_AUTO_SETTLE_PREFS } }), landingReserveGranted: true };
+      player = { ...(isAiId ? createAiRuntimePlayer(playerId) : { ...createHumanRuntimePlayer(playerId), autoSettle: { ...DEFAULT_AUTO_SETTLE_PREFS } }), landingReserveGranted: true, ...(ctx.afcUpgradeRuleset ? { afcUpgradeRuleset: ctx.afcUpgradeRuleset } : {}) };
       ctx.players.set(playerId, player);
     } else if (isAiId && !player.isAi) {
       player = { ...player, isAi: true };

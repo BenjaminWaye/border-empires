@@ -11,6 +11,8 @@ static func run(check: Callable) -> void:
 	check.call(scout.chips().size() == 1, "scout report: no coin chip when nothing was paid")
 	# Review of #3432: only the web let go of a report the player had read; here it came back after every screen.
 	check.call(OrdersScout.read_already({"at": 1000.0}, 6000.0) and not OrdersScout.read_already({"at": 1000.0}, 5000.0) and not OrdersScout.read_already({"at": 1000.0, "viewed": false}, 90000.0), "scout report: one read for five seconds doesn't come back")
+	# Fast playtest run 16 (pt-techtree): it lay over the tile sheet's title and its ✕ on a phone.
+	check.call(OrdersScout.report_waits(false, true, true) and not OrdersScout.report_waits(false, true, false) and not OrdersScout.report_waits(false, false, true) and OrdersScout.report_waits(true, false, false), "scout report: waits for an open tile sheet on a phone only")
 	_cards_wait(check)
 
 
