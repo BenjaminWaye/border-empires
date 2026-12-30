@@ -168,6 +168,8 @@ static func _seen_first(check: Callable) -> void:
 	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
 	envoy.answer("LATER")
 	envoy._quiet_until = Time.get_ticks_msec()
+	envoy._fight_until = social.session.now_ms() - 1000.0
+	check.call(envoy.current().is_empty(), "an envoy lets the word on a fight just ended be read first")
 	envoy._on_raw("COMBAT_START", {"commandId": MarchTally.STRIKE_PREFIX + "1", "resolvesAt": social.session.now_ms() + 60000.0})
 	check.call(envoy.current().is_empty(), "an envoy waits while our own strike is under way")
 	envoy._held_since -= SocialEnvoy.FIGHT_HOLD_MS

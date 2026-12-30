@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   actionMarkerLifeMs, ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
-  actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
+  actionMarkerOpacity, FIGHT_RESULT_READ_MS, fightResultShowing, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
 } from "./client-action-markers.js";
 
 afterEach(() => resetActionMarkers());
@@ -90,5 +90,15 @@ describe("action markers", () => {
     expect(liveActionMarkers(1_000, false).map((m) => m.label)).toEqual(["Masonry docked"]);
     expect(liveActionMarkers(1_500, false).map((m) => m.label)).toEqual(["Trade docked"]);
     expect(pendingActionMarkers()).toHaveLength(1);
+  });
+
+  // Fast playtest run 16 (pt-predator): a House's first envoy opened over "Camp taken" the moment it came up.
+  it("says a fight's result is being read, for its first seconds only, and not for other markers", () => {
+    showActionMarker(1, 1, "Garrisoned", 100);
+    expect(fightResultShowing(200)).toBe(false);
+    showActionMarker(2, 2, "Camp taken · +35 coin", 1_000, 0, true);
+    liveActionMarkers(1_000, false);
+    expect(fightResultShowing(1_000 + FIGHT_RESULT_READ_MS - 1)).toBe(true);
+    expect(fightResultShowing(1_000 + FIGHT_RESULT_READ_MS)).toBe(false);
   });
 });
