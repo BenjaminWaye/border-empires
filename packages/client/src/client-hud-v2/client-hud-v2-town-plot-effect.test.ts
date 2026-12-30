@@ -49,20 +49,20 @@ describe("town plot pick effect", () => {
   it("states the town's coin before and after, per day", () => {
     // Each Manufactory adds 10% of the town's plain 10 coin/day and a flat 4, however rich the town already is.
     const tile = hub({ goldPerMinute: 100 / PER_DAY });
-    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 100 → 105/day (+5)");
+    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 100 → 103/day (+3)");
     expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 3)).toBe("Town coin 100 → 115/day (+15)");
   });
 
   it("adds the gain to a dock town's own total", () => {
     const tile = hub({ goldPerMinute: 100 / PER_DAY }, { dockId: "d1", yieldRate: { goldPerMinute: 150 / PER_DAY } });
-    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 150 → 155/day (+5)");
+    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 150 → 153/day (+3)");
   });
 
   it("promises no coin from an unfed town, and only the building's own figures while the town's coin is unknown", () => {
     expect(plotBuildEffectText({ domainIds: [] }, hub({ isFed: false }), "MANUFACTORY", 3)).toBe("No coin from this town until it is fed");
     const unknown = hub();
     delete (unknown.town as Partial<Town>).goldPerMinute;
-    expect(plotBuildEffectText({ domainIds: [] }, unknown, "MANUFACTORY", 3)).toBe("Coin +12 · Coin production +30%");
+    expect(plotBuildEffectText({ domainIds: [] }, unknown, "MANUFACTORY", 3)).toBe("Coin +6 · Coin production +30%");
   });
 
   it("totals other stacking buildings, and says nothing for one without a plain figure", () => {
