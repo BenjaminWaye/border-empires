@@ -96,6 +96,7 @@ type TileScan = {
   manufactoryInstalled: boolean;
   /** Another House's land (not Planetary Defense) is among the known tiles. */
   rivalHouseMet: boolean;
+  marchingOnRival: boolean;
   ownsBuiltStructure: boolean;
   ownsRelayBeacon: boolean;
   musterFlagTiles: Array<{ x: number; y: number }>;
@@ -150,6 +151,7 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
   const musterFlagTiles: Array<{ x: number; y: number }> = [];
   let manufactoryInstalled = false;
   let rivalHouseMet = false;
+  let marchingOnRival = false;
   const waystationGiftTechIds = new Set<string>();
   const buildCandidates: Array<{ x: number; y: number }> = [];
   const musterCandidates: Array<{ x: number; y: number }> = [];
@@ -169,7 +171,11 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
     if (tile.ownerId !== me) continue;
     if (isOwnBuiltStructure(tile, me)) ownsBuiltStructure = true;
     if (tile.economicStructure?.type === "RELAY_BEACON") ownsRelayBeacon = true;
-    if (tile.muster?.ownerId === me) musterFlagTiles.push({ x: tile.x, y: tile.y });
+    if (tile.muster?.ownerId === me) {
+      musterFlagTiles.push({ x: tile.x, y: tile.y });
+      const { mode, targetX, targetY } = tile.muster;
+      if (mode === "MARCH" && targetX !== undefined && targetY !== undefined && isMeetablePlayerId(tiles.get(tileKey(targetX, targetY))?.ownerId, me)) marchingOnRival = true;
+    }
     // Any own land can hold a flag (client-muster-tile-actions.ts), FRONTIER included: a settled
     // core ringed by fresh claims has its border on the FRONTIER tiles.
     const flagFree = !tile.muster && tile.terrain === "LAND" && !tile.optimisticPending;
@@ -189,6 +195,7 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
   return {
     manufactoryInstalled,
     rivalHouseMet,
+    marchingOnRival,
     ownsBuiltStructure,
     ownsRelayBeacon,
     musterFlagTiles,
@@ -404,6 +411,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     attackLaunched: guideAttackLaunched(state),
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),
     truceStage: guideTruceStage(state),
+    marchingOnRival: cached.scan.marchingOnRival,
     camp: guideCampOf(state),
     grow: () => (grow ??= guideGrowOf(state, current.scan.buildTargetTiles, bodyHasClass("hud-v2-screen-town") || bodyHasClass("hud-v2-screen-towns"), current.reach)),
     allianceStanding: guideAllianceStanding(state.metPlayerIds, fealtyLookupFor({ me: state.me, leaderboard: state.leaderboard })),

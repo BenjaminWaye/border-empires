@@ -17,6 +17,7 @@ export const POPUP_TAPS_ENTRY: ClientChangelogEntry = {
     "On a phone, an unfed town's banner is shorter, so it covers less of the map beside it.",
     "The 2D map notice waits until the landing page and the first House's letter are closed.",
     "The guide asks for a flag only once there is an enemy it can reach.",
+    "The guide no longer asks for a truce while your army marches on a rival.",
     "The one-line explanations stay off drone reports, House Charges and questions you are reading."
   ]
 };

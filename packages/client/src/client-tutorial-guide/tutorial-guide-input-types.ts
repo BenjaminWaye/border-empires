@@ -86,6 +86,8 @@ export type GuideInput = {
   attackTargetTiles: () => ReadonlyArray<{ x: number; y: number }>;
   /** How far the first truce has got (tutorial-guide-contest-input.ts). */
   truceStage: GuideTruceStage;
+  /** A flag of the player's marches on a rival House: the guide asked for a truce with the House being invaded (2026-12-31, pt-predator). */
+  marchingOnRival?: boolean;
   /** The Insurgent camp the last chapter is about (tutorial-guide-camp-input.ts). */
   camp: GuideCamp;
   /** The "Grow your town" path's targets (tutorial-guide-grow-input.ts). A function: computed only when a step asks. */

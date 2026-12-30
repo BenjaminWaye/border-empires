@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGuide, guideBeaconSite, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
+import { scanGuideTiles } from "./tutorial-guide-input.js";
+import type { Tile } from "../client-types.js";
 
 const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: {
@@ -239,6 +241,22 @@ describe("tutorial guide steps", () => {
     expect(early.kind === "step" && early.newlyCompleted).not.toContain("diplomacy-truce");
     const opened = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, diplomacyUsed: true }), allButDiplomacy);
     expect(opened.kind === "step" && opened.newlyCompleted).toContain("diplomacy-truce");
+  });
+
+  // Six-player playtest 2026-12-31, pt-predator: it kept asking for a truce with the House being invaded.
+  it("asks for no truce while your army marches on a rival", () => {
+    const allButTruce = new Set(GUIDE_STEPS.filter((s) => !s.id.startsWith("diplomacy-truce")).map((s) => s.id));
+    const peace = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true }), allButTruce);
+    expect(peace.kind === "step" && peace.waiting).toBe(false);
+    const war = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, marchingOnRival: true }), allButTruce);
+    expect(war).toEqual(expect.objectContaining({ waiting: true, title: "Your army is on the march: a truce can wait." }));
+  });
+
+  it("knows a march on a rival House from a flag's own order", () => {
+    const flag = (targetX: number) => ({ x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 0, mode: "MARCH", targetX, targetY: 1 } }) as unknown as Tile;
+    const rival = { x: 5, y: 1, terrain: "LAND", ownerId: "ai-3", ownershipState: "SETTLED" } as Tile;
+    expect(scanGuideTiles(new Map([["1,1", flag(5)], ["5,1", rival]]), "me", undefined).marchingOnRival).toBe(true);
+    expect(scanGuideTiles(new Map([["1,1", flag(3)], ["5,1", rival]]), "me", undefined).marchingOnRival).toBe(false);
   });
 
   // Owner, 2026-11-26: raising a muster flag was the whole Contest chapter, and nothing attacked.

@@ -104,6 +104,8 @@ export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
 };
 
 
+const truceWaitingNote = (i: GuideInput): string =>
+  i.marchingOnRival ? "Your army is on the march: a truce can wait." : "Explore to find a rival House: this starts when you meet one.";
 const truceTitle = (i: GuideInput): string => {
   if (i.truceStage === "incoming") return "A rival offers a truce: tap Accept";
   if (i.truceStage === "offered") return "Truce offered: waiting for their answer";
@@ -252,8 +254,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: "A truce stops a neighbour attacking you while you grow.",
     // Opening the panel before meeting anyone doesn't count: there was no one to offer a truce to.
     isDone: (i) => i.rivalHouseMet && i.diplomacyUsed,
-    isAvailable: (i) => i.rivalHouseMet,
-    waitingNote: "Explore to find a rival House: this starts when you meet one.",
+    isAvailable: (i) => i.rivalHouseMet && !i.marchingOnRival,
+    waitingNote: truceWaitingNote,
     anchor: "diplomacy"
   },
   {
@@ -264,8 +266,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     title: truceTitle,
     why: (i) => (i.truceStage === "offered" ? "They answer in a moment." : "AI Houses take this first truce for free."),
     isDone: (i) => i.truceStage === "active",
-    isAvailable: (i) => i.rivalHouseMet,
-    waitingNote: "Explore to find a rival House: this starts when you meet one.",
+    isAvailable: (i) => i.rivalHouseMet && !i.marchingOnRival,
+    waitingNote: truceWaitingNote,
     anchor: (i) => (i.truceStage === "incoming" ? "truceAccept" : "truce")
   },
   {
