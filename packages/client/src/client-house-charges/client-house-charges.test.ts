@@ -53,7 +53,7 @@ describe("House Charges panel", () => {
   });
 
   it("explains the wait before charges are dealt", () => {
-    expect(houseChargesPanelHtml({ activePanel: "charges", houseCharges: undefined, houseChargesDraftKeep: undefined }, 0)).toContain("arrive once your AFC has landed");
+    expect(houseChargesPanelHtml({ activePanel: "charges", houseCharges: undefined, houseChargesDraftKeep: undefined }, 0)).toContain("arrive when your AFC lands");
   });
 
   it("offers the keep choice while the window is open, and only enables saving a changed choice of two", () => {
@@ -282,7 +282,7 @@ describe("House Charges in the profile", () => {
   });
 
   it("explains the wait on your own profile before charges are dealt", () => {
-    expect(profile({ houseCharges: null })).toContain("arrive once your AFC has landed");
+    expect(profile({ houseCharges: null })).toContain("arrive when your AFC lands");
   });
 
   it("never shows a section on another player's profile", () => {

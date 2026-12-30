@@ -32,7 +32,9 @@ describe("a charge's desert or tundra, found", () => {
     expect(cardText()).toBe("");
     celebrateFoundRegions(stateWith(true, ["1,1", "5,5"], 2));
     expect(cardText()).toContain("The Ashclock Sands");
-    expect(cardText()).toContain("36 tiles · your charge asks for 27 garrisoned");
+    // A player on their first minutes has not met charges yet, so the card says only what was found (owner, 2026-12-29).
+    expect(cardText()).toContain("36 tiles of desert");
+    expect(cardText()).not.toMatch(/charge/i);
     document.querySelector<HTMLElement>("[data-uc-close]")?.click();
     celebrateFoundRegions(stateWith(true, ["5,5", "5,6"], 3));
     expect(cardText()).toBe("");

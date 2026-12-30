@@ -75,7 +75,7 @@ export const refineryBuildRows = (state: ActionState, deps: RefineryActionDeps):
     const best = eligible.reduce((max, option) => Math.max(max, option.slotGain), 0);
     const effect = eligible.length > 0 ? `best field +${best} slots (+${eligible[0]!.perTileSlots} per garrisoned tile)` : `+${refineryPerTileSlots(false)} slots per garrisoned field tile`;
     rows.push(row(ACTION_ID_BY_TYPE[type], `Build ${structureDisplayName(type)}`,
-      `Processes one ${resource} field within ${REFINERY_REACH_LAND_TILES} land tiles of this town, linked by your land. ${eligible.length === 1 ? "Its one eligible field is chosen for you." : eligible.length > 1 ? `Choose from ${eligible.length} fields.` : ""}`.trim(),
+      `Processes one linked ${resource} field.`,
       deps.availability(type, available, reason ?? "Unavailable", costLine(state, deps, type, effect))));
   }
   for (const type of REFINERY_BOOSTER_TYPES) {
@@ -86,7 +86,7 @@ export const refineryBuildRows = (state: ActionState, deps: RefineryActionDeps):
       : has ? `This town already has a ${structureDisplayName(type)}` : tech ?? missingResourceSlotReason(state, type);
     const available = !deps.supportPlacementBlockedReason && !has && !tech && hasFreeResourceSlots(state, type);
     rows.push(row(ACTION_ID_BY_TYPE[type], `Build ${structureDisplayName(type)}`,
-      `One per town. Each tile this town's ${resource} refineries process gives +${refineryPerTileSlots(true)} slots instead of +${refineryPerTileSlots(false)}.`,
+      `One per town. +${refineryPerTileSlots(true)} slots per ${resource} tile instead of +${refineryPerTileSlots(false)}.`,
       deps.availability(type, available, reason ?? "Unavailable", costLine(state, deps, type, "+1 slot per processed tile"))));
   }
   return rows;
@@ -105,7 +105,7 @@ export const refineAtRow = (state: ActionState, tile: Tile, deps: RefineryAction
   const best = open[0]?.option;
   const effect = best ? `+${best.slotGain} slots now at ${open[0]!.townName}` : `+${refineryPerTileSlots(false)} slots per garrisoned field tile`;
   return row("refine_at_town", "Refine at…",
-    `Build a ${structureDisplayName(type)} on a free support tile of a town in reach; it processes this whole field.${open.length > 0 ? ` ${open.length} town${open.length === 1 ? "" : "s"} can take it.` : ""}`,
+    `A ${structureDisplayName(type)} in a nearby town processes this whole field.`,
     deps.availability(type, available, reason ?? "Unavailable", costLine(state, deps, type, effect)));
 };
 

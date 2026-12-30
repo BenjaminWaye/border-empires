@@ -1,13 +1,13 @@
 // What each building gives, as short icon chips ("+8 coin/day", "+1 biota") instead of a paragraph, so the build
-// list can be scanned for food, coin, manpower or war (owner, 2026-12-27). The full text stays one tap away: the
-// picked row still shows it. Figures match the text (client-tile-action-detail-text.ts), from
+// list can be scanned for food, coin, manpower or war (owner, 2026-12-27). They stand
+// alone: no paragraph beside them (owner, 2026-12-29). Figures match the text (client-tile-action-detail-text.ts), from
 // the same constants where it uses them.
 
 import {
-  ANCILLARY_DEPOT_BASE_CAP_SHARE, ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE,
+  BIOTA_SLOTS_PER_SITE, ANCILLARY_DEPOT_BASE_CAP_SHARE, ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE,
   CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE, CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, FARM_PLOT_FOOD_SLOT_SUPPLY, FORT_TIER_LADDER,
   HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS, INCUBATION_ENGINE_INSTANT_POPULATION_BURST, INCUBATION_ENGINE_ONGOING_GROWTH_MULT,
-  NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, OBSERVATORY_PROTECTION_RADIUS, OBSERVATORY_VISION_BONUS, SIEGE_TIER_LADDER, TILE_SLOT_BOOST_STRUCTURES,
+  NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, OUTPOST_REACH_RADIUS, OBSERVATORY_PROTECTION_RADIUS, OBSERVATORY_VISION_BONUS, SIEGE_TIER_LADDER, TILE_SLOT_BOOST_STRUCTURES,
   TITANIUM_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING, TITANIUM_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING, UMBRITE_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING,
   UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING, VIVARIUM_BIOTA_SLOTS, manpowerPerBatch
 } from "@border-empires/shared";
@@ -72,10 +72,11 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
     fx("manpower", `+${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE)} base cap`)
   ],
   build_ancillary_factory: () => [fx("manpower", `+${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per refill`)],
-  build_reserve_lattice: () => [fx("manpower", `Linked Depots give +${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE)} base cap`)],
+  build_reserve_lattice: () => [fx("manpower", `Linked Depots give +${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE)} base cap`), fx("other", "One per linked town network")],
   build_neural_works: () => [
     fx("manpower", `+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} per refill per linked Ancillary Factory`),
-    fx("attack", "Faster mustering")
+    fx("attack", "Faster mustering"),
+    fx("other", "One per linked town network")
   ],
   build_incubation_engine: () => [
     fx("growth", `+${num(INCUBATION_ENGINE_INSTANT_POPULATION_BURST)} people at once`),
@@ -98,7 +99,9 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
   build_aether_condenser: () => [fx("other", "+1 CRYSTAL slot"), fx("coin", `−${AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY} coin/day`)],
   build_fortification: () => [fx("defense", `Up to ${Math.max(...Object.values(FORT_TIER_LADDER).map((t) => t.defenseMult))}x defense here`)],
   build_siege_camp: () => [fx("attack", `Up to ${Math.max(...Object.values(SIEGE_TIER_LADDER).map((t) => t.attackMult))}x attack from here`)],
-  build_relay_beacon: () => [fx("attack", "Small attack bonus")],
+  build_cultivation_estate: () => [fx("biota", `+${BIOTA_SLOTS_PER_SITE} biota`)],
+  build_reclamation_works: () => [fx("attack", "Up to +10% attack"), fx("defense", "Up to +10% defense")],
+  build_relay_beacon: () => [fx("other", `Reach +${OUTPOST_REACH_RADIUS} tiles`), fx("attack", "Small attack bonus")],
   build_observatory: () => [fx("other", "Casts your Aether abilities"), fx("defense", `Blocks Aether abilities within ${OBSERVATORY_PROTECTION_RADIUS}`), fx("other", `+${OBSERVATORY_VISION_BONUS} vision`)],
   build_sky_dock: () => [fx("attack", "Bombards within 30 tiles")],
   build_resonance_grid: () => [fx("defense", "Blocks bombardment within 30 tiles")],
@@ -116,5 +119,7 @@ export const buildEffectsHtml = (b: Pick<TileActionDef, "id" | "detail">, contex
   const effects = buildEffects(b.id, context);
   if (effects.length === 0) return "";
   const garrisons = b.detail?.includes(GARRISONS_FIRST_NOTE) ? [fx("other", "Garrisons this tile first")] : [];
-  return `<span class="v2t-fx-row">${[...effects, ...garrisons].map(effectChipHtml).join("")}</span>`;
+  // Losing the beacon standing here changes the deal, and its row has no text to say so.
+  const replaces = b.detail?.includes("Replaces this Relay Beacon") ? [fx("other", "Replaces this Relay Beacon")] : [];
+  return `<span class="v2t-fx-row">${[...effects, ...garrisons, ...replaces].map(effectChipHtml).join("")}</span>`;
 };

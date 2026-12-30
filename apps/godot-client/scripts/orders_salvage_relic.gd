@@ -303,7 +303,7 @@ func _refit() -> void:
 	copy.add_child(_text(String(entry[2]), HudKit.body_font, 16, K.TEXT))
 	copy.add_child(K.gap(14))
 	var status := "Depleted" if depleted else ("Installation active" if active else "Garrison to activate")
-	var benefit := "The surviving reserve is exhausted. This site cannot provide another reserve this campaign." if depleted else (String(entry[3]) if active else "")
+	var benefit := "" if depleted else (String(entry[3]) if active else "")
 	var dormant := not depleted and not active
 	if dormant and garrison == "on_its_way":
 		status = "Garrison on its way"
@@ -317,7 +317,7 @@ func _refit() -> void:
 		effect.add_child(_text(benefit, HudKit.body_font, 16, K.TEXT))
 	var bonus: Variant = wonder.get("resourceBonus")
 	if active and bonus is Dictionary:
-		effect.add_child(_text("Recovered supply: +%d %s capacity, available to a holder who has revealed that resource." % [int(bonus.get("amount", 0)), String(bonus.get("resource", ""))], HudKit.body_font, 16, K.TEXT))
+		effect.add_child(_text("+%d %s" % [int(bonus.get("amount", 0)), String(bonus.get("resource", ""))], HudKit.body_font, 16, K.TEXT))
 	if active and _reserve_label(wonder) != "":
 		effect.add_child(_text(_reserve_label(wonder), HudKit.mono_font, 12, K.GOLD_HI))
 	if dormant:
@@ -332,7 +332,7 @@ func _refit() -> void:
 		boxed.add_child(effect)
 		copy.add_child(boxed)
 	copy.add_child(K.gap(13))
-	copy.add_child(_text("The installation remains part of the planet. Taking it from another House does not replenish its reserves.", HudKit.body_font, 13, K.MUTED))
+	copy.add_child(_text("Capturing it doesn't refill it.", HudKit.body_font, 13, K.MUTED))
 	var middle := BoxContainer.new()
 	middle.vertical = not wide
 	middle.add_theme_constant_override("separation", 0)

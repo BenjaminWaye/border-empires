@@ -25,7 +25,7 @@ describe("tile menu copy ownership", () => {
         resourceLabel: "Titanium"
       })
     ).toEqual([
-      "Resource node: Titanium. Claim and garrison this tile to start producing titanium."
+      "Titanium. Garrison to produce titanium."
     ]);
   });
 

@@ -103,7 +103,7 @@ describe("menuOverviewForTile — fort capture cost line", () => {
       },
       baseDeps
     );
-    const index = lines.findIndex((line) => line.html.startsWith("Recently captured. Fort defense is offline"));
+    const index = lines.findIndex((line) => line.html.startsWith("Just captured: no fort defense"));
     expect(index).toBeGreaterThan(0);
     expect(lines[index - 1]).toEqual({ html: "Defense", kind: "section" });
     expect(lines.some((line) => line.html.includes("Capturing requires"))).toBe(false);

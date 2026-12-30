@@ -1,6 +1,6 @@
 // What the manpower orb's action button offers (docs/visit-as-a-turn.md §2.4): the next thing the
 // player can do right now. Once each has been looked at it says "I'm done", which lists what is left; with nothing
-// left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land, but for drones left to send: never where to explore,
+// left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land, but for open land in reach and drones left to send: never where to explore,
 // expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
 
@@ -8,13 +8,15 @@ import type { PersonalActivityCard } from "@border-empires/game-domain";
 import type { AgendaItem, AgendaKind } from "../client-visit-agenda/client-visit-agenda.js";
 
 export type DoneSuggestion = {
-  kind: "attack" | "flag" | "food" | "garrison" | "build" | "explore" | AgendaKind;
+  kind: "attack" | "flag" | "food" | "garrison" | "build" | "beacon" | "expand" | "explore" | AgendaKind;
   title: string;
   sub: string;
   /** A tile whose own menu (or town screen) has the action. */
   focus?: { x: number; y: number };
   /** A HUD screen that has the action (data-hud-v2-open). */
   open?: string;
+  /** Relay Beacons already standing: the next one is a new suggestion. */
+  owned?: number;
 };
 
 export type DoneInput = {
@@ -32,6 +34,12 @@ export type DoneInput = {
   plots: ReadonlyArray<{ town: string; x: number; y: number; count: number }>;
   /** A town with an open plot and a building it can start now. */
   build?: { town: string; x: number; y: number } | undefined;
+  /** Manpower a Relay Beacon that adds reach would take now, when one can be built, and how many already stand. */
+  beacon?: { manpower: number; owned: number } | undefined;
+  /** A held deposit, dock, relic or AFC with no garrison. */
+  site?: { x: number; y: number; name: string } | undefined;
+  /** Unclaimed tiles in reach the pool can claim and garrison. Never which (owner). */
+  openLand?: number | undefined;
   /** Scout drones a flight plan could send now. */
   drones?: number | undefined;
 };
@@ -59,7 +67,7 @@ const garrisonSuggestion = (input: DoneInput): DoneSuggestion | undefined => {
   };
 };
 
-/** Danger first, then what is stalled, then things to buy, then ways to use manpower, then drones left to send. */
+/** Danger first, then what is stalled, then things to buy, then ways to use manpower (building, garrisons, open land), then drones left to send. */
 export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   const out: DoneSuggestion[] = [];
   const attack = input.attacks[0];
@@ -77,8 +85,14 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
     out.push(item);
   }
   if (input.build) out.push({ kind: "build", title: `Build at ${input.build.town}`, sub: "Open build plot", focus: { x: input.build.x, y: input.build.y } });
+  if (input.beacon) out.push({ kind: "beacon", title: "Build a Relay Beacon", sub: `${count(input.beacon.manpower)} manpower`, owned: input.beacon.owned });
   const garrison = garrisonSuggestion(input);
   if (garrison) out.push(garrison);
+  if (input.site && input.manpower >= input.garrisonCost) {
+    out.push({ kind: "garrison", title: `Garrison your ${input.site.name}`, sub: `${count(input.garrisonCost)} manpower`, focus: { x: input.site.x, y: input.site.y } });
+  }
+  const open = input.openLand ?? 0;
+  if (open > 0) out.push({ kind: "expand", title: `${plural(open, "open tile")} in reach`, sub: `${count(input.manpower)} manpower to spend` });
   // Only that there are drones left: "I'm done" with 8 unused was misleading (fast playtest run 10, pt-techtree).
   const drones = Math.floor(input.drones ?? 0);
   if (drones > 0) out.push({ kind: "explore", title: `${plural(drones, "drone")} ready`, sub: "Explore the map" });
@@ -86,7 +100,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
 };
 
 /** Two or three words for the round button: a verb, and what or where. */
-export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation" | "explore"; word: string; sub: string };
+export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation" | "expand" | "explore"; word: string; sub: string };
 
 /** "Bromhall is not garrisoned" → "Bromhall"; "3 towns can grow" → "3 towns". */
 const subject = (title: string): string => /^(.+?) (?:is|are|can) /.exec(title)?.[1] ?? "";
@@ -98,8 +112,10 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
     case "attack": return { icon: "attack", word: "Attacked", sub: place(row.focus) };
     case "flag": return { icon: "flag", word: "Flag", sub: place(row.focus) };
     case "food": return { icon: "food", word: "Food", sub: row.sub };
-    case "garrison": return { icon: "garrison", word: "Garrison", sub: row.title.replace(/^Garrison (?:a plot|(\d+) plots) by /, (_, n?: string) => (n ? `${n} by ` : "by ")) };
+    case "garrison": return { icon: "garrison", word: "Garrison", sub: row.title.replace(/^Garrison (?:a plot|(\d+) plots) by /, (_, n?: string) => (n ? `${n} by ` : "by ")).replace(/^Garrison your /, "") };
     case "build": return { icon: "build", word: "Build", sub: row.title.replace(/^Build /, "") };
+    case "beacon": return { icon: "build", word: "Build", sub: "Relay Beacon" };
+    case "expand": return { icon: "expand", word: "Expand", sub: row.title.replace(/ in reach$/, "") };
     case "explore": return { icon: "explore", word: "Explore", sub: row.title.replace(/ ready$/, "") };
     case "manifest": return { icon: "manifest", word: "Manifest", sub: row.sub.split(" · ")[0] ?? "" };
     case "afc_upgrade": return { icon: "afc", word: "AFC", sub: "Upgrade ready" };
@@ -109,16 +125,18 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
   }
 };
 
-/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down. */
-export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.kind === "garrison" ? "" : row.title}|${place(row.focus)}`;
+/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down, and so does the count of open land.
+ * A beacon goes by how many stand: the first ones are up at once, so nothing is ever seen to start. */
+export const doneKey = (row: DoneSuggestion): string =>
+  `${row.kind}|${row.kind === "garrison" || row.kind === "expand" ? "" : row.kind === "beacon" ? row.owned ?? "" : row.title}|${place(row.focus)}`;
 
 /**
  * The suggestions still counted as looked at. One that went away is new when it returns. Once something has `started`,
- * there may be more to build or garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+ * there may be more to build, garrison or claim. Spending alone says nothing: flags draw on the pool too.
  */
 export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[], started: boolean): string[] => {
   const current = new Set(rows.map(doneKey));
-  return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison)\|/.test(key)));
+  return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison|expand)\|/.test(key)));
 };
 
 /** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */

@@ -181,7 +181,7 @@ func rows() -> Array:
 				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), "", _no_plot()))
 		for entry: Array in FACTORIES:
 			if shows(entry[1]):
-				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), " (rises with each one you own)"))
+				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1])))
 	if shows("RELAY_BEACON") and not occupied() and not has("economicStructure"):
 		var free := st.owned("RELAY_BEACON") < st.relay_free_food() or st.free_slots("FOOD") >= 1
 		var slot := "" if free else st.slot_reason("RELAY_BEACON")

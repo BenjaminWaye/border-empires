@@ -5,7 +5,6 @@
 //
 // Extracted out of client-tile-menu-view.ts (which is already over the
 // repo's 500-line file-growth cap) so this module can grow independently.
-import { DEV_QUEUE_SERVER_CAP } from "@border-empires/shared";
 import type { Tile, TileMenuProgressView } from "../client-types.js";
 
 type QueuedEntryLike = { kind: string; tileKey: string; label?: string; optimisticKind?: string };
@@ -49,8 +48,8 @@ export const queuedSettlementProgressForTile = (
     remainingLabel: awaitsManpower ? "Needs manpower" : remainingLabelFor(queueState, index),
     progress: 0,
     note: isPlanned
-      ? "Kept on this device only, so closing the game before a queue spot frees up loses it. Jumping the queue moves the last queued tile back to Planned."
-      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
+      ? "Lost if you close the game first."
+      : "",
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued garrison",
     cancelActionId: "cancel_queued_settlement",
     queueState,
@@ -92,8 +91,8 @@ export const queuedBuildProgressForTile = (
     remainingLabel: isPlanned ? "Planned" : "Queued",
     progress: 0,
     note: isPlanned
-      ? "Kept on this device only until a queue spot frees up. Jumping the queue moves the last queued tile back to Planned."
-      : `Up to ${DEV_QUEUE_SERVER_CAP} garrisons and builds queued. Cancel any time before it starts.`,
+      ? "Lost if you close the game first."
+      : "",
     cancelLabel: isPlanned ? "Remove from plan" : "Cancel queued build",
     cancelActionId: "cancel_queued_build",
     queueState,
@@ -124,13 +123,11 @@ export const queuedWaypointProgressForTile = (
   return {
     title: isFirstInQueue ? "Waypoint active" : "Waypoint queued",
     detail: isFirstInQueue
-      ? "This is the active waypoint destination -- the empire auto-claims frontier tiles toward it."
-      : "This waypoint destination will be pursued once earlier waypoints are reached or cancelled.",
+      ? "Expanding toward this tile."
+      : "Waits for earlier waypoints.",
     remainingLabel: `Queue #${index + 1} of ${count}`,
     progress: 0,
-    note: isFirstInQueue
-      ? "Waypoints auto-claim frontier tiles toward this destination until it's reached or cancelled."
-      : "Jumping the queue moves this waypoint ahead of the others.",
+    note: "",
     cancelLabel: "Cancel waypoint",
     cancelActionId: "cancel_queued_waypoint",
     ...(isFirstInQueue ? {} : { secondaryLabel: "Jump to front of queue", secondaryActionId: "move_waypoint_to_front" as const })

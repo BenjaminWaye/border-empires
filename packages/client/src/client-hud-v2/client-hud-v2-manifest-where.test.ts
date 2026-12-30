@@ -77,7 +77,7 @@ describe("what an unlocked building gives", () => {
 
   // Regression (fast playtest run 7, pt-techtree): the tier II Aether cards only named their abilities.
   it("says what an ability does", () => {
-    expect(abilityGainLine("survey_sweep")).toMatch(/^Survey Sweep: Pulses one of your active Aether Towers to mark hidden resource sites/);
-    expect(abilityGainLine("reveal_empire")).toMatch(/^Reveal Empire: Shows every tile one hostile empire owns/);
+    expect(abilityGainLine("survey_sweep")).toMatch(/^Survey Sweep: Marks hidden resources and towns/);
+    expect(abilityGainLine("reveal_empire")).toMatch(/^Reveal Empire: See all of one empire's land/);
   });
 });

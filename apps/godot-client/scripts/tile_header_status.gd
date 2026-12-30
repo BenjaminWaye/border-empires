@@ -7,7 +7,7 @@ extends RefCounted
 const CAPTURE_RECOVERY_WINDOW_MS := 11 * 60000.0
 const ENCIRCLEMENT_DECAY_MS := 60000.0
 const INSIDE_REACH_HELP := "Can't garrison inside another empire's reach."
-const BEYOND_REACH_HELP := "Reach: 3 tiles from garrisoned towns (more with Dominion), 5 from Relay Beacons, over land only; mountains and sea stop it. Outside it: claim only, no garrison or build, lost if cut off. Tap \"Relay Beacon toward here\" to extend it."
+const BEYOND_REACH_HELP := "Outside your reach: claim only, lost if cut off. Tap \"Relay Beacon toward here\" to extend it."
 
 
 ## formatHeaderCountdown: "MM:SS", or "HH:MM:SS" past an hour.
@@ -51,7 +51,7 @@ static func for_tile(session: LiveSession, world: WorldData, territory: Territor
 	if frontier and float(state.get("captureHoldUntil", 0)) > now:
 		var note := "Extend your reach here before you can garrison it." if blocked else "Garrison it to keep it defended."
 		return {"text": "Holding captured ground %s" % countdown(float(state["captureHoldUntil"]) - now), "tone": "neutral",
-			"help": "Your troops defend this tile until the timer ends. %s" % note if mine else "Its new owner's troops are holding this tile after taking it, so attacking it is a real fight until the timer ends."}
+			"help": "Your troops defend this tile until the timer ends. %s" % note if mine else "Defended by its new owner until the timer ends."}
 	var recovery := _recovery_ms(state, now)
 	if recovery >= 0.0:
 		return {"text": "Recently captured %s" % countdown(recovery), "tone": "warning", "help": ""}

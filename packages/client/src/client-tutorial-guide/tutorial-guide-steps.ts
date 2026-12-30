@@ -165,7 +165,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: (i) =>
       townBeforeBeacon(i)
         ? "Take this town first: once garrisoned, it widens your reach."
-        : "Your reach is the land close to your towns and beacons. You can only Garrison inside it. A beacon widens it.",
+        : "Your reach is the land close to your towns and beacons. You can only Garrison inside it.",
     isDone: (i) => i.ownsRelayBeacon,
     doneIfLaterStepDone: true,
     highlight: (i) => {
@@ -178,7 +178,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "manpower-open",
     chapter: "manpower",
     title: () => "Tap your manpower gauge",
-    why: "Manpower pays for taking land, garrisoning, building and attacking. It refills every 4 hours.",
+    why: "It pays for claims, garrisons, builds and attacks. Refills every 4 hours.",
     // The first tap on the number explains it instead of opening the panel, and that is what this step asks for.
     isDone: (i) => i.openPanel === "manpower" || i.manpowerExplained === true,
     anchor: "manpower"
@@ -213,7 +213,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "afc-upgrade",
     chapter: "afc",
     title: () => "Open AFC and install the Founding Concession",
-    why: "Your first three towns earn +50% coin and need 2 fewer food slots each.",
+    why: "First three towns: +50% coin, 2 fewer food slots each.",
     isDone: (i) => i.afcUpgradeInstalled,
     isAvailable: (i) => i.afcUpgradeReady,
     waitingNote: "Your Manifest is docking at your AFC: then an upgrade unlocks.",
@@ -271,7 +271,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     chapter: "diplomacy",
     title: (i) => `Tap a rival House, then ${allianceTreatyLabel(i.allianceStanding)}`,
     // Owner, 2026-11-29: every bond is fealty with one liege; the sender picks Swear (be sworn) or Demand (be liege).
-    why: "Swear fealty and they become your liege; demand it and you become theirs. Liege and sworn House can't attack each other.",
+    why: "Swear fealty and they become your liege; demand it and you become theirs. Neither can attack the other.",
     isDone: (i) => i.rivalHouseMet && i.allianceSeen,
     isAvailable: (i) => i.rivalHouseMet,
     waitingNote: "Explore to find a rival House: this starts when you meet one.",

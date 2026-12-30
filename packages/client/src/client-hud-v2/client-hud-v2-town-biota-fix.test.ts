@@ -54,7 +54,7 @@ describe("HUD v2 town screen biota fix", () => {
     expect(html).toContain("Turns Unruly · 0 of 3 biota");
     expect(html).toContain('data-v2-town-build="build_vivarium">Build Vivarium</button>');
     // What biota is and where it is, before paying for the upgrade too.
-    expect(html).toContain("Sedative biota (❋) is a map resource");
+    expect(html).toContain("Sedative biota (❋): a Cultivation Estate");
     expect(html).toContain("Show resources on the map");
   });
 
