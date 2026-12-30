@@ -6,6 +6,7 @@
 // town's support tiles) are highlighted as recommended; plain tiles are not.
 // (Until Playtest Run 5 plain tiles hid Garrison entirely before a garrisoned
 // town + food tile existed, with no reason shown.)
+import { townGarrisonFood } from "../client-town-food-demand/client-town-garrison-food.js";
 import { OUT_OF_REACH_LABEL, SETTLE_COST, garrisonBlockedByReach, garrisonExemptionTile } from "@border-empires/shared";
 import { autoSettleOptionForTile, settleOutcomeText } from "../client-auto-settle-prompt/client-auto-settle-tile-option.js";
 import { canAffordCost, isForestTile, isHillsTile } from "../client-constants.js";
@@ -63,6 +64,7 @@ export const settleActionsForFrontierTile = (
   const isSettling = (tileKey: string): boolean => state.settleProgressByTile.has(tileKey) || queuedDevelopmentActionExists(state, tileKey, "SETTLE");
   const ringCount = townRingGarrisonTiles(state, tile, isSettling).length;
   const ringNote = ringCount > 0 ? `Then garrisons the ${ringCount} tile${ringCount === 1 ? "" : "s"} around it; the town's reach claims them, so no Expand is needed.` : "";
+  const foodShort = tile.town ? townGarrisonFood(state, tile.town.populationTier)?.short ?? 0 : 0;
   const out: TileActionDef[] = [
     {
       id: "settle_land",
@@ -74,7 +76,7 @@ export const settleActionsForFrontierTile = (
         ...withReachGate([
           canAffordCost(state.gold, SETTLE_COST) && state.manpower >= state.settleManpowerCost,
           state.manpower < state.settleManpowerCost ? `Need ${state.settleManpowerCost} manpower` : `Need ${SETTLE_COST} coin`,
-          `${garrisonCostText(state, tile, isSettling)} • ${settleTimeLabel(state, tile)}`
+          `${garrisonCostText(state, tile, isSettling)}${foodShort > 0 ? ` · ${foodShort} food short` : ""} • ${settleTimeLabel(state, tile)}`
         ])
       )
     }

@@ -67,6 +67,25 @@ const settledTownTile: Tile = {
 const frontierTile: Tile = { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile;
 
 describe("Garrison visibility on your own frontier", () => {
+  // Six-player playtest 2026-12-31, pt-grandparent: only the tooltip said so, and the new town went unfed.
+  it("says on a town's Garrison button how much food you are short, and nothing when you have it", () => {
+    const state = createInitialState();
+    state.me = "me";
+    state.manpower = 500;
+    const town = { ...frontierTile, town: { name: "Mythcrown", type: "FARMING", populationTier: "TOWN" } } as Tile;
+    for (const tile of [settledTownTile, town]) state.tiles.set(keyFor(tile.x, tile.y), tile);
+    const cost = (): string => findAction(menuActionsForSingleTile(state, town, baseDeps as never), "settle_land")?.cost ?? "";
+    state.resourceSlots = { ...state.resourceSlots, supply: { ...state.resourceSlots.supply, FOOD: 5 }, demand: { ...state.resourceSlots.demand, FOOD: 4 } };
+    expect(cost()).toContain(" · 3 food short");
+    // Founding Concession feeds the first three towns for less.
+    state.domainCatalog = [{ id: "concession", effects: { firstThreeTownsFoodSlotReduction: 2 } }] as never;
+    state.domainIds = ["concession"];
+    expect(cost()).toContain(" · 1 food short");
+    state.resourceSlots = { ...state.resourceSlots, supply: { ...state.resourceSlots.supply, FOOD: 9 } };
+    expect(cost()).toContain("manpower");
+    expect(cost()).not.toContain("food short");
+  });
+
   // Regression (Playtest Run 5, Priya): a plain sand frontier tile inside reach showed no Garrison at all
   // before a garrisoned town + food tile existed, while its "Your frontier" help said to garrison it and a
   // House Charge asked her to garrison 75% of a desert. She fell back to Build > Fortify > Palisade per tile.

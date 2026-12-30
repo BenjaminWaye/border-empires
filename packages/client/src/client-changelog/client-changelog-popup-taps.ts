@@ -18,6 +18,7 @@ export const POPUP_TAPS_ENTRY: ClientChangelogEntry = {
     "The 2D map notice waits until the landing page and the first House's letter are closed.",
     "The guide asks for a flag only once there is an enemy it can reach.",
     "The guide no longer asks for a truce while your army marches on a rival.",
+    "A town's Garrison button says when you are short of food for it.",
     "The one-line explanations stay off drone reports, House Charges and questions you are reading."
   ]
 };
