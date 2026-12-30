@@ -116,10 +116,11 @@ static func _results(check: Callable) -> void:
 	var fights := [
 		{"kind": "COMBAT", "occurredAt": 200, "attackerId": "me", "attackerWon": true, "pillagedGold": 35},
 		{"kind": "COMBAT", "occurredAt": 202, "attackerId": "ai-1", "attackerWon": true, "pillagedGold": 9},
-		{"kind": "COMBAT_GROUP", "occurredAt": 203, "role": "ATTACKER", "captures": 2, "pillagedGold": 0},
+		{"kind": "COMBAT", "occurredAt": 201, "attackerId": "me", "attackerWon": false, "pillagedGold": 0},
+		{"kind": "COMBAT_GROUP", "occurredAt": 203, "role": "ATTACKER", "attempts": 5, "captures": 2, "pillagedGold": 0},
 		{"kind": "COMBAT_GROUP", "occurredAt": 204, "role": "DEFENDER", "captures": 4, "pillagedGold": 7},
 	]
-	check.call(HudDoneData.results(fights, 100.0, "me") == ["3 attacks won", "+35 coin plundered"], "I'm done: the fights won and their plunder")
+	check.call(HudDoneData.results(fights, 100.0, "me") == ["3 attacks won", "4 attacks beaten back", "+35 coin plundered"], "I'm done: the fights won and lost, and their plunder")
 
 
 ## The ring and plate open Manpower; everything inside is the action button's.

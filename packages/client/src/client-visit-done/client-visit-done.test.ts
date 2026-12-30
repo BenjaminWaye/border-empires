@@ -97,14 +97,14 @@ describe("what the round button has already offered", () => {
   });
 
   // Fast playtest run 3, pt-warlord: took a camp for 35 coin, and the card said only "+9 tiles, 1 built".
-  it("counts the fights this player won and their plunder", () => {
+  it("counts the fights this player won and lost, and their plunder", () => {
     const fights = [
       { kind: "COMBAT", occurredAt: 200, attackerId: "me", attackerWon: true, pillagedGold: 35 },
       { kind: "COMBAT", occurredAt: 201, attackerId: "me", attackerWon: false, pillagedGold: 0 },
       { kind: "COMBAT", occurredAt: 202, attackerId: "ai-1", attackerWon: true, pillagedGold: 9 },
-      { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", captures: 2, pillagedGold: 0 },
-      { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", captures: 4, pillagedGold: 7 }
+      { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", attempts: 5, captures: 2, pillagedGold: 0 },
+      { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", attempts: 6, captures: 4, pillagedGold: 7 }
     ] as unknown as PersonalActivityCard[];
-    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "+35 coin plundered"]);
+    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "4 attacks beaten back", "+35 coin plundered"]);
   });
 });

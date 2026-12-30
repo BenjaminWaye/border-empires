@@ -19,6 +19,7 @@ static func run(check: Callable) -> void:
 static func _marker_label(check: Callable) -> void:
 	check.call(OrdersBattle.pill_left(200, 100, 400) == 150.0 and OrdersBattle.pill_left(380, 200, 400) == 194.0 and OrdersBattle.pill_left(10, 200, 400) == 6.0, "a marker's label near the edge moves back on screen")
 	check.call(OrdersBattle.marker_life("+1 tile") < OrdersBattle.marker_life("March: +17 tiles, −690 MP · +17 score once garrisoned"), "a long line stays up longer")
+	check.call(OrdersBattle.marker_life("Beaten back · −335 MP") == OrdersBattle.LONG_MARKER_MS, "and so does a lost fight, which reports only there")
 
 
 static func _battle(session: LiveSession) -> OrdersBattle:

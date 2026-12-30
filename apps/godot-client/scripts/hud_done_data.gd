@@ -151,13 +151,17 @@ static func results(cards: Array, since: float, me: String) -> Array:
 			tally[way] = int(tally.get(way, 0)) + int(card.get("tileCount", 0))
 		elif kind == "COMBAT" or kind == "COMBAT_GROUP":
 			var ours: bool = String(card.get("attackerId", "")) == me and bool(card.get("attackerWon", false)) if kind == "COMBAT" else String(card.get("role", "")) == "ATTACKER"
+			if kind == "COMBAT_GROUP" and ours:
+				tally["BEATEN"] = int(tally.get("BEATEN", 0)) + maxi(0, int(card.get("attempts", 0)) - int(card.get("captures", 0)))
+			elif kind == "COMBAT" and not ours and String(card.get("attackerId", "")) == me:
+				tally["BEATEN"] = int(tally.get("BEATEN", 0)) + 1
 			if ours:
 				tally["WON"] = int(tally.get("WON", 0)) + (1 if kind == "COMBAT" else int(card.get("captures", 0)))
 				coin += float(card.get("pillagedGold", 0))
 		else:
 			tally[kind] = int(tally.get(kind, 0)) + 1
 	var out: Array = []
-	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
+	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["BEATEN", "%s beaten back", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
 		if int(tally.get(entry[0], 0)) > 0:
 			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
 	if roundi(coin) > 0:

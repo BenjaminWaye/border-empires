@@ -140,7 +140,7 @@ const resourceLeadReason = (tech: Pick<TechInfo, "effects">, input: ManifestFitI
   const resource = prospectSignatureResource(signature);
   const label = resource === "GEMS" ? "Crystal" : RESOURCE_LABEL[resource];
   if (input.surveyReportFor(resource)) return `A town you garrisoned turned up signs of ${label} nearby`;
-  if (input.clueNearTerritory(signature)) return `Signs of ${label} near your land`;
+  if (input.clueNearTerritory(signature)) return `Signs of ${label} near your land. A deposit shows once you see its land`;
   return undefined;
 };
 
@@ -148,6 +148,15 @@ const REVEAL_SLOT_RESOURCE: Readonly<Record<string, SlotResource>> = { titanium:
 
 const revealedSlotResource = (tech: Pick<TechInfo, "effects">): SlotResource | undefined =>
   typeof tech.effects?.revealResource === "string" ? REVEAL_SLOT_RESOURCE[tech.effects.revealResource.toLowerCase()] : undefined;
+
+/**
+ * 40 coin for "Reveal Crystal" revealed nothing and said nothing (fast playtest run 13, pt-explorer and pt-oldphone).
+ * Says only what the player's own clues and surveys say: the client never knows where an unrevealed deposit is.
+ */
+const unseenRevealNote = (tech: Pick<TechInfo, "effects">, lead: string | undefined): string | undefined => {
+  const revealed = revealedSlotResource(tech);
+  return revealed && revealed !== "FOOD" && !lead ? `no signs of ${RESOURCE_LABEL[revealed]} near your land so far` : undefined;
+};
 
 const freeSlots = (input: ManifestFitInput, resource: SlotResource): number =>
   (input.resourceSlots.supply[resource] ?? 0) - (input.resourceSlots.demand[resource] ?? 0);
@@ -184,9 +193,10 @@ export const manifestFit = (tech: TechInfo, input: ManifestFitInput): ManifestFi
   }));
   const allStarved = starved.length > 0 && starved.every((entry) => entry.missing);
   const firstStarved = starved[0];
-  const notUsefulYet =
+  const starvedNote =
     allStarved && firstStarved?.missing
       ? `${structureName(firstStarved.type)} needs ${RESOURCE_LABEL[firstStarved.missing.resource]} slots, and you hold no ${RESOURCE_LABEL[firstStarved.missing.resource]} yet`
       : undefined;
+  const notUsefulYet = starvedNote ?? unseenRevealNote(tech, lead);
   return { goodPickReasons: reasons, ...(notUsefulYet ? { notUsefulYet } : {}) };
 };

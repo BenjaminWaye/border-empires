@@ -57,6 +57,15 @@ describe("manifestFit", () => {
     expect(fit.goodPickReasons).toEqual(["A town you garrisoned turned up signs of Titanium nearby"]);
   });
 
+  // Regression (fast playtest run 13, pt-explorer): 40 coin for "Reveal Crystal" showed nothing, with no word before or after.
+  it("says when a reveal has no signs to go on, and what a sign means", () => {
+    expect(manifestFit(tech({ revealResource: "crystal", unlockObservatory: true }), input()).notUsefulYet).toBe("no signs of Crystal near your land so far");
+    const led = manifestFit(tech({ revealResource: "titanium" }), input({ clueNearTerritory: () => true }));
+    expect(led.notUsefulYet).toBeUndefined();
+    expect(led.goodPickReasons).toEqual(["Signs of Titanium near your land. A deposit shows once you see its land"]);
+    expect(manifestFit(tech({ unlockHydrogarden: true }), input()).notUsefulYet).toBeUndefined();
+  });
+
   // Regression: "You can build X right away" badged almost every Manifest,
   // because nearly every unlock can be built as soon as you take it.
   it("is not a Good pick just because its structure can be built right away", () => {
@@ -97,7 +106,7 @@ describe("manifestFit", () => {
   // Manifest that lets you find Crystal.
   it("never calls the revealed resource missing", () => {
     const fit = manifestFit(tech({ revealResource: "crystal", unlockObservatory: true }), input({ manpower: 10_000 }));
-    expect(fit.notUsefulYet).toBeUndefined();
+    expect(fit.notUsefulYet ?? "").not.toContain("you hold no");
   });
 });
 

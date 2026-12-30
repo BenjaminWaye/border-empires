@@ -200,7 +200,7 @@ func _draw() -> void:
 
 
 static func marker_life(label: String) -> float:
-	return LONG_MARKER_MS if is_prize(label) or label.length() > LONG_LABEL_CHARS else MARKER_MS
+	return LONG_MARKER_MS if is_prize(label) or label.begins_with("Beaten back") or label.length() > LONG_LABEL_CHARS else MARKER_MS
 
 
 ## Where a pill `width` wide centred on `x` starts, so all of it is on screen (labelShift).
