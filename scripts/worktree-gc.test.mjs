@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -146,6 +146,24 @@ test("--keep-branches removes folders but keeps branches", () => {
     const branches = git(t.repo, "branch", "--format=%(refname:short)").split("\n");
     assert.ok(branches.includes("agent/merged"));
     assert.ok(branches.includes("agent/landed"));
+  } finally {
+    rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("stays quiet with thousands of merged branches (no broken pipe)", () => {
+  const t = setup();
+  try {
+    const head = git(t.repo, "rev-parse", "develop");
+    const refs = Array.from({ length: 3000 }, (_, i) => `create refs/heads/bulk/b${i} ${head}\n`).join("");
+    execFileSync("git", ["update-ref", "--stdin"], { cwd: t.repo, input: refs });
+    const res = spawnSync("bash", [script, "--no-fetch", "--base", "develop", "--min-age-hours", "0", "--keep-branches"], {
+      cwd: t.repo,
+      encoding: "utf8",
+    });
+    assert.equal(res.status, 0);
+    assert.doesNotMatch(res.stderr, /Broken pipe|write error/);
+    assert.match(res.stdout, /removed 2, kept 2/);
   } finally {
     rmSync(t.root, { recursive: true, force: true });
   }

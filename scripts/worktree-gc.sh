@@ -110,7 +110,7 @@ done
 merged_into() {
   local sha="$1" branch="$2" b hit
   if [[ -n "$branch" ]]; then
-    hit="$(printf '%s' "$merged_tips" | grep -m1 "^$sha " || true)"
+    hit="$(grep -m1 "^$sha " <<<"$merged_tips" || true)"
     [[ -n "$hit" ]] || return 1
     printf '%s' "${hit#* }"
     return 0
