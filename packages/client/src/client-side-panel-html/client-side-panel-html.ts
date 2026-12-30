@@ -120,7 +120,7 @@ export const musterFightIsClaim = (
 const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
   if (!flag.arrival || flag.mode !== "MARCH" || flag.insufficientManpower || flag.routeBlockedBy) return "";
   if (flag.inFlight && flag.fightX === flag.targetX && flag.fightY === flag.targetY) return "";
-  if (flag.arrival === MARCH_SHORT_OF_MANPOWER) return " Stops on the way until your manpower covers it.";
+  if (flag.arrival === MARCH_SHORT_OF_MANPOWER) return " On the march. Waits on the way if manpower runs out.";
   return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}.`;
 };
 

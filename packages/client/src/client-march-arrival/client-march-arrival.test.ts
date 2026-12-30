@@ -53,7 +53,7 @@ describe("march arrival", () => {
     const tiles = new Map([50, 51, 52, 53].map((y) => [`10,${y}`, tile(10, y, y === 50 ? "me" : undefined)]));
     const prices = { expandPriceAnchors: [{ x: 10, y: 50 }], expandDistanceCostMult: 1 } as unknown as Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult">;
     const status = (manpower: number, at: number): string => musterStatusText(withMarchArrival({ me: "me", tiles, manpower, ...prices }, [flag], at)[0]!, 0);
-    expect(status(7, 90_000)).toContain("Stops on the way until your manpower covers it.");
+    expect(status(7, 90_000)).toContain("On the march. Waits on the way if manpower runs out.");
     expect(status(7, 90_000)).not.toContain("Reaches");
     expect(status(5_000, 90_000)).toContain("Reaches (10, 53)");
   });

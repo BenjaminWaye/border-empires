@@ -239,9 +239,10 @@ describe("what the player is told", () => {
 
   it("raises no warning over a flag just raised, only one that runs out", () => {
     const announce = createEmptyFlagAnnouncer();
-    expect(announce([{ x: 9, y: 9, amount: 0 }], true)).toBeUndefined();
-    announce([{ x: 9, y: 9, amount: 100 }], true);
-    expect(announce([{ x: 9, y: 9, amount: 0 }], true)?.title).toBe("Flag has no regiments");
+    expect(announce([{ x: 9, y: 9, amount: 0 }], true, 0)).toBeUndefined();
+    announce([{ x: 9, y: 9, amount: 100 }], true, 1_000);
+    announce([{ x: 9, y: 9, amount: 0 }], true, 2_000);
+    expect(announce([{ x: 9, y: 9, amount: 0 }], true, 6_000)?.title).toBe("Flag has no regiments");
   });
 
   it("never blames manpower for a flag short of regiments", () => {

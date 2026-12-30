@@ -100,11 +100,23 @@ describe("a flag with no regiments", () => {
     push([]);
     const announce = createEmptyFlagAnnouncer();
     const empty = [{ x: 10, y: 0, amount: 0 }];
-    announce([{ x: 10, y: 0, amount: 100 }], true);
-    expect(announce(empty, false)).toBeUndefined();
-    expect(announce(empty, true)).toMatchObject({ title: "Flag has no regiments", focus: { x: 10, y: 0 } });
-    expect(announce(empty, true)).toBeUndefined();
-    announce([{ x: 10, y: 0, amount: 200 }], true);
-    expect(announce(empty, true)?.title).toBe("Flag has no regiments");
+    announce([{ x: 10, y: 0, amount: 100 }], true, 0);
+    expect(announce(empty, false, 1_000)).toBeUndefined();
+    expect(announce(empty, true, 5_000)).toMatchObject({ title: "Flag has no regiments", focus: { x: 10, y: 0 } });
+    expect(announce(empty, true, 6_000)).toBeUndefined();
+    announce([{ x: 10, y: 0, amount: 200 }], true, 7_000);
+    announce(empty, true, 8_000);
+    expect(announce(empty, true, 12_000)?.title).toBe("Flag has no regiments");
+  });
+
+  // Six-player playtest 2026-12-30 (pt-predator): the toast came up over a flag its four regiments had just reached.
+  it("stays quiet between a regiment's arrival and the flag's own update", () => {
+    const announce = createEmptyFlagAnnouncer();
+    push([{ id: "a", homeX: 2, homeY: 0, size: 100, status: "MARCHING", targetX: 10, targetY: 0, arrivesAt: NOW }]);
+    announce([{ x: 10, y: 0, amount: 0 }], true, 0);
+    push([]);
+    expect(announce([{ x: 10, y: 0, amount: 0 }], true, 220)).toBeUndefined();
+    expect(announce([{ x: 10, y: 0, amount: 100 }], true, 440)).toBeUndefined();
+    expect(announce([{ x: 10, y: 0, amount: 0 }], true, 5_000)).toBeUndefined();
   });
 });

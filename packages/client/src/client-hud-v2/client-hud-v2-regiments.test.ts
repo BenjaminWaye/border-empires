@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
-import { regimentsClick, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
+import { regimentsClick, renderRegimentsScreen, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
 
 const NOW = 5_000_000;
 const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Hobble", type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
@@ -25,6 +25,14 @@ afterEach(() => resetClientRegiments());
 // Six-player playtest 2026-12-29 (pt-oldphone, pt-grandparent): "One place that always shows my regiments: how many,
 // where, resting or marching, with a button to send them."
 describe("the Regiments screen", () => {
+  // Six-player playtest 2026-12-30 (pt-predator): training one pushed the homes down, and the next tap trained at the wrong home.
+  it("lists what is on the move below the homes, so training never moves their buttons", () => {
+    push([]);
+    document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
+    renderRegimentsScreen({ state: state([town, afc]) } as unknown as HudV2Deps);
+    expect([...document.querySelectorAll("#v2s-body .v2r > div")].map((el) => el.id)).toEqual(["v2r-flags", "v2r-homes", "v2r-moving"]);
+  });
+
   it("counts every regiment and says where each is", () => {
     push([
       { id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" },

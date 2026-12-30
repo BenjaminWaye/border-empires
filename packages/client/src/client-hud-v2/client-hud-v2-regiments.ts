@@ -168,7 +168,9 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
   };
 };
 
-const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-moving"></div><div id="v2r-homes"></div></div>`;
+// "On the move" comes last: a regiment put in training adds a row there, and above the homes that moved the next
+// Train button away from the finger (playtest 2026-12-30, pt-predator trained one at the wrong home).
+const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-homes"></div><div id="v2r-moving"></div></div>`;
 
 export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state">): void => {
   const parts = regimentsScreenParts(deps.state);

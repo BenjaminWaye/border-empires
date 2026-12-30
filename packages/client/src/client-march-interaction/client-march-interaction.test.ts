@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResourceSupplyAgreementStatus } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
+import { noteHouseDirections } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
 import { installMarchInteraction, marchHintText, marchTargetDrag, MARCH_HINT_ID, resetMarchInteractionForTest, syncMarchInteraction } from "./client-march-interaction.js";
 
@@ -14,6 +15,7 @@ const makeState = () => ({
   tiles: new Map<string, Tile>([["10,10", marchingFlag]]),
   me: "me",
   hover: undefined as { x: number; y: number } | undefined,
+  allies: [] as string[],
   musterMarchTargeting: { active: false, originX: 0, originY: 0 },
   marchOriginPicking: { active: false, targetX: 0, targetY: 0 },
   scoutDronePicking: { active: false, stops: [], bumpAt: 0, shakeAt: 0, launches: 0 },
@@ -41,6 +43,19 @@ describe("March To targeting banner", () => {
     expect(marchHintText(state, 0)).toContain("No enemy in sight within 30 tiles. Tap a tile to march the flag at (10, 10) there");
     state.hover = { x: 50, y: 10 };
     expect(marchHintText(state, 0)).toContain("(50, 10) is 40 tiles, too far");
+  });
+
+  // Six-player playtest 2026-12-30 (pt-oldphone): a rival's border was 10 tiles away, and nothing said where to look.
+  it("repeats which way the Houses that called lie, never an ally's", () => {
+    const state = makeState();
+    state.musterMarchTargeting = { active: true, originX: 10, originY: 10 };
+    state.playerNames = new Map([["ai-1", "House Umberly"], ["ai-2", "House Pellbrook"]]);
+    state.allies = ["ai-2"];
+    noteHouseDirections({ "ai-1": "west", "ai-2": "north", "ai-3": "south" });
+    expect(marchHintText(state, 0)).toContain("within 30 tiles. House Umberly lies to the west. Tap a tile");
+    expect(marchHintText(state, 0)).not.toContain("Pellbrook");
+    noteHouseDirections({});
+    expect(marchHintText(state, 0)).toContain("within 30 tiles. Tap a tile");
   });
 
   it("lists the targets in range, and sends the flag at the one tapped", () => {

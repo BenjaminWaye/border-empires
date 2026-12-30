@@ -48,8 +48,17 @@ export const integrityDropTipVisible = (notice: IntegrityDropNotice | undefined,
   return ctx.nowMs - tip.shownFrom < INTEGRITY_TIP_MS;
 };
 
+/**
+ * What the drop costs and what to do: "Now costs 3 coin a day · Take the hole". Three players saw only
+ * "Hole at (x, y)" and never learned either (playtest 2026-12-30).
+ */
+export const integrityTipFix = (notice: IntegrityDropNotice): string => {
+  const perDay = Math.round(-(notice.coinPerMinute ?? 0) * 1440);
+  return `${perDay >= 1 ? `Now costs ${perDay} coin a day · ` : ""}${notice.fix}`;
+};
+
 export const integrityDropTipHtml = (notice: IntegrityDropNotice): string =>
-  `<button type="button" class="hud-v2-integrity-tip" data-hud-v2-integrity-tip="open" aria-label="Integrity ${notice.fromPct}% to ${notice.toPct}%: ${escapeHtml(notice.cause)}. Open Integrity"><span class="hud-v2-integrity-tip-head">Integrity ${notice.fromPct}% → ${notice.toPct}%</span><span class="hud-v2-integrity-tip-cause">${escapeHtml(notice.cause)}</span></button><button type="button" class="hud-v2-integrity-tip-close" data-hud-v2-integrity-tip="close" aria-label="Dismiss">×</button>`;
+  `<button type="button" class="hud-v2-integrity-tip" data-hud-v2-integrity-tip="open" aria-label="Integrity ${notice.fromPct}% to ${notice.toPct}%: ${escapeHtml(notice.cause)}. Open Integrity"><span class="hud-v2-integrity-tip-head">Integrity ${notice.fromPct}% → ${notice.toPct}%</span><span class="hud-v2-integrity-tip-cause">${escapeHtml(notice.cause)}</span><span class="hud-v2-integrity-tip-fix">${escapeHtml(integrityTipFix(notice))} ›</span></button><button type="button" class="hud-v2-integrity-tip-close" data-hud-v2-integrity-tip="close" aria-label="Dismiss">×</button>`;
 
 /** Shows, pins or clears the tip; writes the markup only when the notice changes, so it is never rebuilt mid-show. */
 export const syncIntegrityDropTip = (doc: Document, notice: IntegrityDropNotice | undefined, ctx: TipContext): void => {

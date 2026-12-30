@@ -62,7 +62,7 @@ export const createPersistentAlertsFrame = (
       if (announcement) showCaptureAlert(state, announcement.title, announcement.detail, announcement.tone, undefined, announcement.focus);
       // One toast as each of your flags runs out of regiments (owner 2026-12-23); the hostile-flag toast goes first.
       const ownFlags = [...state.tiles.values()].flatMap((tile) => (tile.muster && tile.muster.ownerId === state.me ? [{ x: tile.x, y: tile.y, amount: tile.muster.amount }] : []));
-      const empty = emptyFlagAnnouncer(ownFlags, !announcement && (!state.captureAlert || state.captureAlert.until <= Date.now()));
+      const empty = emptyFlagAnnouncer(ownFlags, !announcement && (!state.captureAlert || state.captureAlert.until <= Date.now()), nowMs);
       if (empty) showCaptureAlert(state, empty.title, empty.detail, "warn", undefined, empty.focus);
     }
     // Photo mode captures the bare map: no "!" pins over it (both renderers draw them here). The pins'

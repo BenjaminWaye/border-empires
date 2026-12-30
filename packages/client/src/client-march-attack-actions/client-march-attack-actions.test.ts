@@ -107,6 +107,14 @@ describe("injectMarchAttackActions", () => {
     expect(view.tabs[0]).toBe("actions");
   });
 
+  // Six-player playtest 2026-12-30 (pt-warlord): the flag with four regiments was simply missing from the choices.
+  it("says so when the player has flags and none of them reaches", () => {
+    const newFlagCost = (tiles: Tile[]): string | undefined => buildMarchAttackActions(target, stateWith(tiles)).rows.find((row) => row.id === "march_attack_new_flag")?.cost;
+    expect(newFlagCost([flag(200, 10), own(17, 10), target])).toBe("yours can't reach");
+    expect(newFlagCost([flag(14, 10), own(17, 10), target])).toBeUndefined();
+    expect(newFlagCost([own(17, 10), target])).toBeUndefined();
+  });
+
   it("leaves a directly attackable or spawn-shielded target alone", () => {
     const state = stateWith([flag(14, 10), target]);
     const attackable = menu({ disabled: false });

@@ -11,6 +11,7 @@
 // frame, so the preview shows in either renderer.
 
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
+import { houseDirections } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
@@ -53,6 +54,17 @@ const offeredTargets = (state: MarchState, nowMs: number): MarchTarget[] => {
   return !drag && t.active && !state.pendingArrowGestureConfirm ? marchTargetsCached(state, { x: t.originX, y: t.originY }, nowMs) : [];
 };
 
+/** Houses the banner names when no enemy is in sight. */
+const HOUSES_TOLD_MAX = 2;
+/**
+ * What the player's envoys already said about unseen rivals: "House Umberly lies to the west." A flag 10 tiles from a
+ * rival's border read "No enemy in sight" and the player gave up on finding one (six-player playtest 2026-12-30, pt-oldphone).
+ */
+const toldDirections = (state: MarchState): string => {
+  const told = houseDirections().filter(([id]) => state.playerNames.has(id) && !state.allies?.includes(id));
+  return told.slice(0, HOUSES_TOLD_MAX).map(([id, direction]) => ` ${state.playerNames.get(id)} lies to the ${direction}.`).join("");
+};
+
 /** Banner text for the current targeting state, or undefined when nothing is being targeted. */
 export const marchHintText = (state: MarchState, nowMs: number, dragging = drag): string | undefined => {
   if (notice && notice.until > nowMs) return notice.text;
@@ -64,7 +76,7 @@ export const marchHintText = (state: MarchState, nowMs: number, dragging = drag)
   if (!t.active || state.pendingArrowGestureConfirm) return undefined;
   const targets = offeredTargets(state, nowMs);
   if (targets.length > 0) return "Pick a target, or tap a tile";
-  const head = `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles. Tap a tile to march the flag at (${t.originX}, ${t.originY}) there`;
+  const head = `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.${toldDirections(state)} Tap a tile to march the flag at (${t.originX}, ${t.originY}) there`;
   const hover = state.hover;
   if (!hover || (hover.x === t.originX && hover.y === t.originY)) return head;
   const tiles = musterMarchDistanceTiles(t.originX, t.originY, hover.x, hover.y);

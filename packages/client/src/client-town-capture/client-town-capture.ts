@@ -1,9 +1,10 @@
-import { manpowerPerBatch, manpowerRegenWeightForSettlementIndex, terrainAdjustedTownManpower, townTerrainModifiers, type TownTerrainProfileId } from "@border-empires/shared";
+import { manpowerPerBatch, regimentCapacityForTier, manpowerRegenWeightForSettlementIndex, terrainAdjustedTownManpower, townTerrainModifiers, type TownTerrainProfileId } from "@border-empires/shared";
 import { SETTLEMENT_BASE_GOLD_PER_MIN, TOWN_BASE_GOLD_PER_MIN, townPopulationMultiplier } from "@border-empires/game-domain";
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
 import { townCharacterLabelForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { capturedTownFoodText, garrisonCapturedTown, townCaptureGarrisonStatus, type TownCaptureGarrisonStatus } from "./client-town-capture-garrison.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { firstSightAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 type TownPopulationTier = "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
@@ -161,6 +162,8 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
         const manpower = terrainAdjustedTownManpower(info.populationTier, info.terrainProfile, info.coastal);
         const manpowerCapAdded = manpower.cap;
         const manpowerRegenAdded = manpower.regenPerMinute * manpowerRegenWeightForSettlementIndex(info.ownedTownCount);
+        // A captured city raised the limit from 9 to 11 regiments and nothing said so (playtest 2026-12-30, pt-predator).
+        const regimentsAdded = flagsFillFromRegimentsOnly() ? regimentCapacityForTier(info.populationTier) : 0;
         const isSettlement = info.populationTier === "SETTLEMENT";
         const standardGoldProductionBase = isSettlement
           ? SETTLEMENT_BASE_GOLD_PER_MIN
@@ -194,6 +197,11 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
             <div class="town-capture-stat-value town-capture-stat-positive">+${Math.round(manpowerPerBatch(manpowerRegenAdded))}<span class="town-capture-stat-suffix"> per batch</span></div>
             <div class="town-capture-stat-detail">${terrainPercent(terrain.manpowerRegenerationMultiplier)} terrain</div>
           </div>
+          ${regimentsAdded > 0 ? `<div class="town-capture-stat">
+            <div class="town-capture-stat-label">Regiment Limit</div>
+            <div class="town-capture-stat-value town-capture-stat-positive">+${regimentsAdded}</div>
+            <div class="town-capture-stat-detail">once garrisoned</div>
+          </div>` : ""}
         </div>
         ${garrisonNoteHtml(garrison, capturedTownFoodText(info.x, info.y))}`;
       })();

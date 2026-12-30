@@ -133,6 +133,13 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Flags, the tracker and the Manpower screen say what hurt regiments draw from your manpower to heal",
     "A march you can't pay for yet says it stops on the way, not when it arrives",
     "The March sheet warns when the march would lower Integrity",
+    "When no enemy is in sight, Attack… repeats which way the Houses that called you lie",
+    "No more \"Flag has no regiments\" warning just as your regiments reach the flag",
+    "A captured town says how many regiments it adds to your limit",
+    "An attack that needs a new flag says that your other flags can't reach",
+    "The Regiments page keeps its Train buttons in place while you train several",
+    "The March sheet says how long the march takes, also when your manpower doesn't cover it yet",
+    "The Integrity warning says what the drop costs in coin a day and what to do about it",
     "On the staging server only, to try it out"
   ]
 };

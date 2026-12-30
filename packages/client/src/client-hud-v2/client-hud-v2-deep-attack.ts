@@ -20,7 +20,7 @@ export const barButtonText = (a: TileActionDef): { label: string; note: string |
   const source = deepAttackSource(a);
   const note = a.disabled ? a.disabledReason ?? a.cost : a.cost;
   if (!source) return { label: a.label, note };
-  return { label: "Attack", note: a.disabled ? note : `From ${source}` };
+  return { label: "Attack", note: a.disabled ? note : `From ${source}${a.cost ? ` · ${a.cost}` : ""}` };
 };
 
 /** The minor-row label: "Attack from flag (3, 4)" for a March Attack row. */

@@ -142,6 +142,8 @@ export const buildMarchAttackActions = (
     rows.push({
       id: MARCH_ATTACK_NEW_FLAG_ACTION_ID,
       label: "March Attack from New Flag",
+      // A flag with four regiments was simply missing here, and nothing said why (playtest 2026-12-30, pt-warlord).
+      ...(options.flags.length === 0 && [...state.tiles.values()].some((t) => t.muster?.ownerId === state.me) ? { cost: "yours can't reach" } : {}),
       detail: `Raises a muster flag at (${x}, ${y}), a ${distance}-tile route away, which musters troops then marches here.`,
       originKey: originKey(options.newFlag),
       ...(stoppedFrom ? noRoute(stoppedFrom) : { disabled: false })
