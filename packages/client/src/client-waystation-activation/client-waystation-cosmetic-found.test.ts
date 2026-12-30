@@ -4,8 +4,8 @@ import { cosmeticDefinition } from "@border-empires/shared";
 
 import { liveActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
 import { applyPlayerAppearanceMessage } from "../client-player-style-message/client-player-style-message.js";
-import { resetFullscreenCardQueueForTests } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
+import { resetFullscreenCardQueueForTests, setFullscreenCardHold, FULLSCREEN_CARD_HOLD_RETRY_MS } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { showWaystationActivationOverlay, WAYSTATION_CARD_LOOK_MS, type WaystationActivationInfo } from "./client-waystation-activation.js";
 import {
   COSMETIC_FOUND_CARD_WAIT_MS,
   expectWaystationCard,
@@ -19,6 +19,9 @@ const found = (x: number, y: number) => ({ type: "COSMETIC_FOUND", cosmeticId: "
 const gold = (x: number, y: number): WaystationActivationInfo => ({ x, y, grantedEffect: "GOLD", revealedTown: false, grantedGold: 40, grantedGoldTier: "SMALL", onJumpToLocation: () => {} });
 const foundLine = (): string | undefined => document.querySelector("#waystation-activation-cosmetic-found .wsr-about")?.textContent?.replace(/\s+/g, " ").trim();
 const medal = (): HTMLElement | null => document.querySelector<HTMLElement>("#waystation-activation-cosmetic-found .wsr-medal");
+const openAbout = (): string | undefined => document.querySelector(".wsr-reward.is-open .wsr-about")?.textContent ?? undefined;
+const card = (): HTMLElement | null => document.getElementById("waystation-activation-overlay");
+const ownMedal = (): HTMLElement | null => document.querySelector<HTMLElement>(".wsr-reward:not(.wsr-keep) .wsr-medal");
 const markerLabels = (): string[] => liveActionMarkers(Date.now(), false).map((marker) => marker.label);
 
 beforeEach(() => {
@@ -30,6 +33,65 @@ beforeEach(() => {
 afterEach(() => {
   document.getElementById("waystation-activation-overlay")?.remove();
   vi.useRealTimers();
+});
+
+// Owner, 2026-12-29: "when there is two things in a waystation and you press Open on one of them you can miss reading
+// about the other one and there is no way to get the page back".
+describe("leaving the card with the other find unread", () => {
+  const tech = (onViewTech: () => void): WaystationActivationInfo => ({
+    x: 3, y: 4, grantedEffect: "TECH", revealedTown: false, grantedTechId: "custody", grantedTechName: "Reserve Custody Cadre", onJumpToLocation: () => {}, onViewTech
+  });
+
+  it("brings the card back, open on the unread find, once the opened screen closes", () => {
+    vi.useFakeTimers();
+    let screenOpen = false;
+    setFullscreenCardHold(() => screenOpen);
+    showWaystationActivationOverlay(tech(() => { screenOpen = true; }));
+    handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+    ownMedal()?.click();
+    document.getElementById("waystation-activation-view-tech")?.click();
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(FULLSCREEN_CARD_HOLD_RETRY_MS * 4);
+    expect(card()).toBeNull();
+    screenOpen = false;
+    vi.advanceTimersByTime(FULLSCREEN_CARD_HOLD_RETRY_MS);
+    expect(openAbout()).toContain(LABEL);
+    // Both read now: leaving again is final, and the slot is free for the next card.
+    ownMedal()?.click();
+    document.getElementById("waystation-activation-view-tech")?.click();
+    screenOpen = false;
+    vi.advanceTimersByTime(10_000);
+    expect(card()).toBeNull();
+    showWaystationActivationOverlay(gold(8, 8));
+    expect(card()).not.toBeNull();
+  });
+
+  it("does not come back when both were read, or there was only one", () => {
+    vi.useFakeTimers();
+    for (const both of [true, false]) {
+      showWaystationActivationOverlay(tech(() => {}));
+      if (both) {
+        handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+        medal()?.click();
+      }
+      ownMedal()?.click();
+      document.getElementById("waystation-activation-view-tech")?.click();
+      vi.advanceTimersByTime(10_000);
+      expect(card()).toBeNull();
+    }
+  });
+
+  it("gives Go there a look at the map first", () => {
+    vi.useFakeTimers();
+    showWaystationActivationOverlay({ x: 3, y: 4, grantedEffect: "VISION", revealedTown: true, onJumpToLocation: () => {} });
+    handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+    ownMedal()?.click();
+    document.getElementById("waystation-activation-jump")?.click();
+    vi.advanceTimersByTime(WAYSTATION_CARD_LOOK_MS - 1);
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(openAbout()).toContain(LABEL);
+  });
 });
 
 describe("COSMETIC_FOUND", () => {
@@ -46,6 +108,10 @@ describe("COSMETIC_FOUND", () => {
     expect(about.hidden).toBe(false);
     about.querySelector<HTMLButtonElement>(".wsr-action")?.click();
     expect(send).toHaveBeenCalledWith({ type: "SET_COSMETIC", slot: "musterFlag", cosmeticId: "flag-aether-circuit" });
+    // The coin was not read yet: the card stays and turns to it. With both read, Wear closes it.
+    expect(openAbout()).toContain("+40 Coin");
+    medal()?.click();
+    about.querySelector<HTMLButtonElement>(".wsr-action")?.click();
     expect(document.getElementById("waystation-activation-overlay")).toBeNull();
   });
 

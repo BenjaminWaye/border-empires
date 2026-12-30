@@ -15,10 +15,15 @@ const MANPOWER_GRANT := 1000
 ## Room kept under the pictures, so opening the details moves nothing.
 const ABOUT_HEIGHT := 132.0
 
+## An action on one reward took the player away with the other unread
+## (WaystationWatch brings the card back). `looking`: to the map, not a screen.
+signal left_unread(looking: bool)
+
 static var _finds := {}
 
 ## buildWaystationActivationInfo's fields, plus "jump" and "view_tech"
-## Callables, and "find": a look found here (WaystationWatch). Each may be absent.
+## Callables, "find": a look found here (WaystationWatch), and "read": which
+## details were opened, by the reward's "keep". Each may be absent.
 var info := {}
 var _row := HBoxContainer.new()
 var _about := PanelContainer.new()
@@ -133,6 +138,8 @@ func _build() -> void:
 	_add(own, HudKit.icon(String(own.get("art", "")), 124).texture, false)
 	if info.get("find") is Dictionary:
 		add_find(info["find"])
+	if info.has("read") and _unread() != null:
+		_toggle(_unread())  # back for the one not read yet
 	# The ✕ sits in the screen's corner, not on a card edge.
 	var close := add_close()
 	_close = null
@@ -173,6 +180,7 @@ func _toggle(medal: WaystationMedal) -> void:
 		child.queue_free()
 	if not opening:
 		return
+	info.get_or_add("read", {})[bool(medal.what.get("keep", false))] = true
 	var tone := Color(medal.edge(), 0.45)
 	_about.add_theme_stylebox_override("panel", FlowKit.box(Color(16 / 255.0, 11 / 255.0, 6 / 255.0, 0.94), tone, 14))
 	var lines := VBoxContainer.new()
@@ -182,12 +190,31 @@ func _toggle(medal: WaystationMedal) -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(line)
 	if String(medal.what["action"]) != "":
-		var button := _jump_button(String(medal.what["action"]), func() -> void:
-			_act(medal)
-			dismiss())
+		var button := _jump_button(String(medal.what["action"]), _press_action.bind(medal))
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		lines.add_child(button)
 	_about.add_child(padded(lines, 16, 10, 16, 10))
+
+
+## The first reward whose details were never opened, or null.
+func _unread() -> WaystationMedal:
+	for each in _medals:
+		if not (info.get("read", {}) as Dictionary).has(bool(each.what.get("keep", false))):
+			return each
+	return null
+
+
+## Wear opens nothing, so the card turns to an unread reward; Open and Go
+## there close it, and it comes back for one.
+func _press_action(medal: WaystationMedal) -> void:
+	_act(medal)
+	var unread := _unread()
+	if unread != null and bool(medal.what.get("keep", false)):
+		_toggle(unread)
+		return
+	dismiss()
+	if unread != null:
+		left_unread.emit(String(medal.what["action"]) == "Go there")
 
 
 func _act(medal: WaystationMedal) -> void:

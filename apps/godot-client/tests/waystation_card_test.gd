@@ -20,8 +20,42 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	check.call(not card._about.visible, "waystation: pressing it again closes them")
 	card._act(card._medals[1])
 	check.call(worn == [1], "waystation: Wear puts the look on")
+	_leaving_unread(tree, check)
 	for id: String in WaystationCard.finds():
 		check.call(WaystationCard.find_texture({"cosmeticId": id, "color": Color("b8322a")}) != null, "waystation: %s has a picture" % id)
 	for file: String in WaystationCard.ART.values():
 		check.call(HudKit.icon(file, 124).texture != null, "waystation: %s is there" % file)
 	card.queue_free()
+
+
+## Owner, 2026-12-29: Open on one of two finds lost the other for good.
+static func _leaving_unread(tree: SceneTree, check: Callable) -> void:
+	var left := []
+	var opened := []
+	var make := func(info: Dictionary) -> WaystationCard:
+		var made := WaystationCard.make(info)
+		made.left_unread.connect(func(looking: bool) -> void: left.append(looking))
+		tree.root.add_child(made)
+		made._shown_at -= FullscreenCard.ARRIVAL_GUARD_MS
+		return made
+	var find := {"cosmeticId": "flag-aether-circuit", "wear": func() -> void: pass}
+	var tech := {"x": 3, "y": 4, "grantedEffect": "TECH", "grantedTechId": "custody", "grantedTechName": "Reserve Custody Cadre", "find": find,
+		"view_tech": func(id: String) -> void: opened.append(id)}
+	var card: WaystationCard = make.call(tech)
+	card._medals[0].button.pressed.emit()
+	card._press_action(card._medals[0])
+	check.call(opened == ["custody"] and card._done and left == [false], "waystation: Open with the other find unread asks for the card back")
+	var again: WaystationCard = make.call(tech)
+	check.call(again._medals[1].open and again._about.visible, "waystation: it comes back open on the unread find")
+	again._press_action(again._medals[0])
+	check.call(again._done and left == [false], "waystation: with both read it stays closed")
+	var town: WaystationCard = make.call({"x": 3, "y": 4, "grantedEffect": "VISION", "revealedTown": true, "find": find})
+	town._medals[0].button.pressed.emit()
+	town._press_action(town._medals[0])
+	check.call(left == [false, true], "waystation: Go there gives a look at the map first")
+	var coin: WaystationCard = make.call({"x": 3, "y": 4, "grantedEffect": "GOLD", "grantedGold": 40, "find": find})
+	coin._medals[1].button.pressed.emit()
+	coin._press_action(coin._medals[1])
+	check.call(not coin._done and coin._medals[0].open, "waystation: Wear turns to the unread reward")
+	coin._press_action(coin._medals[1])
+	check.call(coin._done, "waystation: Wear closes the card once both are read")

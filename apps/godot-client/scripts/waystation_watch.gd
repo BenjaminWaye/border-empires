@@ -15,6 +15,8 @@ const LIVE_MAX_AGE_MS := 5 * 60000
 const CATCHUP_MAX_AGE_MS := 15 * 60000
 const MAX_STORED := 500
 const FIND_WAIT_S := 3.0
+## "Go there" shows the map: a card with something unread comes back after a look.
+const LOOK_S := 4.0
 
 var cards: FullscreenCards
 var _seen: Array = []
@@ -141,7 +143,20 @@ func show(info: Dictionary) -> void:
 		if _finds.has(spot):
 			info["find"] = _finds[spot]
 			_finds.erase(spot)
-		return WaystationCard.make(info))
+		return _card(info))
+
+
+## A card that comes back when Open or Go there left its other reward unread:
+## after the screen it opened closes (the queue's hold), or after a look.
+func _card(info: Dictionary) -> WaystationCard:
+	var card := WaystationCard.make(info)
+	card.left_unread.connect(func(looking: bool) -> void:
+		if looking:
+			await cards.get_tree().create_timer(LOOK_S).timeout
+			if not is_instance_valid(cards):
+				return
+		cards.enqueue("waystation-return", func() -> FullscreenCard: return _card(info)))
+	return card
 
 
 ## handleCosmeticFoundMessage: a look found in the waystation joins its card,

@@ -1,3 +1,4 @@
+import { WAYSTATION_BOTH_FINDS_ENTRY } from "./client-changelog-waystation-both-finds.js";
 import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
@@ -238,5 +239,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CLEAR_ATTACK_WINDOW_ENTRY,
   FIRST_WIN_ENTRY,
   SLOW_FLAG_ENTRY,
-  ORB_EXPLORE_ENTRY
+  ORB_EXPLORE_ENTRY,
+  WAYSTATION_BOTH_FINDS_ENTRY
 ];

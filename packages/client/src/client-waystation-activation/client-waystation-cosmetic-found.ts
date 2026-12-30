@@ -83,7 +83,7 @@ export const addCosmeticToCard = (overlay: Element, find: CosmeticFind): void =>
     name: find.label,
     // A guest keeps it only by saving their empire (their id survives the save).
     line: find.isGuest ? "Save your empire to keep it." : "Yours to keep.",
-    action: wear ? { id: WEAR_ID, label: "Wear" } : undefined
+    action: wear ? { id: WEAR_ID, label: "Wear", stays: !isCrestCosmeticId(find.cosmeticId) } : undefined
   }));
   rewards.querySelector(`#${WEAR_ID}`)?.addEventListener("click", () => wear?.(find.cosmeticId));
 };
