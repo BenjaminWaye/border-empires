@@ -1,6 +1,7 @@
 import { MANPOWER_REFILL_WINDOW_MS, wrappedChebyshevDistance } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
+import { fillDurationText } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
 
 export type ManpowerPanelMusterFlag = {
@@ -19,6 +20,8 @@ export type ManpowerPanelMusterFlag = {
   drawnRecently?: number | undefined;
   /** Manpower/min this flag is drawing from the pool right now; 0 when full or the pool is empty. */
   refillPerMin?: number | undefined;
+  /** MARCH: time until its strike, as far as this map shows (client-march-eta.ts). */
+  strikeInMs?: number | undefined;
   mode: "HOLD" | "ADVANCE" | "MARCH";
   targetX?: number | undefined;
   targetY?: number | undefined;
@@ -64,11 +67,11 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "strikeInMs"
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}`;
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${flag.strikeInMs === undefined ? "" : ` Strikes in ~${fillDurationText(flag.strikeInMs)}.`}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing

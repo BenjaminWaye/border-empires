@@ -15,7 +15,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
-import { buildManpowerPanelMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
+import { ownMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
 import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -347,7 +347,7 @@ const renderLens = (state: ClientState): void => writeRegion("overlays", overlay
 /** The tracker's tile scans (four passes over every known tile), reused until tiles change or it goes stale. */
 const TRACKER_SCAN_MAX_AGE_MS = 5_000;
 type DevelopmentData = ReturnType<typeof deriveDevelopmentPanelData>;
-let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof buildManpowerPanelMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan } | undefined;
+let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof ownMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan } | undefined;
 
 const trackerScanKey = (state: ClientState): string =>
   [state.tilesRevision, state.settleProgressByTile.size, state.developmentQueue.length, state.activeDevelopmentProcessCount, state.manpower, state.manpowerCap, state.resourceSlots?.supply.FOOD, state.resourceSlots?.demand.FOOD].join("|");
@@ -363,7 +363,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
       key,
       at: nowMs,
       buildSlots: { busy: development.busy, limit: development.limit },
-      flags: buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`)),
+      flags: ownMusterFlags(state),
       building: development.activeSlots,
       queue: development.queue,
       nextStep: nextStepScanForState(state)

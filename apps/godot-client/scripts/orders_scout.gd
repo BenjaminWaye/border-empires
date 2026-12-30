@@ -22,6 +22,7 @@ var dock := OrdersScoutDock.new()
 var hud_parts := OrdersScoutHud.new()
 var map := OrdersScoutMap.new()
 var _covered_since := -1.0
+var _screen_was_over := false
 var _clock := 0.0
 var _chip_steps := {}
 var _card_up := false
@@ -259,10 +260,17 @@ static func read_already(report: Dictionary, now: float) -> bool:
 	return not report.is_empty() and report.get("viewed") != false and now - float(report.get("at", now)) >= READ_MS
 
 
+## On a phone the report waits for an open tile sheet: it lay over the sheet's
+## title and its ✕ (fast playtest run 16, pt-techtree).
+static func report_waits(covered: bool, phone: bool, sheet_open: bool) -> bool:
+	return covered or (phone and sheet_open)
+
+
 func _refresh() -> void:
 	var now := session.now_ms()
 	var air := plan.flying(flight, now)
 	var covered := _covered()
+	var held := report_waits(covered, select.phone(), tile_sheet_open())
 	var report := state.report
 	if plan.active and not plan.can_plan():
 		plan.cancel()
@@ -270,25 +278,26 @@ func _refresh() -> void:
 		dock.render(now)
 	else:
 		dock.hide()
-	if covered:
+	# One read already goes when the player opens a screen: it came back after every one of them.
+	if covered and not _screen_was_over and read_already(report, _covered_since if _covered_since >= 0.0 else now) and not FullscreenCards.showing():
+		state.report = {}
+		report = {}
+	_screen_was_over = covered
+	if held:
 		if _covered_since < 0.0:
 			_covered_since = now
-			# One read already goes when the player opens a screen: it came back after every one of them.
-			if read_already(report, now) and not FullscreenCards.showing():
-				state.report = {}
-				report = {}
 	elif _covered_since >= 0.0:
 		if not report.is_empty() and report.get("viewed") != false and float(report["at"]) <= _covered_since and _covered_since - float(report["at"]) < CARD_MS:
 			report["at"] = float(report["at"]) + now - _covered_since
 		_covered_since = -1.0
 	var card_can_show := not plan.active and air.is_empty()
-	if not report.is_empty() and report.get("viewed") == false and not covered and card_can_show:
+	if not report.is_empty() and report.get("viewed") == false and not held and card_can_show:
 		state.mark_viewed(now)
 	if state.unacked != "" and _live():
 		session.send("SCOUT_REPORT_SEEN", {"id": state.unacked})
 		state.unacked = ""
 	_release_camp_look()
-	_card_up = not covered and card_can_show and not report.is_empty() and now - float(report["at"]) < CARD_MS
+	_card_up = not held and card_can_show and not report.is_empty() and now - float(report["at"]) < CARD_MS
 	if _card_up:
 		hud_parts.show_card(report, chips())
 	else:

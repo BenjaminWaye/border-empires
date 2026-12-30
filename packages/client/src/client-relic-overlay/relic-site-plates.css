@@ -157,6 +157,10 @@
   font: 700 11px/1 var(--sp-font-display, "Cinzel", Georgia, serif);
   cursor: pointer;
 }
+/* A 44px target around the small ✕ and ?. */
+.relic-card-help { position: relative; }
+.relic-card-help::after { content: ""; position: absolute; inset: -12px -6px; }
+.relic-card-close { margin-left: 6px; }
 .relic-card-help[aria-expanded="true"] { background: #2a2216; }
 .relic-card-explainer {
   margin: 8px 0 0;

@@ -1458,7 +1458,7 @@ export class SimulationRuntime {
   repairZeroGrossIncomeSettlements(playerIds: Iterable<string>): GrossIncomeRepairResult {
     return repairZeroGrossIncomeSettlementsImpl(
       {
-        players: this.state.players,
+        players: this.state.players, afcUpgradeRuleset: this.afcUpgradeRuleset,
         hasTerritory: (playerId) => (this.playerSummaries.get(playerId)?.territoryTileKeys.size ?? 0) > 0,
         ensureGrossIncomeSettlementForPlayer: (playerId, commandId) =>
           this.ensureGrossIncomeSettlementForPlayer(playerId, commandId)
