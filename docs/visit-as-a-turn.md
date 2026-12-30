@@ -167,8 +167,16 @@ return.
     sent, and opens an empty flight plan. It never says where to explore,
     expand or attack: that is the player's to work out. A flag left on Hold
     is a choice, not a suggestion.
-  - With nothing left, or after "I'm done anyway", it signs the visit off:
-    when to come back, what came of this visit and what happens while away.
+  - With nothing left, or after "I'm done anyway", it ends on a recap over
+    the whole screen (owner 2026-12-29): what came of this visit as big
+    figures, when to come back and what happens while away.
+  - The time to come back is the earliest of the forecast's items worth
+    returning for, and the next manpower batch is one (owner 2026-12-29). The
+    headline is in whole hours ("See you in 2h"), with the exact time under it.
+  - The recap can close the game: "Close tab" on the web, "Close app" on
+    Android and "Close game" in the Godot client on a computer. iOS gives an
+    app no way to close itself, so there it says to swipe up. Browsers refuse
+    to close some tabs; the recap then says so. "Keep playing" goes back.
   - Pressing it changes nothing in the game: no reward, no streak, and orders
     can still be given.
 

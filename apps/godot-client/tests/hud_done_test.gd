@@ -40,6 +40,7 @@ static func run(check: Callable) -> void:
 	_drones(check)
 	_spend(check)
 	_tabs_hold_still(check)
+	_recap(check)
 
 
 static func _ask(session: LiveSession, needs: Array = [], incoming := {}, fix := {}, builds := false) -> Array:
@@ -269,3 +270,46 @@ static func _tabs_hold_still(check: Callable) -> void:
 	var without: Array = widths.call(9.0e15)
 	check.call(with_badge[0] == 1 and without[0] == 0 and with_badge[1].size() == 4, "Chronicle tabs: the badge shows and clears")
 	check.call(with_badge[1] == without[1], "Chronicle tabs: a badge clearing moves no tab")
+
+
+## The full-screen recap, against client-visit-recap.test.ts.
+static func _recap(check: Callable) -> void:
+	var hour := 3600000.0
+	check.call([40 * 60000.0, hour, 14.63 * hour, 53 * hour].map(HudDoneRecap.headline_ahead) == ["40m", "1h", "14h", "2d"], "recap: the headline is in whole hours and days")
+	var list := HudDoneRecap.stats(["+1,271 tiles", "−3 tiles", "1 town lost", "8 built"])
+	check.call(list.map(func(stat: Dictionary) -> int: return stat["value"]) == [1271, 8, 3, 1] and not list[1]["loss"] and list[2]["loss"] and list[3]["loss"], "recap: every result is a figure, losses last")
+	var title := func(results: Array) -> String: return HudDoneRecap.title(HudDoneRecap.stats(results))
+	check.call(title.call(["+271 tiles", "2 towns taken"]) == "Conqueror" and title.call(["+2 tiles", "8 built"]) == "A bigger empire" and title.call(["−2 tiles"]) == "Until next time", "recap: named after the best thing in it")
+	check.call(title.call(["+2 tiles", "8 built", "−300 tiles"]) == "Hard fought" and title.call(["1 attack won", "3 towns lost"]) == "Hard fought" and title.call(["2 towns taken", "−3 tiles"]) == "Conqueror", "recap: no boast over a visit that lost more than it took")
+	check.call(HudDoneRecap.close_label("Android") == "Close app" and HudDoneRecap.close_label("macOS") == "Close game" and HudDoneRecap.close_label("iOS") == "", "recap: the way out each system has")
+	# Owner, 2026-12-29: it said 14h 38m with the next batch due in 2h 54m.
+	var session := TownParityTest._session()
+	session.player.merge({"manpower": 126.0, "manpowerCap": 1818.0, "manpowerRegenPerMinute": 1.5, "nextManpowerBatchAmount": 353.0}, true)
+	session._clock_offset += HudScreenTownsData.next_refill_at(session.self_id, session.now_ms()) - session.now_ms() - 2.9 * hour
+	var ahead := HudScreenChronicleAhead.forecast(session, [], null)
+	check.call(HudDoneRecap.headline_ahead(float(ahead["return_in"])) == "2h" and ahead["reason"] == "the next manpower batch lands", "recap: see you when the next manpower batch lands")
+	session.free()
+
+
+## Review of PR #3434: the recap was rebuilt every 5 s, which lost presses and jumped the scroll to the top.
+static func run_live(tree: SceneTree, check: Callable) -> void:
+	var recap := HudDoneRecap.new()
+	tree.root.add_child(recap)
+	recap.start()
+	var ahead := func(batch: String) -> Dictionary:
+		var items: Array = [{"text": batch, "in": 7200000.0}]
+		for i in 40:
+			items[0]["text"] += "\nline"  # taller than any window
+		return {"items": items, "return_in": 7200000.0}
+	recap.fill(ahead.call("in 2h"), ["+271 tiles"], 126)
+	for i in 3:
+		await tree.process_frame
+	var buttons := recap.find_children("*", "Button", true, false)
+	recap._scroll.scroll_vertical = 200
+	var at := recap._scroll.scroll_vertical
+	recap.fill(ahead.call("in 1h 59m"), ["+271 tiles"], 126)
+	for i in 3:
+		await tree.process_frame
+	check.call(at > 0 and recap._scroll.scroll_vertical == at, "recap: the scroll stays put when the times change")
+	check.call(not buttons.is_empty() and recap.find_children("*", "Button", true, false) == buttons, "recap: so do its buttons")
+	recap.queue_free()
