@@ -98,6 +98,13 @@ describe("HUD v2 town screen biota fix", () => {
     expect(refreshed).toBeGreaterThan(0);
   });
 
+  // Fast playtest run 15 (pt-grandparent): "City needs sedative biota" led nowhere; the way was three Manifests off.
+  it("offers the first step under a growing town's need", () => {
+    const html = left({ growthBiota: { kind: "town", received: 0, needed: 1 }, biotaSteps: [vivarium] });
+    const fold = html.slice(html.indexOf("v2t-growth-biota"));
+    expect(fold.slice(0, fold.indexOf("</details>"))).toContain("Build Vivarium</button>");
+  });
+
   // Second review of PR 3356: a shared-sites shortfall names no town, so it says "may" and offers no fix steps.
   it("warns of a shared shortfall without fix steps", () => {
     expect(upgradeBiotaWarning("TOWN", "CITY", undefined, { kind: "shared", shortBy: 1 })).toBe("Biota short by 1 after the upgrade: a town may go Unruly");

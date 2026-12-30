@@ -97,8 +97,9 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
-    } else if (flag.noTargetInRange) {
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: "No target in range", ...at });
+    } else if (flag.noTargetInRange && flag.mode !== "MARCH") {
+      // A march reports this for a few seconds between steps; one that can't go on stops (marchStopped) or names what blocks it.
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: flag.focus === "TOWNS" ? "No enemy town in range" : "No target in range", ...at });
     }
   }
   return [...needs, ...awaiting];

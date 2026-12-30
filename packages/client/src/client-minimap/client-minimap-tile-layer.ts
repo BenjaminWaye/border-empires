@@ -10,7 +10,7 @@
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { unwrapIntoBox } from "./client-minimap-view-box.js";
-import { isMiniMapAlliedTile, miniMapTintsOwner } from "./client-minimap-known-territory.js";
+import { isMiniMapAlliedTile, isMiniMapRememberedRival, miniMapTintsOwner } from "./client-minimap-known-territory.js";
 import type { Tile } from "../client-types.js";
 
 export type MiniMapBox = { x0: number; y0: number; w: number; h: number };
@@ -27,7 +27,7 @@ export type MiniMapTileLayerDeps = {
   /** The Resources lens (client-resource-lens.ts): undefined while off, else a resource colour or null for no paint. */
   lensTileColor?: (tile: Tile) => string | null | undefined;
   /** The viewer's allies: their known land is tinted even under fog (client-minimap-known-territory.ts). */
-  alliedOwnerIds?: ReadonlySet<string>;
+  alliedOwnerIds?: ReadonlySet<string> | undefined;
 };
 
 const FOGGED_SHADE = "rgba(0,0,0,0.62)";
@@ -113,6 +113,34 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
     if (vis === "visible" || isMiniMapAlliedTile(tile, deps.alliedOwnerIds)) continue;
     cctx.fillStyle = vis === "unexplored" ? "#000000" : FOGGED_SHADE;
     cctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+};
+
+/**
+ * Another House's garrisoned land out of sight, in its colour with an outline, over the dimmed ground: the overview
+ * showed only the player's own land once the drone was gone (fast playtest run 15, pt-oldphone).
+ */
+export const drawMiniMapRememberedRivals = (
+  cctx: CanvasRenderingContext2D, box: MiniMapBox, w: number, h: number,
+  deps: Pick<MiniMapTileLayerDeps, "tiles" | "keyFor" | "overlayColor" | "withAlpha" | "alliedOwnerIds"> & { me: string | undefined }
+): void => {
+  const border = miniMapBorderPx(w / box.w);
+  for (const tile of deps.tiles.values()) {
+    if (!isMiniMapRememberedRival(tile, deps.me, deps.alliedOwnerIds)) continue;
+    const at = miniMapBoxPoint(tile.x, tile.y, box);
+    if (!at) continue;
+    const r = miniMapTileRect(at.x, at.y, box, w, h);
+    const color = deps.overlayColor(tile.ownerId!);
+    cctx.fillStyle = deps.withAlpha(color, border === 0 ? 0.7 : 0.4);
+    cctx.fillRect(r.x, r.y, r.w, r.h);
+    if (border === 0) continue;
+    const other = (dx: number, dy: number): boolean =>
+      deps.tiles.get(deps.keyFor(unwrapIntoBox(tile.x + dx, 0, WORLD_WIDTH), unwrapIntoBox(tile.y + dy, 0, WORLD_HEIGHT)))?.ownerId !== tile.ownerId;
+    cctx.fillStyle = color;
+    if (other(0, -1)) cctx.fillRect(r.x, r.y, r.w, border);
+    if (other(0, 1)) cctx.fillRect(r.x, r.y + r.h - border, r.w, border);
+    if (other(-1, 0)) cctx.fillRect(r.x, r.y, border, r.h);
+    if (other(1, 0)) cctx.fillRect(r.x + r.w - border, r.y, border, r.h);
   }
 };
 

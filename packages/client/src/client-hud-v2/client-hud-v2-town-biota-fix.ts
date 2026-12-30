@@ -80,9 +80,10 @@ export const upgradeBiotaNote = (current: PopulationTier, target: PopulationTier
 export const growthBiotaNote = (tierLabel: string, outlook: NextTierBiotaShortfall): string =>
   outlook.kind === "town" ? `${tierLabel} needs sedative biota: ${outlook.received} of ${outlook.needed}` : `Biota will be ${outlook.shortBy} short at ${tierLabel}`;
 
-/** The note as a fold: tapping it says what biota is and how it is supplied; it did nothing before (fast playtest run 15, pt-grandparent). */
-export const growthBiotaHtml = (tierLabel: string, outlook: NextTierBiotaShortfall): string =>
-  `<details class="v2t-growth-biota" data-v2-open="growth-biota"><summary>${glyph} ${esc(growthBiotaNote(tierLabel, outlook))}</summary><span class="v2t-biota-alert-note">${esc(BIOTA_EXPLAINER)}</span></details>`;
+/** The note as a fold: tapping it says what biota is and how it is supplied; then the first step
+ * towards it, the same button an Unruly town gets (fast playtest run 15, pt-grandparent). */
+export const growthBiotaHtml = (tierLabel: string, outlook: NextTierBiotaShortfall, steps: readonly BiotaStep[] = []): string =>
+  `<details class="v2t-growth-biota" data-v2-open="growth-biota"><summary>${glyph} ${esc(growthBiotaNote(tierLabel, outlook))}</summary><span class="v2t-biota-alert-note">${esc(BIOTA_EXPLAINER)}</span>${outlook.kind === "town" && steps.length > 0 ? biotaButtonsHtml(steps) : ""}</details>`;
 
 export type BiotaFix = { label: string; attrs: string; vivarium?: true };
 

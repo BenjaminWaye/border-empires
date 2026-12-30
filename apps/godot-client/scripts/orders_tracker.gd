@@ -149,8 +149,8 @@ func needs() -> Array:
 				out.append([head + " needs higher capacity", "Target needs %d · Grow Flag" % required, index])
 		elif flag.get("routeBlockedBy") is Dictionary:
 			out.append([head + " stopped", "Another House's land in the way", index])
-		elif bool(flag.get("noTargetInRange", false)):
-			out.append([head + " stalled", "No target in range", index])
+		elif bool(flag.get("noTargetInRange", false)) and mode != "MARCH":
+			out.append([head + " stalled", "No enemy town in range" if focus == "TOWNS" else "No target in range", index])
 	return out + awaiting
 
 
