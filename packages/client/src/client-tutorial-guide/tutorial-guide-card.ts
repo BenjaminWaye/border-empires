@@ -177,7 +177,7 @@ export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi
 /** Skip guide's second tap. */
 export const END_GUIDE_CONFIRM = "End guide?";
 const END_GUIDE_SETTLE_MS = 700;
-const END_GUIDE_LAPSE_MS = 6_000;
+const END_GUIDE_LAPSE_MS = 20_000;
 
 /** Re-renders the card (cheap; callers only call it when the view's signature changes). */
 export const renderGuideCard = (view: StepView, expanded: boolean, handlers: GuideCardHandlers): void => {

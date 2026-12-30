@@ -31,7 +31,7 @@ const AVOID_GROUP := "guide_avoids"
 const DOCK_CUT := 88.0
 ## Skip guide's second tap.
 const END_GUIDE_CONFIRM := "End guide?"
-const END_GUIDE_LAPSE_MS := 6000
+const END_GUIDE_LAPSE_MS := 20000
 var _last_cut := 0.0
 
 

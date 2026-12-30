@@ -8,7 +8,7 @@ import { buildListHtml } from "./client-hud-v2-build-list.js";
 import { buildEffects } from "./client-hud-v2-build-effects.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { minorActionButtonHtml } from "./client-hud-v2-minor-button.js";
-import { slotSupplierPointerClick, slotSupplierPointerFor } from "./client-hud-v2-slot-supplier-pointer.js";
+import { slotSupplierManifestFor, slotSupplierPointerClick, slotSupplierPointerFor } from "./client-hud-v2-slot-supplier-pointer.js";
 
 const mine = (x: number, y: number, extra: Record<string, unknown> = {}): Tile =>
   ({ x, y, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", ...extra }) as unknown as Tile;
@@ -68,6 +68,17 @@ describe("the link from a build short of a slot to the building that supplies it
     expect(slotSupplierPointerClick(link!, go)).toBe(true);
     expect(go).toHaveBeenCalledWith(5, 5, "build_aether_condenser");
     expect(buildListHtml({ buildings: [tower], focusLabel: "", focusHighlighted: false, selection: undefined, category: undefined, emptyText: "", targetKey: "9,9", placeLabel: "Place" })).toContain("Build Aether Condenser in Alder →");
+  });
+
+  // Regression (fast playtest run 12, pt-predator): "Need a free UMBRITE slot" with nothing to say where one comes from.
+  it("opens the Manifest that leads to an unresearched supplier, the first one first", () => {
+    const s = stateWith([]);
+    s.techCatalog = [{ id: "workshops", name: "Workshops", tier: 2, prereqIds: ["root"] }, { id: "root", name: "Tooling", tier: 1 }] as unknown as typeof s.techCatalog;
+    const siege = { ...tower, id: "build_observatory", disabledReason: "Need a free UMBRITE slot" } as TileActionDef;
+    expect(slotSupplierManifestFor(siege.disabledReason)).toEqual({ techId: "root", label: "Umbrite Works: Tooling (1 of 2)" });
+    expect(buildListHtml({ buildings: [siege], focusLabel: "", focusHighlighted: false, selection: undefined, category: undefined, emptyText: "", targetKey: "9,9", placeLabel: "Place" })).toContain('data-view-tech="root"');
+    s.techIds = ["root", "workshops"];
+    expect(slotSupplierManifestFor(siege.disabledReason)).toBeUndefined();
   });
 
   it("lists the slot a supplier gives", () => {

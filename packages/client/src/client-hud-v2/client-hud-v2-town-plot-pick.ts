@@ -19,6 +19,7 @@ import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, to
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
 import { plotBuildLimit, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickEffectText, pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
@@ -68,7 +69,7 @@ export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileAc
   return `<div class="v2t-pick-bar">
     <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
     ${slider}
-    ${effect ? `<div class="v2t-pick-effect">${esc(effect)}</div>` : ""}
+    ${effect ? `<div class="v2t-pick-effect${plotEffectIsWarning(effect) ? " v2t-warn" : ""}">${esc(effect)}</div>` : ""}
     <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(pickHintText(pick, count, note))}</div>
     <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">${placed > 0 ? "Done" : "Cancel"}</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">${pickConfirmLabel(count)}</button></div>
   </div>`;

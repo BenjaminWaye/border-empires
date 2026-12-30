@@ -218,6 +218,9 @@ func render() -> void:
 		pct = int(round(float(found.get_string(1)))) if found != null else (int(round(chance * 100.0)) if chance >= 0.0 else -1)
 		breakdown = OrdersBattleSide.matching_odds(OrdersBattleSide.matching_odds(_breakdown_for(target), orders.launch.base_chance(target)), chance, "Effort")
 		battle["odds"] = chance
+		if bool(tile.get("fogged", false)):
+			you["no_odds"] = OrdersBattleSide.OUT_OF_SIGHT
+			them["no_odds"] = OrdersBattleSide.OUT_OF_SIGHT
 		_layout(phone, view, _title(target), "ASSAULT", HudKit.MUTED, you, them, breakdown, OrdersBattlePanel.preview(self, pct, efforts, orders.effort.commit(), orders.effort.note_text(), phone))
 		return
 	breakdown = _live_breakdown(target)

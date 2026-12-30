@@ -25,6 +25,8 @@ func _initialize() -> void:
 	MarchRowsTest.run(_check)
 	MarchApprovalTest.run(_check)
 	SurveySweepTest.run(_check)
+	ManifestTreeNameTest.run(_check)
+	ChargeCardTapTest.run(_check)
 	MarchLateResultTest.run(_check)
 	preload("res://tests/region_attack_test.gd").run(_check)
 	preload("res://tests/manifest_scroll_test.gd").run(_check)

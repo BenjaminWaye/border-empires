@@ -50,16 +50,20 @@ describe("agenda input from client state", () => {
   });
 
   // Regression (fast playtest run 11, pt-techtree): the agenda recommended an upgrade its own card warned against.
-  it("says when an upgrade it lists would turn the town Unruly", () => {
+  it("keeps an upgrade that would turn the town Unruly out of what is worth doing now", () => {
     const upgradable = townTile({ nextPopulationTierUpgrade: ready });
     const rows = (sites: number) => visitAgenda(agendaInputForState(state({
       gold: 900, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 }, bonusSupply: { supply: { LUXURY_BIOTA: sites } } }
-    }), [upgradable], 1_000_000, () => false)).filter((item) => item.kind === "town_upgrade");
-    expect(rows(0)).toMatchObject([{ title: "Rivergate can become a City", sub: "500 Coin · Will be Unruly: needs sedative biota (0 of 1)" }]);
-    expect(rows(1)).toMatchObject([{ sub: "500 Coin · you have 900" }]);
+    }), [upgradable], 1_000_000, () => false)).filter((item) => item.kind.startsWith("town_upgrade"));
+    expect(rows(0)).toMatchObject([{ kind: "town_upgrade_saving", title: "Rivergate is big enough to become a City", sub: "Will be Unruly: needs sedative biota (0 of 1)" }]);
+    expect(rows(1)).toMatchObject([{ kind: "town_upgrade", sub: "500 Coin · you have 900" }]);
     const two = [upgradable, { ...upgradable, x: upgradable.x + 9 }];
-    expect(visitAgenda(agendaInputForState(state({ gold: 900, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 } } }), two, 1_000_000, () => false)).find((item) => item.kind === "town_upgrade")?.sub)
-      .toBe("Rivergate, Rivergate · 2 will be Unruly");
+    expect(visitAgenda(agendaInputForState(state({ gold: 900, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 } } }), two, 1_000_000, () => false)).find((item) => item.kind.startsWith("town_upgrade")))
+      .toMatchObject({ kind: "town_upgrade_saving", title: "2 towns are big enough to upgrade once they have biota" });
+    // Review of #3432: one short of biota and one of Coin were both said to wait for Coin.
+    const input = agendaInputForState(state({ gold: 0, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 } } }), two, 1_000_000, () => false);
+    const { warning: _none, ...supplied } = input.towns[1]!.upgrade!;
+    expect(visitAgenda({ ...input, towns: [input.towns[0]!, { ...input.towns[1]!, upgrade: supplied }] }).find((item) => item.kind === "town_upgrade_saving")?.title).toBe("2 towns are big enough to upgrade once their needs are met");
   });
 
   it("leaves a town with a queued garrison out", () => {

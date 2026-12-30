@@ -14,6 +14,7 @@
 // button was pressed, for the counters; refusing a Warlike or Vengeful AI's
 // demand also lowers that AI's attitude to the player by one step.
 import crypto from "node:crypto";
+import { aiEnvoyQuotes, type AiEnvoyQuotes } from "./ai-envoy-quotes.js";
 import { aiEnvoyAlreadyShown, aiEnvoyNoble, houseHeadTitle, type AiEnvoyAiPayload, type AiEnvoyHousePayload, type AiEnvoyVoice, type ClientMessage } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { WebSocket } from "ws";
@@ -72,6 +73,8 @@ export type AiEnvoyServiceDeps = {
   recordGatewayEvent: (level: "info" | "warn" | "error", event: string, payload?: Record<string, unknown>) => void;
   now: () => number;
   counters?: AiEnvoyCounters;
+  /** Where the card's truce price is kept for the answer; defaults to the process's own. */
+  quotes?: AiEnvoyQuotes;
 };
 
 /** An AI House's envoy from the stance reply; prices only when the AI could be read. */
@@ -102,6 +105,13 @@ export const aiEnvoyPayload = (input: {
   };
 };
 
+/** The 12h truce price the card itself offers, if a truce is what it offers (aiEnvoyProposal, client-ai-envoy-proposal.ts). */
+export const envoyTruceQuote = (card: AiEnvoyAiPayload): number | undefined => {
+  if (!card.prices || card.truceRefusal || card.voice === "TRADE") return undefined;
+  if (card.voice === "DEMAND" && card.prices.alliance !== null && !card.allianceRefusal) return undefined;
+  return card.prices.truce12 ?? undefined;
+};
+
 /** A human House's card: its title is its claimed title, if any, before "Head of House …". */
 export const houseCardPayload = (input: { targetPlayerId: string; houseName: string; anchor?: { x: number; y: number } | undefined; claimedTitle?: string | undefined }): AiEnvoyHousePayload => ({
   type: "AI_ENVOY",
@@ -119,6 +129,7 @@ export type AiEnvoyService = {
 
 export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService => {
   const counters = deps.counters ?? aiEnvoyCounters;
+  const quotes = deps.quotes ?? aiEnvoyQuotes;
   // Pairs being answered right now: a second request for the same House gets NONE.
   // Bounded by live requests (each removes itself), never by players or seasons.
   const inFlight = new Set<string>();
@@ -169,6 +180,8 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
       if (evicted > 0) counters.increment("evicted", evicted);
       if (anchor) requestReveal(playerId, targetPlayerId, anchor.x, anchor.y);
       else counters.increment("saw_you_first");
+      const quote = payload.kind === "AI" ? envoyTruceQuote(payload) : undefined;
+      if (quote !== undefined) quotes.keep(playerId, targetPlayerId, quote, deps.now());
       deps.sendJson(socket, payload);
       counters.increment(ai ? "shown" : "shown_house");
     } catch (error) {
@@ -207,6 +220,7 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
     const profile = await deps.profiles.get(playerId).catch(() => undefined);
     if (!seasonId || !aiEnvoyAlreadyShown(profile, seasonId, targetPlayerId)) return counters.increment("answer_unknown");
     counters.increment(ANSWER_OUTCOME[choice]);
+    if (choice === "REFUSED") quotes.drop(playerId, targetPlayerId);
     // Refusing a demand costs a step of the AI's attitude; refusing a truce or trade offer is free.
     const demand = demanded && deps.isAutoRespondingAi(targetPlayerId) && AI_ENVOY_VOICE_BY_TEMPERAMENT[aiTemperamentForId(targetPlayerId).kind] === "DEMAND";
     if (choice === "REFUSED" && demand && deps.recordDemandRefused(targetPlayerId, playerId)) counters.increment("demand_refusal_penalty");

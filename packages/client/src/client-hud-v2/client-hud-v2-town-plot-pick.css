@@ -30,5 +30,6 @@ body.hud-v2-town-plot-picking .v2t-pick:not(:empty) { display: block; position: 
 .v2t-pick-bar .v2t-pick-slider { box-sizing: border-box; width: 100%; min-height: 36px; margin: 0; padding: 0; border: 0; accent-color: var(--v2-gold-hi); }
 .v2t-pick-total { font-size: 13px; font-weight: 700; color: var(--v2-gold-hi); }
 .v2t-pick-effect { font-size: 14px; font-weight: 700; color: var(--v2-green); }
+.v2t-pick-effect.v2t-warn { color: var(--v2-amber); }
 /* Desktop opens the pick from "Place several…": a bar the width of a panel, not the whole screen. */
 body:not(.hud-v2-compact) .v2t-pick-bar { max-width: 520px; margin: 0 auto; border: 1px solid var(--v2-edge-strong); border-bottom: 0; }

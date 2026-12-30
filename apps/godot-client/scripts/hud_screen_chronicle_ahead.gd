@@ -51,7 +51,7 @@ static func _batch(player: Dictionary) -> float:
 	return float(amount) if HudScreenTownsData.number(amount) else -1.0
 
 
-static func _town_item(kind: String, towns: Array, title: String, sub: String, many: String, risk := "") -> Variant:
+static func _town_item(kind: String, towns: Array, title: String, sub: String, many: String) -> Variant:
 	if towns.is_empty():
 		return null
 	if towns.size() == 1:
@@ -60,10 +60,10 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 	for town: Dictionary in towns.slice(0, 3):
 		names.append(String(town["name"]))
 	var shown := ", ".join(names)
-	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown) + risk, "open": "Towns"}
+	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown), "open": "Towns"}
 
 
-## The risk of an upgrade worth doing now (it would leave the town Unruly), else `have`.
+## Why an upgrade is not worth doing now (it would leave the town Unruly), else `have`.
 static func upgrade_note(session: LiveSession, row: Dictionary, have: String) -> String:
 	var target := String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", ""))
 	var warning := HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(BuildCatalogState.new(session), int(row["index"]), target))
@@ -112,7 +112,8 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	var has_food := food_free >= 1.0
 	var cost_of := func(row: Dictionary) -> float: return float(row["town"]["nextPopulationTierUpgrade"].get("goldCost", 0))
 	var tier_of := func(row: Dictionary) -> String: return String(HudScreenTownsData.TIER_LABELS.get(String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", "")), "City"))
-	var affordable: Array = upgradable.filter(func(row: Dictionary) -> bool: return has_food and cost_of.call(row) <= gold)
+	# One that would turn the town Unruly pays nothing yet, so it is not worth doing now.
+	var affordable: Array = upgradable.filter(func(row: Dictionary) -> bool: return has_food and upgrade_note(session, row, "") == "" and cost_of.call(row) <= gold)
 	var waiting: Array = upgradable.filter(func(row: Dictionary) -> bool: return not affordable.has(row))
 	var unopened: Array = session.waystation_tiles.keys().filter(func(index: int) -> bool:
 		var tile: Dictionary = session.tiles[index]
@@ -124,8 +125,7 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	if not unfed.is_empty():
 		items.append(_town_item("town_unfed", unfed, "%s is unfed" % unfed[0]["name"], "It earns no Coin and does not grow until it gets FOOD", "%d towns are unfed" % unfed.size()))
 	if not affordable.is_empty():
-		var unruly := 0 if affordable.size() == 1 else affordable.filter(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "").size()
-		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), upgrade_note(session, affordable[0], have)], "%d towns can be upgraded" % affordable.size(), " · %d will be Unruly" % unruly if unruly > 0 else ""))
+		items.append(_town_item("town_upgrade", affordable, "%s can become a %s" % [affordable[0]["name"], tier_of.call(affordable[0])], "%s Coin · %s" % [_count(cost_of.call(affordable[0])), have], "%d towns can be upgraded" % affordable.size()))
 	if session.current_research == null:
 		for tech: Variant in session.tech_catalog:
 			if not (tech is Dictionary) or session.has_tech(String(tech.get("id", ""))) or tech.get("lockedReason") != null:
@@ -158,8 +158,10 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 			parts.append("%s Coin · %s" % [_count(cost_of.call(first)), have])
 		if not has_food:
 			parts.append("a free FOOD slot")
-		items.append(_town_item("town_upgrade_saving", waiting, "%s is big enough to become a %s" % [first["name"], tier_of.call(first)], "Needs %s" % " and ".join(parts),
-			"%d towns are big enough to upgrade%s" % [waiting.size(), " once you have the Coin" if has_food else " once a FOOD slot is free"]))
+		var warning := upgrade_note(session, first, "")
+		var short_of_biota := waiting.filter(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "").size()
+		items.append(_town_item("town_upgrade_saving", waiting, "%s is big enough to become a %s" % [first["name"], tier_of.call(first)], warning if warning != "" else "Needs %s" % " and ".join(parts),
+			"%d towns are big enough to upgrade%s" % [waiting.size(), " once they have biota" if short_of_biota == waiting.size() else " once their needs are met" if short_of_biota > 0 else " once you have the Coin" if has_food else " once a FOOD slot is free"]))
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return AGENDA_ORDER.find(a["kind"]) < AGENDA_ORDER.find(b["kind"]))
 	return items.slice(0, AGENDA_CAP)
 

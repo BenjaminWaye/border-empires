@@ -51,6 +51,7 @@ var _route_steps := 0
 var _claims: Array = []
 var _claim_prices: Array = []
 var _integrity := ""
+var _travel: Array = []
 
 
 func setup(hub: Orders) -> void:
@@ -136,6 +137,7 @@ func _read_march() -> void:
 	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
 	var sea_at := func(x: int, y: int) -> bool: return OrdersMarchRoute.unseen_sea(session, world, y * world.width + x)
 	_claims = MarchNotes.claim_tiles(way if not way.is_empty() else MarchNotes.straight_line(_point(_flag), _point(_target), Vector2i(world.width, world.height)), tile_at, sea_at)
+	_travel = MarchNotes.travel(_point(_flag), way, session.self_id, func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", "")), Vector2i(world.width, world.height))
 	_claim_prices = _claims.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
 	_integrity = MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), _claims + _fights() + [_point(_target)])
 
@@ -212,7 +214,7 @@ func _march_note() -> String:
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
-	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
+	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)), _travel)
 	var fought := String(session.tile(_target).get("ownerId", "")) not in ["", session.self_id]
 	var need := MarchTruth.pool_need(_commit, held, _claim_prices)
 	var draw := MarchTruth.pool_line(need, pool)
