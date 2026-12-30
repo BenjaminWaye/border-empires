@@ -148,9 +148,9 @@ func _base_status(index: int, muster: Dictionary) -> String:
 	var amount := int(floor(float(muster.get("amount", 0))))
 	var stopped: Variant = muster.get("marchStopped")
 	if mode == "HOLD" and stopped is Dictionary:
-		return "Holding %d manpower. The march on (%d, %d) stopped: no land route from here. Clear returns the manpower." % [amount, int(stopped.get("x", 0)), int(stopped.get("y", 0))]
+		return "Holding %d manpower. No route to (%d, %d)." % [amount, int(stopped.get("x", 0)), int(stopped.get("y", 0))]
 	if mode == "HOLD" and muster.get("awaitingOrders") is Dictionary:
-		return "Awaiting orders. Holding %d manpower; Clear returns it." % amount
+		return "Awaiting orders. Holding %d manpower." % amount
 	if mode == "HOLD" and focus != "BORDER":
 		return "Holding %d manpower at %s." % [amount, at(index)]
 	if bool(muster.get("inFlight", false)):
@@ -172,7 +172,7 @@ func _base_status(index: int, muster: Dictionary) -> String:
 		var left := maxi(1, int(ceil((next - session.now_ms()) / 1000.0)))
 		var blocked: Variant = muster.get("routeBlockedBy")
 		if blocked is Dictionary:
-			return "Another House's land blocks the march at (%d, %d) — pick a new target." % [int(blocked.get("x", 0)), int(blocked.get("y", 0))]
+			return "Blocked by another House at (%d, %d). Pick a new target." % [int(blocked.get("x", 0)), int(blocked.get("y", 0))]
 		var fight: Variant = muster.get("blockedByFight")
 		if fight is Dictionary:
 			return "Waiting for the fight at (%d, %d) — %ds." % [int(fight.get("x", 0)), int(fight.get("y", 0)), left]

@@ -58,13 +58,19 @@ func begin(kind: String, index: int) -> void:
 	active = true
 	structure = kind
 	tile = index
-	if kind == "RELAY_BEACON" and beacon == null:
-		beacon = BeaconPlace.new()
-		beacon.setup(select.orders.game.actions, select.orders.game.host)
+	if kind == "RELAY_BEACON":
+		beacon_rules()
 	_replacement = select.rows.owned_afcs() == 0
 	_recovery = false
 	select.hud.hide_tile()
 	_render()
+
+
+func beacon_rules() -> BeaconPlace:
+	if beacon == null:
+		beacon = BeaconPlace.new()
+		beacon.setup(select.orders.game.actions, select.orders.game.host)
+	return beacon
 
 
 ## The AFC recovery card's "Choose landing site" (client-afc-recovery.ts):

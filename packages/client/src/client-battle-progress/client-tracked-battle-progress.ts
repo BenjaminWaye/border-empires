@@ -24,10 +24,10 @@ export const trackedBattleProgressView = (
       : liveBattleOdds(state, tile, liveWinChance);
     return {
       title: "Battle in progress",
-      detail: odds ? battleOddsDetail(odds) : "Your muster forces are attacking this tile. The outcome resolves when the timer ends.",
+      detail: odds ? battleOddsDetail(odds) : "",
       remainingLabel: formatCountdownClock(outgoing.resolvesAt - nowMs),
       progress: Math.max(0, Math.min(1, (nowMs - startAt) / Math.max(1, outgoing.resolvesAt - startAt))),
-      note: "The fight was already rolled when the attack launched; the result shows when the timer ends.",
+      note: "",
       ...(odds ? { battle: odds } : {})
     };
   }

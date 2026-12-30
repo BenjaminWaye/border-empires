@@ -75,7 +75,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     path: "battle",
     title: () => "Tap the marked camp to see your odds",
     // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
-    why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
+    why: "Hills lower your odds.",
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,

@@ -16,7 +16,7 @@ import { scoutReportCardVisible } from "./client-scout-drone-hud.js";
 
 export const AFC_SCOUT_ACTION_ID = "afc_scout_drone" as const;
 
-export const AFC_SCOUT_ACTION_DETAIL = "Pick a tile on the map to send your scout drone that way. It reveals land as it flies and claims nothing.";
+export const AFC_SCOUT_ACTION_DETAIL = "Pick where to send your drone.";
 
 type PickingState = ScoutPlanState & Pick<ClientState, "musterMarchTargeting" | "marchOriginPicking" | "buildingPlacement" | "scoutDroneReport">;
 

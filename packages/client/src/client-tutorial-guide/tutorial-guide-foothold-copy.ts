@@ -39,15 +39,15 @@ const ISLAND_DOCK_STEP: Record<GuideIslandDockAction, { title: string; why: stri
 // told to look for a dock (owner, 2026-11-27: never fly the drone more than one leg to a town). Not "you're
 // on an island": only a fully seen island is sure (QA review of PR #3029).
 const DOCK_SEARCH_STEP: Partial<Record<GuideTargetAction, { title: string; why: string }>> = {
-  explore: { title: "No town close by: tap the marked ground, then Explore and Go", why: "Look for a dock. On an island, it's how your troops cross the sea." },
-  scouting: { title: "Your drone is flying: wait for its report", why: "Look for a dock in what it finds. On an island, it's how your troops cross the sea." }
+  explore: { title: "No town close by: tap the marked ground, then Explore and Go", why: "A dock is your way off an island." },
+  scouting: { title: "Your drone is flying: wait for its report", why: "A dock is your way off an island." }
 };
 
 // The dock lead (tutorial-guide-dock-lead.ts): marked like the town lead, and here the guide does say what
 // is there, so the player knows what they're looking for.
-const DOCK_LEAD_EXPLORE = { title: "Find a dock: tap the mark, then Explore and Go", why: "No town close by. On an island, a dock is how your troops cross the sea." };
+const DOCK_LEAD_EXPLORE = { title: "Find a dock: tap the mark, then Explore and Go", why: "It's your way off an island." };
 /** The free dock on land that isn't a confirmed island. */
-const LAND_DOCK_EXPAND = { title: "No town close by: tap the marked dock, then Expand To", why: "On an island, a dock is how your troops cross the sea." };
+const LAND_DOCK_EXPAND = { title: "No town close by: tap the marked dock, then Expand To", why: "It's your way off an island." };
 
 type DockStep = { title: string; why: string; highlight?: ReadonlyArray<{ x: number; y: number }> };
 

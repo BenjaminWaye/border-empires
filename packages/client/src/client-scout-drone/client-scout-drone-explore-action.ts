@@ -8,7 +8,7 @@ import type { TileActionDef } from "../client-types.js";
 
 export const EXPLORE_ACTION_ID = "explore_scout" as const;
 
-export const EXPLORE_ACTION_DETAIL = "Send your scout drone to look this way. It reveals land around it as it flies and claims nothing.";
+export const EXPLORE_ACTION_DETAIL = "Send a drone this way. It claims nothing.";
 
 /** The drone still in the air at `nowMs`, if any. */
 export const activeScoutDroneFlight = (flight: ScoutDroneFlight | undefined, nowMs: number): ScoutDroneFlight | undefined =>

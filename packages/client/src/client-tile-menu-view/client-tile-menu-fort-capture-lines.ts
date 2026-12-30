@@ -16,7 +16,7 @@ export function fortCaptureMenuLines(
   if (!isFortDefending(tile.fort) || !tile.ownerId) return [];
   const heading: TileOverviewLine = { html: "Defense", kind: "section" };
   if (captureRecoveryRemainingMsForTile(tile) !== undefined) {
-    return [heading, { html: "Recently captured. Fort defense is offline until the capture shock timer ends." }];
+    return [heading, { html: "Just captured: no fort defense until the timer ends." }];
   }
   if (tile.ownerId === state.me) return [];
   // Same helper the client's own attack gate uses (findClosestMuster in

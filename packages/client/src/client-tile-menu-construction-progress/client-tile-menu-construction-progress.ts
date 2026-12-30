@@ -73,7 +73,7 @@ const ownConstructionProgressForTile = (
   quickforge: QuickforgeRushBuyContext
 ): TileMenuProgressView | undefined => withPausedModifier(tile, activeConstructionProgressForTile(tile, formatCountdownClock, quickforge));
 
-const PAUSED_NOTE = "Paused due to an ongoing attack on this tile. Construction resumes when the battle resolves.";
+const PAUSED_NOTE = "Paused: resumes after the battle.";
 
 // A build the server paused because its tile is under attack: the countdown is
 // frozen, so say so, and drop rush-buy (the server refuses it while paused).
@@ -99,11 +99,11 @@ const activeConstructionProgressForTile = (
     return {
       title: standing ? `Upgrading to ${FORT_VARIANT_LABELS[tile.fort.variant ?? "FORT"]}` : "Fortification under construction",
       detail: standing
-        ? `The current ${FORT_VARIANT_LABELS[standing]} keeps defending this tile until the upgrade completes.`
-        : "This tile will gain fortified defense when construction completes.",
+        ? `${FORT_VARIANT_LABELS[standing]} still defends.`
+        : "Adds defense.",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "fort", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, fortBuildEstimateMs(tile)))),
-      note: "Construction is underway on this tile.",
+      note: "",
       cancelLabel: "Cancel construction",
       rushBuyLabel: rushBuyLabel(
         remaining,
@@ -119,10 +119,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.fort.completesAt - nowMs);
     return {
       title: "Removing Fort",
-      detail: "This fortification is being dismantled and will disappear when removal completes.",
+      detail: "",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "fort", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, fortRemovalDurationMs(tile.fort.variant)))),
-      note: "Defense from this fort is disabled while removal is underway.",
+      note: "No defense while removing.",
       cancelLabel: "Cancel removal"
     };
   }
@@ -130,10 +130,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.observatory.completesAt - constructionClockMs(tile.observatory));
     return {
       title: "Aether Tower under construction",
-      detail: "This tile will extend vision and Aether Tower protection when construction completes.",
+      detail: "Adds vision and a shield.",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "observatory", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, structureBuildDurationMs("OBSERVATORY")))),
-      note: "Construction is underway on this tile.",
+      note: "",
       cancelLabel: "Cancel construction",
       rushBuyLabel: rushBuyLabel(remaining, rushWindowMs(tile.observatory, structureBuildDurationMs("OBSERVATORY")), "OBSERVATORY", structureBuildManpowerCost("OBSERVATORY"), quickforge),
       rushBuyActionId: "rush_buy"
@@ -143,10 +143,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.observatory.completesAt - nowMs);
     return {
       title: "Removing Aether Tower",
-      detail: "This Aether Tower is being dismantled and will disappear when removal completes.",
+      detail: "",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "observatory", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, structureRemovalDurationMs("OBSERVATORY")))),
-      note: "Vision, Aether Tower protection, and crystal-casting effects are disabled while removal is underway.",
+      note: "Switched off while removing.",
       cancelLabel: "Cancel removal"
     };
   }
@@ -154,10 +154,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.siegeBattery.completesAt - constructionClockMs(tile.siegeBattery));
     return {
       title: "Siege camp under construction",
-      detail: "This tile will gain an offensive staging structure when construction completes.",
+      detail: "Adds attack.",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "siegeBattery", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, siegeBuildEstimateMs(tile)))),
-      note: "Construction is underway on this tile.",
+      note: "",
       cancelLabel: "Cancel construction",
       rushBuyLabel: rushBuyLabel(
         remaining,
@@ -173,10 +173,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.siegeBattery.completesAt - nowMs);
     return {
       title: "Removing Siege Battery",
-      detail: "This outpost is being dismantled and will disappear when removal completes.",
+      detail: "",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "siegeBattery", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, siegeBatteryRemovalDurationMs(tile.siegeBattery.variant)))),
-      note: "Attack bonuses from this outpost are disabled while removal is underway.",
+      note: "No attack bonus while removing.",
       cancelLabel: "Cancel removal"
     };
   }
@@ -185,10 +185,10 @@ const activeConstructionProgressForTile = (
     const buildMs = economicBuildEstimateMs(tile.economicStructure.type);
     return {
       title: `${economicStructureName(tile.economicStructure.type)} under construction`,
-      detail: "This tile is still being developed and is not fully online yet.",
+      detail: "",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "economicStructure", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, buildMs))),
-      note: "Construction is underway on this tile.",
+      note: "",
       cancelLabel: "Cancel construction",
       rushBuyLabel: rushBuyLabel(remaining, rushWindowMs(tile.economicStructure, buildMs), tile.economicStructure.type, structureBuildManpowerCost(tile.economicStructure.type), quickforge),
       rushBuyActionId: "rush_buy"
@@ -198,10 +198,10 @@ const activeConstructionProgressForTile = (
     const remaining = Math.max(0, tile.economicStructure.completesAt - nowMs);
     return {
       title: `Removing ${economicStructureName(tile.economicStructure.type)}`,
-      detail: "This building is being dismantled and will disappear when removal completes.",
+      detail: "",
       remainingLabel: formatCountdownClock(remaining),
       progress: exactProgress(tile, "economicStructure", nowMs) ?? Math.max(0, Math.min(1, 1 - remaining / Math.max(1, structureRemovalDurationMs(tile.economicStructure.type)))),
-      note: "Income, upkeep, and structure effects are paused while removal is underway.",
+      note: "Switched off while removing.",
       cancelLabel: "Cancel removal"
     };
   }
