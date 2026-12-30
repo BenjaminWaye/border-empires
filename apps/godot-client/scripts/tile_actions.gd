@@ -229,7 +229,7 @@ func _expand_row(index: int) -> Dictionary:
 		return {}
 	var route: PackedInt32Array = more.orders.state._route_to(index, session.self_empire())
 	if route.is_empty():
-		return _row("expand_to", "Expand To", "", "act", "No way there by land") if more.orders.state.route.last_block == "NO_PATH" else {}
+		return _row("expand_to", "Expand To", "", "act", OrdersRoute.NO_ROUTE[more.orders.state.route.last_block]) if OrdersRoute.NO_ROUTE.has(more.orders.state.route.last_block) else {}
 	var total := 0
 	for step in route:
 		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)

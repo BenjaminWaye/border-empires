@@ -66,7 +66,11 @@ static func _pct_of(mult: float) -> String:
 	return "%s%d%%" % ["+" if delta >= 0 else "−", absi(delta)]
 
 
-## side: {name, color, initial, role, sub}; breakdown: the preview's
+## In place of odds that will never come (web TARGET_OUT_OF_SIGHT).
+const OUT_OF_SIGHT := "This tile is out of your sight now."
+
+
+## side: {name, color, initial, role, sub, no_odds?}; breakdown: the preview's
 ## {base, infrastructure[{label, mult}], battle[...], effective} or {}.
 static func card(side: Dictionary, breakdown: Dictionary, mine: bool, phone: bool, width: float) -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -112,7 +116,7 @@ static func card(side: Dictionary, breakdown: Dictionary, mine: bool, phone: boo
 	head.add_child(names)
 	column.add_child(_rule())
 	if breakdown.is_empty():
-		var empty := _pad(HudKit.label("Reading the odds…", HudKit.body_font, 14, HudKit.MUTED), phone, 12)
+		var empty := _pad(HudKit.label(String(side.get("no_odds", "Reading the odds…")), HudKit.body_font, 14, HudKit.MUTED), phone, 12)
 		column.add_child(empty)
 		return panel
 	var infra: Array = breakdown.get("infrastructure", [])

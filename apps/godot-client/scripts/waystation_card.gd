@@ -184,7 +184,9 @@ func _toggle(medal: WaystationMedal) -> void:
 	if String(medal.what["action"]) != "":
 		var button := _jump_button(String(medal.what["action"]), func() -> void:
 			_act(medal)
-			dismiss())
+			# Wear leaves the card up: "Go there" was lost with it.
+			if not bool(medal.what.get("keep", false)):
+				dismiss())
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		lines.add_child(button)
 	_about.add_child(padded(lines, 16, 10, 16, 10))

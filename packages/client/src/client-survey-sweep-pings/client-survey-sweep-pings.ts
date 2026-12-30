@@ -14,10 +14,10 @@ export const surveySweepPingStrength = (nowMs: number, createdAt: number, expire
 
 const count = (n: number, one: string, many: string): string => (n > 0 ? `${n} ${n === 1 ? one : many}` : "");
 
-/** The label over the tower that swept: "2 towns · 5 resources", or that there was nothing. */
-export const surveySweepLabel = (pings: ReadonlyArray<{ kind: SurveySweepPingKind }>): string => {
+/** The label over the tower that swept: "2 towns · 5 resources · 2 unidentified", or that there was nothing. */
+export const surveySweepLabel = (pings: ReadonlyArray<{ kind: SurveySweepPingKind; unidentified?: true }>): string => {
   const towns = pings.filter((ping) => ping.kind === "town").length;
-  return [count(towns, "town", "towns"), count(pings.length - towns, "resource", "resources")].filter(Boolean).join(" · ") || "Nothing new found";
+  return [count(towns, "town", "towns"), count(pings.length - towns, "resource", "resources"), count(pings.filter((ping) => ping.unidentified).length, "unidentified", "unidentified")].filter(Boolean).join(" · ") || "Nothing new found";
 };
 
 const COLOR: Record<SurveySweepPingKind, string> = { resource: "#8ff1ff", town: "#f2c86a" };

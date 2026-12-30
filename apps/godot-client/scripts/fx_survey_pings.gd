@@ -94,13 +94,17 @@ static func strength(now: float, created: float, expires: float) -> float:
 ## surveySweepLabel: what the sweep found, or that there was nothing.
 static func label(list: Array) -> String:
 	var counts := {"town": 0, "resource": 0}
+	var unidentified := 0
 	for ping: Variant in list:
 		if ping is Dictionary and counts.has(String(ping.get("kind", ""))):
 			counts[String(ping["kind"])] += 1
+			unidentified += 1 if bool(ping.get("unidentified", false)) else 0
 	var parts := PackedStringArray()
 	for kind: String in counts:
 		if counts[kind] > 0:
 			parts.append("%d %s%s" % [counts[kind], kind, "" if counts[kind] == 1 else "s"])
+	if unidentified > 0:
+		parts.append("%d unidentified" % unidentified)
 	return "Nothing new found" if parts.is_empty() else " · ".join(parts)
 
 

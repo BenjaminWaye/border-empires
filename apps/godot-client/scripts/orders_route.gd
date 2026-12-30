@@ -41,6 +41,8 @@ var _target := -1
 var _sea_only := false
 ## Why the last plan found no route ("" when it did); "CAPPED" when the search gave up before it could tell.
 var last_block := ""
+## What the tile panel says for each; other blocks show no row.
+const NO_ROUTE := {"NO_PATH": "No way there by land", "CAPPED": "No way found from your land"}
 var _reach_gated := false
 # Min-heap of (f-score, state).
 var _heap_score := PackedFloat64Array()

@@ -36,6 +36,8 @@ export type BattlePreviewInput = {
   scopes?: BattleScope[] | undefined;
   /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
   notes?: readonly string[] | undefined;
+  /** Why there are no odds; "Reading the odds…" when they are only on their way. */
+  noOdds?: string | undefined;
 };
 
 export type BattleLiveInput = {
@@ -88,13 +90,13 @@ const rowsHtml = (entries: FrontierCombatSideBreakdown["infrastructure"], goodWh
     return `<div class="v2b-row"><span>${esc(e.label)}</span><span class="v2b-${good ? "good" : "bad"}">${pctOf(e.mult)}</span></div>`;
   }).join("");
 
-const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | undefined, mine: boolean): string => {
+const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | undefined, mine: boolean, noOdds = "Reading the odds…"): string => {
   const body = breakdown
     ? `${breakdown.infrastructure.length + breakdown.battle.length > 0 ? `<div class="v2b-row"><span>Base strength</span><span>${Math.round(breakdown.base)}</span></div>` : ""}
        ${breakdown.infrastructure.length > 0 ? `<div class="v2b-h">Infrastructure</div>${rowsHtml(breakdown.infrastructure, mine)}` : ""}
        ${breakdown.battle.length > 0 ? `<div class="v2b-h">This battle</div>${rowsHtml(breakdown.battle, mine)}` : ""}
        <div class="v2b-eff"><span>Effective</span><b>${Math.round(breakdown.effective)}</b></div>`
-    : `<div class="v2s-empty">Reading the odds…</div>`;
+    : `<div class="v2s-empty">${esc(noOdds)}</div>`;
   return `<section class="v2b-side v2b-side-${mine ? "you" : "them"}">
     <div class="v2b-side-head"><span class="v2b-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest, side.color ?? "#5a4828")}</span>
       <span><span class="v2b-role">${esc(side.role)}</span><span class="v2b-name">${esc(side.name)}</span><span class="v2b-sub">${esc(side.sub)}</span></span></div>
@@ -138,8 +140,8 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   // Launch Attack's presets have no slider readout; the chosen preset's amount is the cost.
   const commit = input.commit ?? input.efforts.find((e) => e.active)?.amount;
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
-    ${sideHtml(input.you, input.breakdown?.attacker, true)}
-    ${sideHtml(input.them, input.breakdown?.defender, false)}
+    ${sideHtml(input.you, input.breakdown?.attacker, true, input.noOdds)}
+    ${sideHtml(input.them, input.breakdown?.defender, false, input.noOdds)}
     <div class="v2b-panel" data-v2-scroll="battle">
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}

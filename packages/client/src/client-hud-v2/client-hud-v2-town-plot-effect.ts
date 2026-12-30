@@ -76,8 +76,17 @@ const coinPerDayChange = (tile: Tile, after: (town: Town) => number | undefined)
 
 const coinChangeText = ({ from, to }: { from: number; to: number }): string => `Town coin ${fmt(from)} → ${fmt(to)}/day (+${fmt(to - from)})`;
 
+const NO_GAIN = {
+  unfed: "No coin from this town until it is fed",
+  served: "A Trade Nexus already serves this town: no extra coin",
+  unlinked: "No other town linked by garrisoned land: no extra coin yet"
+} as const;
+
+/** True for a line saying the building adds nothing: in gain green it read as good news (fast playtest run 12, pt-grandparent). */
+export const plotEffectIsWarning = (text: string): boolean => (Object.values(NO_GAIN) as string[]).includes(text);
+
 const manufactoryCoinText = (tile: Tile, count: number, upliftMult: number): string | undefined => {
-  if (tile.town?.isFed === false) return "No coin from this town until it is fed";
+  if (tile.town?.isFed === false) return NO_GAIN.unfed;
   const change = coinPerDayChange(tile, (town) => coinPerMinuteWithManufactories(town, count, upliftMult));
   return change && coinChangeText(change);
 };
@@ -87,9 +96,9 @@ const manufactoryCoinText = (tile: Tile, count: number, upliftMult: number): str
  * Manifest and never built it, as nothing said whether their towns were linked (fast playtest run 9, pt-oldphone).
  */
 const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile, stepBonusAdd: number): string | undefined => {
-  if ((tile.town?.connectedTownBonus ?? 0) > 0) return "A Trade Nexus already serves this town: no extra coin";
+  if ((tile.town?.connectedTownBonus ?? 0) > 0) return NO_GAIN.served;
   const linked = linkedTowns(tiles, tile);
-  if (linked.length === 0) return "No other town linked by garrisoned land: no extra coin yet";
+  if (linked.length === 0) return NO_GAIN.unlinked;
   let total = 0;
   let own: { from: number; to: number } | undefined;
   for (const town of [tile, ...linked]) {

@@ -6,6 +6,7 @@ describe("Survey Sweep findings on the map", () => {
     expect(surveySweepLabel([{ kind: "town" }, { kind: "resource" }, { kind: "resource" }])).toBe("1 town · 2 resources");
     expect(surveySweepLabel([{ kind: "town" }, { kind: "town" }])).toBe("2 towns");
     expect(surveySweepLabel([])).toBe("Nothing new found");
+    expect(surveySweepLabel([{ kind: "resource" }, { kind: "resource", unidentified: true }])).toBe("2 resources · 1 unidentified");
   });
 
   it("stays at full strength until the last seconds", () => {
