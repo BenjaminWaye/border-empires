@@ -81,6 +81,42 @@ describe("leaving the card with the other find unread", () => {
     }
   });
 
+  it("waits for a dialog a popup must not cover", () => {
+    vi.useFakeTimers();
+    let blocked = true;
+    showWaystationActivationOverlay({ ...tech(() => {}), popupBlocked: () => blocked });
+    handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+    ownMedal()?.click();
+    document.getElementById("waystation-activation-view-tech")?.click();
+    vi.advanceTimersByTime(5_000);
+    expect(card()).toBeNull();
+    blocked = false;
+    vi.advanceTimersByTime(1_000);
+    expect(openAbout()).toContain(LABEL);
+  });
+
+  it("brings back both cards when two waystations were left unread", () => {
+    vi.useFakeTimers();
+    let held = false;
+    setFullscreenCardHold(() => held);
+    const leave = (x: number): void => {
+      handleCosmeticFoundMessage(found(x, 4), { isGuest: false });
+      ownMedal()?.click();
+      document.querySelector<HTMLElement>(".wsr-reward:not(.wsr-keep) .wsr-action")?.click();
+    };
+    const town = (x: number): WaystationActivationInfo => ({ x, y: 4, grantedEffect: "VISION", revealedTown: true, onJumpToLocation: () => {} });
+    showWaystationActivationOverlay(town(3));
+    leave(3);
+    showWaystationActivationOverlay({ ...tech(() => { held = true; }), x: 9 });
+    vi.advanceTimersByTime(WAYSTATION_CARD_LOOK_MS); // the first return queues behind the second card
+    leave(9);
+    held = false;
+    vi.advanceTimersByTime(FULLSCREEN_CARD_HOLD_RETRY_MS);
+    expect(card()?.getAttribute("data-waystation-tile")).toBe("3,4");
+    document.getElementById("waystation-activation-close")?.click();
+    expect(card()?.getAttribute("data-waystation-tile")).toBe("9,4");
+  });
+
   it("gives Go there a look at the map first", () => {
     vi.useFakeTimers();
     showWaystationActivationOverlay({ x: 3, y: 4, grantedEffect: "VISION", revealedTown: true, onJumpToLocation: () => {} });

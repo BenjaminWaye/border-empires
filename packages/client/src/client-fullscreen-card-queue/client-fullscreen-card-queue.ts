@@ -12,7 +12,7 @@
 //   occupation survey popup, opened from its map pin). It takes the slot only
 //   when it is free and gives it back through the returned release.
 
-export type FullscreenCardKey = "town-capture" | "waystation-activation" | "waystation-return" | "occupation-survey" | "unlock-celebration" | "ai-envoy";
+export type FullscreenCardKey = "town-capture" | "waystation-activation" | `waystation-return:${string}` | "occupation-survey" | "unlock-celebration" | "ai-envoy";
 
 /** What the queue needs of a mounted card: whether it is still on the page (an HTMLElement fits). */
 export type MountedFullscreenCard = { readonly isConnected: boolean };
@@ -67,7 +67,8 @@ const guardArrivalTaps = (mounted: MountedFullscreenCard): void => {
   }, { capture: true });
 };
 
-// At most one waiting card per key (a newer one of the same kind replaces it), so the queue never outgrows the keys.
+// At most one waiting card per key (a newer one of the same kind replaces it), so the queue never outgrows the keys
+// (a returning waystation card has its tile in its key: another waystation's must not replace it).
 const queue: FullscreenCard[] = [];
 let active: ActiveCard | undefined;
 

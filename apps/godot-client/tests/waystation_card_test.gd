@@ -56,3 +56,27 @@ static func _leaving_unread(tree: SceneTree, check: Callable) -> void:
 	town._medals[0].button.pressed.emit()
 	town._press_action(town._medals[0])
 	check.call(left == [false, true], "waystation: Go there gives a look at the map first")
+	# The watch's own wiring: the card it makes asks the queue for its return.
+	var queue := QueueStub.new()
+	var watch := WaystationWatch.new(queue)
+	var watched := watch._card({"x": 7, "y": 8, "grantedEffect": "TECH", "grantedTechId": "custody", "grantedTechName": "Reserve Custody Cadre", "find": find})
+	tree.root.add_child(watched)
+	watched._toggle(watched._medals[0])
+	watched._press_action(watched._medals[0])
+	check.call(queue.asked.size() == 1 and queue.asked[0][0] == "waystation-return:7,8", "waystation: the watch queues the card's return")
+	if queue.asked.size() == 1:
+		var back: WaystationCard = (queue.asked[0][1] as Callable).call()
+		tree.root.add_child(back)
+		check.call(back._medals[1].open, "waystation: the queued card opens on the unread find")
+		back.queue_free()
+	queue.free()
+
+
+class QueueStub extends FullscreenCards:
+	var asked := []
+
+	func popup_blocked() -> bool:
+		return false
+
+	func enqueue(key: String, show: Callable) -> void:
+		asked.append([key, show])

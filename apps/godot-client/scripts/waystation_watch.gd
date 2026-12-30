@@ -153,9 +153,12 @@ func _card(info: Dictionary) -> WaystationCard:
 	card.left_unread.connect(func(looking: bool) -> void:
 		if looking:
 			await cards.get_tree().create_timer(LOOK_S).timeout
-			if not is_instance_valid(cards):
-				return
-		cards.enqueue("waystation-return", func() -> FullscreenCard: return _card(info)))
+		while is_instance_valid(cards) and cards.popup_blocked():
+			await cards.get_tree().create_timer(0.4).timeout
+		if not is_instance_valid(cards):
+			return
+		# Its tile is in the key: another waystation's return must not replace it.
+		cards.enqueue("waystation-return:%d,%d" % [int(info["x"]), int(info["y"])], func() -> FullscreenCard: return _card(info)))
 	return card
 
 

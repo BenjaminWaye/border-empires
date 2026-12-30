@@ -38,6 +38,8 @@ export type WaystationActivationInfo = {
   onJumpToLocation: () => void;
   /** TECH only: opens the tech detail panel for grantedTechId from its details. Omit to leave that button out. */
   onViewTech?: (techId: string) => void;
+  /** Whether a dialog a popup must not cover is up (client-waystation-activation-gate.ts): a returning card waits for it. */
+  popupBlocked?: () => boolean;
 };
 
 const RESOURCE_LABEL: Record<"FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE", string> = {
@@ -140,6 +142,7 @@ export const showWaystationActivationOverlay = (info: WaystationActivationInfo):
 export const WAYSTATION_CARD_TAP_GUARD_MS = 600;
 /** "Go there" shows the map: a card with something unread comes back after a look at it. */
 export const WAYSTATION_CARD_LOOK_MS = 4_000;
+const RETURN_RECHECK_MS = 400;
 
 const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close: () => void): HTMLElement | undefined => {
   const reward = rewardFor(info);
@@ -170,15 +173,21 @@ const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close:
   };
   // An action on one reward took the player away with the other unread: the same card comes back, open on that one,
   // once the screen it opened is closed (the queue's hold).
-  const comeBack = (): void => enqueueFullscreenCard({ key: "waystation-return", show: (closeAgain) => {
-    const unread = unreadMedal(overlay);
-    if (!unread) return undefined;
-    release = closeAgain;
-    mountedAt = Date.now();
-    document.body.appendChild(overlay);
-    toggleReward(unread);
-    return overlay;
-  } });
+  const comeBack = (): void => {
+    if (info.popupBlocked?.()) {
+      setTimeout(comeBack, RETURN_RECHECK_MS);
+      return;
+    }
+    enqueueFullscreenCard({ key: `waystation-return:${info.x},${info.y}`, show: (closeAgain) => {
+      const unread = unreadMedal(overlay);
+      if (!unread) return undefined;
+      release = closeAgain;
+      mountedAt = Date.now();
+      document.body.appendChild(overlay);
+      toggleReward(unread);
+      return overlay;
+    } });
+  };
   // One listener: a cosmetic's picture can join the card after it opened.
   overlay.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
