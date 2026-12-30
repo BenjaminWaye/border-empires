@@ -50,6 +50,20 @@ describe("battle side cards", () => {
     expect(you.role).toBe("YOU · ATTACKING");
   });
 
+  // Regression (fast playtest run 14, pt-predator): "From" followed an expansion on the other side of the player's land.
+  it("says where this attack comes from, not an expansion under way elsewhere", () => {
+    const at = deps({ me: "Me" });
+    const from = (): string => battleSides(at, { tileKey: "4,5", defenderId: "elin" }).you.sub;
+    const state = at.state as unknown as Record<string, unknown> & { tiles: Map<string, unknown> };
+    state.capture = { target: { x: 21, y: 11 }, origin: { x: 20, y: 11 } };
+    expect(from()).toBe("");
+    state.tiles.set("3,5", { x: 3, y: 5 });
+    state.attackPreview = { fromKey: "3,5", toKey: "4,5" };
+    expect(from()).toBe("From (3, 5)");
+    state.capture = { target: { x: 4, y: 5 }, origin: { x: 4, y: 4 } };
+    expect(from()).toBe("From (4, 4)");
+  });
+
   it("names an unknown defender Defender", () => {
     expect(battleSides(deps({ me: "Me" }), { tileKey: "4,5", defenderId: "ghost" }).them.name).toBe("Defender");
   });

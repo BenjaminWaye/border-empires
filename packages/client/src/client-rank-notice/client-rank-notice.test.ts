@@ -5,15 +5,15 @@ import { resetClientForNewSeason } from "../client-season-rollover/client-season
 import { createInitialState } from "../client-state/client-state.js";
 import { RANK_DROP_SETTLE_MS, RANK_GAIN_SETTLE_MS, RANK_NOTICE_MS, rankNoticeText } from "./client-rank-notice.js";
 
-const standings = (rank: number) => ({
+const standings = (rank: number, score?: number) => ({
   type: "GLOBAL_STATUS_UPDATE",
-  leaderboard: { overall: [{ id: "rival", name: "Rival", rank: 1 }], selfOverall: { id: "me", name: "Me", rank }, byTiles: [], byIncome: [], byTechs: [] }
+  leaderboard: { overall: [{ id: "rival", name: "Rival", rank: 1 }], selfOverall: { id: "me", name: "Me", rank, ...(score === undefined ? {} : { score }) }, byTiles: [], byIncome: [], byTechs: [] }
 });
 
 const fixture = () => {
   const state = createInitialState();
   state.me = "me";
-  return { state, push: (rank: number, at: number) => applyGlobalStatusUpdate(state, standings(rank), at), shown: (at: number) => rankNoticeText(state, at) };
+  return { state, push: (rank: number, at: number, score?: number) => applyGlobalStatusUpdate(state, standings(rank, score), at), shown: (at: number) => rankNoticeText(state, at) };
 };
 
 describe("rank notice", () => {
@@ -61,6 +61,20 @@ describe("rank notice", () => {
     expect(f.shown(200_000 + RANK_DROP_SETTLE_MS)).toBeUndefined();
     f.push(38, 300_000);
     expect(f.shown(300_000 + RANK_GAIN_SETTLE_MS)).toBe("#40 → #38");
+  });
+
+  // Regression (fast playtest run 13, pt-warlord): #24 → #26 after a new town and a won war, with no reason given.
+  it("says others grew faster when the rank fell and the score did not", () => {
+    const dropTo = (score: number): string | undefined => {
+      const f = fixture();
+      f.push(25, 0, 82);
+      f.push(24, 1_000, 85);
+      f.shown(1_000 + RANK_GAIN_SETTLE_MS);
+      f.push(26, 100_000, score);
+      return f.shown(100_000 + RANK_DROP_SETTLE_MS);
+    };
+    expect(dropTo(88)).toBe("#24 → #26 · others grew faster");
+    expect(dropTo(80)).toBe("#24 → #26");
   });
 
   // Regression (fast playtest run 6, pt-warlord): "#21 → #15" on screen, then #22 on Ranks with nothing said.

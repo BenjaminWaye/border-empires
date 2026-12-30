@@ -210,7 +210,8 @@ export const injectDockCrossAction = (view: TileMenuView, tile: Tile, state: Doc
   view.actions.unshift({
     id: DOCK_CROSS_ACTION_ID,
     label: "Cross the sea",
-    cost: `${target.distance} tiles`,
+    // 63 tiles by sea from a town's own sheet landed 50 tiles from that town, unsaid (fast playtest run 15, pt-warlord).
+    cost: `${target.distance} tiles${ownDock ? "" : ` · lands ${toroidManhattan(target.x, target.y, tile.x, tile.y)} from here`}`,
     // No known lane may go all the way to the tapped land, so it says which landing this is.
     detail: `Go to the ${ownDock ? "dock" : "landing nearest here,"} at (${target.x}, ${target.y}) across the sea lane. Expand To or Attack it from there to land.`
   });

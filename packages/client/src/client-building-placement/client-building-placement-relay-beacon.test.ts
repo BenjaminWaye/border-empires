@@ -5,6 +5,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { triggerBuildForStructureType } from "../client-structure-build-trigger/client-structure-build-trigger.js";
 import { beaconExpansionElapsedMs, resetBeaconExpansionClockForTests } from "../client-beacon-reach-expansion/client-beacon-reach-expansion.js";
+import { AFC_CALL_DOWN_SPENT_TEXT } from "../client-afc-call-down/client-afc-call-down.js";
 import { createBuildingPlacementFlow } from "./client-building-placement.js";
 
 const settled = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", ...extra });
@@ -134,6 +135,20 @@ describe("Relay Beacon placement", () => {
     expect(confirmPrompt.offer).toHaveBeenCalledWith({ label: "Build Relay Beacon", cost: expect.stringMatching(/m\.p\./) }, flow.confirmBuildingPlacement);
     flow.cancelBuildingPlacement();
     expect(confirmPrompt.hide).toHaveBeenCalled();
+    // On phones the bar has the same words and its own Confirm: no prompt over the land being judged (playtest run 14).
+    document.body.classList.add("hud-v2-compact");
+    try {
+      state.buildingPlacement = { active: true, structureType: "RELAY_BEACON", x: 5, y: 4 };
+      flow.renderPlacementOverlay();
+      expect(confirmPrompt.offer).toHaveBeenLastCalledWith(undefined, flow.confirmBuildingPlacement);
+      expect(placementLabelEl.textContent).toContain(" · +120 tiles into reach");
+      state.buildingPlacement = { active: true, structureType: "AFC_CALL_DOWN", x: 5, y: 4 };
+      flow.renderPlacementOverlay();
+      expect(confirmPrompt.offer).toHaveBeenLastCalledWith(undefined, flow.confirmBuildingPlacement);
+      expect(placementLabelEl.textContent).toBe(AFC_CALL_DOWN_SPENT_TEXT);
+    } finally {
+      document.body.classList.remove("hud-v2-compact");
+    }
   });
 
   it("replays the reach growth from the beacon out when placement reopens on the same tile", () => {

@@ -8,6 +8,9 @@ const MARK := "⚠ "
 const INK := Color("bda880")
 const WARNING_INK := Color("f0a447")
 const FUNDING_RADIUS := 10
+## BARBARIAN_CAPTURE_PLUNDER_GOLD, and what Pacification Routines adds.
+const CAMP_COIN := 10
+const PACIFICATION_COIN := 25
 
 var raw := ""
 
@@ -102,3 +105,15 @@ static func reach_line(session: LiveSession, targets: Array) -> String:
 		whose = "rival" if name in ["", rival] else name + "'s"
 	var which := "Can't" if held == targets.size() else "%d of %d tiles can't" % [held, targets.size()]
 	return "%s be garrisoned until %s towns and beacons there fall" % [which, whose]
+
+
+## campRewardNote (client-camp-reward-note.ts): "Camp taken: +10 coin". `targets`: tile indices.
+static func camp_line(session: LiveSession, targets: Array) -> String:
+	var camps := targets.filter(func(target: int) -> bool:
+		var tile: Dictionary = session.tile(target)
+		return String(tile.get("ownerId", "")).begins_with("barbarian-") and String(tile.get("ownershipState", "")) == "SETTLED").size()
+	if camps == 0:
+		return ""
+	var domains: Variant = session.player.get("domainIds")
+	var each := CAMP_COIN + (PACIFICATION_COIN if domains is Array and "afc-vanguard-1" in domains else 0)
+	return "%s taken: +%d coin" % ["Camp" if camps == 1 else "%d camps" % camps, camps * each]

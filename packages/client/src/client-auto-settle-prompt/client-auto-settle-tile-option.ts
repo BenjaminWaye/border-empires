@@ -28,6 +28,10 @@ const whatLabel = (category: AutoSettleCategory): string =>
     ? "Garrison towns, docks and the tiles around them automatically from now on"
     : `Garrison ${autoSettleCategoryLabel(category).toLowerCase()} tiles automatically from now on`;
 
+/** The town screen's narrow bar: "Garrison these automatically?" didn't say what (fast playtest run 15, pt-grandparent). */
+export const autoSettleShortLabel = (category: AutoSettleCategory): string =>
+  `Garrison ${category === "towns" ? "towns and docks" : `${autoSettleCategoryLabel(category).toLowerCase()} tiles`} automatically`;
+
 const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** "Gain: … Upkeep: …" for settling this tile; empty for a plain tile with nothing to report. */

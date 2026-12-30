@@ -51,6 +51,14 @@ describe("Grow your town: guide input", () => {
     expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], reachClaimed: false });
   });
 
+  // Regression (fast playtest run 15, pt-grandparent): a coast landing whose reach was all claimed, with only a dock and
+  // one tile beyond it, still said "Tap land inside your reach" with nothing marked.
+  it("is done on a narrow coast too, and marks a free dock inside reach", () => {
+    const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0, dockId: "d1" }), tile({ x: 2, y: 0, terrain: "SEA" })]);
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [], reachClaimed: true });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
+  });
+
   it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {
     const state = stateOf(townWithRing((x) => (x === 6 ? { ownerId: ME, ownershipState: "FRONTIER" } : {})));
     const grow = guideGrowOf(state, [{ x: 5, y: 5 }], false);

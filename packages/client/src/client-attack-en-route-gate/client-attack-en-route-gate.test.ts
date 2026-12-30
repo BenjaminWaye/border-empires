@@ -3,7 +3,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { TileActionDef } from "../client-types.js";
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
-import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, ATTACK_WAITING_LABEL, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
+import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, ATTACK_WAITING_LABEL, ATTACK_WAITING_REASON, ATTACK_WAITING_REGIMENTS_REASON, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
 
 const NOW = 1_000_000;
 const launch: TileActionDef = { id: "launch_attack", label: "Launch Attack", disabled: false, cost: "12 m.p." };
@@ -26,16 +26,21 @@ describe("gateAttackEnRouteActions", () => {
     expect(gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW + 3000)[0]).toBe(launch);
   });
 
+  it("says an attack held for its flag is waiting, not on the way (fast playtest run 14, pt-warlord)", () => {
+    const state = createInitialState();
+    state.pendingMusterAttacks.push({ targetX: 5, targetY: 5, fromX: 4, fromY: 5, musterTileKey: "1,1" });
+    expect(gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW)[0]).toMatchObject({ label: ATTACK_WAITING_LABEL, disabled: true, disabledReason: ATTACK_WAITING_REASON });
+  });
+
   // 2026-12-29: "Your troops are already on the way" while the regiments were still in training.
-  it("says the attack waits while its regiments are still coming to the flag", () => {
+  it("says it waits for its regiments with regiments on, until one attack is under way", () => {
     const state = createInitialState();
     state.pendingMusterAttacks = [{ targetX: 5, targetY: 5, fromX: 4, fromY: 5, musterTileKey: "4,5" }];
-    const label = () => gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW)[0]?.label;
-    expect(label()).toBe(ATTACK_EN_ROUTE_LABEL);
+    const row = () => gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW)[0];
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
-    expect(label()).toBe(ATTACK_WAITING_LABEL);
+    expect(row()).toMatchObject({ label: ATTACK_WAITING_LABEL, disabledReason: ATTACK_WAITING_REGIMENTS_REASON });
     state.outgoingMusterAttacksByTile.set("5,5", { originX: 4, originY: 5, targetX: 5, targetY: 5, resolvesAt: NOW + 2000 });
-    expect(label()).toBe(ATTACK_EN_ROUTE_LABEL);
+    expect(row()?.label).toBe(ATTACK_EN_ROUTE_LABEL);
     resetClientRegiments();
   });
 

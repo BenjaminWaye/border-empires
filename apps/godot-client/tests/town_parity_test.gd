@@ -418,6 +418,15 @@ static func _agenda(check: Callable) -> void:
 	# Regression (run 12, pt-grandparent): the need first showed once the wait for the City was over.
 	var note := func(population: float) -> String: return HudScreenTownUpgradeRules.growth_note(BuildCatalogState.new(session), TOWN, population, 100000.0, "City")
 	check.call(note.call(20000.0) == "City needs sedative biota: 0 of 1" and note.call(100000.0) == "", "a growing town says what its next tier will be short of (%s)" % note.call(20000.0))
+	# Regression (run 15, pt-grandparent): the line did nothing when tapped, and "these" named no land.
+	var fold := VBoxContainer.new()
+	HudScreenTownLeft._fold(fold, "need", "what")
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	(fold.get_child(0) as Control).gui_input.emit(tap)
+	check.call((fold.get_child(1) as Control).visible, "tapping the biota need says what biota is")
+	fold.free()
+	check.call(HudScreenTownBar.short_label("FISH") == "Garrison fish tiles automatically" and HudScreenTownBar.short_label("towns") == "Garrison towns and docks automatically", "the town bar names the land it garrisons")
 	var upgrade := func() -> Dictionary: return HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return String(item["kind"]).begins_with("town_upgrade"))[0]
 	check.call(upgrade.call()["kind"] == "town_upgrade_saving" and upgrade.call()["sub"] == "Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly is not worth doing now (%s)" % upgrade.call())
 	session.player["resourceSlots"]["bonusSupply"] = {"supply": {"LUXURY_BIOTA": 1}}
@@ -427,6 +436,13 @@ static func _agenda(check: Callable) -> void:
 	session.own_towns[_at(25, 25)] = true
 	session.player["resourceSlots"].erase("bonusSupply")
 	check.call(String(upgrade.call()["title"]).ends_with(" once they have biota"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	# Regression (run 13, pt-techtree): the captured town's card left out what Founding Concession saves.
+	var domains: Variant = session.player.get("domainIds")
+	session.player["domainIds"] = []
+	var full := TownCaptureWatch.core_discount(session)
+	session.player["domainIds"] = ["afc-exchequer-1"]
+	check.call(full == 0 and TownCaptureWatch.core_discount(session) == 2, "Founding Concession saves a new town 2 FOOD slots")
+	session.player["domainIds"] = domains if domains != null else []
 	# Regression (run 12, pt-oldphone): "Research Census Office" opened a locked page needing two more Manifests.
 	session.tech_catalog = [{"id": "c", "name": "Census", "tier": 3, "prereqIds": ["b"]}, {"id": "b", "name": "Corps", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
 	check.call(HudScreenTownExtras.first_open_tech(session, "c") == {"tech": "a", "name": "Reserve", "of": 3}, "the first Manifest on the way to a locked one")

@@ -1,8 +1,9 @@
 // Plunder on capturing garrisoned land, moved out of runtime-combat-support.ts (at its 500-line cap) unchanged.
+import { BARBARIAN_CAPTURE_PLUNDER_GOLD } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { StrategicResourceKey } from "./runtime-types.js";
 
-export const BARBARIAN_CAPTURE_PLUNDER_GOLD = 10;
+export { BARBARIAN_CAPTURE_PLUNDER_GOLD };
 
 // Plunder is gold-only by design (see AGENTS.md-adjacent design discussion): capturing a
 // resource tile does not steal strategic resources, only a share of the defender's gold.

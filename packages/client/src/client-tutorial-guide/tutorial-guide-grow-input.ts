@@ -102,10 +102,13 @@ const expandTargetsAt = (tiles: ReadonlyMap<string, Tile>, me: string, home: Poi
   return [...found.values()].sort(byDistanceFrom(home)).slice(0, MAX_TARGETS);
 };
 
-/** Free land inside reach beside the player's own, which no line of two or three reaches: still land to claim. */
-const besideTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach: ReadonlySet<string>): Point[] =>
+/**
+ * Free land beside the player's own, docks included, which no line of two or three reaches: still land to claim.
+ * Without `reach`, wherever it lies.
+ */
+const besideTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach?: ReadonlySet<string>): Point[] =>
   [...tiles.values()]
-    .filter((tile) => isNeutralLand(tile) && !tile.fogged && reach.has(tileKey(tile.x, tile.y)) && touchesOwn(tiles, tile, me))
+    .filter((tile) => tile.terrain === "LAND" && !tile.ownerId && !tile.town && !tile.fogged && (!reach || reach.has(tileKey(tile.x, tile.y))) && touchesOwn(tiles, tile, me))
     .sort(byDistanceFrom(home))
     .slice(0, MAX_TARGETS)
     .map(({ x, y }) => ({ x, y }));
@@ -168,8 +171,9 @@ const expandScanOf = (state: GuideGrowState, reach?: ReadonlySet<string>): { val
       me: state.me,
       reach,
       value: inReach,
-      // The reach border arrives after the first tiles: an empty one says nothing yet.
-      reachClaimed: inReach.length === 0 && reach !== undefined && reach.size > 0 && guideGrowExpandTargets(state.tiles, state.me, state.homeTile).length > 0,
+      // The reach border arrives after the first tiles: an empty one says nothing yet. Free land beside yours says the
+      // map is here; asking for a whole line of it left the step stuck on a narrow coast (fast playtest run 15, pt-grandparent).
+      reachClaimed: inReach.length === 0 && reach !== undefined && reach.size > 0 && besideTargets(state.tiles, state.me, state.homeTile).length > 0,
       land: ownLandCount(state.tiles, state.me)
     };
   }

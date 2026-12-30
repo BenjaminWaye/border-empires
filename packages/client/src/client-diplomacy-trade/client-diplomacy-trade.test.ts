@@ -11,6 +11,7 @@ import {
   setDiplomacyOfferCooldowns,
   TRADE_HOLDINGS_CHECK_MS
 } from "./client-diplomacy-trade.js";
+import { createInitialState } from "../client-state/client-state.js";
 import { diplomacyTermsLineHtml } from "./client-diplomacy-terms-html.js";
 import { suggestedDeal, tradeVerdict, warTally, type DiplomacyStanceReply, type TradeSelection } from "./client-diplomacy-trade-view.js";
 
@@ -54,6 +55,20 @@ describe("temperament line", () => {
 });
 
 describe("tradeVerdict", () => {
+  // Fast playtest run 14, pt-grandparent: "would accept" in green, then declined twice while their own attack was on the town.
+  it("says a town asked back can't change hands while your attack is on it", () => {
+    const back: TradeSelection = { ...selection(90), terms: { give: { gold: 90 }, ask: { gold: 0, towns: [{ x: 4, y: 4 }] } } };
+    const reply = { ...aiReply, pricing: { ...pricing, aiTownValues: [{ x: 4, y: 4, value: 20 }] } };
+    expect(verdict({ reply, selection: back })).toMatchObject({ tone: "good" });
+    expect(verdict({ reply, selection: back, attackingTown: ({ x }) => x === 4 })).toMatchObject({ tone: "bad", canSend: true, text: "Milo would accept, but your attack on the town has to end first." });
+    expect(verdict({ reply, selection: back, attackingTown: () => false }).tone).toBe("good");
+    const state = createInitialState();
+    const attacking = (): boolean | undefined => diplomacyTradeDepsFor(state, vi.fn()).attackingTown?.({ x: 4, y: 4 });
+    expect(attacking()).toBe(false);
+    state.capture = { startAt: Date.now(), resolvesAt: Date.now() + 5_000, target: { x: 4, y: 4 }, actionType: "ATTACK" };
+    expect(attacking()).toBe(true);
+  });
+
   it("blocks truce sending during a lockout even when the AI would accept the price", () => {
     const reason = "You recently broke a truce.";
     const reply = { ...aiReply, truceLockout: { until: 2_000, reason } };

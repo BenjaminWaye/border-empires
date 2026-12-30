@@ -100,7 +100,7 @@ static func won_label(body: Dictionary, before: Dictionary) -> String:
 
 ## isPrizeLabel: worth more than a tile, so its marker is a gold plate (.action-marker-win).
 static func is_prize(label: String) -> bool:
-	return label.begins_with("AFC captured") or label.get_slice(" ·", 0).ends_with(" taken")
+	return label.begins_with("AFC captured") or label.begins_with("Relay Beacon destroyed") or label.get_slice(" ·", 0).ends_with(" taken")
 
 
 func mark(index: int, label: String) -> void:
@@ -200,7 +200,7 @@ func _draw() -> void:
 
 
 static func marker_life(label: String) -> float:
-	return LONG_MARKER_MS if is_prize(label) or label.length() > LONG_LABEL_CHARS else MARKER_MS
+	return LONG_MARKER_MS if is_prize(label) or label.begins_with("Beaten back") or label.length() > LONG_LABEL_CHARS else MARKER_MS
 
 
 ## Where a pill `width` wide centred on `x` starts, so all of it is on screen (labelShift).

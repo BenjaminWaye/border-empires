@@ -410,7 +410,8 @@ func _table(box: Control) -> void:
 		if row is Dictionary and String(row.get("targetPlayerId", "")) == id and String(row.get("kind", "")) == deal:
 			cooldown = maxf(0.0, float(row.get("until", 0)) - session.now_ms())
 	var verdict := SocialVerdict.judge({"name": named(), "reply": reply(), "kind": deal, "hours": hours, "extension": extension(), "fealty": fealty, "terms": terms,
-		"own": own(), "cooldown_ms": cooldown, "agreements": state.agreements().size(), "now": session.now_ms()})
+		"own": own(), "cooldown_ms": cooldown, "agreements": state.agreements().size(), "now": session.now_ms(),
+		"attacking": SocialTerms.towns(terms["ask"]).any(func(town: Dictionary) -> bool: return TileAttackEnRoute.under_way(session, game.orders, game.orders.state.index_of(town)))})
 	var nothing := treaty == "" and SocialTerms.is_empty(terms)
 	if nothing:
 		verdict = {"tone": "neutral", "text": "Pick a truce, Swear fealty or Demand fealty, or add goods from either side.", "can_send": false, "label": "Send offer"}

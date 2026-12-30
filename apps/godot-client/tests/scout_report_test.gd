@@ -11,3 +11,31 @@ static func run(check: Callable) -> void:
 	check.call(scout.chips().size() == 1, "scout report: no coin chip when nothing was paid")
 	# Review of #3432: only the web let go of a report the player had read; here it came back after every screen.
 	check.call(OrdersScout.read_already({"at": 1000.0}, 6000.0) and not OrdersScout.read_already({"at": 1000.0}, 5000.0) and not OrdersScout.read_already({"at": 1000.0, "viewed": false}, 90000.0), "scout report: one read for five seconds doesn't come back")
+	_cards_wait(check)
+
+
+class ReportProbe extends OrdersScout:
+	func _process(_delta: float) -> void:
+		pass
+
+
+## Regression (fast playtest run 13, pt-explorer): an envoy opened over the flight report in the first seconds of a visit.
+static func _cards_wait(check: Callable) -> void:
+	var probe := ReportProbe.new()
+	check.call(not FullscreenCards.report_on(null) and not FullscreenCards.report_on(probe), "scout report: no card waits without one")
+	probe._card_up = true
+	check.call(FullscreenCards.report_on(probe), "scout report: full-screen cards wait while it is up")
+	probe.free()
+	var envoy := SocialEnvoy.new()
+	envoy.state = SocialState.new()
+	envoy.state.session = LiveSession.new()
+	envoy.cards = [{"targetPlayerId": "p2"}]
+	envoy.report_up = func() -> bool: return true
+	check.call(envoy.current().is_empty(), "scout report: an envoy waits while it is up")
+	envoy.report_up = func() -> bool: return false
+	check.call(not envoy.current().is_empty(), "scout report: the envoy comes once it is closed")
+	envoy.report_up = func() -> bool: return true
+	check.call(not envoy.current().is_empty(), "scout report: an envoy on screen stays")
+	envoy.state.session.free()
+	envoy.state.free()
+	envoy.free()

@@ -71,6 +71,8 @@ static func _coin_clock(check: Callable) -> void:
 	var bias := float(Time.get_time_zone_from_system().get("bias", 0)) * 60000.0
 	var friday := Time.get_unix_time_from_datetime_string("2027-01-01T14:03:00") * 1000.0 - bias
 	var rate := func(short: float, hours: float) -> float: return short / (hours * 60.0)
+	# Regression (fast playtest run 13, pt-techtree): a Manifest that brings the Ambaric Transformer along promised 130, then cost 170.
+	check.call(HudScreenManifestData.gold_cost(HudScreenManifestData.count_after(["a", "b", "c"], "urban-mintworks")) == 170 and HudScreenManifestData.count_after(["a", "plastics"], "radar") == 3 and HudScreenManifestData.count_after(["a"], "trade") == 2, "Manifest: the next price counts the Ambaric Transformer it brings")
 	var text := HudScreenManifestData.coin_short(0.0, 40.0, rate.call(40.0, 40.0), friday)
 	check.call(text == "Need 40 more Coin · +24.0/day · about Sun 06:00", "the wait is a clock time: %s" % text)
 	var steady := [0.0, 10.0, 50.0, 59.0, 600.0].all(func(minutes: float) -> bool: return HudCoinClock.ready(minutes * rate.call(40.0, 40.0), 40.0, rate.call(40.0, 40.0), friday + minutes * 60000.0) == "about Sun 06:00")

@@ -209,8 +209,25 @@ static func _plural(count: int, one: String) -> String:
 	return "%s %s%s" % [HudScreenBase.num(count), one, "" if count == 1 else "s"]
 
 
+## manifestCount: the Ambaric Transformer some Manifests bring along is no Manifest of its own.
+static func manifest_count(tech_ids: Array) -> int:
+	return tech_ids.size() - tech_ids.count("plastics")
+
+
+static var _held_visit := -1.0
+static var _held_count := 0
+
+
+## manifestsThisVisit: Manifests gained since the visit that began at `visit`.
+static func manifests_this_visit(visit: float, held: int) -> int:
+	if visit != _held_visit or held < _held_count:
+		_held_visit = visit
+		_held_count = held
+	return held - _held_count
+
+
 ## visitResults: "+12 tiles", "3 built" from the activity cards since the visit began.
-static func results(cards: Array, since: float, me: String) -> Array:
+static func results(cards: Array, since: float, me: String, manifests := 0) -> Array:
 	var tally := {}
 	var coin := 0.0
 	for card: Variant in cards:
@@ -222,17 +239,23 @@ static func results(cards: Array, since: float, me: String) -> Array:
 			tally[way] = int(tally.get(way, 0)) + int(card.get("tileCount", 0))
 		elif kind == "COMBAT" or kind == "COMBAT_GROUP":
 			var ours: bool = String(card.get("attackerId", "")) == me and bool(card.get("attackerWon", false)) if kind == "COMBAT" else String(card.get("role", "")) == "ATTACKER"
+			if kind == "COMBAT_GROUP" and ours:
+				tally["BEATEN"] = int(tally.get("BEATEN", 0)) + maxi(0, int(card.get("attempts", 0)) - int(card.get("captures", 0)))
+			elif kind == "COMBAT" and not ours and String(card.get("attackerId", "")) == me:
+				tally["BEATEN"] = int(tally.get("BEATEN", 0)) + 1
 			if ours:
 				tally["WON"] = int(tally.get("WON", 0)) + (1 if kind == "COMBAT" else int(card.get("captures", 0)))
 				coin += float(card.get("pillagedGold", 0))
 		else:
 			tally[kind] = int(tally.get(kind, 0)) + 1
 	var out: Array = []
-	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
+	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["BEATEN", "%s beaten back", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
 		if int(tally.get(entry[0], 0)) > 0:
 			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
 	if roundi(coin) > 0:
 		out.append("+%s coin plundered" % HudScreenBase.num(roundi(coin)))
+	if manifests > 0:
+		out.append(_plural(manifests, "Manifest"))
 	if tally.has("BUILDING_COMPLETED"):
 		out.append("%s built" % HudScreenBase.num(tally["BUILDING_COMPLETED"]))
 	if tally.has("WAYSTATION_ACTIVATED"):

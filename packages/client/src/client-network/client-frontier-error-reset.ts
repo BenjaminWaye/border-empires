@@ -1,5 +1,6 @@
 import { COMBAT_LOCK_MS } from "@border-empires/shared";
 import { clearMusterTransitForAttack } from "../client-muster-transit/client-muster-transit.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 // Split out of client-network.ts's ERROR handler (over the repo's 500-line
@@ -70,4 +71,23 @@ export const ownFightHoldsTile = (
   const flagFight = state.outgoingMusterAttacksByTile.get(targetKey);
   if (flagFight && !flagFight.isExpand && flagFight.resolvesAt > nowMs) return true;
   return [...state.detachedAttacksByCommandId.values()].some((attack) => `${attack.targetX},${attack.targetY}` === targetKey && attack.resolvesAt > nowMs);
+};
+
+/** On the target of an attack the server refused because an enemy is attacking its launch tile. */
+export const ATTACK_NOT_SENT_LABEL = "Attack not sent · launch tile under attack";
+
+/**
+ * Marks that target on the map. The popup alone was gone at once, replaced by an expansion's, and the player waited for
+ * a result that never came (fast playtest run 14, pt-warlord). LOCKED covers other reasons too, hence the message.
+ */
+export const markRefusedAttack = (state: Pick<ClientState, "tiles" | "me">, errorMessage: string, targetKey: string): void => {
+  const tile = /launch tile is under attack/i.test(errorMessage) && targetKey ? state.tiles.get(targetKey) : undefined;
+  if (tile?.ownerId && tile.ownerId !== state.me) showActionMarker(tile.x, tile.y, ATTACK_NOT_SENT_LABEL);
+};
+
+/** A refused attack or claim that raises "Action blocked": marks its target on the map too, unless the player's own fight holds that tile. */
+export const refusalNeedsAlert = (state: Parameters<typeof ownFightHoldsTile>[0] & Parameters<typeof markRefusedAttack>[0], errorCode: string, errorMessage: string, targetKey: string): boolean => {
+  if (ownFightHoldsTile(state, errorCode, targetKey)) return false;
+  markRefusedAttack(state, errorMessage, targetKey);
+  return true;
 };
