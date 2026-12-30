@@ -3,7 +3,9 @@ import type { HillNeighborFlags, RoadCutDirections } from "../client-map-3d-hill
 import { normalizeColorForThree } from "../client-three-color/client-three-color.js";
 import type { OwnershipOverlay } from "../client-map-3d-ownership-overlay.js";
 import { exploredLandTint, type ResourceLensState } from "../client-resource-lens/client-resource-lens.js";
+import { rememberedBorderSides, type RememberedBorderDeps } from "../client-tile-borders/client-remembered-borders.js";
 import type { Tile } from "../client-types.js";
+import { addRememberedBorder } from "./client-map-3d-remembered-border.js";
 
 // One remembered ("fogged") tile's footprint for the fog overlays in
 // client-map-3d.ts (the slate wash and the last-known owner tint): flat
@@ -57,6 +59,9 @@ export type ExploredLandOverlayDeps = FoggedOverlayTileDeps & {
   readonly state: ResourceLensState;
   readonly fogDarkenOverlay: OwnershipOverlay;
   readonly fogOwnershipOverlay: OwnershipOverlay;
+  /** Outlines another House's remembered land; see client-map-3d-remembered-border.ts. */
+  readonly rememberedBorderOverlay: OwnershipOverlay;
+  readonly borders: RememberedBorderDeps;
   readonly ownerColor: (ownerId: string) => string;
   readonly scratch: Color;
 };
@@ -73,5 +78,9 @@ export const addExploredLandOverlays = (
   // stacked on the fog darkening it just read as a dark disconnected box.
   if (!deps.state.showResourceOverlay && at.tile?.ownershipState === "FRONTIER") return;
   const tint = exploredLandTint(deps.state, at.tile, deps.ownerColor);
-  if (tint) addFoggedOverlayTile(deps.fogOwnershipOverlay, footprint, deps.scratch.set(normalizeColorForThree(tint)));
+  if (!tint) return;
+  deps.scratch.set(normalizeColorForThree(tint));
+  addFoggedOverlayTile(deps.fogOwnershipOverlay, footprint, deps.scratch);
+  const sides = deps.state.showResourceOverlay ? undefined : rememberedBorderSides(at.tile, deps.borders); // the Resources lens hides borders
+  if (sides) addRememberedBorder(deps.rememberedBorderOverlay, footprint, sides, deps.scratch);
 };
