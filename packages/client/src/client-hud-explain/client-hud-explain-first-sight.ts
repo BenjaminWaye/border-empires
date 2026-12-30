@@ -37,8 +37,11 @@ const SCAN_EVERY_MS = 400;
 /** The guide's card and marks: tutorial-guide-card.ts (ROOT_ID), tutorial-guide-anchor.ts, tutorial-guide-pick-marker.ts. */
 export const GUIDE_MARK_SELECTORS = ["#tutorial-guide-root .tg-card:not([hidden])", "#tutorial-guide-anchor-outline", "[data-tg-pick]"] as const;
 
-/** Text the player is reading once and can't bring back: a Waystation's reward card. */
-const READING_SELECTOR = "#waystation-activation-overlay > *, .waystation-toast";
+/**
+ * Text the player is reading: a Waystation's reward card, a drone's report, a House Charge, a question (six-player
+ * playtest 2026-12-30: tips sat on each of them). A word inside one is explained beside the card, or when tapped.
+ */
+const READING_SELECTOR = "#waystation-activation-overlay > *, .waystation-toast, #scout-report-card, .hcd-card .hc-text, .effort-confirm-card, .effort-confirm-card p";
 const CONTROL_SELECTOR = "button, a[href], input, select, [role='button']";
 
 type Box = { left: number; top: number; right: number; bottom: number };

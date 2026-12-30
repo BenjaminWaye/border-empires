@@ -52,6 +52,7 @@ export type GuideInputState = Pick<
   | "bridgeDebugSeasonId"
   | "homeTile"
   | "outgoingTruceRequests"
+  | "metPlayerIds"
   | "activeTruces"
   | "allies"
   | "resourceSlots"
@@ -381,7 +382,9 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     afcUpgradeReady: readyAfcUpgradeCount(state) > 0,
     afcUpgradeInstalled: state.domainIds.length > 0,
     foodSlotFree: foodSlotFreeFor(state),
-    rivalHouseMet: cached.scan.rivalHouseMet,
+    // A House that wrote first is met before its land is seen, as Diplomacy says: the guide kept asking for one
+    // while Diplomacy listed it (six-player playtest 2026-12-30, pt-oldphone).
+    rivalHouseMet: cached.scan.rivalHouseMet || state.metPlayerIds.size > 0,
     diplomacyUsed: openPanel === "alliance" || openPanel === "social" || state.outgoingTruceRequests.length > 0 || state.activeTruces.length > 0 || state.allies.length > 0,
     ownsBuiltStructure: cached.scan.ownsBuiltStructure,
     ownsRelayBeacon: cached.scan.ownsRelayBeacon,

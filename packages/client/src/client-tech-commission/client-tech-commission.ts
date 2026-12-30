@@ -8,12 +8,16 @@
 // refused silently. The pending state now ends after a timeout long enough that
 // a lagging simulation answers first.
 
+import { showCaptureAlert } from "../client-alerts/client-alerts.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 type PendingTechState = Pick<ClientState, "pendingTechUnlockId" | "pendingTechUnlockAt" | "pendingTechUnlockInDoubt" | "currentResearch">;
 
 /** How long a commission waits for the server before a new tap may send it again. */
 export const TECH_COMMISSION_PENDING_TIMEOUT_MS = 30_000;
+
+/** A commission reads as done at once; past this without an answer it reads "Commissioning…" instead. */
+export const TECH_COMMISSION_DOUBT_MS = 4_000;
 
 export const markTechCommissionPending = (state: PendingTechState, techId: string, nowMs: number): void => {
   state.pendingTechUnlockId = techId;
@@ -33,9 +37,20 @@ export const pendingTechCommissionId = (state: PendingTechState, nowMs: number):
   return nowMs - state.pendingTechUnlockAt < TECH_COMMISSION_PENDING_TIMEOUT_MS ? state.pendingTechUnlockId : "";
 };
 
-/** Drops a commission whose wait has run out, so every reader of pendingTechUnlockId (legacy panel, picker) frees up too. */
-export const expireStaleTechCommission = (state: PendingTechState, nowMs: number): void => {
-  if (state.pendingTechUnlockId && !pendingTechCommissionId(state, nowMs)) clearTechCommissionPending(state);
+/**
+ * Drops a commission whose wait has run out, so every reader of pendingTechUnlockId (legacy panel, picker) frees up
+ * too, and says so: it used to lose its green tick without a word (playtest 2026-12-30, pt-grandparent, twice).
+ */
+export const expireStaleTechCommission = (state: PendingTechState & Pick<ClientState, "captureAlert" | "techCatalog">, nowMs: number): void => {
+  const techId = state.pendingTechUnlockId;
+  if (!techId) return;
+  if (pendingTechCommissionId(state, nowMs)) {
+    if (nowMs - state.pendingTechUnlockAt >= TECH_COMMISSION_DOUBT_MS) state.pendingTechUnlockInDoubt = true;
+    return;
+  }
+  clearTechCommissionPending(state);
+  const name = state.techCatalog.find((tech) => tech.id === techId)?.name ?? "Manifest";
+  showCaptureAlert(state, "Not commissioned", `No answer for ${name}. If your coin is unchanged, try again.`, "warn");
 };
 
 /**

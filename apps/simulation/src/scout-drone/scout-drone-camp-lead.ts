@@ -187,7 +187,7 @@ export type ScoutCampLeadFlightsDeps = Omit<ScoutCampLeadsDeps, "tiles"> & {
   readonly nearestAfc: (playerId: string, at: Point) => Point | undefined;
   readonly liveCampKeys?: (() => Iterable<string>) | undefined;
   readonly isExplored?: ScoutExploredLookup | undefined;
-  /** True when the player could march to `camp` over land they know of (scout-drone-camp-land-route.ts). Absent: every camp counts. */
+  /** True when the player could march to `camp` over land (scout-drone-camp-land-route.ts). Absent: every camp counts. */
   readonly campLandRoute?: ((playerId: string, camp: Point) => boolean) | undefined;
   /** True when the guided route from `launch` reaches `lead` on what the player can see (no known border cuts it short). Absent: every route counts. */
   readonly leadRouteReaches?: ((playerId: string, launch: Point, lead: Point) => boolean) | undefined;
@@ -202,7 +202,7 @@ export type ScoutCampLeadFlightsGauge = ScoutCampLeadsGauge & {
   campLeadsSkippedBlocked: number;
   /** Guided flights refused at launch because a border now blocks that camp's route: no charge, the guide picks another. */
   campLeadFlightsRefusedBlocked: number;
-  /** Camps passed over (for a farther one) because the player knows of no land route to march there. */
+  /** Camps passed over (for a farther one) because no land route leads there. */
   campLeadsSkippedNoLandRoute: number;
   /** Free guided flights that landed without reaching the camp (a border met on the way, or recalled): no look. */
   campLeadFlightsUnarrived: number;

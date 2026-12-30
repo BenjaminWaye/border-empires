@@ -79,7 +79,6 @@ export const resetHudExplainForTests = (): void => {
 };
 
 const CALLOUT_ID = "hud-explain-callout";
-const CALLOUT_MS = 8_000;
 const GUTTER_PX = 16;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 /** Closes the callout on a press anywhere else (the map included), installed while it shows. */
@@ -119,11 +118,14 @@ const visibleExplainTarget = (key: HudExplainKey, doc: Document): HTMLElement | 
 export type HudExplainCalloutOptions = {
   /** An Open button that performs the word's own action (taps on HUD words); none on first sight. */
   open: boolean;
-  ms: number;
+  /** Closes by itself after this long; absent, it stays until the next tap. */
+  ms?: number;
   side: HudExplainSide;
 };
 
-const TAP_OPTIONS: HudExplainCalloutOptions = { open: true, ms: CALLOUT_MS, side: "auto" };
+// No timeout: it closed under a finger on its way to Open, and the tap bought the Manifest button behind it (six-player
+// playtest 2026-12-30, pt-techtree: all his coin, a day and a half of income for the next).
+const TAP_OPTIONS: HudExplainCalloutOptions = { open: true, side: "auto" };
 
 /** True while a callout (tapped or shown on first sight) is up. */
 export const hudExplainCalloutShowing = (doc: Document = document): boolean => doc.getElementById(CALLOUT_ID) !== null;
@@ -156,7 +158,7 @@ export const showHudExplainCallout = (anchor: Element, key: HudExplainKey, doc: 
   });
   doc.body.append(callout);
   place(callout, anchor, doc, options.side);
-  hideTimer = setTimeout(() => hideHudExplain(doc), options.ms);
+  if (options.ms !== undefined) hideTimer = setTimeout(() => hideHudExplain(doc), options.ms);
   // A press on another explained word is left to its own tap, which closes this callout and may open its own.
   outsidePress = (event) => {
     if (event.target instanceof Element && event.target.closest(`#${CALLOUT_ID}, [data-hud-explain]`)) return;

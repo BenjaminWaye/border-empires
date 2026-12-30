@@ -48,13 +48,14 @@ describe("march arrival", () => {
   });
 
   // Six-player playtest 2026-12-30 (pt-warlord): "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land.
-  it("promises no time while the pool can't pay for the land on the way", () => {
+  it("promises only the least time while the pool can't pay for the land on the way", () => {
     const flag = { mode: "MARCH" as const, amount: 100, x: 10, y: 50, targetX: 10, targetY: 53 };
     const tiles = new Map([50, 51, 52, 53].map((y) => [`10,${y}`, tile(10, y, y === 50 ? "me" : undefined)]));
     const prices = { expandPriceAnchors: [{ x: 10, y: 50 }], expandDistanceCostMult: 1 } as unknown as Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult">;
     const status = (manpower: number, at: number): string => musterStatusText(withMarchArrival({ me: "me", tiles, manpower, ...prices }, [flag], at)[0]!, 0);
-    expect(status(7, 90_000)).toContain("On the march. Waits on the way if manpower runs out.");
-    expect(status(7, 90_000)).not.toContain("Reaches");
+    expect(status(7, 90_000)).toContain("or more: the land on the way costs more manpower than you have.");
+    expect(status(7, 90_000)).toContain("Reaches (10, 53) in ~");
     expect(status(5_000, 90_000)).toContain("Reaches (10, 53)");
+    expect(status(5_000, 90_000)).not.toContain("or more");
   });
 });

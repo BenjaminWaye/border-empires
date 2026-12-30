@@ -182,7 +182,7 @@ describe("scout drone camp lead", () => {
 
   // Regression (round 2, pt-oldphone): the guide's camp was one the drone could fly to but no flag could march to,
   // so "March Attack from your flag" stopped short three times. The lead is now the nearest camp the player could
-  // also march to over land they know of; known sea walls the nearer camp off here.
+  // also march to over land; sea walls the nearer camp off here.
   const seaRows = (h: Harness): void => {
     for (const y of [20, 40]) for (let x = 0; x < 100; x += 1) {
       h.tiles.set(`${x},${y}`, land(x, y, { terrain: "SEA" }));
@@ -190,8 +190,14 @@ describe("scout drone camp lead", () => {
     }
   };
 
+  /** Land everywhere the harness has no tile. */
+  const landRows = (h: Harness): void => {
+    for (let y = 0; y < 60; y += 1) for (let x = 0; x < 100; x += 1) if (!h.tiles.has(`${x},${y}`)) h.tiles.set(`${x},${y}`, land(x, y));
+  };
+
   it("prefers a camp the player can march to by land over a nearer one across known sea", () => {
     const h = harness([...homeRow(), camp(2, 30), camp(30, 10)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    landRows(h);
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
@@ -203,6 +209,14 @@ describe("scout drone camp lead", () => {
       vi.useRealTimers();
     }
     expect(h.runtime.gauge().campLeadsSkippedNoLandRoute).toBeGreaterThan(0);
+  });
+
+  // Six-player playtest 2026-12-30 (pt-oldphone): the flight went to a camp across water nobody had seen yet.
+  it("passes over a nearer camp across water the player hasn't explored", () => {
+    const h = harness([...homeRow(), camp(2, 30), camp(30, 10)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    landRows(h);
+    for (const y of [20, 40]) for (let x = 0; x < 100; x += 1) h.tiles.set(`${x},${y}`, land(x, y, { terrain: "SEA" }));
+    expect(h.runtime.campLeadFor("me")).toEqual({ x: 30, y: 10 });
   });
 
   it("still leads to a camp the drone can reach when no camp has a land route", () => {

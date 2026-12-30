@@ -34,7 +34,7 @@ import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { createSummaryCacheMirror } from "./runtime-summary-cache-mirror.js";
-import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js"; import { marchHoldsAutoGarrisons } from "../regiments/regiment-march-priority.js";
+import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js"; import { marchHoldsAutoGarrisons } from "../regiments/regiment-march-priority.js"; import { marchTargetRegiments } from "../regiments/regiment-march-call.js";
 import { EventEmitter } from "node:events";
 import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import { regimentsEnabled, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
@@ -657,7 +657,7 @@ export class SimulationRuntime {
     applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
     replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
-    isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, afterFlagReinforced: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now()), ...regimentFightQueries(() => this.state), isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), flagTileKeys: (playerId) => [...(this.ownerIndexes.musterTilesByOwner.get(playerId) ?? [])], territoryTileKeys: (playerId) => this.summaryForPlayer(playerId).territoryTileKeys
+    isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, afterFlagReinforced: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now()), ...regimentFightQueries(() => this.state), marchTargetRegiments: marchTargetRegiments(() => this.state), isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), flagTileKeys: (playerId) => [...(this.ownerIndexes.musterTilesByOwner.get(playerId) ?? [])], territoryTileKeys: (playerId) => this.summaryForPlayer(playerId).territoryTileKeys
   });
   // ISLAND_NAMES push + House Charges upkeep (side-tickers/runtime-side-tickers.ts).
   private readonly sideTickers = createRuntimeSideTickers({

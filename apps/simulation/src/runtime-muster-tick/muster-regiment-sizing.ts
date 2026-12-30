@@ -36,6 +36,7 @@ export const regimentsBackFromFight = (input: MusterTickInput, musterTile: Domai
 export type RegimentTileNeed = { regiments: number; manpower: number; floorRegiments: number; defenders: number | undefined; inRegiments: boolean };
 /** What sizing reads: the players, the map and a tile's own attack cost (the tick input and the frontier command both have them). */
 export type RegimentSizingDeps = Pick<MusterTickInput, "players" | "tiles" | "requiredMusterForTarget">;
+export type RegimentWaitDeps = RegimentSizingDeps & Pick<MusterTickInput, "regimentsOnly">;
 
 /** Regiments `playerId` needs for `target`, and the units defending it when the attack would be a battle. */
 export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileState, playerId: string, ratio: number): RegimentTileNeed => {
@@ -68,7 +69,7 @@ export const commitFromFlag = (need: RegimentTileNeed, flagRegiments: readonly F
  * The flag's effort as a ratio. An ADVANCE flag saves it against the generic MUSTER_ATTACK_COST floor; a MARCH
  * saves it against its target's own cost (a fort's is higher), so it is measured against that instead.
  */
-const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): number => {
+const flagEffortRatio = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string): number => {
   const muster = musterTile.muster;
   const commit = muster?.commitManpower;
   const target = muster?.mode === "MARCH" && muster.targetX !== undefined && muster.targetY !== undefined ? input.tiles.get(simulationTileKey(muster.targetX, muster.targetY)) : undefined;
@@ -135,7 +136,7 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
  * flag waits for them only where a battle is fought; that wait is what its planner sends them for
  * (ai-regiment-defence-view.ts).
  */
-export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, target: DomainTileState): RegimentWait | undefined => {
+export const regimentWaitForTile = (input: RegimentWaitDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState): RegimentWait | undefined => {
   const ai = aiBattleSizingActive(input, playerId);
   if (!ai && !regimentSizingActive(input, playerId)) return undefined;
   const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
@@ -148,5 +149,5 @@ export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTi
  * What a human's march with nothing to send waits for: the regiments its target takes, so the flag asks for them
  * (regiment-flag-supply.ts). It used to report only "not enough manpower", and an empty flag's march never began.
  */
-export const emptyMarchWait = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, target: DomainTileState | undefined): RegimentWait | undefined =>
+export const emptyMarchWait = (input: RegimentWaitDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState | undefined): RegimentWait | undefined =>
   target && regimentSizingActive(input, playerId) ? regimentWaitForTile(input, musterTile, playerId, target) : undefined;

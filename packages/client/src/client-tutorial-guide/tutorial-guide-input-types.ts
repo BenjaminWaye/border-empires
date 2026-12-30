@@ -70,7 +70,7 @@ export type GuideInput = {
   buildTargetTiles: ReadonlyArray<{ x: number; y: number }>;
   /** Which of buildTargetTiles has an open plot for the Manufactory (tutorial-guide-build-plots.ts). Unset: all of them. */
   buildPlots?: () => GuideBuildPlots;
-  /** The player has seen another House's territory (not Planetary Defense): client-met-players.ts. */
+  /** The player has met another House (not Planetary Defense), by its land or by a message: client-met-players.ts. */
   rivalHouseMet: boolean;
   /** Diplomacy panel/screen open, or a truce or alliance offered or in force. */
   diplomacyUsed: boolean;

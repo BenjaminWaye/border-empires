@@ -49,8 +49,8 @@ export const aboutTimeText = (ms: number): string => {
 const CACHE_MS = 5_000;
 let cached = new Map<string, { at: number; ms: number | undefined; claims: number }>();
 
-/** In place of a time when the pool can't pay for the land on the way (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). */
-export const MARCH_SHORT_OF_MANPOWER = "short";
+/** Ends the time when the pool can't pay for the land on the way (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). It replaced the time at first, and then nobody could tell when the fight would be (the same round, Jay). */
+export const MARCH_SHORT_OF_MANPOWER = " or more";
 
 /** What the land still to claim on the way costs the pool; 0 while the prices are not known. */
 const claimsCost = (state: MarchArrivalState, flag: Point, target: Point): number => {
@@ -70,7 +70,7 @@ export const marchArrivalText = (state: MarchArrivalState, flag: Point, target: 
     cached.set(key, entry);
   }
   if (entry.ms === undefined) return "";
-  return state.manpower !== undefined && entry.claims > state.manpower ? MARCH_SHORT_OF_MANPOWER : aboutTimeText(entry.ms);
+  return state.manpower !== undefined && entry.claims > state.manpower ? `${aboutTimeText(entry.ms)}${MARCH_SHORT_OF_MANPOWER}` : aboutTimeText(entry.ms);
 };
 
 type MarchingFlag = Point & { mode: string; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined };

@@ -65,6 +65,8 @@ export type RegimentsRuntimeDeps = {
   readonly afterFlagReinforced: (playerId: string) => void;
   /** True inside the House's own reach. */
   readonly isInReach: (playerId: string, x: number, y: number) => boolean;
+  /** Regiments the end of a flag's march takes (regiment-march-call.ts). */
+  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState) => number;
   /** The House's regiments defending in battles still being fought. */
   readonly defendingRegiments: (playerId: string) => ReadonlySet<string>;
   /** True while an attack this flag launched or paid for is still being fought. */
@@ -188,7 +190,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [deps.tileDeltaFromState(tile)] });
     }
   };
-  const supplyFlags = createFlagSupply({ ...flagDeps, territoryTileKeys: deps.territoryTileKeys, flagRegiments, unpaid: isUnpaid });
+  const supplyFlags = createFlagSupply({ ...flagDeps, territoryTileKeys: deps.territoryTileKeys, flagRegiments, unpaid: isUnpaid, marchTargetRegiments: deps.marchTargetRegiments });
   const healFlags = createFlagHeal({ ...flagDeps, defendingRegiments: deps.defendingRegiments });
 
   const actorFor = (command: CommandEnvelope): DomainPlayer | undefined => {

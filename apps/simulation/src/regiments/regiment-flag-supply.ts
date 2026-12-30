@@ -10,7 +10,8 @@
 //  - a flag waiting for more regiments than it has (MusterState.regimentWait) asks for one more at a time, up to the
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
 //  - a flag marching on a target asks for every regiment that target takes (at least the low end of its rough size) at
-//    once, waiting ones first and the last one too: the player named the fight. It works from an empty flag as well
+//    once, waiting ones first and the last one too: the player named the fight. The ready ones set off when the march
+//    is ordered (regiment-march-call.ts), the rest train once it is beside its target. It works from an empty flag as well
 //    (six-player playtest 2026-12-29: a march from a new flag was accepted and nobody ever came).
 // Forts are never emptied or used as a base for it. A flag awaiting orders, or whose House can't pay its regiments,
 // asks for nothing. AI Houses send regiments with their own planner (ai-regiment-send-planner.ts).
@@ -29,7 +30,7 @@ const NO_HOME_RETRY_MS = 30_000;
 /** Regiments a march asks for at once: what its next tile takes, by the rough size the flag reports. */
 const marchNeeds = (muster: MusterState): number => (muster.mode === "MARCH" && muster.supplyFull !== true ? muster.regimentWait?.regiments ?? 0 : 0);
 
-const outcomes = { trained: 0, called: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
+const outcomes = { trained: 0, called: 0, called_early: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
 
 export type FlagSupplyDeps = {
   readonly tiles: () => ReadonlyMap<string, DomainTileState>;
@@ -40,6 +41,8 @@ export type FlagSupplyDeps = {
   readonly flagAttacking: (tileKey: string) => boolean;
   readonly applyManpowerRegen: (player: DomainPlayer) => void;
   readonly unpaid: (player: DomainPlayer) => boolean;
+  /** Regiments the end of a march takes, before the flag is beside it (regiment-march-call.ts). */
+  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState) => number;
   /** Writes the flag's tile and tells its House. */
   readonly writeFlag: (playerId: string, tileKey: string, tile: DomainTileState) => void;
 };
@@ -69,6 +72,19 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       .filter((r) => r.size >= REGIMENT_SIZE && regimentHomeAt(deps.tiles().get(simulationTileKey(r.homeX, r.homeY)), player.id)?.kind !== "fort")
       .filter((r) => anyLast || waiting.some((other) => other !== r && other.homeX === r.homeX && other.homeY === r.homeY))
       .sort((a, b) => regimentMarchMs(a.homeX, a.homeY, x, y) - regimentMarchMs(b.homeX, b.homeY, x, y))[0];
+  };
+
+  /** Sends ready regiments to a flag still walking to its target, up to `count`; true when one set off. */
+  const callReady = (player: DomainPlayer, x: number, y: number, count: number): boolean => {
+    let called = 0;
+    while (called < count) {
+      const ready = spareRegiment(player, x, y, true);
+      if (!ready) break;
+      Object.assign(ready, { forFlagX: x, forFlagY: y });
+      called += 1;
+    }
+    outcomes.called_early += called;
+    return called > 0;
   };
 
   /** Gets one more regiment on its way to the flag; true when it did. */
@@ -151,8 +167,13 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       }
       const keep = muster.keepRegiments ?? 0;
       const wanted = marchNeeds(muster);
-      if (keep === 0 && wanted === 0) continue;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
+      const early = wanted === 0 && muster.mode === "MARCH" ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
+      if (early > 0 && !deps.unpaid(player) && callReady(player, x, y, early)) {
+        done.regiments = true;
+        continue;
+      }
+      if (keep === 0 && wanted === 0) continue;
       const ground = { playerId: player.id, tiles: deps.tiles(), inReach: deps.isInReach(player.id, x, y) };
       const worn = muster.regiments?.some((r) => needsRest(r, ground)) === true;
       if (worn && muster.regiments?.some((r) => !r.resting && needsRest(r, ground))) {

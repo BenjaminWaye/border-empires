@@ -22,7 +22,7 @@ import {
 } from "@border-empires/shared";
 import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact-log.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "../visibility-coverage-cache.js";
-import { campHasKnownLandRoute } from "./scout-drone-camp-land-route.js";
+import { campHasLandRoute } from "./scout-drone-camp-land-route.js";
 import { holdScoutReport, markScoutReportSeen, unseenScoutReport } from "./scout-drone-held-report.js";
 import { createScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 import { paySurveyBounty } from "./scout-drone-survey-bounty.js";
@@ -290,7 +290,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     ...deps,
     nearestAfc,
     campLandRoute: (playerId, camp) =>
-      deps.isExplored ? campHasKnownLandRoute({ playerId, camp, tiles: deps.tiles(), isExplored: deps.isExplored, worldWidth: deps.worldWidth, worldHeight: deps.worldHeight }) : true,
+      campHasLandRoute({ playerId, camp, tiles: deps.tiles(), worldWidth: deps.worldWidth, worldHeight: deps.worldHeight }),
     leadRouteReaches: (playerId, launch, lead) => {
       const flight = planScoutDroneWaypointFlight(launch, scoutLeadRouteStops(launch, lead, deps.worldWidth, deps.worldHeight), deps.now(), worlds.known(playerId));
       return Boolean(flight && flight.endReason !== "BLOCKED" && flight.targetX === lead.x && flight.targetY === lead.y);

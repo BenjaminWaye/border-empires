@@ -522,7 +522,10 @@ whether the FOOD share should rise with count.
     empty flag too (`marchNeeds` in `regiment-flag-supply.ts`): the low end
     of the rough size, then one more at a time. The server does this, so it
     works with the player away. Waiting regiments go first, the last one at
-    a home included; other orders still leave one behind.
+    a home included; other orders still leave one behind. The ready ones set
+    off as soon as the march is ordered (`regiment-march-call.ts`); training
+    waits until the flag is beside its target, since the pool pays for the
+    land on the way first.
   - The march sheet names the claims and the training it pays from the pool,
     and what you have when that is less. Go is held, with "Send anyway",
     when the claims cost more than the pool can ever hold.

@@ -207,3 +207,14 @@ describe("rival House contact on chunk loads", () => {
     expect(buildGuideInput(state).rivalHouseMet).toBe(true);
   });
 });
+
+describe("a House that made contact first", () => {
+  it("counts as met for the guide, as it does in Diplomacy, though none of its land is seen", () => {
+    resetGuideInputCacheForTests();
+    const state = createInitialState();
+    state.me = ME;
+    expect(buildGuideInput(state).rivalHouseMet).toBe(false);
+    state.metPlayerIds.add("ai-3");
+    expect(buildGuideInput(state).rivalHouseMet).toBe(true);
+  });
+});

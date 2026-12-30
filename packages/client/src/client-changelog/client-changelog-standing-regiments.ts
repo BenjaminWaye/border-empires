@@ -143,6 +143,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Chronicle opens with how your regiments' battles went while you were away, and what they cost",
     "Automatic garrisons wait while a flag of yours is marching, so they no longer spend the manpower the march needs",
     "A flag's Orders panel fits on a phone: the effort choice and what the order risks are no longer cut off",
+    "A march calls your ready regiments as soon as you order it, not only once it stands beside its target",
+    "A march that is short of manpower still says how long it takes at the least",
     "On the staging server only, to try it out"
   ]
 };

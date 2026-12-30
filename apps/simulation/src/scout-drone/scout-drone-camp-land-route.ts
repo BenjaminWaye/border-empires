@@ -1,12 +1,12 @@
-// Whether the player could march to a camp over land, judged only on what the player knows (first-15 round 2,
-// pt-oldphone: the guide's camp was one the drone could fly to but no flag could march to, so "March Attack from
-// your flag" stopped short three times). A flood from the camp over the 8 neighbours, at most
-// MUSTER_MARCH_MAX_ROUTE_STEPS steps, looking for the player's own land: tiles the player has explored count only
-// when they are LAND; tiles they haven't explored count as passable, as the client's march route does
-// (client-march-route.ts). Dock crossings are left out: this asks for a route by land.
+// Whether the player could march to a camp over land (first-15 round 2, pt-oldphone: the guide's camp was one the
+// drone could fly to but no flag could march to, so "March Attack from your flag" stopped short three times). A flood
+// from the camp over the 8 neighbours, at most MUSTER_MARCH_MAX_ROUTE_STEPS steps, looking for the player's own land.
+// It walks the real land, as a march does (runtime-muster-march.ts): counting unexplored tiles as passable, as the
+// client must, sent the guide's free flight to a camp across water nobody had seen yet, and the player never got the
+// first battle it promised (six-player playtest 2026-12-30, pt-oldphone). Dock crossings are left out: this asks for
+// a route by land.
 import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS } from "@border-empires/shared";
-import type { ScoutExploredLookup } from "./scout-drone-findings.js";
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -14,7 +14,6 @@ export type CampLandRouteInput = {
   readonly playerId: string;
   readonly camp: Point;
   readonly tiles: ReadonlyMap<string, DomainTileState>;
-  readonly isExplored: ScoutExploredLookup;
   readonly worldWidth: number;
   readonly worldHeight: number;
   readonly maxSteps?: number;
@@ -22,8 +21,8 @@ export type CampLandRouteInput = {
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
-export const campHasKnownLandRoute = (input: CampLandRouteInput): boolean => {
-  const { playerId, camp, tiles, isExplored, worldWidth, worldHeight } = input;
+export const campHasLandRoute = (input: CampLandRouteInput): boolean => {
+  const { playerId, camp, tiles, worldWidth, worldHeight } = input;
   const maxSteps = input.maxSteps ?? MUSTER_MARCH_MAX_ROUTE_STEPS;
   const seen = new Set<string>([`${camp.x},${camp.y}`]);
   let frontier: Point[] = [camp];
@@ -40,8 +39,7 @@ export const campHasKnownLandRoute = (input: CampLandRouteInput): boolean => {
           seen.add(key);
           const tile = tiles.get(key);
           if (tile?.ownerId === playerId && tile.terrain === "LAND") return true;
-          const known = isExplored(playerId, x, y);
-          if (known && tile?.terrain !== "LAND") continue;
+          if (tile?.terrain !== "LAND") continue;
           next.push({ x, y });
         }
       }

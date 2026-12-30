@@ -120,8 +120,8 @@ export const musterFightIsClaim = (
 const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
   if (!flag.arrival || flag.mode !== "MARCH" || flag.insufficientManpower || flag.routeBlockedBy) return "";
   if (flag.inFlight && flag.fightX === flag.targetX && flag.fightY === flag.targetY) return "";
-  if (flag.arrival === MARCH_SHORT_OF_MANPOWER) return " On the march. Waits on the way if manpower runs out.";
-  return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}.`;
+  const short = flag.arrival.endsWith(MARCH_SHORT_OF_MANPOWER) ? ": the land on the way costs more manpower than you have" : "";
+  return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}${short}.`;
 };
 
 /** "3 regiments" with regiments on, else "300 manpower". */
