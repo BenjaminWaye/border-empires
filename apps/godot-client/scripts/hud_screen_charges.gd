@@ -61,6 +61,7 @@ func opened() -> void:
 		_state.changed.connect(func() -> void: host.refresh())
 	ChargeMotion.begin(_state.unhandled())  # a first deal draws slower than a later opening
 	_state.mark_handled()
+	_state.note_opened()
 	_state.request_callout()
 
 
@@ -81,6 +82,8 @@ func build(body: VBoxContainer) -> void:
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_STOP
 		root.add_child(dim)
+	var cut := SocialGuideCard.screen_cut("Charges")  # the guide's foot strip
+	area.size.y -= cut
 	var panel := PanelContainer.new()
 	panel.position = area.position
 	panel.size = area.size
@@ -121,7 +124,7 @@ func build(body: VBoxContainer) -> void:
 	elif _state.charges().is_empty():
 		column.add_child(wrapped("No charges for this world.", POPOVER_TEXT, 13))
 	else:
-		column.add_child(_deck(area.size.x - (24.0 if phone else 16.0), view.y, phone))
+		column.add_child(_deck(area.size.x - (24.0 if phone else 16.0), view.y - cut, phone))
 		_popovers(root, area, phone)
 	if _scroll_at > 0:
 		_restore.call_deferred(_scroll_at)

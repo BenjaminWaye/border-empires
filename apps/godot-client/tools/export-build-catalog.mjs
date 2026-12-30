@@ -157,6 +157,7 @@ try {
         relayBeaconFirstTierCount: S.RELAY_BEACON_FIRST_TIER_COUNT,
         relayBeaconFirstTierManpower: S.relayBeaconManpowerCost(0),
         relayBeaconManpower: S.relayBeaconManpowerCost(S.RELAY_BEACON_FIRST_TIER_COUNT),
+        relayBeaconBuildMs: S.RELAY_BEACON_BUILD_MS,
         structureBuildMs: S.STRUCTURE_BUILD_MS,
         afcReplacementCost: S.AFC_REPLACEMENT_COST,
         townUpgradeGold: S.TOWN_TIER_UPGRADE_GOLD_COST,

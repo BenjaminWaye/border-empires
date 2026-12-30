@@ -52,6 +52,9 @@ export const queueSpecificTargets = (
   return { queued, skipped, queuedKeys };
 };
 
+/** Also on the Assault screen, in place of odds that will never come. */
+export const TARGET_OUT_OF_SIGHT = "This tile is out of your sight now.";
+
 export const attackQueueFailureReason = (
   state: ClientState,
   tile: Tile,
@@ -61,6 +64,8 @@ export const attackQueueFailureReason = (
   }
 ): string => {
   if (tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId)) return "That empire is still under spawn protection.";
+  // queueSpecificTargets drops these; "could not be queued" left the player guessing (fast playtest run 12, pt-predator).
+  if ((state.tiles.get(`${tile.x},${tile.y}`) ?? tile).fogged) return TARGET_OUT_OF_SIGHT;
   if (state.gold < FRONTIER_CLAIM_COST) return `Need ${FRONTIER_CLAIM_COST} coin.`;
   if (!deps.pickOriginForTarget(tile.x, tile.y)) {
     return tile.dockId ? "No owned linked dock can reach this target." : "Target must border your territory or a linked dock.";

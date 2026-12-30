@@ -1,3 +1,4 @@
+import { aiEnvoyQuotes, type AiEnvoyQuotes } from "../ai-envoy/ai-envoy-quotes.js";
 import {
   aiCounterOffer,
   emptyDiplomacyTerms,
@@ -103,6 +104,8 @@ export type SeededAiDiplomacyResponderDeps = {
   // and alliances silently fail to block combat/observatory actions.
   syncTruceToSimulation: (input: { playerId: string; targetPlayerId: string; truced: boolean }) => Promise<boolean>;
   syncAllianceToSimulation: (input: { playerId: string; targetPlayerId: string; allied: boolean }) => Promise<boolean>;
+  /** The prices on envoy cards, which the House stands by; defaults to the process's own (ai-envoy-quotes.ts). */
+  envoyQuotes?: AiEnvoyQuotes;
   /** Defaults to the process's own (ai-truce-counters.ts). */
   truceCounters?: AiTruceCounters;
 };
@@ -229,7 +232,11 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
         error: "target snapshot unavailable"
       });
     }
-    const decision = decide(offer, aiName, evaluation);
+    // Never over a reason the House now has to take no truce at all.
+    const quoted = evaluation !== undefined && !evaluation.truceRefusal && offer.kind === "truce" && !offer.extendsTruce && offer.durationHours === 12 && (deps.envoyQuotes ?? aiEnvoyQuotes).honours({
+      playerId: offer.fromPlayerId, aiPlayerId: offer.toPlayerId, terms: offer.terms ?? emptyDiplomacyTerms(), lastPlayerAttackAt: context.memory.lastPlayerAttackAt, now: context.now
+    });
+    const decision: Decision = quoted ? { kind: "accept", reason: `${aiName} keeps to its envoy's price.` } : decide(offer, aiName, evaluation);
     const names = { aiName, requesterName };
     const announce = (accepted: boolean, reason: string): Announcements => {
       const text = aiDiplomacyAnnouncements(offer.kind, accepted, names, reason, offer.durationHours, offer.extendsTruce, aiIsLiegeOf(offer.fealty, offer.toPlayerId));

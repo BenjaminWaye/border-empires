@@ -17,11 +17,34 @@ import { pendingSlotUse, slotFitAfterPending, type PendingSlotUse } from "./clie
 
 export const TOWN_PLOT_NEEDS_GARRISON_REASON = "Garrison a tile next to this town first";
 export const TOWN_PLOTS_TAKEN_REASON = "No open build plot next to this town";
+/** Every plot is taken and at least one holds a finished building the player can remove. */
+export const TOWN_PLOTS_FULL_REASON = "Plots full. Remove a building first";
 /** Plots are open, but none of them can take this building. */
 export const NO_PLOT_TAKES_THIS_REASON = "No open plot can take this";
 export const NO_PLOT_RESOURCE_TILES_REASON = "No open plot can take this: all are resource tiles";
 
 type GateState = Pick<ClientState, "tiles" | "me" | "developmentQueue" | "settleProgressByTile" | "autoSettleTargets">;
+
+const plotStructure = (tile: Tile | undefined): { status?: string } | undefined =>
+  tile?.economicStructure ?? tile?.observatory ?? tile?.siegeBattery;
+
+/**
+ * Whether removing a building is the way to free one of these plots (playtest Run 7: players with full towns never
+ * learned they could). Not while a removal is queued or running, since a plot is already on its way, and not when
+ * the plots only hold builds in progress or the AFC.
+ */
+const removalWouldFreePlot = (state: GateState, plotKeys: readonly string[]): boolean => {
+  const queuedRemovals = new Set(state.developmentQueue.flatMap((entry) => (entry.kind === "BUILD" && entry.payload.type === "REMOVE_STRUCTURE" ? [entry.tileKey] : [])));
+  let removable = false;
+  for (const key of plotKeys) {
+    const tile = state.tiles.get(key);
+    const structure = plotStructure(tile);
+    if (!tile || !structure) continue;
+    if (structure.status === "removing" || tile.optimisticPending === "structure_remove" || queuedRemovals.has(key)) return false;
+    if (tile.ownershipState === "SETTLED" && !tile.optimisticPending && structure.status !== "under_construction") removable = true;
+  }
+  return removable;
+};
 
 /** The town tile's reason when none of its support plots can take a building, or undefined when one can. */
 export const townTileOpenPlotReason = (state: GateState, town: Tile): string | undefined => {
@@ -30,7 +53,8 @@ export const townTileOpenPlotReason = (state: GateState, town: Tile): string | u
   const plots = townBuildPlots(state.tiles, town, state.me, inProgress);
   // No known ground around the town (not loaded yet): leave it to the server rather than guess.
   if (!plots || plots.length === 0 || plots.some((plot) => plot.state === "open")) return undefined;
-  return plots.some((plot) => plot.state === "locked") ? TOWN_PLOT_NEEDS_GARRISON_REASON : TOWN_PLOTS_TAKEN_REASON;
+  if (plots.some((plot) => plot.state === "locked")) return TOWN_PLOT_NEEDS_GARRISON_REASON;
+  return removalWouldFreePlot(state, plots.map((plot) => plot.key)) ? TOWN_PLOTS_FULL_REASON : TOWN_PLOTS_TAKEN_REASON;
 };
 
 export const supportPlacementBlockedReason = (

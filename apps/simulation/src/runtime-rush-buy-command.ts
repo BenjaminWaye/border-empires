@@ -161,9 +161,8 @@ export const handleRushBuyCommandImpl = (context: RuntimeRushBuyCommandContext, 
     undefined;
   // Price against the real build window the build handler stamped
   // (startedAt..completesAt, which already folds in tier, owned count and speed
-  // effects). spec.buildMs is the pre-D9 flat constant -- 60s for a Relay Beacon
-  // that actually takes an hour -- so measuring against it priced every rush as
-  // "just started". It stays only as the fallback for records predating startedAt.
+  // effects). spec.buildMs is a flat constant that ignores all of those, so
+  // measuring against it can misprice a rush. It stays only as the fallback for records predating startedAt.
   const startedAt = target[tileField]?.startedAt;
   const totalMs = typeof startedAt === "number" && completesAt > startedAt
     ? completesAt - startedAt

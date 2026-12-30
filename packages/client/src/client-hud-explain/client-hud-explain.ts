@@ -21,7 +21,7 @@ export const HUD_EXPLAIN_LINES = {
   victory: "Victory race: the ways to win this contest, and who is closest",
   manifest: "Manifest: research, paid in coin",
   towns: "Towns: food, growth and buildings for each town",
-  afc: "AFC: your landing base · upgrades for coin",
+  afc: "AFC: your landing base and its upgrades",
   diplomacy: "Diplomacy: fealty and truces",
   ranks: "Ranks: the leaderboard and the victory race",
   chronicle: "Chronicle: what happened while you were away, and game updates",

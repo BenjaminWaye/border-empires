@@ -1,4 +1,4 @@
-import { AETHER_TOWER_BASE_SHOTS } from "@border-empires/shared";
+import { AETHER_TOWER_BASE_SHOTS, OBSERVATORY_CAST_RADIUS } from "@border-empires/shared";
 import { AETHER_BRIDGE_MAX_SEA_TILES } from "@border-empires/game-domain";
 import { abilityIconHtml } from "../client-ability-icons/client-ability-icons.js";
 import type { TechInfo } from "../client-types.js";
@@ -164,7 +164,7 @@ export const crystalAbilityInfoForKey = (
     return {
       title: "Siphon",
       detail:
-        "Drains an enemy town or resource and its neighbours: their slots count for you, their towns produce nothing. The tower can't cast meanwhile.",
+        `Drains an enemy town or resource within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower (farther with range upgrades), and the 8 tiles around it: their slots count for you and their towns produce nothing. That tower can't cast meanwhile.`,
       target: "An unshielded enemy town or resource in tower range.",
       costBits: [],
       towerShotLabel: `${TOWER_SHOT_LABEL}, spent when the siphon starts`,

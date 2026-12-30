@@ -22,7 +22,7 @@ export type AgendaTown = {
   ungarrisoned: boolean;
   unfed: boolean;
   /** Set when the town's population has passed the next tier's threshold. */
-  upgrade?: { tier: string; goldCost: number };
+  upgrade?: { tier: string; goldCost: number; warning?: string };
 };
 
 /** Where an idle development slot has work: a town with an open build plot, else a plot by a town to garrison. */
@@ -124,9 +124,11 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
   const upgradable = towns.filter((town) => town.upgrade && !town.ungarrisoned && !town.unfed);
   // The tile menu's own gate: the Coin and one free FOOD slot (client-tile-action-town-growth.ts).
   const hasFoodSlot = input.freeFoodSlots >= 1;
-  const affordable = hasFoodSlot ? upgradable.filter((town) => (town.upgrade?.goldCost ?? Infinity) <= gold) : [];
+  // One that would turn the town Unruly pays nothing yet, so it is not worth doing now (fast playtest run 12, pt-oldphone).
+  const affordable = hasFoodSlot ? upgradable.filter((town) => !town.upgrade?.warning && (town.upgrade?.goldCost ?? Infinity) <= gold) : [];
   const waiting = upgradable.filter((town) => !affordable.includes(town));
   const needs = (town: AgendaTown): string => {
+    if (town.upgrade?.warning) return town.upgrade.warning;
     const cost = town.upgrade?.goldCost ?? 0;
     const parts = [...(cost > gold ? [`${count(cost)} Coin · ${have}`] : []), ...(hasFoodSlot ? [] : ["a free FOOD slot"])];
     return `Needs ${parts.join(" and ")}`;
@@ -156,7 +158,7 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
     slotsItem(input.slots),
     townItem("town_upgrade_saving", waiting,
       (town) => ({ title: `${town.name} is big enough to become a ${town.upgrade?.tier ?? "City"}`, sub: needs(town) }),
-      (n) => `${n} towns are big enough to upgrade${hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
+      (n) => `${n} towns are big enough to upgrade${waiting.every((town) => town.upgrade?.warning) ? " once they have biota" : waiting.some((town) => town.upgrade?.warning) ? " once their needs are met" : hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
   ];
   return items
     .filter((item): item is AgendaItem => item !== undefined)

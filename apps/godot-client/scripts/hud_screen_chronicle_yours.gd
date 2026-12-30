@@ -24,6 +24,9 @@ func fill(list: VBoxContainer, phone: bool, now: float) -> void:
 	var headline := HudScreenChronicleAway.headline(s, s.timeline)
 	if headline != null:
 		list.add_child(headline)
+	var ranked: Control = HudScreenChronicleAway.rank_row(s) if s.rival == "" else null
+	if ranked != null:
+		list.add_child(ranked)
 	var lapsed := HudScreenChronicleLapsed.block(s, s.timeline)
 	if lapsed != null:
 		list.add_child(lapsed)

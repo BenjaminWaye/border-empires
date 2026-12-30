@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createInitialState } from "../client-state/client-state.js";
 import { menuActionsForSingleTile } from "./client-tile-action-logic.js";
-import { NO_PLOT_RESOURCE_TILES_REASON, TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
+import { NO_PLOT_RESOURCE_TILES_REASON, TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_FULL_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -83,7 +83,7 @@ describe("support buildings ordered from the town tile", () => {
       if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
     }
     const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
-    expect(manufactory?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+    expect(manufactory?.disabledReason).toBe(TOWN_PLOTS_FULL_REASON);
   });
 
   it("are disabled when every open plot already has a queued build", () => {
@@ -118,8 +118,8 @@ describe("town rows a support plot must take", () => {
       if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
     }
     const actions = menuActionsForSingleTile(state, town, baseDeps as never);
-    expect(findAction(actions, "build_vivarium")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
-    expect(findAction(actions, "build_ancillary_depot")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+    expect(findAction(actions, "build_vivarium")?.disabledReason).toBe(TOWN_PLOTS_FULL_REASON);
+    expect(findAction(actions, "build_ancillary_depot")?.disabledReason).toBe(TOWN_PLOTS_FULL_REASON);
   });
 
   // Review of #3357: a Farm Plot never goes on a resource tile. With every open plot of this town a resource tile,
@@ -172,11 +172,52 @@ describe("town rows a support plot must take", () => {
       if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
     }
     state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", optimisticPending: "structure_cancel" } as Tile);
-    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabledReason).toBe(TOWN_PLOTS_FULL_REASON);
   });
 
   it("keeps Vivarium live when an open plot can take it", () => {
     const { state, town } = withTech("SETTLED");
     expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_vivarium")?.disabled).not.toBe(true);
+  });
+});
+
+// Playtest Run 7 (grandparent, newcomer, achiever): with every plot built on, nothing said a building could be removed.
+describe("the reason on a town with no open plot", () => {
+  const fullTown = (structure: Record<string, unknown>) => {
+    const { state, town } = setup("SETTLED");
+    for (const [key, tile] of state.tiles) {
+      if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", ...structure } as never });
+    }
+    const reason = () => findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabledReason;
+    return { state, reason };
+  };
+
+  it("says to remove a building when one can be removed", () => {
+    expect(fullTown({ status: "active" }).reason()).toBe("Plots full. Remove a building first");
+  });
+
+  it("does not when every plot is still being built on", () => {
+    expect(fullTown({ status: "under_construction" }).reason()).toBe(TOWN_PLOTS_TAKEN_REASON);
+  });
+
+  it("does not while a removal is running, sent or queued", () => {
+    const running = fullTown({ status: "active" });
+    running.state.tiles.set("4,4", { ...running.state.tiles.get("4,4")!, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "removing" } as never });
+    expect(running.reason()).toBe(TOWN_PLOTS_TAKEN_REASON);
+
+    const sent = fullTown({ status: "active" });
+    sent.state.tiles.set("4,4", { ...sent.state.tiles.get("4,4")!, optimisticPending: "structure_remove" });
+    expect(sent.reason()).toBe(TOWN_PLOTS_TAKEN_REASON);
+
+    const queued = fullTown({ status: "active" });
+    queued.state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Remove Manufactory", optimisticKind: "MANUFACTORY",
+      payload: { type: "REMOVE_STRUCTURE", x: 4, y: 4 } } as never);
+    expect(queued.reason()).toBe(TOWN_PLOTS_TAKEN_REASON);
+  });
+
+  it("asks for a garrison first when a plot still needs one", () => {
+    const { state, reason } = fullTown({ status: "active" });
+    state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile);
+    expect(reason()).toBe(TOWN_PLOT_NEEDS_GARRISON_REASON);
   });
 });

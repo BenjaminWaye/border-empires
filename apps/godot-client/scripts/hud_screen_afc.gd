@@ -24,7 +24,7 @@ func title() -> String:
 
 
 func hint() -> String:
-	return "Your landing base · upgrades for coin"
+	return "Your landing base and its upgrades"
 
 
 func fills() -> bool:

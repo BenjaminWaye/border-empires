@@ -47,6 +47,7 @@ static func build(st: ChargeState, charge: Dictionary, opts: Dictionary, on_pick
 	var frame_box := ChargeFrame.make(tones, 6.0)
 	frame.add_theme_stylebox_override("panel", frame_box)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
 	case.add_child(frame)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
@@ -65,9 +66,25 @@ static func build(st: ChargeState, charge: Dictionary, opts: Dictionary, on_pick
 	column.add_child(kind_bar)
 	var text := _text_panel(st, charge, choosing, ticked, desktop)
 	text.modulate = dim
+	text.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(text)
 	column.add_child(_buttons(st, charge, opts, on_pick, on_show, tones))
+	if choosing:
+		_tap_keeps(case, on_pick)
 	return case
+
+
+## The whole card keeps it too: on a small phone the Keep button is below the screen. A drag still scrolls.
+static func _tap_keeps(case: Control, on_pick: Callable) -> void:
+	var pressed_at := [Vector2.INF]
+	case.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press == null or press.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if press.pressed:
+			pressed_at[0] = press.global_position
+		elif press.global_position.distance_to(pressed_at[0]) < 12.0:
+			on_pick.call())
 
 
 static func _bar(pad_x: float, pad_y: float) -> PanelContainer:

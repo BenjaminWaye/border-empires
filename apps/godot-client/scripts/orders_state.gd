@@ -161,7 +161,10 @@ func _base_status(index: int, muster: Dictionary) -> String:
 		var fight := index_of(muster, "fightX", "fightY")
 		var owner := String(session.tile(fight).get("ownerId", "")) if fight >= 0 else "?"
 		var claim := (owner == "" and session.explored.has(fight)) or owner == session.self_id
-		return "%s (%d, %d)%s." % ["Claiming" if claim else "Fighting at", int(muster["fightX"]), int(muster["fightY"]), suffix]
+		var status := "%s (%d, %d)%s." % ["Claiming" if claim else "Fighting at", int(muster["fightX"]), int(muster["fightY"]), suffix]
+		# marchTilesToGo (client-side-panel-html.ts).
+		var left := march_distance(fight, index_of(muster, "targetX", "targetY")) if mode == "MARCH" and fight >= 0 and muster.has("targetX") else 0
+		return status if left <= 0 else "%s %d %s to go." % [status, left, "tile" if left == 1 else "tiles"]
 	if focus == "BORDER" and not bool(muster.get("insufficientManpower", false)):
 		return "Holding the border with %d manpower." % amount
 	var next := float(muster.get("nextActionAt", 0))

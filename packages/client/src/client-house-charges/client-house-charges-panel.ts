@@ -236,6 +236,11 @@ export const renderHouseChargesPanel = (
       state.houseChargesDraftKeep = houseChargePickAfterTap(payload.charges, state.houseChargesDraftKeep, card.dataset.houseChargePick ?? "", wanted);
       deps.rerender();
     };
+    // The whole card keeps it too: on a small phone the button is below the screen (fast playtest run 12, pt-oldphone).
+    const face = card.closest<HTMLElement>(".hcd-card");
+    if (face) face.onclick = (event) => {
+      if (!(event.target as Element).closest("button")) card.click();
+    };
   });
   const save = deps.panelEl.querySelector<HTMLButtonElement>("[data-house-charges-save]");
   if (save) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attackQueueFailureReason, queueSpecificTargets } from "./client-queue-target-selection.js";
+import { TARGET_OUT_OF_SIGHT, attackQueueFailureReason, queueSpecificTargets } from "./client-queue-target-selection.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -35,5 +35,11 @@ describe("attacking an enemy attack's origin tile", () => {
     const reason = attackQueueFailureReason(baseState(), enemyOrigin, { ownerSpawnShieldActive: () => false, pickOriginForTarget: () => undefined });
     expect(reason).not.toContain("locks it in combat");
     expect(reason).toBe("Target must border your territory or a linked dock.");
+  });
+
+  it("says so when the target has gone out of sight", () => {
+    const state = baseState();
+    state.tiles.set("156,12", { ...enemyOrigin, fogged: true });
+    expect(attackQueueFailureReason(state, enemyOrigin, { ownerSpawnShieldActive: () => false, pickOriginForTarget: () => enemyOrigin })).toBe(TARGET_OUT_OF_SIGHT);
   });
 });

@@ -6,6 +6,7 @@ import {
   STRUCTURE_REMOVAL_MS,
   fortBuildDurationMs,
   fortRemovalDurationMs,
+  relayBeaconBuildDurationMs,
   siegeBatteryBuildDurationMs,
   siegeBatteryRemovalDurationMs,
   structureBuildDurationMs,
@@ -24,6 +25,13 @@ describe("structure build and removal duration", () => {
     expect(structureBuildDurationMs("OBSERVATORY")).toBe(STRUCTURE_BUILD_MS);
     expect(structureRemovalDurationMs("HYDROGARDEN")).toBe(STRUCTURE_REMOVAL_MS);
     expect(structureRemovalDurationMs("OBSERVATORY")).toBe(STRUCTURE_REMOVAL_MS);
+  });
+
+  // Owner, 2026-12-29: a turn should not end waiting on beacons, so they build in half the time.
+  test("Relay Beacons past the instant first five build in half the flat time", () => {
+    expect(relayBeaconBuildDurationMs(4)).toBe(0);
+    expect(relayBeaconBuildDurationMs(5)).toBe(30_000);
+    expect(structureBuildDurationMs("RELAY_BEACON", 5)).toBe(30_000);
   });
 
   test("a structure that costs no manpower stays instant", () => {
