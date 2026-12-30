@@ -19,6 +19,7 @@ export const POPUP_TAPS_ENTRY: ClientChangelogEntry = {
     "The guide asks for a flag only once there is an enemy it can reach.",
     "The guide no longer asks for a truce while your army marches on a rival.",
     "A town's Garrison button says when you are short of food for it.",
+    "The Manifest says when you can afford the next one.",
     "The one-line explanations stay off drone reports, House Charges and questions you are reading."
   ]
 };

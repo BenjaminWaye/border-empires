@@ -21,6 +21,13 @@ describe("Manifest price escalation is shown before you commission", () => {
     expect(manifestCostAfterCommission(new Set(["a", "b", "c", "plastics"]), "radar")).toBe(170);
   });
 
+  // Six-player playtest 2026-12-31, pt-techtree: the header said only "Next 70 Coin".
+  it("says in the header when you can afford the next one, and nothing once you can", () => {
+    const head = (gold: number) => manifestHeadRightHtml({ techs: [tech("next", 70)], owned: new Set(), gold, netPerMinute: 66 / 1_440 }, new Date(2026, 11, 31, 0, 0).getTime());
+    expect(head(4)).toContain("Next <b>70 Coin</b> about Fri 00:00 · ");
+    expect(head(70)).toContain("Next <b>70 Coin</b> · ");
+  });
+
   // Owner decision 2026-12-30: a waystation's Manifest is held but not counted in the price.
   it("works on from the price, not from how many are held", () => {
     const tooling = tech("tooling", 10);

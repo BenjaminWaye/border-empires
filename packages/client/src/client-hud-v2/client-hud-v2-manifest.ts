@@ -15,6 +15,7 @@ import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest
 import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter } from "@border-empires/shared";
 import { abilityGainLine, revealWhere, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
+import { coinReadyClock } from "./client-hud-v2-coin-clock.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { MANUFACTORY_POINTER_LABEL, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
 
@@ -239,14 +240,16 @@ export const manifestDiscountNote = (tech: Pick<TechInfo, "requirements">): stri
   return `${base.toLocaleString("en-US")} − ${Math.round(fraction * 100)}% ${source}`;
 };
 
-export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId">): string => {
+export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId"> & Partial<Pick<ManifestInput, "gold" | "netPerMinute">>, nowMs = Date.now()): string => {
   const next = input.techs.find((t) => !input.owned.has(t.id));
   const raised = input.pendingId !== undefined && input.owned.has(input.pendingId);
   // The catalog still holds the old price until the server confirms, so work out the raised one here.
   const cost = next && raised ? manifestCostAfterCommission(new Set([...input.owned].filter((id) => id !== input.pendingId)), input.pendingId ?? "", next.requirements.goldDiscountFraction ?? 0, pricedCountOf(next)) : nextManifestCost(input.techs, input.owned);
   const note = next && !raised ? manifestDiscountNote(next) : undefined;
   const count = input.techs.filter((t) => input.owned.has(t.id)).length;
-  return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
+  // When the coin is there: it stood in the Chronicle, and on a Manifest only once tapped (six-player playtest 2026-12-31, pt-techtree).
+  const ready = cost !== undefined && input.gold !== undefined && input.netPerMinute !== undefined ? coinReadyClock(input.gold, cost, input.netPerMinute, nowMs) : undefined;
+  return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""}${ready ? ` ${esc(ready)}` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
 };
 
 const nodeHtml = (tech: TechInfo, pos: { x: number; y: number }, input: ManifestInput): string => {
