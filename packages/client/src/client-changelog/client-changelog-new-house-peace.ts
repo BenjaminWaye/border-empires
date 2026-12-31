@@ -23,6 +23,8 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "On a phone, the Manifest has a button for each branch: Economy, Manpower, War, Aether",
     "An order refused because the land has already changed hands says so: No enemy holds that land now",
     "When the 3D map can't start, the note says so in one line",
-    "The Integrity note waits while you are picking a target on the map"
+    "The Integrity note waits while you are picking a target on the map",
+    "Garrisoning a relic says what it gives you: an Ancillary Vault filled your manpower without a word",
+    "Tips no longer cover what a tile you tapped says about itself"
   ]
 };

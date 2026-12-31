@@ -38,10 +38,10 @@ const SCAN_EVERY_MS = 400;
 export const GUIDE_MARK_SELECTORS = ["#tutorial-guide-root .tg-card:not([hidden])", "#tutorial-guide-anchor-outline", "[data-tg-pick]"] as const;
 
 /**
- * Text the player is reading: a Waystation's reward card, a drone's report, a House Charge, a question (six-player
+ * Text the player is reading: a tapped tile's own lines (six-player playtest 2026-12-31, pt-explorer), a Waystation's reward card, a drone's report, a House Charge, a question (six-player
  * playtest 2026-12-30: tips sat on each of them). A word inside one is explained beside the card, or when tapped.
  */
-const READING_SELECTOR = "#waystation-activation-overlay > *, .waystation-toast, #scout-report-card, .hcd-card .hc-text, .effort-confirm-card, .effort-confirm-card p";
+const READING_SELECTOR = "#waystation-activation-overlay > *, .waystation-toast, #scout-report-card, .hcd-card .hc-text, .effort-confirm-card, .effort-confirm-card p, .hud-v2-tile-text, .hud-v2-tile-facts";
 const CONTROL_SELECTOR = "button, a[href], input, select, [role='button']";
 
 type Box = { left: number; top: number; right: number; bottom: number };
