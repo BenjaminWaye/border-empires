@@ -1,3 +1,4 @@
+import { confirmProtectionEnd } from "./client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
@@ -49,8 +50,8 @@ export const handleArrowGestureConfirm = (
   }
   // The march ends in an ATTACK on the target's owner: a trade partner gets
   // the "End supply trades?" confirm before the effort sheet opens.
-  const supplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(deps.keyFor(target.x, target.y))?.ownerId);
-  confirmSupplyTradeEnd(supplyWarning, "March", () => {
+  const targetOwner = state.tiles.get(deps.keyFor(target.x, target.y))?.ownerId;
+  const openSheet = (): void => {
     state.pendingArrowGestureConfirm = { origin, target, ...(options.newFlag ? { newFlag: true } : {}) };
     state.arrowGesture = { origin, target };
     showArrowGestureConfirmSheet(state, origin, target, deps.keyFor, {
@@ -58,5 +59,6 @@ export const handleArrowGestureConfirm = (
       pushFeed: deps.pushFeed,
       renderHud: deps.renderHud
     });
-  }, deps.showSupplyTradeSheet);
+  };
+  confirmSupplyTradeEnd(supplyTradeAttackWarningText(state, targetOwner), "March", () => confirmProtectionEnd(state, [targetOwner], "March", openSheet, deps.showSupplyTradeSheet), deps.showSupplyTradeSheet);
 };

@@ -5,10 +5,8 @@ export type ExpandPriceState = Pick<ClientState, "expandPriceAnchors" | "expandD
 
 /**
  * The manpower an EXPAND onto `target` costs, exactly as the sim charges it
- * (runtime-frontier-command.ts): the base price within 3 tiles of the
- * nearest settled town, AFC or dock, +5 a tile beyond. A claim from an
- * origin not adjacent to the target is a dock or aether-bridge crossing,
- * priced from where it lands, so it costs the base price.
+ * (runtime-frontier-command.ts): the same everywhere, halved by Expansion
+ * Doctrine (packages/shared expand-manpower-cost.ts).
  */
 export const expandManpowerCostForTarget = (
   state: ExpandPriceState,

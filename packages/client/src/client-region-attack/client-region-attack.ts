@@ -10,6 +10,7 @@
 // Bounds: REGION_ATTACK_CAP attacks per client (a further one joins the newest), each holding the tiles of its confirmed
 // launches, dropped when it ends.
 // Never persisted: a reload ends the follow-ups, as it does every other queued attack.
+import { newcomerProtectionReason } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { REGIMENT_SIZE } from "@border-empires/shared";
 import { attackEffortFloorForTarget, isAttackEffortEligibleTarget, setAttackCommit } from "../client-attack-commit/client-attack-commit.js";
 import { hasOwnAttackEnRoute } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -156,8 +157,9 @@ const schedule = (state: ClientState, tracker: Tracker): void => {
   }, REGION_ATTACK_TICK_MS);
 };
 
-/** Why a tile that could be attacked is left alone: a pact made since the launch. */
+/** Why a tile that could be attacked is left alone: a pact made since the launch, or a new House's protection. */
 const pactWith = (state: ClientState, tile: Tile, attack: RegionAttack, nowMs: number): string | undefined => {
+  if (newcomerProtectionReason(tile, nowMs)) return "new House protected";
   if (attack.deps.isTileOwnedByAlly(tile)) return "oath sworn";
   if (state.activeTruces.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs)) return "truce agreed";
   // The launch asked before ending the trades there were; one agreed since would end without a word.

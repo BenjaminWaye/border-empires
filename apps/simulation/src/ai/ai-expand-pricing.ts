@@ -1,6 +1,7 @@
 /**
- * How the AI weighs EXPAND's distance price (expand-manpower-price.ts,
- * owner decision 2026-12-05): each candidate tile is priced as the runtime
+ * How the AI weighs EXPAND's price (expand-manpower-price.ts). It is the same
+ * everywhere since 2026-12-31, so nothing below lowers a score today; with a
+ * distance surcharge again (EXPAND_COST_PER_TILE), each candidate is priced as the runtime
  * will price it, tiles the House cannot pay for are skipped, and the rest
  * lose selection score for every manpower above the base price, so a near
  * tile beats an equally good far one and a far tile must be clearly worth
@@ -11,7 +12,7 @@
 import { EXPAND_MANPOWER_COST, expandManpowerCostForClaim, type ExpandPriceAnchor } from "@border-empires/shared";
 import { expandDistanceCostMultForPlayer, type ExpandPricingPlayer } from "../expand-manpower-price/expand-manpower-price.js";
 
-/** Selection score lost per manpower above the base price: one tile further (+5) costs 20, about a fifth of a scout tile's score. */
+/** Selection score lost per manpower above the base price: 5 more costs 20, about a fifth of a scout tile's score. */
 export const EXPAND_PRICE_SCORE_PER_MANPOWER = 4;
 
 export type AiExpandPricing = {
@@ -38,5 +39,5 @@ export const pricedExpandCandidate = (
   if (!pricing) return { price: EXPAND_MANPOWER_COST, scorePenalty: 0 };
   const price = pricing.priceAt(from, target);
   if (price > pricing.spendableManpower) return undefined;
-  return { price, scorePenalty: (price - EXPAND_MANPOWER_COST) * EXPAND_PRICE_SCORE_PER_MANPOWER };
+  return { price, scorePenalty: Math.max(0, price - EXPAND_MANPOWER_COST) * EXPAND_PRICE_SCORE_PER_MANPOWER };
 };

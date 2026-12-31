@@ -408,7 +408,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
     ownsMusterFlag: cached.scan.musterFlagTiles.length > 0,
-    regiments: guideRegimentsOf(state.tiles, cached.scan.musterFlagTiles),
+    regiments: guideRegimentsOf(state.tiles, cached.scan.musterFlagTiles, cached.scan.buildTargetTiles[0]),
     musterTargetTiles: cached.scan.musterTargetTiles,
     attackLaunched: guideAttackLaunched(state),
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),

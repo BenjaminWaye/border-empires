@@ -127,8 +127,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   // spendableManpower below — see automation-command-planner-war-reserve.ts.
   const canAttack = input.points >= FRONTIER_CLAIM_COST && input.manpower >= ATTACK_MANPOWER_MIN;
   const spendableManpower = spendableManpowerForPlanner(input);
-  // SETTLE_COST reserves gold for the SETTLE step (#1055). EXPAND's price is per tile (distance from home); this gates on the
-  // cheapest claim and the frontier scan drops each candidate the House can't pay for (automation-frontier-scan-options.ts).
+  // SETTLE_COST reserves gold for the SETTLE step (#1055). This gates on EXPAND's base price and the frontier scan drops each candidate the House can't pay for (automation-frontier-scan-options.ts).
   const canExpand = input.points >= SETTLE_COST && spendableManpower >= EXPAND_MANPOWER_COST;
   // strategicFrontierTiles (isStrategicFrontierTile: good SETTLE candidates — e.g. interior gaps that improve territory shape) used to sit ahead of
   // frontierTiles here, but there is no SETTLE decision class in the AI's utility policy — the AI never acts on "good to settle" directly. Worse,

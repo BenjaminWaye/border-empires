@@ -13,6 +13,7 @@
 // Insurgent camp): then the same sheet first asks, with where to raise the flag
 // (docs/launch-attack-flag-placement-plan.md) and the win chance, and no effort
 // controls when no target benefits from extra manpower.
+import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { attackPreviewBreakdownForTarget } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
@@ -326,8 +327,9 @@ export const launchAttacksWithEffort = (
 ): void => {
   const enemyKeys = enemyTargetKeys(state, request.targetKeys, deps);
   deps.hideTileActionMenu();
-  const supplyWarning = supplyTradeAttackWarningsForTargets(state, enemyKeys.map((k) => state.tiles.get(k)?.ownerId));
-  confirmSupplyTradeEnd(supplyWarning, "Attack", () => launchWithEffort(state, request, enemyKeys, deps), deps.showSupplyTradeSheet);
+  const owners = enemyKeys.map((k) => state.tiles.get(k)?.ownerId);
+  const launch = (): void => confirmProtectionEnd(state, owners, "Attack", () => launchWithEffort(state, request, enemyKeys, deps), deps.showSupplyTradeSheet);
+  confirmSupplyTradeEnd(supplyTradeAttackWarningsForTargets(state, owners), "Attack", launch, deps.showSupplyTradeSheet);
 };
 
 const launchWithEffort = (

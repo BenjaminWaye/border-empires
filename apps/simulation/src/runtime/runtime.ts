@@ -1,3 +1,4 @@
+import { endNewcomerProtection, withNewcomerTownProtection } from "../newcomer-protection/newcomer-protection-runtime.js";
 import { withdrawAndRedeploy } from "../afc-owned-site/afc-withdraw.js";
 import { createAfcRecoveryTicker } from "../afc-owned-site/afc-recovery-ticker.js";
 import { createVisibleStateContext } from "./runtime-visible-state-context.js";
@@ -1338,6 +1339,11 @@ export class SimulationRuntime {
       isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), reachBorderOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y),
       releaseIfStrandedOrigin: (originKey, ownerId, commandId) => this.strandedFrontier.releaseIfStrandedOrigin(originKey, ownerId, commandId),
       expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
+      endNewcomerProtection: (attackerId, commandId) => {
+        const held = this.summaryForPlayer(attackerId);
+        const ended = endNewcomerProtection([...held.ownedAfcTileKeys, ...held.ownedTownTierByTile.keys()], this.state.tiles, this.now(), (key, tile) => this.replaceTileState(key, tile, commandId));
+        if (ended.length) this.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: attackerId, tileDeltas: ended.map((tile) => this.tileDeltaFromState(tile)) });
+      },
       endSupplyTradesOnAttack: (attackerId, defenderId) => this.resourceSupply?.cancelBetween(attackerId, defenderId) ?? 0,
       onCampMarch: campMarchBroadcaster({
         players: this.state.players,
@@ -1663,6 +1669,7 @@ export class SimulationRuntime {
     const previous = this.state.tiles.get(tileKey);
     const fulfilledSupplyBefore = this.resourceSupply?.sourceWillChange(previous, nextTile);
     let tile = withAfcFortFacts(withoutForeignTownFocus(previous, withoutStrayCampId(withoutClearedRazedWreck(withoutFadedWarScars(withoutStaleCaptureHold(previous, nextTile, this.now()), this.now()), this.now()))), this.state.players);
+    tile = withNewcomerTownProtection(previous, tile, this.state.tiles, (playerId) => this.summaryForPlayer(playerId), this.now());
     tile = prepareRelicTileWrite(previous, tile, { players: this.state.players, now: this.now(), resourceSlotSupplyForPlayer: id => this.resourceSlotSupplyForPlayer(id), resourceSlotDemandForPlayer: id => this.resourceSlotDemandForPlayer(id), playerManpowerCap: player => this.playerManpowerCap(player), commandId, emitEvent: event => this.emitEvent(event) });
     const afcRegain = this.manpowerReady ? settleManpowerBeforeTileWrite(this.manpowerEconomyContext(), previous, tile) : undefined;
     const sameOwner = Boolean(previous?.ownerId && previous.ownerId === tile.ownerId);

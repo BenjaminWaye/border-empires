@@ -9,9 +9,9 @@ export type ManpowerState = {
   logisticsThroughputPerMinute: number;
   /** EXPAND's base price (the cheapest claim); price a specific tile with expandManpowerCostForTarget. */
   expandManpowerCost: number;
-  /** Settled towns, AFCs and docks EXPAND is priced from (distance from the nearest). */
+  /** Settled towns, AFCs and docks a distance surcharge on EXPAND would be measured from; there is none now. */
   expandPriceAnchors: ExpandPriceAnchor[];
-  /** Scales EXPAND's distance surcharge (Expansion Doctrine halves it). */
+  /** Scales EXPAND's price (Expansion Doctrine halves it). */
   expandDistanceCostMult: number;
   settleManpowerCost: number;
   /** Lifetime instant (0 ms) garrisons the player has left; real value arrives via PLAYER_UPDATE. */

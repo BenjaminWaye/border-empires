@@ -169,3 +169,4 @@ export * from "./hosted-sector/sector-identity.js";
 export * from "./hosted-sector/galaxy-stars.js";
 export * from "./empire-color-distance/empire-color-distance.js";
 export * from "./empire-color-choice/empire-color-choice.js";
+export * from "./newcomer-protection/newcomer-protection.js";

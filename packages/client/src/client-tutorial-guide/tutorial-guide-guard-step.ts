@@ -11,7 +11,7 @@ export const GUIDE_GUARD_STEP: GuideStepDef = {
   chapter: "build",
   regimentsOnly: true,
   title: (i) => (needsTownForBuild(i) ? townTitle(i) : "Tap your marked town, then Build, Military and Regiment"),
-  why: (i) => (needsTownForBuild(i) ? townWhy(i) : `Rivals attack while you're away. A regiment defends your land within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.`),
+  why: (i) => (needsTownForBuild(i) ? townWhy(i) : `${i.regiments?.protectedFor ? `Your town and AFC can't be taken for ${i.regiments.protectedFor}, the rest of your land can.` : "Rivals attack while you're away."} A regiment defends your land within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.`),
   isDone: (i) => (i.regiments?.owned ?? 0) > 0,
   highlight: (i) => (needsTownForBuild(i) ? targetHighlights("town")(i) : i.buildTargetTiles.slice(0, 1)),
   anchor: "trainRegiment"

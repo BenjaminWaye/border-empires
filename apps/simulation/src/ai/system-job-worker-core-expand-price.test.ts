@@ -3,9 +3,8 @@ import { createSystemJobWorkerCore } from "./system-job-worker-core.js";
 import type { PlannerPlayerView } from "./planner-world-view.js";
 
 // The system-runtime planner must price each EXPAND as the runtime will:
-// by distance from the House's nearest settled town, AFC or dock. Here the
-// only claim is 11 tiles from home: 10 + 8 × 5 = 50 manpower.
-const PRICE = 50;
+// the same everywhere. Here the only claim is 11 tiles from home.
+const PRICE = 10;
 
 const planWith = (manpower: number): Record<string, unknown> | undefined => {
   const posted: Record<string, unknown>[] = [];
@@ -38,11 +37,11 @@ const planWith = (manpower: number): Record<string, unknown> | undefined => {
 };
 
 describe("system-runtime planner EXPAND price", () => {
-  it("proposes nothing when manpower is below the claim's distance price", () => {
+  it("proposes nothing when manpower is below the claim's price", () => {
     expect(planWith(PRICE - 1)?.command).toBeNull();
   });
 
-  it("proposes EXPAND once manpower covers the distance price", () => {
+  it("proposes EXPAND once manpower covers the price", () => {
     expect(planWith(PRICE)?.command).toMatchObject({ type: "EXPAND" });
   });
 });

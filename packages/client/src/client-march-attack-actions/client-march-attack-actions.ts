@@ -6,6 +6,7 @@
 // MARCH mode when none is there yet (handleSetMusterCommand), so a new flag
 // needs no separate HOLD step first.
 
+import { newcomerProtectionReason } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles } from "@border-empires/shared";
 import { marchRouteStepsFromTarget, type MarchRouteState } from "./client-march-route.js";
 import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../client-arrow-gesture-confirm.js";
@@ -122,6 +123,8 @@ export const buildMarchAttackActions = (
 ): { rows: TileActionDef[]; unavailableReason?: string } => {
   if (!tile.ownerId || tile.ownerId === state.me) return { rows: [] };
   if (state.activeTruces.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs)) return { rows: [] };
+  const protectedReason = newcomerProtectionReason(tile, nowMs);
+  if (protectedReason) return { rows: [], unavailableReason: protectedReason };
   const options = marchAttackOptions(state, tile, nowMs);
   const unavailableReason = marchUnavailableReason(options, state, tile, nowMs);
   if (unavailableReason) return { rows: [], unavailableReason };

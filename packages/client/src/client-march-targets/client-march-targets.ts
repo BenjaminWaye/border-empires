@@ -1,7 +1,7 @@
 // What a flag can be sent at. "Attack…" only said "tap a tile up to 30 away": Mark spent five of his ten minutes and two
 // drone flights looking for an enemy he already had on the map, and Gerald was asked to tap one when there was none
 // (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
-import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
 import { marchArrivalMs, aboutTimeText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -32,7 +32,7 @@ const owned = (state: MarchTargetsState, tile: Tile, what: string): string => {
 };
 
 const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =>
-  Boolean(tile.ownerId) && tile.ownerId !== state.me && tile.terrain === "LAND" && !state.allies?.includes(tile.ownerId!) &&
+  Boolean(tile.ownerId) && tile.ownerId !== state.me && tile.terrain === "LAND" && !isNewcomerProtected(tile, nowMs) && !state.allies?.includes(tile.ownerId!) &&
   !state.activeTruces?.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs);
 
 /**

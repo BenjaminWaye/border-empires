@@ -85,19 +85,18 @@ describe("EXPAND optimistic manpower regression", () => {
     return { state, started, send, pushFeed };
   };
 
-  it("deducts a far tile's distance price, more than a near tile's", () => {
-    const near = dispatchExpandTo(999, 12); // 2 tiles from home: base price
-    const far = dispatchExpandTo(999, 18); // 8 tiles from home: 10 + 5 x 5
-    expect(near.state.manpower).toBe(999 - EXPAND_MANPOWER_COST);
-    expect(far.state.manpower).toBe(999 - 35);
-    expect(far.state.actionCurrent?.expandManpowerCharged).toBe(35);
+  it("deducts the same for a far tile as for a near one", () => {
+    for (const x of [12, 18]) {
+      const sent = dispatchExpandTo(999, x);
+      expect(sent.state.manpower).toBe(999 - EXPAND_MANPOWER_COST);
+      expect(sent.state.actionCurrent?.expandManpowerCharged).toBe(EXPAND_MANPOWER_COST);
+    }
   });
 
-  it("holds a far claim the pool can't pay for, though it covers a near one", () => {
-    expect(dispatchExpandTo(20, 12).started).toBe(true);
-    const far = dispatchExpandTo(20, 18);
-    expect(far.started).toBe(false);
-    expect(far.send).not.toHaveBeenCalled();
-    expect(far.pushFeed).toHaveBeenCalledWith("Need 35 manpower to claim this tile.", "combat", "error");
+  it("holds a claim the pool can't pay for", () => {
+    const short = dispatchExpandTo(EXPAND_MANPOWER_COST - 1, 18);
+    expect(short.started).toBe(false);
+    expect(short.send).not.toHaveBeenCalled();
+    expect(short.pushFeed).toHaveBeenCalledWith("Need 10 manpower to claim this tile.", "combat", "error");
   });
 });

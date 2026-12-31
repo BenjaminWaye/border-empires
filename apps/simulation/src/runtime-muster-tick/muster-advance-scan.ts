@@ -1,3 +1,4 @@
+import { isNewcomerProtected } from "@border-empires/shared";
 import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
 import type { DomainTileState } from "@border-empires/game-domain";
@@ -120,7 +121,7 @@ export const scanAdvanceCandidates = (
         // An ally's or truced player's tile is not a target: the attack would
         // only be rejected, and as the nearest candidate it would be re-picked
         // every tick in front of real enemies.
-        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) &&
+        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) && !isNewcomerProtected(neighbor, input.nowMs) &&
         // Standing orders narrow what the flag goes after (muster-order-targets.ts).
         (!order || order.accepts(neighbor))
       ) {

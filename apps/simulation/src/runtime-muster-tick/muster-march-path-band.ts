@@ -4,7 +4,7 @@ import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 
 /**
  * How far either side of the traced march path a flag may fight. Empty land
- * is claimed on the path itself only (and beside a town under attack): every tile costs manpower by distance,
+ * is claimed on the path itself only (and beside a town under attack): every tile costs manpower,
  * and a strip three wide tripled the price of getting anywhere (fast playtest
  * run 8, pt-predator).
  * 1 gives a spear three tiles wide: wide enough to keep moving while the

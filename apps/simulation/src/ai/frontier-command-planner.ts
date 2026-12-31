@@ -1,5 +1,5 @@
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
-import { isUndefendedFrontierTile } from "@border-empires/shared";
+import { isUndefendedFrontierTile, isNewcomerProtected } from "@border-empires/shared";
 
 import type { SettlementCandidateEvaluation } from "./ai-settlement-priority.js";
 import { evaluateSettlementCandidate } from "./ai-settlement-priority.js";
@@ -331,7 +331,7 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
       neighborCandidateTotal += 1;
       if (!target) missingNeighborTileCount += 1;
       if (!target || target.terrain !== "LAND" || target.ownerId === playerId) continue;
-      if (target.ownerId && affordability.nonHostilePlayerIds?.has(target.ownerId)) {
+      if (target.ownerId && (affordability.nonHostilePlayerIds?.has(target.ownerId) || isNewcomerProtected(target, nowMs))) {
         nonHostileTargets.add(targetKey);
         continue;
       }

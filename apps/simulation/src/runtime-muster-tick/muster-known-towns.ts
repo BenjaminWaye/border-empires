@@ -7,6 +7,7 @@
 // the flag can attack it); an Insurgent town needs a walk from the flag to reach it, over your land,
 // neutral land and the Insurgent land around it, so one across water doesn't stop the dig for a reachable
 // House's town.
+import { isNewcomerProtected } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -43,7 +44,7 @@ export const takeTownsTargets = (
   const insurgentTowns = new Set<DomainTileState>();
   for (const { x, y } of coordsInChebyshevRadius(flag.x, flag.y, ADVANCE_MAX_RANGE_TILES)) {
     const tile = input.tiles.get(simulationTileKey(x, y));
-    if (!tile?.town || !hostileOwner(tile.ownerId) || !known(tile)) continue;
+    if (!tile?.town || !hostileOwner(tile.ownerId) || isNewcomerProtected(tile, input.nowMs) || !known(tile)) continue;
     if (isInsurgentTile(tile)) insurgentTowns.add(tile);
     else if (houseFront.has(tile.ownerId!)) houseTowns.push(tile);
   }

@@ -1,5 +1,5 @@
 import { appendPlayerEventLogEntry, type DomainTileState } from "@border-empires/game-domain";
-import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, isNewcomerProtected } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
@@ -109,7 +109,7 @@ export const hostilesWithinSteps = (
       }
       return;
     }
-    if (!isAttackableState(tile.ownershipState) || isAlliedOrTruced(actor, tile.ownerId)) return;
+    if (!isAttackableState(tile.ownershipState) || isAlliedOrTruced(actor, tile.ownerId) || isNewcomerProtected(tile, input.nowMs)) return;
     // Seen across a host's land: not a target from there if the host is sworn or at truce with it
     // (HOST_TREATY). Left unvisited, so it still counts if reached from the player's own land.
     if (from.ownerId && from.ownerId !== playerId && isBlockedByHostTreaty(from.ownerId, tile.ownerId, input.players)) {

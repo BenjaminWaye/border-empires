@@ -604,22 +604,21 @@ consolidation, planning cadence), not deletion.
   remain. `utilityGates.insurgentMusterNeeded` shows the gate. Regression coverage:
   `utility/utility-dispatch-insurgent-muster.test.ts`.
 
-- **EXPAND is priced and weighed by distance (2026-12-05).** EXPAND costs
-  10 within 3 tiles of the House's nearest garrisoned town, AFC or dock, +5 a
-  tile beyond (`expandManpowerPriceAt`, `apps/simulation/src/expand-manpower-price/`),
-  so the runtime charge, the client and every AI planner price the same tile
-  the same way. The AI gets the anchors as `expandPriceAnchors` (planner world
-  view, advisor input, direct/system planners). `canExpand` gates on the base
-  price only; the frontier scan prices each candidate (`ai-expand-pricing.ts`),
-  skips ones over spendable manpower (`frontierExpandUnaffordable` in the
-  diagnostic) and subtracts 4 selection score per manpower above base, so a
-  near claim beats an equally good far one. The utility score for EXPAND is
-  then multiplied by `1 - 0.9 × linear(surcharge, 0, 100)` after
-  compensation (`expandPriceFactor` in `decisions.ts`;
-  `utilityGates.expandSurcharge`), so a long reach loses to a Relay Beacon, a
-  garrison or saving up while a base-price claim scores as before. Regression
-  coverage: `automation-command-planner-expand-distance-price.test.ts`,
+- **EXPAND costs the same everywhere (2026-12-31).** 10 manpower a tile, 5 with
+  Expansion Doctrine (`apps/simulation/src/expand-manpower-price/`), so the
+  runtime charge, the client and every AI planner agree. Distance no longer
+  makes a claim dearer (it did from 2026-12-05). The machinery that weighed the
+  surcharge is still in place and reads 0 while `EXPAND_COST_PER_TILE` is 0:
+  `ai-expand-pricing.ts` subtracts 4 selection score per manpower above base,
+  and `expandPriceFactor` in `decisions.ts` scales EXPAND's utility score by it.
+  `canExpand` gates on the base price. Regression coverage:
+  `automation-command-planner-expand-distance-price.test.ts`,
   `system-job-worker-core-expand-price.test.ts`.
+
+- **A newcomer's first town and AFC are no target for 48 hours (2026-12-31).**
+  `frontier-command-planner.ts` and `system-job-barbarian-planner.ts` skip them
+  (`isNewcomerProtected`); the planner tile views carry `newcomerProtection` on
+  `town` and `afc`, so an attack the runtime would refuse is never planned.
 
 - **House Charges are a fallback objective, not a decision class.** An AI
   House with no ordinary `expansionObjective` (`selectExpansionObjective`)

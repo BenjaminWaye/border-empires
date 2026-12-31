@@ -109,7 +109,7 @@ func _open(picked: Array) -> void:
 		var owner := String(session.tile(index).get("ownerId", ""))
 		if owner == "":
 			neutral += 1
-			manpower += select.rows.expand_cost(index)
+			manpower += select.rows.expand_cost()
 		elif owner != session.self_id and not _allied(owner):
 			enemy += 1
 	var rows: Array = []

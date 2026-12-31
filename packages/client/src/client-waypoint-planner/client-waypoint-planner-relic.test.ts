@@ -22,11 +22,6 @@ describe("planning a claim on a relic", () => {
     expect(plan).toMatchObject({ reachable: true, expandCount: 1, totalManpower: 10, target: { x: 20, y: 20 } });
   });
 
-  it("prices that claim at the centre, as the server does", () => {
-    const near = stateWith(world(relic), "me", { expandPriceAnchors: [{ x: 16, y: 20 }] });
-    expect(planWaypoint({ x: 20, y: 20 }, baseDeps(near)).totalManpower).toBe(15);
-  });
-
   it("still counts every tile to plain ground", () => {
     expect(planWaypoint({ x: 20, y: 20 }, baseDeps(stateWith(world({})))).steps).toHaveLength(2);
   });

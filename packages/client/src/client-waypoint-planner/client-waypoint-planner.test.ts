@@ -150,14 +150,14 @@ describe("planWaypoint", () => {
     expect(plan.firstAttackFromExistingFrontier).toBeUndefined();
   });
 
-  it("prices each EXPAND step at its own tile by distance from the nearest home anchor", () => {
+  it("prices every EXPAND step the same, however far from home", () => {
     // Straight corridor east from (3,3); home anchor at (0,3), so the steps land 4, 5 and 6 tiles out.
     const walls = [2, 4].flatMap((y) => [4, 5, 6].map((x) => tile(x, y, { terrain: "MOUNTAIN" })));
     const state = stateWith([tile(3, 3, { ownerId: "me" }), ...walls], "me", { expandPriceAnchors: [{ x: 0, y: 3 }] });
     const plan = planWaypoint({ x: 6, y: 3 }, baseDeps(state));
-    expect(plan.steps.map((s) => s.manpowerCost)).toEqual([15, 20, 25]);
-    expect(plan.steps.map((s) => s.manpowerMin)).toEqual([15, 20, 25]);
-    expect(plan.totalManpower).toBe(60);
+    expect(plan.steps.map((s) => s.manpowerCost)).toEqual([10, 10, 10]);
+    expect(plan.steps.map((s) => s.manpowerMin)).toEqual([10, 10, 10]);
+    expect(plan.totalManpower).toBe(30);
   });
 
   it("emits an ATTACK step when the path crosses an enemy tile", () => {

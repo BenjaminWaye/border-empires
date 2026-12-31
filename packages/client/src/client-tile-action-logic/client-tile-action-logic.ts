@@ -1,3 +1,4 @@
+import { newcomerProtectionReason } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
@@ -1235,8 +1236,8 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
   }
   const originForDock = deps.pickOriginForTarget(tile.x, tile.y, false);
   const reachable = Boolean(originForDock);
-  const targetShielded = Boolean(tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId));
-  const targetShieldedReason = "Empire is under spawn protection";
+  const targetShieldedReason = newcomerProtectionReason(tile) ?? "Empire is under spawn protection";
+  const targetShielded = Boolean(newcomerProtectionReason(tile) || (tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId)));
   const previewDetail = deps.attackPreviewDetailForTarget(tile);
   const previewPending = deps.attackPreviewPendingForTarget(tile);
   const previewManpowerCost = deps.attackPreviewManpowerCostForTarget(tile);

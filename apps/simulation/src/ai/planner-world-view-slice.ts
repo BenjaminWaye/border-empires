@@ -36,7 +36,7 @@ export const toPlannerTileView = (tile: DomainTileState): PlannerTileView => ({
   ...(tile.naturalWonder ? { naturalWonder: true } : {}),
   ...(tile.ownerId ? { ownerId: tile.ownerId } : {}),
   ...(tile.ownershipState ? { ownershipState: tile.ownershipState } : {}),
-  ...(tile.afc ? { afc: { ownerId: tile.afc.ownerId } } : {}),
+  ...(tile.afc ? { afc: { ownerId: tile.afc.ownerId, ...(tile.afc.newcomerProtection ? { newcomerProtection: tile.afc.newcomerProtection } : {}) } } : {}),
   ...(typeof tile.captureHoldUntil === "number" ? { captureHoldUntil: tile.captureHoldUntil } : {}),
   ...(tile.town
     ? {
@@ -46,6 +46,7 @@ export const toPlannerTileView = (tile: DomainTileState): PlannerTileView => ({
           ...(typeof tile.town.supportCurrent === "number" ? { supportCurrent: tile.town.supportCurrent } : {}),
           ...(tile.town.type ? { type: tile.town.type } : {}),
           ...(tile.town.name ? { name: tile.town.name } : {}),
+          ...(tile.town.newcomerProtection ? { newcomerProtection: tile.town.newcomerProtection } : {}),
           ...(tile.town.populationTier ? { populationTier: tile.town.populationTier } : {})
         }
       }

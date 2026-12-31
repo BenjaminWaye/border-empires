@@ -126,7 +126,7 @@ describe("EXPAND/SETTLE client manpower gate", () => {
 
   // Expand To is priced at its target tile by distance from the nearest settled town, AFC or dock the
   // server sends (expandPriceAnchors): the row's cost and its manpower gate use that tile's price.
-  it("prices Expand To on a far tile higher than on a near tile", () => {
+  it("prices Expand To the same on a far tile as on a near one", () => {
     const expandRow = (anchorX: number, manpower: number): TileActionDef | undefined => {
       const state = richState();
       state.manpower = manpower;
@@ -136,11 +136,10 @@ describe("EXPAND/SETTLE client manpower gate", () => {
       const deps = { ...baseDeps, pickOriginForTarget: () => ({ x: 2, y: 3 }) };
       return findAction(menuActionsForSingleTile(state, neutral, deps as never), "settle_land");
     };
-    // Anchor 1 tile away: base price. Anchor 7 tiles away: 10 + 5 x 4.
-    expect(expandRow(4, 10_000)?.cost).toContain(`${EXPAND_MANPOWER_COST} manpower`);
-    expect(expandRow(10, 10_000)?.cost).toContain("30 manpower");
-    expect(expandRow(4, 20)?.disabled).not.toBe(true);
-    expect(expandRow(10, 20)?.disabledReason).toBe("Need 30 manpower");
+    for (const anchorX of [4, 10]) {
+      expect(expandRow(anchorX, 10_000)?.cost).toContain(`${EXPAND_MANPOWER_COST} manpower`);
+      expect(expandRow(anchorX, 9)?.disabledReason).toBe("Need 10 manpower");
+    }
   });
 
   it("disables Settle Land (SETTLE) on an owned FRONTIER tile when manpower is below SETTLE_MANPOWER_COST, even with plenty of gold", () => {

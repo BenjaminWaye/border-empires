@@ -380,6 +380,13 @@ horizon. The Houses nearest the landing know that someone has come, and roughly
 where from, so their envoys often call before anyone has crossed the ground
 between. They give no position, only the quarter of the sky.
 
+The Court lets a newcomer find its feet. For the first days its ships overhead
+screen the landing pad and the first town the House garrisons, and neither a
+rival nor Insurgents can take them. The rest of the House's land is its own
+affair. The peace binds both ways: a House that marches on another has shown it
+needs no shelter, and the ships withdraw. A House that comes down again after
+losing everything is no newcomer.
+
 ### House Charges
 
 Before landing, a House gives its leader a few sealed **charges**: the House's

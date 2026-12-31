@@ -1,6 +1,6 @@
 // What a march costs beyond its commitment, for the Commit march sheet (first-15 r4, pt-predator: manpower fell
 // by about 850 after a 438 commit). Two things draw more:
-// - every unowned tile the march claims on its way costs that tile's claim price (distance from home) from the
+// - every unowned tile the march claims on its way costs its claim price from the
 //   manpower pool, and
 // - the flag fills to its capacity (a step of the manpower cap, musterFlagCap), not just to the commitment;
 //   what it holds above the commitment stays in the flag for the fights on the way.
@@ -97,7 +97,7 @@ export const marchRivalLandWear = (state: Pick<ClientState, "tiles"> & Partial<M
 
 /**
  * " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)". `claimPrices` is each claim tile's own
- * price (distance from home, client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted
+ * price (client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted
  * as the price of a claim the march still makes.
  */
 export const marchClaimCostNote = (claimPrices: readonly number[], noClaimPrice?: number): string => {

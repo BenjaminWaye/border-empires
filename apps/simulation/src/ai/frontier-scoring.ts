@@ -19,6 +19,7 @@ export type PlannerTile = {
   resource?: string | undefined;
   dockId?: string | undefined;
   town?: unknown;
+  afc?: unknown;
   naturalWonder?: unknown;
 };
 

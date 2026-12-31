@@ -1,3 +1,4 @@
+import { isNewcomerProtected } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
@@ -33,10 +34,11 @@ export const MARCH_SIEGE_ATTACK_VECTORS = 2;
 export const isMarchSiegeTarget = (
   target: DomainTileState | undefined,
   playerId: string,
-  actor: Parameters<typeof isAlliedOrTruced>[0] | undefined
+  actor: Parameters<typeof isAlliedOrTruced>[0] | undefined,
+  nowMs: number
 ): target is DomainTileState => {
   if (!target || target.terrain !== "LAND" || !target.ownerId || target.ownerId === playerId) return false;
-  if (actor && isAlliedOrTruced(actor, target.ownerId)) return false;
+  if ((actor && isAlliedOrTruced(actor, target.ownerId)) || isNewcomerProtected(target, nowMs)) return false;
   return Boolean(target.town || target.fort || target.observatory || target.siegeBattery || target.afc || target.economicStructure);
 };
 

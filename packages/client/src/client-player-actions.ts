@@ -284,7 +284,7 @@ export const explainActionFailureFromServer = (
   if (code === "MUSTER_UNDER_SIEGE") return "Action blocked: this muster is under siege until the battle on its tile ends.";
   if (code === "BARRIER") return "Action blocked: only land tiles can be claimed or attacked.";
   if (code === "AETHER_WALL_BLOCKED") return "Action blocked: that border is sealed by an Aether Wall.";
-  if (code === "SHIELDED") return "Action blocked: that empire is still under spawn protection.";
+  if (code === "SHIELDED") return "Action blocked: a new House's first town and AFC can't be taken for its first 48 hours.";
   if (code === "ALLY_TARGET") return "Action blocked: you cannot attack a House bound to you by fealty or truce.";
   if (code === "TRUCE_TARGET") return "Cannot offer truce: target not found.";
   if (code === "TRUCE_EXISTS") return `Cannot offer truce: ${message}.`;

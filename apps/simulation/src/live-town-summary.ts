@@ -458,6 +458,7 @@ export const buildTownSummary = (
     ...(townPartial.focus ? { focus: townPartial.focus } : {}),
     ...(townPartial.pendingFocus && typeof townPartial.pendingFocusAt === "number" ? { pendingFocus: townPartial.pendingFocus, pendingFocusAt: townPartial.pendingFocusAt } : {}),
     ...(typeof townPartial.focusLockedUntil === "number" ? { focusLockedUntil: townPartial.focusLockedUntil } : {}),
+    ...(townPartial.newcomerProtection ? { newcomerProtection: townPartial.newcomerProtection } : {}),
     ...(growthEnded ? { growthEndedByWorldbreaker: true } : {}),
     ...(growthModifiers.length > 0 ? { growthModifiers } : {}),
     ...(nextPopulationTierUpgrade ? { nextPopulationTierUpgrade } : {}),

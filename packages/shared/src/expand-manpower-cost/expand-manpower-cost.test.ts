@@ -3,29 +3,22 @@ import { EXPAND_MANPOWER_COST, WORLD_WIDTH } from "../config.js";
 import { expandDistanceToNearestAnchor, expandManpowerCostAt, expandManpowerCostForClaim, expandManpowerCostForDistance } from "./expand-manpower-cost.js";
 
 describe("expandManpowerCostForDistance", () => {
-  it("is the base price up to 3 tiles from home", () => {
-    for (const distance of [0, 1, 2, 3]) expect(expandManpowerCostForDistance(distance)).toBe(EXPAND_MANPOWER_COST);
+  it("is the same however far from home (owner decision 2026-12-31)", () => {
+    for (const distance of [0, 3, 4, 20, 200]) expect(expandManpowerCostForDistance(distance)).toBe(EXPAND_MANPOWER_COST);
   });
 
-  it("adds 5 per tile beyond that", () => {
-    expect(expandManpowerCostForDistance(4)).toBe(15);
-    expect(expandManpowerCostForDistance(6)).toBe(25);
-    expect(expandManpowerCostForDistance(10)).toBe(45);
-    expect(expandManpowerCostForDistance(20)).toBe(95);
-  });
-
-  it("scales only the surcharge by the per-tile multiplier, floored", () => {
-    expect(expandManpowerCostForDistance(10, 0.5)).toBe(27);
-    expect(expandManpowerCostForDistance(3, 0.5)).toBe(EXPAND_MANPOWER_COST);
+  it("halves the whole price for Expansion Doctrine", () => {
+    expect(expandManpowerCostForDistance(1, 0.5)).toBe(EXPAND_MANPOWER_COST / 2);
+    expect(expandManpowerCostForDistance(40, 0.5)).toBe(EXPAND_MANPOWER_COST / 2);
   });
 });
 
 describe("expandManpowerCostAt", () => {
   const anchors = [{ x: 10, y: 10 }, { x: 40, y: 10 }];
 
-  it("measures from the nearest anchor", () => {
+  it("measures from the nearest anchor, and charges the same there as anywhere", () => {
     expect(expandDistanceToNearestAnchor(20, 10, anchors)).toBe(10);
-    expect(expandManpowerCostAt(36, 12, anchors)).toBe(15);
+    expect(expandManpowerCostAt(25, 12, anchors)).toBe(EXPAND_MANPOWER_COST);
   });
 
   it("wraps around the world edge", () => {
@@ -40,12 +33,10 @@ describe("expandManpowerCostAt", () => {
 describe("expandManpowerCostForClaim", () => {
   const anchors = [{ x: 10, y: 10 }];
 
-  it("prices an adjacent claim by its target's distance from home", () => {
-    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 19, y: 10 })).toBe(45);
-    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors)).toBe(45);
-  });
-
-  it("prices a non-adjacent (crossing) claim at the base price", () => {
-    expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, { x: 14, y: 10 })).toBe(EXPAND_MANPOWER_COST);
+  it("prices a claim beside your land and a crossing the same", () => {
+    for (const from of [undefined, { x: 19, y: 10 }, { x: 14, y: 10 }]) {
+      expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 1, from)).toBe(EXPAND_MANPOWER_COST);
+      expect(expandManpowerCostForClaim({ x: 20, y: 10 }, anchors, 0.5, from)).toBe(EXPAND_MANPOWER_COST / 2);
+    }
   });
 });

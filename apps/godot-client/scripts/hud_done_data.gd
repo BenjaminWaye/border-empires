@@ -80,7 +80,7 @@ static func open_land(session: LiveSession, manpower: float, each: float) -> Dic
 			continue
 		var owner := String(state.get("ownerId", ""))
 		if owner == "":
-			if String(state.get("reachOwnerId", "")) in ["", session.self_id] and manpower >= TileActionCosts.expand_cost(session, world, index) + each:
+			if String(state.get("reachOwnerId", "")) in ["", session.self_id] and manpower >= TileActionCosts.expand_cost(session) + each:
 				out["expand"] += 1
 		else:
 			_offer_site(session, out, index, planned)

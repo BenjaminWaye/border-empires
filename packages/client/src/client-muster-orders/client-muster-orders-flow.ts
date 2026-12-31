@@ -2,11 +2,12 @@
 // replacing a separate confirm step). Opening it brings the flag into view, and the map marks what the
 // picked order goes after as you pick (client-muster-order-marks.ts, both renderers), so Set orders sends
 // at once. The marks stay a few seconds after the orders go out.
+import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { WORLD_HEIGHT, wrapY } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { advanceSupplyTradeNote } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
-import { advanceSupplyTradeWarning, confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
+import { advanceReachOwnerIds, advanceSupplyTradeWarning, confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { musterSiegeReason, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
@@ -74,7 +75,7 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
       sendGameMessage: deps.sendGameMessage,
       pushFeed: deps.pushFeed,
       // Attacking orders end supply trades with anyone in the flag's reach: confirm that first.
-      confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(state, x, y), "Advance", proceed, deps.showSupplyTradeSheet),
+      confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(state, x, y), "Advance", () => confirmProtectionEnd(state, advanceReachOwnerIds(state, x, y), "Advance", proceed, deps.showSupplyTradeSheet), deps.showSupplyTradeSheet),
       onAttackOrderSent: () => {
         markAfterSend();
         deps.onAttackOrderSent();

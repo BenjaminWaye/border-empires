@@ -1,3 +1,4 @@
+import { newcomerProtectionReason } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { FRONTIER_CLAIM_COST } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -63,6 +64,8 @@ export const attackQueueFailureReason = (
     pickOriginForTarget: (x: number, y: number) => Tile | undefined;
   }
 ): string => {
+  const protectedReason = newcomerProtectionReason(tile);
+  if (protectedReason) return `${protectedReason}.`;
   if (tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId)) return "That empire is still under spawn protection.";
   // queueSpecificTargets drops these; "could not be queued" left the player guessing (fast playtest run 12, pt-predator).
   if ((state.tiles.get(`${tile.x},${tile.y}`) ?? tile).fogged) return TARGET_OUT_OF_SIGHT;

@@ -110,8 +110,7 @@ defines what these systems mean in the fiction; follow the
   is the source for those interactions (Ancillary Factory/Ancillary Depot,
   Reserve Lattice, Ancillary Factory, Neural Works, Census Directorate, seasonal
   bonuses).
-- Core action anchors: **EXPAND 10** (base, within 3 tiles of the nearest own
-  garrisoned town, AFC or dock; +5 per tile beyond — see `expandManpowerCostAt`),
+- Core action anchors: **EXPAND 10** (however far from home, see `expandManpowerCostAt`),
   **SETTLE 20**, ordinary ATTACK **60**,
   and Deep Strike/Naval Infiltration **120** manpower. Structure costs are
   data-driven; inspect the registry instead of assuming a common price.

@@ -1,4 +1,4 @@
-import type { Tile } from "@border-empires/shared";
+import type { NewcomerProtection, Tile } from "@border-empires/shared";
 
 export type DomainAfcState = {
   ownerId: string;
@@ -14,6 +14,8 @@ export type DomainAfcState = {
   capturedAt?: number | undefined;
   /** The House that landed or built this AFC; kept through captures. Read through afcFoundedBy (@border-empires/shared). */
   foundedBy?: string | undefined;
+  /** A newcomer's first landing can't be taken until then; a capture strips it. */
+  newcomerProtection?: NewcomerProtection | undefined;
   modules?: string[] | undefined;
   houseModules?: string[] | undefined;
   /** Captured copies only: module tech id -> the House whose copy it was when this AFC was taken (capturedAfc). */

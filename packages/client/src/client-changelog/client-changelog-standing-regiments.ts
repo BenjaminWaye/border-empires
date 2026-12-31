@@ -160,6 +160,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march calls your ready regiments as soon as you order it, not only once it stands beside its target",
     "A march that is short of manpower still says how long it takes at the least",
     "The March sheet says how much a rival's open land on the way can wear off your regiments",
+    "Claiming empty land costs 10 manpower a tile wherever it is, by hand or on a march: it no longer costs more the further you are from home",
+    "Expansion Doctrine now halves the whole price of claiming land, to 5",
+    "New Houses: nobody can take your first town or AFC for 48 hours. It ends early if you attack another House, and the game asks before you do",
     "On the staging server only, to try it out"
   ]
 };

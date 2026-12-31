@@ -30,6 +30,7 @@ import {
   EXPAND_MANPOWER_COST,
   FRONTIER_CLAIM_MS,
   MUSTER_ATTACK_COST,
+  isNewcomerProtected,
   type ProspectSignature,
   type AutoSettlePrefs,
   type ChosenTrickleResource,
@@ -242,6 +243,7 @@ export type DomainTileState = {
             | "colonialIncubationGrantedTo"
             | "incubationBurstGrantedTo"
             | "growthEndedByWorldbreaker"
+            | "newcomerProtection"
             | "nearbyWarPausedUntil"
             | "nearbyWarLastAt"
             | "growthModifiers"
@@ -468,6 +470,9 @@ export const validateFrontierCommand = (
   }
   if (input.defenderIsAlliedOrTruced) {
     return { ok: false, code: "ALLY_TARGET", message: "cannot attack allied or truced tile" };
+  }
+  if (input.actionType === "ATTACK" && isNewcomerProtected(input.to, input.now)) {
+    return { ok: false, code: "SHIELDED", message: "a new House's first town and AFC can't be taken yet" };
   }
   if (input.crossingBlockedByAetherWall) {
     return { ok: false, code: "AETHER_WALL_BLOCKED", message: "that border is sealed by an Aether Wall" };

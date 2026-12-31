@@ -33,9 +33,9 @@ describe("AFC v3 rules", () => {
     expect(breakthroughTileCount(player("q", ["afc-vanguard-3"]), flag(5), 1000)).toBe(0);
   });
 
-  it("Expansion Doctrine halves EXPAND's distance surcharge and the garrison manpower", () => {
-    expect(expandManpowerCostForDistance(10, 0.5)).toBe(27);
-    expect(expandManpowerCostForDistance(10, 1)).toBe(45);
+  it("Expansion Doctrine halves EXPAND and the garrison manpower", () => {
+    expect(expandManpowerCostForDistance(10, 0.5)).toBe(5);
+    expect(expandManpowerCostForDistance(10, 1)).toBe(10);
     expect(settleManpowerCostFor(player("p", ["afc-dominion-4"]))).toBe(Math.ceil(SETTLE_MANPOWER_COST / 2));
     expect(settleManpowerCostFor(player("q"))).toBe(SETTLE_MANPOWER_COST);
     expect(settleManpowerCostFor({ points: 0, manpower: 0 })).toBe(SETTLE_MANPOWER_COST);

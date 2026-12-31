@@ -10,6 +10,8 @@
 // and true-3D (client-map-3d-arrow-overlay.ts) renderers already read every
 // frame, so the preview shows in either renderer.
 
+import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
+import { showBreakPactSheet } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
 import { houseDirections } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -207,16 +209,23 @@ const endDrag = (nowMs = Date.now()): "moved" | "tap" | "none" => {
     return "moved";
   }
   // Re-targeting onto a trade partner's tile ends those trades: confirm first, like March To.
-  const { state, sendGameMessage, renderHud } = deps;
-  const warning = supplyTradeAttackWarningText(state, state.tiles.get(`${done.current.x},${done.current.y}`)?.ownerId);
-  confirmSupplyTradeEnd(warning, "March", () => {
-    const at = warning ? Date.now() : nowMs;
+  const { state, sendGameMessage, renderHud, showSupplyTradeSheet = showBreakPactSheet } = deps;
+  const targetOwner = state.tiles.get(`${done.current.x},${done.current.y}`)?.ownerId;
+  const warning = supplyTradeAttackWarningText(state, targetOwner);
+  let asked = Boolean(warning);
+  const show: typeof showSupplyTradeSheet = (options) => {
+    asked = true;
+    return showSupplyTradeSheet(options);
+  };
+  const march = (): void => {
+    const at = asked ? Date.now() : nowMs;
     const sent = sendGameMessage({ type: "SET_MUSTER", x: done.origin.x, y: done.origin.y, mode: "MARCH", targetX: done.current.x, targetY: done.current.y });
     notice = sent
       ? { text: `Marching to (${done.current.x}, ${done.current.y}).`, until: at + 2_000 }
       : { text: "Not connected: the march keeps its old target.", until: at + NOTICE_MS };
     renderHud();
-  }, deps.showSupplyTradeSheet);
+  };
+  confirmSupplyTradeEnd(warning, "March", () => confirmProtectionEnd(state, [targetOwner], "March", march, show), show);
   return "moved";
 };
 

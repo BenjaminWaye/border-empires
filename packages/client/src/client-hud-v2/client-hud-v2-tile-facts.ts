@@ -3,6 +3,7 @@
 // coin, a fight's odds). Everything else stays one click away under
 // Details ▾, which shows the full overview inside the panel.
 
+import { newcomerProtectionFacts } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
 import { besiegedOddsSuffix } from "../client-town-siege/client-town-siege.js";
@@ -278,6 +279,7 @@ export const tileFactsFor = (
   const structure = structureToShow(tile, dormantResourcesFor);
   // On someone else's tile the fight comes first; the cap then trims what their building gives.
   const facts = [
+    ...newcomerProtectionFacts(tile, nowMs),
     ...wonderFacts(tile, mine),
     ...(!mine ? fightFacts(view, regimentBattleAt(me, tile)?.odds.find((o) => o.ratio === NORMAL_RATIO)?.winChance) : []),
     ...(structure ? structureFacts(structure.slot, mine, nowMs, structure.dormant, () => refineryStatusOf?.(tile)) : []),

@@ -6,7 +6,7 @@ import {
   SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS,
   SOVEREIGN_SIEGE_ENGINE_STRIKE_RADIUS
 } from "@border-empires/game-domain";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, isNewcomerProtected } from "@border-empires/shared";
 import { parseSovereignSiegeEngineStrikePayload } from "../runtime-command-parsers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { emitScorchMarks } from "../scorch-marks/scorch-marks-broadcast.js";
@@ -76,6 +76,10 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
   const target = context.tiles.get(simulationTileKey(payload.toX, payload.toY));
   if (!target || target.terrain !== "LAND" || !target.ownerId || isFriendlyOwner(actor, target.ownerId)) {
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "target is not enemy land");
+    return;
+  }
+  if (isNewcomerProtected(target, now)) {
+    rejectCommand(context, command, "SHIELDED", "a new House's first town and AFC can't be taken yet");
     return;
   }
   if (context.isTileShieldedByEnemyAegisDome(actor.id, payload.toX, payload.toY)) {
@@ -182,7 +186,7 @@ function announce(context: RuntimeMapCommandContext, command: CommandEnvelope, p
  */
 function runBlast(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, apply: boolean): BlastResult {
   const spared = (tile: DomainTileState): boolean => {
-    if (tile.ownerId && isFriendlyOwner(actor, tile.ownerId)) return true;
+    if (tile.ownerId && (isFriendlyOwner(actor, tile.ownerId) || isNewcomerProtected(tile, context.now()))) return true;
     return context.isTileShieldedByEnemyAegisDome(actor.id, tile.x, tile.y);
   };
   const changedTiles: SimulationTileWireDelta[] = [];

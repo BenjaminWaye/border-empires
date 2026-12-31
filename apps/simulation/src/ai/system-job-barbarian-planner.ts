@@ -7,7 +7,8 @@ import {
   PLANETARY_DEFENSE_EXPAND_REST_MS,
   PLANETARY_DEFENSE_RAIDS_PER_HOUSE_PER_WINDOW,
   lastManpowerRefillAtMs,
-  MANPOWER_REFILL_WINDOW_MS
+  MANPOWER_REFILL_WINDOW_MS,
+  isNewcomerProtected
 } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { candidateKeysForOrigin, createFrontierCommand, type PlannerTile, type PlannerTileLookup } from "./frontier-scoring.js";
@@ -213,7 +214,7 @@ export const createBarbarianPlanner = (deps: BarbarianPlannerDeps): BarbarianPla
       for (const targetKey of candidateKeysForOrigin(from, dockLinks, deps.tilesByKey)) {
         if (busyTargets.has(targetKey)) continue;
         const target = deps.tilesByKey.get(targetKey);
-        if (!target || target.terrain !== "LAND" || isBarbarian(target.ownerId)) continue;
+        if (!target || target.terrain !== "LAND" || isBarbarian(target.ownerId) || isNewcomerProtected(target, t)) continue;
         if (full && !(target.ownerId && target.ownershipState === "SETTLED") && (campsFull || (!target.town && !target.dockId))) continue;
         if ((avoid?.get(targetKey) ?? 0) > t) {
           held = true;

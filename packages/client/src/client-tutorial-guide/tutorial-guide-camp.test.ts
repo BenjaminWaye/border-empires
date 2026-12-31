@@ -76,13 +76,13 @@ describe("the First battle chapter's camp", () => {
       // 14 tiles of open land the short way; the farther camp has the player's own land up to its door.
       const own = Array.from({ length: 24 }, (_, i) => tile({ x: 10, y: 11 + i, ownerId: "me", ownershipState: "FRONTIER" }));
       const state = campState([...home, ...own, campTile(26, 10), campTile(10, 36)]);
-      state.manpowerCap = 300;
+      state.manpowerCap = 200;
       state.expandPriceAnchors = [{ x: 10, y: 10 }];
       expect(guideCampOf(state)).toMatchObject({ target: { x: 10, y: 36 }, landRoute: true });
       expect(guideCampOf(state).tooDear).toBeUndefined();
       resetGuideCampForTests();
       const only = campState([...home, campTile(26, 10)]);
-      only.manpowerCap = 300;
+      only.manpowerCap = 200;
       only.expandPriceAnchors = [{ x: 10, y: 10 }];
       const camp = guideCampOf(only);
       expect(camp).toMatchObject({ target: { x: 26, y: 10 }, tooDear: true });

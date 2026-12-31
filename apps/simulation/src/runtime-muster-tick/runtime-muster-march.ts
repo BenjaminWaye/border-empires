@@ -8,7 +8,7 @@ import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, isNewcomerProtected } from "@border-empires/shared";
 import { aiBattleCommit, emptyMarchWait, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { marchRegroups, reportMarchWait, reportSiegeWait } from "./muster-march-wait.js";
@@ -216,7 +216,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   const walkable = musterWalkFilter(musterTile, playerId, actor);
   // An enemy town/structure as the target: take tiles touching it until there
   // are MARCH_SIEGE_ATTACK_VECTORS fronts, then focus on the target itself.
-  const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor) ? targetTile : undefined;
+  const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor, input.nowMs) ? targetTile : undefined;
   const siegeVectors = siegeTarget ? countSiegeAttackVectors(siegeTarget, playerId, getTile) : 0;
   const spareMuster = marchSpareManpower(input, playerId, targetTile, musterTile.muster?.commitManpower, availableMuster);
   // A ring tile (touching the siege target) to widen the foothold, and the
@@ -311,7 +311,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         (neighbor.ownershipState === "FRONTIER" || neighbor.ownershipState === "SETTLED" || neighbor.ownershipState === "BARBARIAN") &&
         // Never "fight" an ally or truced player -- see the matching filter in
         // muster-advance-fire.ts.
-        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) &&
+        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) && !isNewcomerProtected(neighbor, input.nowMs) &&
         siegeTarget &&
         nKey === simulationTileKey(siegeTarget.x, siegeTarget.y)
       ) {
@@ -324,7 +324,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         neighbor.ownerId &&
         !options.expandOnly &&
         (neighbor.ownershipState === "FRONTIER" || neighbor.ownershipState === "SETTLED" || neighbor.ownershipState === "BARBARIAN") &&
-        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) &&
+        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) && !isNewcomerProtected(neighbor, input.nowMs) &&
         !input.locksByTile.targetLockAt(currentKey) &&
         !input.locksByTile.targetLockAt(nKey)
       ) {
