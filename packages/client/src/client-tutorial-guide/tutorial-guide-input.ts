@@ -230,6 +230,8 @@ let cached:
       landDock: GuideLandDock | undefined;
       /** Filled on first use: only a town lead too far for one drone leg, with no dock on the player's land, asks for it. */
       dockLead?: { value: GuideDockLead | undefined; discovered: number };
+      /** Filled on first use: only Grow your town's Expand To step reads it, on an island all the player's. */
+      wayOffLand?: { value: GuideLandDock | undefined };
       /** Filled on first use: only the Relay Beacon step reads it, so other steps skip the reach scan. */
       beaconSite?: { value: { x: number; y: number } | undefined };
     }
@@ -414,6 +416,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     marchingOnRival: cached.scan.marchingOnRival,
     camp: guideCampOf(state),
     grow: () => (grow ??= guideGrowOf(state, current.scan.buildTargetTiles, bodyHasClass("hud-v2-screen-town") || bodyHasClass("hud-v2-screen-towns"), current.reach)),
+    landDock: () => (current.wayOffLand ??= { value: guideLandDock(state.tiles, state.me, state.homeTile) }).value?.dock,
     allianceStanding: guideAllianceStanding(state.metPlayerIds, fealtyLookupFor({ me: state.me, leaderboard: state.leaderboard })),
     allianceSeen: guideAllianceSeen(state, typeof document === "undefined" ? undefined : document),
     manpower: { current: state.manpower, cap: state.manpowerCap },

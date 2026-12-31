@@ -97,5 +97,27 @@ export const guideCampReachable = (input: Pick<GuideInput, "camp" | "scout">): b
   return camp.sighted && camp.landRoute;
 };
 
+/**
+ * A regiment is ready and a camp is in reach: the choice card comes now, not after every shared step. Six-player
+ * playtest 2026-12-31: pt-oldphone trained three regiments with a camp 9 steps away and ended the session without
+ * hearing of it, First battle being the guide's last chapter.
+ */
+export const guideBattleReady = (input: Pick<GuideInput, "camp" | "scout" | "regiments">): boolean => {
+  const { regiments } = input;
+  return regiments !== undefined && (regiments.waiting || regiments.onFlags + regiments.coming > 0) && input.camp.tooDear !== true && guideCampReachable(input);
+};
+
+/**
+ * The steps in the order they are asked for. With regiments on, a First battle under way comes before the shared
+ * steps still left, which follow it; its Finish stays last.
+ */
+export const guideStepOrder = (steps: readonly GuideStepDef[], input: GuideInput, path: GuidePath | undefined, townTaken: boolean): GuideStepDef[] => {
+  const first = (step: GuideStepDef): boolean => {
+    if (path === undefined) return step.id === GUIDE_CHOICE_STEP_ID && townTaken && guideBattleReady(input);
+    return path === "battle" && input.regiments !== undefined && step.path === "battle" && !step.acknowledge;
+  };
+  return [...steps.filter(first), ...steps.filter((step) => !first(step))];
+};
+
 /** The path the choice card suggests: Grow your town when no camp is in reach. */
 export const recommendedGuidePath = (input: Pick<GuideInput, "camp" | "scout">): GuidePath => (guideCampReachable(input) ? "battle" : "grow");

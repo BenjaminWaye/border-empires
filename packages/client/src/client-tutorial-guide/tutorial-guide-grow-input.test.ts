@@ -59,6 +59,20 @@ describe("Grow your town: guide input", () => {
     expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
   });
 
+  // Six-player playtest 2026-12-31, pt-grandparent: an island all hers, and the step could never be done.
+  it("knows when an island is all the player's, and when land is left on it", () => {
+    const island = (last: Partial<Tile>) => {
+      const tiles: Tile[] = [];
+      for (let x = 9; x <= 13; x += 1) for (let y = 9; y <= 11; y += 1) tiles.push(tile({ x, y, terrain: "SEA" }));
+      const land = [tile({ x: 10, y: 10, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 11, y: 10, ownerId: ME, ownershipState: "SETTLED", dockId: "d1" }), tile({ x: 12, y: 10, ...last })];
+      return stateOf([...tiles, ...land]);
+    };
+    const reach = new Set([tileKey(10, 10), tileKey(11, 10), tileKey(12, 10)]);
+    expect(guideGrowOf(island({ ownerId: ME, ownershipState: "FRONTIER" }), [], false, reach)).toMatchObject({ expandTargets: [], noLandLeft: true, reachClaimed: false });
+    resetGuideGrowForTests();
+    expect(guideGrowOf(island({}), [], false, reach)).toMatchObject({ expandTargets: [{ x: 12, y: 10 }], noLandLeft: false });
+  });
+
   it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {
     const state = stateOf(townWithRing((x) => (x === 6 ? { ownerId: ME, ownershipState: "FRONTIER" } : {})));
     const grow = guideGrowOf(state, [{ x: 5, y: 5 }], false);

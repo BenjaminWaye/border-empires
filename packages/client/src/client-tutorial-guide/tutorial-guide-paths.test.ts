@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tileKey } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
 import { refreshOnboardingChecklistHighlight, tickOnboardingUiGateForFrame } from "../client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
 import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
@@ -118,6 +119,46 @@ describe("the choice between the guide's two endings", () => {
   });
 });
 
+// Six-player playtest 2026-12-31, pt-oldphone: three regiments trained, a camp 9 steps away, and the guide never got to it.
+describe("First battle once a regiment is ready", () => {
+  const regiments = { onFlags: 0, coming: 0, waiting: true, flagTiles: [] };
+  const early = new Set(["look-pan", "look-zoom", "look-explore", "foothold-take-town", "foothold-take-food"]);
+  const notYet = { activityDashboardOpen: false, afcUpgradeInstalled: false, afcUpgradeReady: true };
+
+  beforeEach(() => applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 0, regiments: [] }, 0));
+  afterEach(() => resetClientRegiments());
+
+  it("offers the choice right away, First battle first", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), early);
+    expect(view).toMatchObject({ step: { id: "turn-path" }, title: "Your regiment is ready: pick what's next", choice: { recommended: "battle" }, waiting: false });
+  });
+
+  it("keeps the usual order without a regiment, a camp in reach, or a town", () => {
+    const stepId = (over: Partial<GuideInput>, done = early) => {
+      const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet, ...over }), done);
+      return view.kind === "step" ? view.step.id : "done";
+    };
+    expect(stepId({ regiments: { ...regiments, waiting: false } })).not.toBe("turn-path");
+    expect(stepId({ regiments: undefined })).not.toBe("turn-path");
+    expect(stepId({ camp: noCamp })).not.toBe("turn-path");
+    expect(stepId({ camp: { ...leadCamp, inFog: false, sighted: true, landRoute: true, tooDear: true } })).not.toBe("turn-path");
+  });
+
+  it("then fights before the shared steps left, and comes back to them before Finish", () => {
+    const picked = new Set([...early, "path-battle"]);
+    expect(evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), picked)).toMatchObject({ step: { id: "camp-scout" } });
+    const won = { ...leadCamp, inFog: false, sighted: true, won: true, landRoute: true };
+    const after = evaluateGuide(input({ camp: won, regiments: { ...regiments, onFlags: 1 }, ownsMusterFlag: true, attackLaunched: true, ...notYet }), picked);
+    expect(after.kind === "step" && after.step.path).toBeUndefined();
+    expect(after.kind === "step" && after.step.id).not.toBe("turn-finish");
+  });
+
+  it("Grow your town picked early goes on with the usual steps", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), new Set([...early, "path-grow"]));
+    expect(view.kind === "step" && view.step.path).toBeUndefined();
+  });
+});
+
 describe("Grow your town", () => {
   const done = (): Set<string> => new Set([...beforeChoice(), "path-grow"]);
 
@@ -149,6 +190,14 @@ describe("Grow your town", () => {
     const viewed = evaluateGuide(input(growWith({ townViewed: true })), set);
     expect(viewed).toMatchObject({ newlyCompleted: ["grow-watch"], step: { id: "grow-finish", acknowledge: true }, title: "That's the basics." });
     expect(viewed.kind === "step" && viewed.totalCount).toBe(beforeChoice().size + 1 + 5);
+  });
+
+  // Six-player playtest 2026-12-31, pt-grandparent: the island was all hers and the step had nothing to mark.
+  it("points at the dock when no free land is left", () => {
+    for (const [action, button] of [["expand", "Expand To"], ["garrison", "Garrison"], ["cross", "Cross the sea"]] as const) {
+      const view = evaluateGuide(input({ ...growWith({ noLandLeft: true }), landDock: () => ({ action, x: 7, y: 8 }) }), done());
+      expect(view).toMatchObject({ step: { id: "grow-expand" }, title: `This land is all yours: tap the marked dock, then ${button}`, highlightTiles: [{ x: 7, y: 8 }] });
+    }
   });
 
   it("without a town of its own, asks for a town first", () => {

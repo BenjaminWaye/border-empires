@@ -12,7 +12,8 @@
 // renderers draw, so "Show me" works in 2D and true-3D alike.
 
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
-import { GUIDE_CHOICE_STEP_ID, GUIDE_PATH_FINISH, guideCampReachable } from "./tutorial-guide-paths.js";
+import type { GuideIslandDock, GuideIslandDockAction } from "./tutorial-guide-island-dock.js";
+import { GUIDE_CHOICE_STEP_ID, GUIDE_PATH_FINISH, guideBattleReady, guideCampReachable } from "./tutorial-guide-paths.js";
 import { needsTownForBuild, targetHighlights, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 import { farmPlotWhy } from "./tutorial-guide-farm-plot.js";
 import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js";
@@ -21,7 +22,7 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 export const GUIDE_CHOICE_STEP: GuideStepDef = {
   id: GUIDE_CHOICE_STEP_ID,
   chapter: "choice",
-  title: () => "Pick how to finish the guide",
+  title: (i) => (guideBattleReady(i) ? "Your regiment is ready: pick what's next" : "Pick how to finish the guide"),
   why: (i) => (guideCampReachable(i) ? "Fight Insurgents, or grow in peace. Try the other later." : "No Insurgent camp in reach. Grow your town."),
   isDone: () => false,
   acknowledge: true,
@@ -55,18 +56,40 @@ const farmHighlight = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> =
   return site ? [site] : garrisonHighlight(i);
 };
 
+// Six-player playtest 2026-12-31 (pt-grandparent): every tile of the island was already hers, so this step had nothing to
+// mark and could not be done; the dock, the only way on, was never mentioned.
+const WHOLE_ISLAND_DOCK: Record<GuideIslandDockAction, string> = {
+  expand: "This land is all yours: tap the marked dock, then Expand To",
+  garrison: "This land is all yours: tap the marked dock, then Garrison",
+  cross: "This land is all yours: tap the marked dock, then Cross the sea"
+};
+
+/** The dock to leave by, once no free land touches the player's own. */
+const wayOffLand = (i: GuideInput): GuideIslandDock | undefined => (i.grow().noLandLeft ? i.landDock?.() : undefined);
+
+const expandTitle = (i: GuideInput): string => {
+  if (i.grow().expandTargets.length > 0) return "Tap the marked tile, then Expand To";
+  const dock = wayOffLand(i);
+  return dock ? WHOLE_ISLAND_DOCK[dock.action] : "Tap land inside your reach, then Expand To";
+};
+
+const expandHighlight = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => {
+  const dock = wayOffLand(i);
+  return dock ? [{ x: dock.x, y: dock.y }] : i.grow().expandTargets;
+};
+
 export const GROW_EXPAND_STEP_ID = "grow-expand";
 
 export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
   {
     id: GROW_EXPAND_STEP_ID,
     chapter: "grow",
-    title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land inside your reach, then Expand To"),
-    why: "Expand To claims every tile on the way. Take 2 tiles or more.",
+    title: expandTitle,
+    why: (i) => (wayOffLand(i) ? "A garrisoned dock lets your troops cross to new land." : "Expand To claims every tile on the way. Take 2 tiles or more."),
     // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained), or nothing left to
     // claim inside reach: pointing past it opened "Can't garrison it" on the player (fast playtest run 8, pt-grandparent).
     isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2 || i.grow().reachClaimed,
-    highlight: (i) => i.grow().expandTargets,
+    highlight: expandHighlight,
     path: "grow"
   },
   {

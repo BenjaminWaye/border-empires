@@ -25,7 +25,7 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
-import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, guideScopeSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideBattleReady, guideRunSteps, guideScopeSteps, guideStepOrder, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
 import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
@@ -375,7 +375,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const scope = guideRunSteps(GUIDE_STEPS, completed);
   const newlyCompleted = scope.filter((s) => !completed.has(s.id) && !s.acknowledge && (s.isDone(input) || carried.has(s.id))).map((s) => s.id);
   const done = new Set([...completed, ...newlyCompleted, ...(path ? [GUIDE_CHOICE_STEP_ID] : [])]);
-  const remaining = scope.filter((s) => !done.has(s.id));
+  const remaining = guideStepOrder(scope.filter((s) => !done.has(s.id)), input, path, done.has("foothold-take-town"));
   if (remaining.length === 0) return { kind: "done", newlyCompleted };
   // An acknowledge step (Finish) is only offered once every other step left is
   // waiting on something the player may never meet (no Planetary Defense or
@@ -383,7 +383,8 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const isAvailable = (s: GuideStepDef): boolean => s.isAvailable?.(input) ?? true;
   const blocksFinish = (s: GuideStepDef): boolean => (typeof s.waitBlocksFinish === "function" ? s.waitBlocksFinish(input) : Boolean(s.waitBlocksFinish));
   const finishable = remaining.every((r) => isAvailable(r) || !blocksFinish(r));
-  const available = remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
+  const choiceNow = remaining[0]!.choice === true && guideBattleReady(input);
+  const available = choiceNow ? remaining[0] : remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
   const step = available ?? remaining[0]!;
   const waiting = !available;
   const stepIndex = GUIDE_STEPS.indexOf(step);

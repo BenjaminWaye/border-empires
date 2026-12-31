@@ -92,6 +92,8 @@ export type GuideInput = {
   camp: GuideCamp;
   /** The "Grow your town" path's targets (tutorial-guide-grow-input.ts). A function: computed only when a step asks. */
   grow: () => GuideGrow;
+  /** The dock on the player's own land, whatever chapter the guide is on (islandDock is only for the foothold). */
+  landDock?: () => GuideIslandDock | undefined;
   /** Your standing with the met rival Houses: SWEAR when one is at least twice your size (client-fealty.ts). */
   allianceStanding: FealtyStanding;
   /** A deal screen shows its alliance option, or an alliance is offered or in force. */
