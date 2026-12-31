@@ -469,6 +469,9 @@ to expansion and war.
 - **Towns are a cost first** (2026-12-30). A taken town gives manpower at once
   but costs coin every day and earns none until it has a coin building, so
   taking it and developing it are two choices.
+- **Place matters** (2026-12-31). Hills and ore, water and grass each favour a
+  different building, and neighbours of a kind lift each other, so towns differ
+  and a good plot is worth more than a first plot.
 - **Coin limits** (2026-12-28). A town's coin bonuses add up instead of
   multiplying, and past 5 towns each new town raises the coin upkeep of all of
   them (`town-administration.ts`).

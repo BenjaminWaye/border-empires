@@ -38,6 +38,8 @@ var hud: Hud
 var many := OrdersSelectMany.new()
 var box := OrdersSelectBox.new()
 var place := OrdersPlace.new()
+## The running plot choice (TownPlotPick), which takes every map tap.
+var plot_pick: TownPlotPick
 var pill := OrdersPill.new()
 var confirm := OrdersSelectConfirm.new()
 var salvage := OrdersSalvage.new()
@@ -100,6 +102,8 @@ func tap(tile: Vector2i) -> bool:
 		pill.hide()
 		return false
 	var index := world.index_of(tile.x, tile.y)
+	if plot_pick != null:
+		return plot_pick.tap(index)
 	if many.active:
 		drop_selection()
 		many.toggle(index)

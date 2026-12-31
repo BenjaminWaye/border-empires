@@ -85,7 +85,7 @@
    ],
    [
     "Coin",
-    "+4/day"
+    "+2/day"
    ],
    [
     "Coin production",
@@ -422,7 +422,7 @@
    "tech": null,
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+1 FOOD slot.",
+   "detail": "+1 FOOD slot. More on grass, side by side.",
    "art": {
     "url": "/overlays/town-district/farm-plot.svg",
     "crop": [
@@ -456,7 +456,7 @@
    "tech": "trade",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+2 coin/day, +10% base town coin, +20 coin at once.",
+   "detail": "+2 coin/day, +10% base town coin, +20 coin at once. More on hills, desert or ore, side by side.",
    "art": {
     "url": "/overlays/town-district/manufactory.svg",
     "crop": [
@@ -643,7 +643,7 @@
    "tech": "ledger-keeping",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Linked towns boost each other's coin.",
+   "detail": "Linked towns boost each other's coin. +3 coin/day by water, more by Manufactories.",
    "art": {
     "url": "/overlays/town-district/trade-nexus.svg",
     "crop": [
@@ -1408,7 +1408,7 @@
    "DREAD_TOWER": "Upgrade this Dread Tower."
   },
   "build_siege_camp_beacon": "Replaces this Relay Beacon. Attack 1.6x, up to 2x.",
-  "build_manufactory_clearing": "+2 coin/day, +35% base town coin, +20 coin at once."
+  "build_manufactory_clearing": "+2 coin/day, +35% base town coin, +20 coin at once. More on hills, desert or ore, side by side."
  },
  "structures": {
   "PALISADE": {

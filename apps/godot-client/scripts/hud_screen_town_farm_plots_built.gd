@@ -23,14 +23,17 @@ static func rows(state: BuildCatalogState, town: int) -> Array:
 		if String(works.get("ownerId", "")) != state.me() or state.assigned_town(entry[0]) != town:
 			continue
 		_tally(state, entry[0], works, counts[String(works["type"])])
+	# Better ground and neighbours: with the plain plots, or with the Hydrogarden Plots when there are none.
+	var site := BuildingSite.new(state, town, true)
+	counts["FARM_PLOT" if float(counts["FARM_PLOT"]["food"]) > 0.0 else "HYDROGARDEN_PLOT"]["food"] += site.totals(site.sites)["food"]
 	var out: Array = []
 	for type: String in LABELS:
 		var row: Dictionary = counts[type]
 		if int(row["count"]) == 0:
 			continue
 		var mods := PackedStringArray()
-		if int(row["food"]) > 0:
-			mods.append("FOOD slots +%d" % row["food"])
+		if float(row["food"]) > 0.0:
+			mods.append("FOOD slots +%s" % BuildingSite.fine(float(row["food"])))
 		for note: String in ["building", "upgrading", "off"]:
 			if int(row[note]) > 0:
 				mods.append("%d %s" % [row[note], note])

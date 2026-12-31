@@ -1,6 +1,12 @@
 # Stacking-building adjacency (industrial districts) — plan
 
-Status: proposed (2026-10-20), not reviewed by the owner. The plan records an
+Status: partly overtaken (2026-12-31). The owner asked for ground and neighbour
+bonuses, and a simpler form shipped for Manufactories, Trade Nexuses and Farm
+Plots: any plot is allowed, two neighbours at most count, nothing is
+disconnected (`docs/game-mechanics.md`, Ground and neighbours). The connected
+districts, the war target and the other families below are not built.
+
+Earlier status: proposed (2026-10-20), not reviewed by the owner. The plan records an
 owner decision to **replace** today's per-ring copy counting with explicit
 adjacency for the stacking building families, but on 2026-11-12 the owner did
 not recognise this plan, so treat that decision as unconfirmed. Nothing here

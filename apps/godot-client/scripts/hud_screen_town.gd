@@ -201,6 +201,8 @@ func place(row: Dictionary, variant: String, extra := {}) -> void:
 		var town_name := String(session.tile(int(row["refinery_town"])).get("town", {}).get("name", "Town"))
 		HudScreenTownSheet.show_over(host, "Choose a field for the %s" % name, "%s: %s fields within reach" % [town_name, resource], search.sheet_rows(options), pick)
 		return
+	if focus == town and TownPlotPick.begin(host, town, row):
+		return
 	var queued := BuildCatalog.queues(session)
 	if BuildCatalog.send(session, row, variant, extra) == "":
 		return
