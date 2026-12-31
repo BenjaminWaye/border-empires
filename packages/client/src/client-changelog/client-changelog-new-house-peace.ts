@@ -18,6 +18,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "The game shows the odds before it asks whether to end your protection",
     "Land another House has claimed stays outlined on the map after your drones fly on, and a drone report names the House it found",
     "The Manifest for Siphon says so while you know of nothing to drain",
+    "An attack across the sea shows its odds for the land beside the far dock too; the screen stayed on \"Reading the odds…\"",
     "The Integrity note waits while you are picking a target on the map"
   ]
 };

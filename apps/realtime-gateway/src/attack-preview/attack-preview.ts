@@ -79,6 +79,7 @@ export const buildPreviewTileMap = (tiles: PreviewTile[]): Map<string, PreviewTi
   return map;
 };
 
+/** A crossing lands on the linked dock or beside it (shared dock-landing); the sim checks that the ground there is coast. */
 const previewDockLink = (fromX: number, fromY: number, toX: number, toY: number, docks: PlayerSubscriptionDock[] | undefined): boolean => {
   if (!docks) return false;
   const dockById = new Map(docks.map((d) => [d.dockId, d] as const));
@@ -86,10 +87,9 @@ const previewDockLink = (fromX: number, fromY: number, toX: number, toY: number,
   const fromDock = dockByTileKey.get(`${fromX},${fromY}`);
   if (!fromDock) return false;
   const linkedDockIds = fromDock.connectedDockIds?.length ? fromDock.connectedDockIds : fromDock.pairedDockId ? [fromDock.pairedDockId] : [];
-  const toKey = `${toX},${toY}`;
   return linkedDockIds.some((linkedId) => {
-    const linked = dockById.get(linkedId);
-    return linked?.tileKey === toKey;
+    const [x, y] = (dockById.get(linkedId)?.tileKey ?? "").split(",").map(Number);
+    return x !== undefined && y !== undefined && ((x === toX && y === toY) || isFrontierAdjacent(x, y, toX, toY));
   });
 };
 
