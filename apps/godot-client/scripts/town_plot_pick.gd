@@ -19,6 +19,8 @@ var row := {}
 var town := -1
 var chosen := -1
 var built := 0
+## Plots ordered here: taken, though the server has not shown the building yet.
+var _ordered: Array = []
 var _plots: Array = []
 var _figures := {}
 var _pills := {}
@@ -70,14 +72,14 @@ func _exit_tree() -> void:
 
 
 ## Reads the plots again: figures, the chosen one kept while it is still open.
-func _read(ordered := -1) -> void:
+func _read() -> void:
 	_stale = false
 	var state := BuildCatalogState.new(screens.session)
 	var type := String(row["structure"])
-	_plots = open_plots(state, town, type).filter(func(index: int) -> bool: return index != ordered)
+	_plots = open_plots(state, town, type).filter(func(index: int) -> bool: return index not in _ordered)
 	var site := BuildingSite.new(state, town)
-	if ordered >= 0:
-		site.sites[ordered] = type
+	for index: int in _ordered:
+		site.sites[index] = type
 	_figures.clear()
 	for index: int in _plots:
 		_figures[index] = site.figure(type, index)
@@ -202,9 +204,9 @@ func confirm() -> void:
 		stop()
 		return
 	built += 1
-	var ordered := chosen
+	_ordered.append(chosen)
 	chosen = -1
-	_read(ordered)
+	_read()
 
 
 ## Ends the pick, back to the Town screen unless another screen took over.
