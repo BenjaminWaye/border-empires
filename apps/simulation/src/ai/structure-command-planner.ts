@@ -1,4 +1,4 @@
-import { hydroworksInTownBoostsGardens, uncoveredHydrogardens } from "./build/hydroworks-placement.js";
+import { townServesFoodTarget, unservedFoodTargets, type FoodReachType } from "./build/hydroworks-placement.js";
 import { type FortVariant, isNetworkResource, RESOURCE_NETWORKS, SALVAGE_ARMS_BONUS_MAX, SALVAGE_ARMS_BONUS_PER_SITE, structureStacksPerTown } from "@border-empires/shared";
 import { hasAiBuildTech, hasAiTierTech } from "./ai-build-unlocks.js";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
@@ -261,8 +261,8 @@ export const chooseBestEconomicBuild = (
   needVector?: NeedVector
 ): EconomicBuildChoice | undefined => {
   let best: EconomicBuildChoice | undefined;
-  // Lazy: only scanned once a Hydroworks is actually being weighed.
-  let uncoveredGardens: ReturnType<typeof uncoveredHydrogardens> | undefined;
+  // Lazy: only scanned once a Hydroworks or Ministry Hall is actually being weighed.
+  let unservedFood: ReturnType<typeof unservedFoodTargets> | undefined;
   const foodLow = foodCoverageLow(player);
   const counts = player.ownedStructureCounts ? EMPTY_OWNED_STRUCTURE_COUNTS : tallyOwnedStructures(player.id, ownedTiles);
   const techSet = playerTechSet(player);
@@ -275,8 +275,8 @@ export const chooseBestEconomicBuild = (
     pendingAmplifiers: pendingAmplifierTypes(player.townEconomy ?? []),
     economicFocus: player.economicFocus === true
   };
-  const hydroworksReachesGardenFrom = (town: StructurePlannerTile | undefined) => (): boolean =>
-    town !== undefined && hydroworksInTownBoostsGardens(town, (uncoveredGardens ??= uncoveredHydrogardens(player.id, ownedTiles)));
+  const servesFoodTargetFrom = (town: StructurePlannerTile | undefined) => (type: FoodReachType): boolean =>
+    town !== undefined && townServesFoodTarget(type, town, (unservedFood ??= unservedFoodTargets(player.id, ownedTiles)));
   // A town's best other support building (affordable, not a duplicate), for the refinery ring-scarcity rule.
   const competingTownSupportScore = (townKey: string, options: ReadonlyArray<{ type: EconomicStructureType; score: number }>): number => {
     const existing = economicStructureTypesForSupportedTown(tilesByKey, player.id, townKey);
@@ -324,7 +324,7 @@ export const chooseBestEconomicBuild = (
         // economicStructureTypesForSupportedTown's docs in town-support-lookup.ts.
         existingSupportStructureTypes = economicStructureTypesForSupportedTown(tilesByKey, player.id, townKey);
         candidates.push(...townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy,
-          hydroworksReachesGarden: hydroworksReachesGardenFrom(tile) }));
+          servesFoodTarget: servesFoodTargetFrom(tile) }));
       }
     }
     for (const candidate of candidates) {
@@ -361,7 +361,7 @@ export const chooseBestEconomicBuild = (
     playerId: player.id, tilesByKey, candidateTiles, townKeys: player.townEconomy?.map((entry) => entry.townKey),
     slotSupply: player.slotSupplyByResource, slotDemand: player.slotDemandByResource, blockedActionKeys: player.blockedActionKeys,
     affordable: (type) => canAffordStructure(player, techSet, type, plannedOwnedStructureCount(player, counts, type)),
-    competingSupportScore: (townKey) => competingTownSupportScore(townKey, townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy, hydroworksReachesGarden: hydroworksReachesGardenFrom(tilesByKey.get(townKey)) }))
+    competingSupportScore: (townKey) => competingTownSupportScore(townKey, townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy, servesFoodTarget: servesFoodTargetFrom(tilesByKey.get(townKey)) }))
   });
   return refinery && (!best || refinery.score > best.score) ? refinery : best;
 };

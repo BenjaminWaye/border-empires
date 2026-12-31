@@ -98,6 +98,17 @@ describe("chooseBestEconomicBuild — need-weighted catalog", () => {
     expect(hydroworksPick([town, plot, garden(24, 5)], town)).not.toBe("HYDROWORKS");
   });
 
+  it("proposes MINISTRY_HALL only where a City or bigger is in reach of the town, and none serves it yet", () => {
+    const picks = (cityAt: number, extra: StructurePlannerTile[] = []) => {
+      const town = townAt(5, 5);
+      const city = tile(cityAt, 5, { ownerId: "ai-1", ownershipState: "SETTLED", town: { populationTier: "CITY", supportCurrent: 5, supportMax: 5 } } as Partial<StructurePlannerTile>);
+      return hydroworksPick([town, plot, city, ...extra], town);
+    };
+    expect(picks(20)).toBe("MINISTRY_HALL");
+    expect(picks(40)).not.toBe("MINISTRY_HALL");
+    expect(picks(20, [tile(22, 6, { ownerId: "ai-1", ownershipState: "SETTLED", economicStructure: { ownerId: "ai-1", type: "MINISTRY_HALL", status: "active" } })])).not.toBe("MINISTRY_HALL");
+  });
+
   it("never proposes HYDROWORKS on open land outside a town", () => {
     const openLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
     expect(hydroworksPick([openLand, garden(12, 5)], openLand)).toBeUndefined();
