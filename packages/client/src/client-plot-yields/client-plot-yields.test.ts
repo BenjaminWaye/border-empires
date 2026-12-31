@@ -19,7 +19,7 @@ describe("figures hovering over the plots", () => {
     for (const tile of [land(5, 5, { town: { type: "MARKET", populationTier: "TOWN", name: "Alder" } }), land(6, 5), land(4, 5)]) state.tiles.set(`${tile.x},${tile.y}`, tile);
     const layer = createPlotYieldLayer(canvas, state);
     const projection = { project: (x: number, y: number) => ({ sx: x * 40, sy: y * 40 }) };
-    const labels = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(".plot-yield")];
+    const labels = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>(".plot-yield"));
     layer.render(projection, true);
     expect(labels()).toHaveLength(0);
     setTownPlotPlacement({ townKey: "5,5", actionId: "build_farm_plot", candidates: ["6,5", "4,5"], chosenKey: "6,5" });
