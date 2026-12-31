@@ -224,6 +224,9 @@ export const buildSnapshotTileDetail = (
   // snapshot path (and re-stitched gateway townJson) sometimes drops the
   // field, and buildTileYieldView with no economyContext returns 0 for
   // TOWN-tier when town.goldPerMinute isn't present.
+  // The gateway has no terrain, so it can't work the site bonus out: the simulation's own figure, or the plain count.
+  const manufactoryStrength =
+    supportStructures.manufactoryCount > 0 ? Math.max(parsedTown?.manufactoryStrength ?? 0, supportStructures.manufactoryCount) : 0;
   const goldPerMinute =
     typeof parsedTown?.goldPerMinute === "number" && Number.isFinite(parsedTown.goldPerMinute)
       ? parsedTown.goldPerMinute
@@ -234,10 +237,10 @@ export const buildSnapshotTileDetail = (
           populationTier,
           connectedTownBonus:
             typeof parsedTown?.connectedTownBonus === "number" ? parsedTown.connectedTownBonus : 0,
-          manufactoryCount: supportStructures.manufactoryCount,
+          manufactoryCount: manufactoryStrength,
           hasTradeNexus: supportStructures.hasTradeNexus,
           clearingHouseActive: supportStructures.clearingHouseActive,
-          converterGoldPerMinute: supportStructures.converterGoldPerMinute,
+          converterGoldPerMinute: supportStructures.converterGoldPerMinute + (supportStructures.hasTradeNexus ? (parsedTown?.tradeNexusCoinPerDay ?? 0) / UPKEEP_MINUTES_PER_DAY : 0),
           firstThreeTownGoldMult,
           terrainGoldMultiplier
         });
@@ -261,6 +264,7 @@ export const buildSnapshotTileDetail = (
   // object already works this way (recomputed from the support ring, not
   // trusted from the cached JSON) for the same reason.
   const townModifierTotals = townModifierTotalsFromCounts(supportStructures.aggregateCounts, {
+    manufactoryStrength,
     clearingHouseActive: supportStructures.clearingHouseActive
   });
   const nextPopulationTierUpgrade = nextPopulationTierUpgradeForSnapshotTown(populationTier, parsedTown?.population, supportStructures.hasCensusHall);

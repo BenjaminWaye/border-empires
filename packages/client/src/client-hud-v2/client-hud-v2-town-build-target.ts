@@ -1,3 +1,4 @@
+import { bestPlotFor } from "../client-building-site/client-building-site.js";
 import { townPlotOpen, townPlotTakesType, townRingTiles } from "../client-town-plot-targets/client-town-plot-targets.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-build-action-dispatch.js";
 import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
@@ -37,13 +38,19 @@ export const townRingKeys = (deps: Pick<HudV2Deps, "state">, town: Tile): string
 
 const ringTiles = (deps: Pick<HudV2Deps, "state">, town: Tile): Tile[] => townRingTiles(deps.state, town);
 
-/** Every open plot in the town's support ring that can take `action` now, in the ring's row order (no ranking). */
+/** Every open plot in the town's support ring that can take `action` now, in the ring's row order. */
 export const townPlotCandidates = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, action: TileActionDef["id"]): Tile[] =>
   ringTiles(deps, town).filter((tile) => townPlotTakes(deps, town, tile, action));
 
 /**
- * Resolve auto-placement before queueing, so each order reserves its own real support plot. Stops at the first
- * plot that fits: every Place press ran the build menu for every plot in the ring only to keep the first.
+ * Resolve auto-placement before queueing, so each order reserves its own real support plot: the one where the
+ * building gives most (client-building-site.ts), or the first that fits when it gives the same everywhere.
  */
 export const townBuildTarget = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, action: TileActionDef["id"]): Tile | undefined =>
-  ringTiles(deps, town).find((tile) => townPlotTakes(deps, town, tile, action));
+  bestCandidate(deps, town, action, townPlotCandidates(deps, town, action));
+
+/** The best of `plots` for `action`. */
+export const bestCandidate = (deps: Pick<HudV2Deps, "state">, town: Tile, action: TileActionDef["id"], plots: readonly Tile[]): Tile | undefined => {
+  const type = structureTypeForTileAction(action);
+  return type ? bestPlotFor(deps.state, town, type, plots) : plots[0];
+};
