@@ -15,3 +15,7 @@ export const newcomerProtectionFacts = (tile: Pick<Tile, "ownerId" | "town" | "a
   const until = newcomerProtectedUntil(tile, nowMs);
   return until === undefined ? [] : [{ label: "Can't be taken", value: `${socialRemainingLabel(until, nowMs)} left`, tone: "good" }];
 };
+
+/** Why a rival's tile can't be attacked at all: its own protection, or its whole House's. */
+export const attackShieldReason = (tile: Pick<Tile, "ownerId" | "town" | "afc">, me: string, houseShielded: (ownerId: string) => boolean): string | undefined =>
+  newcomerProtectionReason(tile) ?? (tile.ownerId && tile.ownerId !== me && houseShielded(tile.ownerId) ? "Empire is under spawn protection" : undefined);

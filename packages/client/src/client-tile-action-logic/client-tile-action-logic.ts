@@ -1,4 +1,4 @@
-import { newcomerProtectionReason } from "../client-newcomer-protection/client-newcomer-protection.js";
+import { attackShieldReason } from "../client-newcomer-protection/client-newcomer-protection.js";
 import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
@@ -1236,8 +1236,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
   }
   const originForDock = deps.pickOriginForTarget(tile.x, tile.y, false);
   const reachable = Boolean(originForDock);
-  const targetShieldedReason = newcomerProtectionReason(tile) ?? "Empire is under spawn protection";
-  const targetShielded = Boolean(newcomerProtectionReason(tile) || (tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId)));
+  const shieldedReason = attackShieldReason(tile, state.me, deps.ownerSpawnShieldActive);
   const previewDetail = deps.attackPreviewDetailForTarget(tile);
   const previewPending = deps.attackPreviewPendingForTarget(tile);
   const previewManpowerCost = deps.attackPreviewManpowerCostForTarget(tile);
@@ -1248,16 +1247,16 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       label: "Launch Attack",
       ...(previewDetail || previewPending ? { detail: previewDetail ?? "Calculating win chance...", loading: previewPending } : {}),
       ...tileActionAvailability(
-        !targetShielded && reachable,
-        targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
+        !shieldedReason && reachable,
+        shieldedReason ?? "No bordering origin tile or linked dock",
         previewManpowerCost
       )
     }
   ];
   if (regionKeys.length > 1) {
     out.push(regionAttackAction(state, tile, regionKeys, {
-      enabled: !targetShielded && reachable,
-      reason: targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
+      enabled: !shieldedReason && reachable,
+      reason: shieldedReason ?? "No bordering origin tile or linked dock",
       cost: previewManpowerCost ? `${previewManpowerCost} each` : undefined
     }, deps));
   }
