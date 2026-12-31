@@ -8,6 +8,7 @@
 // tiles and holes highlighted (2D and 3D), as the alert card's Fix did.
 
 import type { ClientState } from "../client-state/client-state.js";
+import { watchingOwnFight } from "../client-house-charges/client-watching-fight.js";
 import type { IntegrityDropNotice } from "../client-integrity-drop/client-integrity-drop-cause.js";
 import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
 import { noticePressRecent } from "../client-notice-gate/client-notice-gate.js";
@@ -34,6 +35,8 @@ export type TipContext = {
   /** On the map with the bar showing and the browser tab visible. */
   readonly canSee: boolean;
   readonly activePanel: ClientState["activePanel"];
+  /** The player's strikes: the tip waits while one of their own fights is on the map. */
+  readonly fights?: Pick<ClientState, "outgoingMusterAttacksByTile">;
 };
 
 /** Whether the tip shows this frame; starts its clock on the first frame the player can see it. */
@@ -42,7 +45,7 @@ export const integrityDropTipVisible = (notice: IntegrityDropNotice | undefined,
   const tip = trackFor(notice, t);
   // The panel already shows the "Why it fell" card: the tip has done its job.
   if (ctx.activePanel === INTEGRITY_PANEL) tip.dismissed = true;
-  if (tip.dismissed || !ctx.canSee) return false;
+  if (tip.dismissed || !ctx.canSee || watchingOwnFight(ctx.fights, ctx.nowMs)) return false;
   if (tip.shownFrom === undefined) {
     if (ctx.nowMs - notice.at >= INTEGRITY_TIP_STALE_MS) return false;
     tip.shownFrom = ctx.nowMs;

@@ -313,7 +313,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     pending: isAwaitingFreshPlayer(state, nowMs)
   }));
   syncTreasury(writtenRegion("bar"));
-  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
+  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel, fights: state });
   writeRegion("nav", navHtml(navInputForState(state, ownerColor(state.me), nowMs)));
   writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({

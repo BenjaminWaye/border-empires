@@ -8,6 +8,7 @@
 // While any of them is up, the body carries `scout-focus`, which tucks away the House charges speech bubble
 // (client-scout-drone-hud.css): first-time players found the landing report buried under it (player review
 // 2026-11-21). The guide card stays and moves off the pill and report (tutorial-guide-placement.ts).
+import { watchingOwnFight } from "../client-house-charges/client-watching-fight.js";
 import { noteScoutReportShownHere } from "./client-scout-drone-seen-reports.js";
 import { syncScoutCampLeadRelease } from "./client-scout-drone-camp-release.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, scoutDronePositionAt, type ScoutFind } from "@border-empires/shared";
@@ -84,9 +85,9 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
 };
 
 /** True while the report card should be on screen: not while planning or with a drone back in the air. */
-export const scoutReportCardVisible = (state: Pick<ClientState, "scoutDroneReport" | "scoutDronePicking" | "scoutDroneFlight">, nowMs: number): boolean => {
+export const scoutReportCardVisible = (state: Pick<ClientState, "scoutDroneReport" | "scoutDronePicking" | "scoutDroneFlight"> & Partial<Pick<ClientState, "outgoingMusterAttacksByTile">>, nowMs: number): boolean => {
   const report = state.scoutDroneReport;
-  if (!report || state.scoutDronePicking.active || nowMs - report.at >= SCOUT_REPORT_CARD_MS) return false;
+  if (!report || state.scoutDronePicking.active || watchingOwnFight(state, nowMs) || nowMs - report.at >= SCOUT_REPORT_CARD_MS) return false;
   const flight = state.scoutDroneFlight;
   return !(flight && nowMs < flight.landsAt);
 };

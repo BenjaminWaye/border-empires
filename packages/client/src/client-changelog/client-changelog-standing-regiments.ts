@@ -65,6 +65,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Regiments on your flag defend its tile and your garrisoned land within 3 tiles, so a flag on frontier land no longer falls to one cheap attack",
     "A marching army takes its flag with it: it moves onto each tile it wins, regroups there for a minute, then goes on by itself, and stays to hold the target",
     "Reinforcements follow a marching flag to where it stands now, and the march's arrival time counts the regrouping",
+    "The guide, tips, Integrity notes and drone reports wait while your own fight is on the map",
     "A march short of manpower says when it really lands, the wait for refills included",
     "The guide has you train a regiment to guard your town, whichever way you finish it",
     "If your empire falls while you are away, you see that and Redeploy first, before the Chronicle and any letters",

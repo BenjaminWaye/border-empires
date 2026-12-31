@@ -20,9 +20,9 @@ export const alertCardShowing = (doc: Document): boolean => {
 /** A confirm sheet ("Ends outside your reach"): the card stood over it (playtest 2026-12-30). */
 const confirmSheetOpen = (doc: Document): boolean => doc.querySelector(".break-pact-overlay") !== null;
 
-/** Called every frame; a class toggle is cheap. Returns whether an alert or confirm sheet is up. */
-export const syncGuideCardAlertYield = (doc: Document = document): boolean => {
-  const showing = alertCardShowing(doc) || confirmSheetOpen(doc);
+/** Called every frame; a class toggle is cheap. `fight`: the player's own fight is on the map. Returns whether the card steps aside. */
+export const syncGuideCardAlertYield = (doc: Document = document, fight = false): boolean => {
+  const showing = alertCardShowing(doc) || confirmSheetOpen(doc) || fight;
   const root = doc.getElementById(ROOT_ID);
   if (root && !showing && root.classList.contains(GUIDE_ALERT_YIELD_CLASS)) settleFreshPopup(root);
   root?.classList.toggle(GUIDE_ALERT_YIELD_CLASS, showing);
