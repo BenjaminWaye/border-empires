@@ -1,15 +1,13 @@
 // While a building is being placed, every plot that can take it shows what it would give there: a coin or food icon and
 // a figure, as in Civilization (owner, 2026-12-31). One DOM layer over the canvas placed through the frame's
 // projection, so it serves both the 2D canvas and the true-3D renderer.
-import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { effectIconHtml } from "../client-hud-v2/client-hud-v2-build-effects.js";
 import { plotYields, type PlotYield } from "../client-hud-v2/client-hud-v2-town-plot-effect.js";
-import { pinAnchor } from "../client-map-tip-pins/client-map-tip-pins.js";
 import { townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import "./client-plot-yields.css";
 
-type Projection = Parameters<typeof pinAnchor>[0];
+type Projection = { project: (x: number, y: number) => { sx: number; sy: number } };
 
 export const createPlotYieldLayer = (canvas: HTMLCanvasElement, state: ClientState): { render: (projection: Projection, mapDrawn: boolean) => void } => {
   const doc = canvas.ownerDocument;
@@ -50,9 +48,10 @@ export const createPlotYieldLayer = (canvas: HTMLCanvasElement, state: ClientSta
       if (pick) {
         const bounds = canvas.getBoundingClientRect();
         const scaleX = bounds.width / Math.max(1, canvas.width), scaleY = bounds.height / Math.max(1, canvas.height);
-        const three = isTrue3DRendererActive();
         for (const item of yieldsNow(pick)) {
-          const at = three ? pinAnchor(projection, item.x, item.y, true) : projection.project(item.x, item.y);
+          // On the plot itself, not lifted clear of it like the map pins: an open plot has nothing to cover, and in 3D a
+          // lifted figure looked like it belonged to the tile behind.
+          const at = projection.project(item.x, item.y);
           const left = at.sx * scaleX, top = at.sy * scaleY;
           if (!Number.isFinite(left) || !Number.isFinite(top) || left < 0 || top < 0 || left > bounds.width || top > bounds.height) continue;
           shown.add(item.key);

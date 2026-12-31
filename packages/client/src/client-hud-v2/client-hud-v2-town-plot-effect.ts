@@ -178,7 +178,10 @@ export const plotBuildEffectText = (state: PlotState, tile: Tile, type: Buildabl
   const coin = type === "MANUFACTORY" ? manufactoryCoinText(state, tile, count, clearingHouseUpliftMult, plots)
     : type === "TRADE_NEXUS" ? tradeNexusCoinText(state, tile, plots) : undefined;
   if (coin) return coin;
-  if (type === "FARM_PLOT" && plots) return `+${part(farmFood(state, tile, plots))} food`;
+  if (type === "FARM_PLOT" && plots) {
+    const food = part(farmFood(state, tile, plots));
+    return `+${food} food${food.includes(".") ? " · halves add up" : ""}`; // slots count whole, over all your plots
+  }
   const counts: Partial<Record<ModifierStructureType, number>> = { [type]: count };
   return townModifierTotalsFromCounts(counts, { clearingHouseActive: Boolean(tile.town?.clearingHouseActive), clearingHouseUpliftMult })
     .flatMap((group) => group.modifiers.map((modifier) => `${modifier.statLabel} ${modifier.valueText}`))
