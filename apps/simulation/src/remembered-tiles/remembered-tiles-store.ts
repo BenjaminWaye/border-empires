@@ -8,8 +8,8 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
 /**
  * Server-side memory of what stood on a tile when it left a player's vision:
  * resources (farmland, fish, ...), towns, structures (waystations, forts, ...),
- * docks and the owner then. Bare land another House garrisoned is kept too, so its
- * border still stands on the map after a reload (fast playtest run 15).
+ * docks and the owner then. Bare land another House garrisoned or claimed is kept too, so its
+ * border still stands on the map after a reload (fast playtest run 15; claims since round 7).
  *
  * Before this existed that memory lived only in the open browser tab (the FOG
  * delta freezes the client's copy of the tile). A reload -- every server
@@ -27,7 +27,8 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
  *
  * Bounds: per player, at most REMEMBERED_STRUCTURES_PER_PLAYER_MAX tiles with
  * a town/structure/dock and REMEMBERED_RESOURCES_PER_PLAYER_MAX resource-only
- * tiles and REMEMBERED_TERRITORY_PER_PLAYER_MAX bare tiles of a House's land, each oldest
+ * tiles and REMEMBERED_TERRITORY_PER_PLAYER_MAX bare tiles of Houses' garrisoned land and
+ * REMEMBERED_CLAIMS_PER_PLAYER_MAX of their claims, each oldest
  * capture first, so a sweep over farmland cannot push out towns. Across all players at most REMEMBERED_TILES_TOTAL_MAX, evicting from
  * the largest memory. A Sovereign Siege Engine is passed over by both caps while
  * anything else can go: once it has fired, every House keeps it on the map in
@@ -37,6 +38,7 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
 export const REMEMBERED_STRUCTURES_PER_PLAYER_MAX = 1_000;
 export const REMEMBERED_RESOURCES_PER_PLAYER_MAX = 1_000;
 export const REMEMBERED_TERRITORY_PER_PLAYER_MAX = 1_500;
+export const REMEMBERED_CLAIMS_PER_PLAYER_MAX = 750;
 export const REMEMBERED_TILES_TOTAL_MAX = 40_000;
 
 /** Persisted shape: the tile fields the fog draws, substructures as objects (like mapTile). */
@@ -52,9 +54,9 @@ export type RememberedTilesSnapshotEntry = RememberedTileRecord & { playerId: st
 
 export type RememberedTilesStats = { players: number; tiles: number; evictedTotal: number };
 
-type Kind = "structures" | "resources" | "territory";
+type Kind = "structures" | "resources" | "territory" | "claims";
 /** Least worth keeping first: what the global cap evicts. */
-const EVICTION_ORDER = ["territory", "resources", "structures"] as const satisfies readonly Kind[];
+const EVICTION_ORDER = ["claims", "territory", "resources", "structures"] as const satisfies readonly Kind[];
 type PlayerMemory = Record<Kind, Map<string, RememberedTileRecord>>;
 type PendingLeave = { playerId: string; tileKey: string; record: RememberedTileRecord };
 
@@ -77,15 +79,18 @@ const hasStructure = (tile: Partial<DomainTileState>): boolean => {
 /** True when the fog would draw something on this tile beyond bare ground. */
 export const hasRememberableContent = (tile: Partial<DomainTileState>): boolean => Boolean(tile.resource) || hasStructure(tile);
 
-/** Another House's garrisoned land: its border is drawn on. Claims come and go, and Insurgents have no border to keep. */
+/** Another House's land, garrisoned or claimed: its border is drawn on. Insurgents have no border to keep. */
 const isRivalTerritory = (tile: Partial<DomainTileState>, viewerId: string): boolean =>
-  tile.ownershipState === "SETTLED" && Boolean(tile.ownerId) && tile.ownerId !== viewerId && !isBarbarianOwner(tile.ownerId!);
+  Boolean(tile.ownershipState && tile.ownerId) && tile.ownerId !== viewerId && !isBarbarianOwner(tile.ownerId!);
 
 const isRememberable = (tile: Partial<DomainTileState>, viewerId: string): boolean => hasRememberableContent(tile) || isRivalTerritory(tile, viewerId);
 
-const kindOf = (record: RememberedTileRecord): Kind => (hasStructure(record) ? "structures" : record.resource ? "resources" : "territory");
+const kindOf = (record: RememberedTileRecord): Kind => (hasStructure(record) ? "structures" : record.resource ? "resources" : record.ownershipState === "FRONTIER" ? "claims" : "territory");
 
-const memorySize = (memory: PlayerMemory): number => memory.structures.size + memory.resources.size + memory.territory.size;
+/** Every kind, in the order a reply and a snapshot list them. */
+const KINDS = ["structures", "resources", "territory", "claims"] as const satisfies readonly Kind[];
+
+const memorySize = (memory: PlayerMemory): number => KINDS.reduce((sum, kind) => sum + memory[kind].size, 0);
 
 const recordFrom = (tile: DomainTileState): RememberedTileRecord => {
   const overlays = overlaySubstructuresFrom(tile);
@@ -131,7 +136,7 @@ export const rememberedTileWire = (record: RememberedTileRecord, viewerId: strin
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object";
 
-export type RememberedTilesLimits = { structuresPerPlayer: number; resourcesPerPlayer: number; territoryPerPlayer: number; total: number };
+export type RememberedTilesLimits = { structuresPerPlayer: number; resourcesPerPlayer: number; territoryPerPlayer: number; claimsPerPlayer: number; total: number };
 
 export class RememberedTilesStore {
   private readonly byPlayer = new Map<string, PlayerMemory>();
@@ -145,6 +150,7 @@ export class RememberedTilesStore {
       structuresPerPlayer: limits.structuresPerPlayer ?? REMEMBERED_STRUCTURES_PER_PLAYER_MAX,
       resourcesPerPlayer: limits.resourcesPerPlayer ?? REMEMBERED_RESOURCES_PER_PLAYER_MAX,
       territoryPerPlayer: limits.territoryPerPlayer ?? REMEMBERED_TERRITORY_PER_PLAYER_MAX,
+      claimsPerPlayer: limits.claimsPerPlayer ?? REMEMBERED_CLAIMS_PER_PLAYER_MAX,
       total: limits.total ?? REMEMBERED_TILES_TOTAL_MAX
     };
   }
@@ -196,7 +202,7 @@ export class RememberedTilesStore {
     this.flush();
     const memory = this.byPlayer.get(playerId);
     if (!memory) return [];
-    return [...memory.structures.values(), ...memory.resources.values(), ...memory.territory.values()].map((record) => rememberedTileWire(record, playerId, revealResource));
+    return KINDS.flatMap((kind) => [...memory[kind].values()]).map((record) => rememberedTileWire(record, playerId, revealResource));
   }
 
   /** What `playerId` remembers standing on `tileKey` ("x,y") as they last saw it, if anything; bare land is nothing. */
@@ -235,9 +241,7 @@ export class RememberedTilesStore {
     const entries: RememberedTilesSnapshotEntry[] = [];
     for (const playerId of [...this.byPlayer.keys()].sort()) {
       const memory = this.byPlayer.get(playerId)!;
-      for (const record of memory.structures.values()) entries.push({ playerId, ...record });
-      for (const record of memory.resources.values()) entries.push({ playerId, ...record });
-      for (const record of memory.territory.values()) entries.push({ playerId, ...record });
+      for (const kind of KINDS) for (const record of memory[kind].values()) entries.push({ playerId, ...record });
     }
     return entries;
   }
@@ -251,7 +255,7 @@ export class RememberedTilesStore {
     this.forget(playerId, tileKey); // a tile lives in one kind at a time; re-insert keeps Map order oldest-capture-first
     let memory = this.byPlayer.get(playerId);
     if (!memory) {
-      memory = { structures: new Map(), resources: new Map(), territory: new Map() };
+      memory = { structures: new Map(), resources: new Map(), territory: new Map(), claims: new Map() };
       this.byPlayer.set(playerId, memory);
     }
     const kind = kindOf(record);
@@ -295,7 +299,7 @@ export class RememberedTilesStore {
   private forget(playerId: string, tileKey: string): void {
     const memory = this.byPlayer.get(playerId);
     if (!memory) return;
-    if (memory.structures.delete(tileKey) || memory.resources.delete(tileKey) || memory.territory.delete(tileKey)) this.total -= 1;
+    if (KINDS.some((kind) => memory[kind].delete(tileKey))) this.total -= 1;
     if (memorySize(memory) === 0) this.byPlayer.delete(playerId);
   }
 }

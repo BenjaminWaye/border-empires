@@ -11,6 +11,8 @@ import type { FoggedOverlayTile } from "./client-map-3d-fogged-tile-overlay.js";
 
 /** Strip width, in tiles. */
 const STRIP = 0.11;
+/** The same for land only claimed, not garrisoned. */
+const CLAIM_STRIP = 0.055;
 /** A strip over a hill is cut into this many pieces, so it follows the dome instead of sinking into it. */
 const HILL_PIECES = 5;
 const LIFT = 0.02;
@@ -30,6 +32,7 @@ export const addRememberedBorder = (overlay: OwnershipOverlay, tile: FoggedOverl
     const dome = bumps ? HEIGHTFIELD_HILLS_ELEVATION_BONUS * hillShapeHeight(fx - 0.5, fz - 0.5, bumps, tile.wx, tile.wy, tile.roadDirs) + LIFT : 0;
     return [tile.x0 + (tile.x1 - tile.x0) * fx, near + (far - near) * fz + LIFT + dome, tile.z0 + (tile.z1 - tile.z0) * fz];
   };
+  const width = sides.claim ? CLAIM_STRIP : STRIP;
   const pieces = tile.isHill ? HILL_PIECES : 1;
   const strip = (fx0: number, fx1: number, fz0: number, fz1: number): void => {
     const alongX = fx1 - fx0 > fz1 - fz0;
@@ -39,8 +42,8 @@ export const addRememberedBorder = (overlay: OwnershipOverlay, tile: FoggedOverl
       overlay.addTile(...at(ax, az), ...at(bx, az), ...at(ax, bz), ...at(bx, bz), color, false);
     }
   };
-  if (sides.top) strip(0, 1, 0, STRIP);
-  if (sides.bottom) strip(0, 1, 1 - STRIP, 1);
-  if (sides.left) strip(0, STRIP, 0, 1);
-  if (sides.right) strip(1 - STRIP, 1, 0, 1);
+  if (sides.top) strip(0, 1, 0, width);
+  if (sides.bottom) strip(0, 1, 1 - width, 1);
+  if (sides.left) strip(0, width, 0, 1);
+  if (sides.right) strip(1 - width, 1, 0, 1);
 };

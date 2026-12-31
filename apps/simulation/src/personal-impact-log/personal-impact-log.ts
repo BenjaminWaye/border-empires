@@ -89,10 +89,12 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   amount: number;
   /** MUSTER_CAPTURED: what fit under the captor's manpower ceiling. */
   gained?: number;
-  /** MUSTER_CAPTURED: standing regiments destroyed with the flag. */
+  /** Standing regiments destroyed with the flag. */
   regiments?: number;
-  /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST. */
-  counterpartyPlayerId: string;
+  /** MUSTER_LOST: the land under it was cut off from supply; nobody attacked the flag. */
+  cutOff?: true;
+  /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST; absent when cut-off land went to nobody. */
+  counterpartyPlayerId?: string;
 };
 
 // Neutral land a new reach anchor brought in at once (reach-claim-impact/reach-claim-impact.ts).

@@ -328,7 +328,7 @@ export const launchAttacksWithEffort = (
   const enemyKeys = enemyTargetKeys(state, request.targetKeys, deps);
   deps.hideTileActionMenu();
   const owners = enemyKeys.map((k) => state.tiles.get(k)?.ownerId);
-  const launch = (): void => confirmProtectionEnd(state, owners, "Attack", () => launchWithEffort(state, request, enemyKeys, deps), deps.showSupplyTradeSheet);
+  const launch = (): void => launchWithEffort(state, request, enemyKeys, deps);
   confirmSupplyTradeEnd(supplyTradeAttackWarningsForTargets(state, owners), "Attack", launch, deps.showSupplyTradeSheet);
 };
 
@@ -341,7 +341,9 @@ const launchWithEffort = (
 ): void => {
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
-  const launch = (effort = 1): void => queueAndReport(state, enemyKeys, request, deps, effort);
+  // Asked last, with the odds seen: asked first, it had to be answered blind (playtest 2026-12-31, pt-grandparent).
+  const launch = (effort = 1): void =>
+    confirmProtectionEnd(state, enemyTiles.map((tile) => tile.ownerId), "Attack", () => queueAndReport(state, enemyKeys, request, deps, effort), deps.showSupplyTradeSheet);
   const focus = request.selected ? state.tiles.get(deps.keyFor(request.selected.x, request.selected.y)) : undefined;
   const placement = launchFlagPlacement(state, enemyTiles, focus, deps.pickOriginForTarget);
   const targetScope = scopeSwitch(state, request, focus, deps);

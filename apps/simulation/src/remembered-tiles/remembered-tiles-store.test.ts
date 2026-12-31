@@ -80,13 +80,15 @@ describe("RememberedTilesStore", () => {
     store.onCoverageEdge("p1", "9,9", false, farm(9, 9));
     for (const x of [1, 2, 3]) store.onCoverageEdge("p1", `${x},1`, false, land(x, "rival"));
     store.onCoverageEdge("p1", "4,1", false, land(4, "p1"));
-    store.onCoverageEdge("p1", "5,1", false, land(5, "rival", "FRONTIER"));
     store.onCoverageEdge("p1", "6,1", false, land(6, "barbarian-1"));
     expect(store.wireFor("p1", reveal).map((t) => [t.x, t.ownerId])).toEqual([[9, "rival"], [2, "rival"], [3, "rival"]]);
     expect(store.recall("p1", "2,1")).toBeUndefined(); // nothing stands there
     const restored = new RememberedTilesStore();
     restored.restore(store.exportSnapshot());
     expect(restored.stats().tiles).toBe(3);
+    // Claimed land is kept too (round 7: a drone report led to land that looked empty), and goes first at the cap.
+    store.onCoverageEdge("p1", "5,1", false, land(5, "rival", "FRONTIER"));
+    expect(store.wireFor("p1", reveal).map((t) => [t.x, t.ownershipState])).toEqual([[9, "SETTLED"], [2, "SETTLED"], [3, "SETTLED"], [5, "FRONTIER"]]);
     // The global cap gives up bare land before anything standing on a tile.
     store.onCoverageEdge("p1", "8,8", false, farm(8, 8));
     store.onCoverageEdge("p1", "7,7", false, farm(7, 7));

@@ -84,6 +84,8 @@ export type ManifestFitInput = {
   ownsFish: boolean;
   /** Whether the player holds anything Aether abilities are cast from; undefined says nothing about it. */
   ownsAetherTower?: boolean | undefined;
+  /** Whether the player knows of an enemy's town or resource tile, in sight or remembered; undefined says nothing about it. */
+  knowsSiphonTarget?: boolean | undefined;
   resourceSlots: { supply: Record<SlotResource, number>; demand: Record<SlotResource, number> };
   // hasProspectClueNearTerritory over the client's tiles; injected so the
   // caller can memoise it per tile revision (it scans every known tile).
@@ -185,6 +187,10 @@ const towerNote = (tech: Pick<TechInfo, "effects">, input: ManifestFitInput): st
   return `${ability[1]} is cast from an Aether Tower, and you hold none yet. A tower costs ${structureBuildManpowerCost("OBSERVATORY")} manpower${slot ? ` and takes ${slot.count} ${RESOURCE_LABEL[slot.resource]} slot${slot.count === 1 ? "" : "s"}, and you have ${Math.max(0, freeSlots(input, slot.resource))} free` : ""}`;
 };
 
+/** 70 coin for Siphon with nothing known to drain, and no word of it (round 7, pt-techtree). */
+const noSiphonTargetNote = (tech: Pick<TechInfo, "effects">, input: ManifestFitInput): string | undefined =>
+  tech.effects?.unlockSabotage === true && input.knowsSiphonTarget === false ? "Siphon drains an enemy's town or resource tile, and you know of none yet" : undefined;
+
 const freeSlots = (input: ManifestFitInput, resource: SlotResource): number =>
   (input.resourceSlots.supply[resource] ?? 0) - (input.resourceSlots.demand[resource] ?? 0);
 
@@ -224,6 +230,6 @@ export const manifestFit = (tech: TechInfo, input: ManifestFitInput): ManifestFi
     allStarved && firstStarved?.missing
       ? `${structureName(firstStarved.type)} needs ${RESOURCE_LABEL[firstStarved.missing.resource]} slots, and you hold no ${RESOURCE_LABEL[firstStarved.missing.resource]} yet`
       : undefined;
-  const notUsefulYet = starvedNote ?? towerNote(tech, input) ?? unseenRevealNote(tech, lead);
+  const notUsefulYet = starvedNote ?? towerNote(tech, input) ?? noSiphonTargetNote(tech, input) ?? unseenRevealNote(tech, lead);
   return { goodPickReasons: reasons, ...(notUsefulYet ? { notUsefulYet } : {}) };
 };

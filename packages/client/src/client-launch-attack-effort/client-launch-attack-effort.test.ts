@@ -66,6 +66,22 @@ describe("Launch Attack effort sheet", () => {
     expect(attackCommitForTarget(state, 1, 0)).toBe(floorOf(tile) * 2);
   });
 
+  // Round 7 (pt-grandparent): "End your protection?" came before the odds, so it had to be answered blind.
+  it("asks to end the player's protection only once the odds have been seen", () => {
+    const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
+    state.tiles.set("9,9", { x: 9, y: 9, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { newcomerProtection: { ownerId: "me", until: Date.now() + 3_600_000 } } } as unknown as Tile);
+    const asked: Array<{ title: string; onConfirm: () => void }> = [];
+    deps.showSupplyTradeSheet = (options) => { asked.push(options); return true; };
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(isEffortConfirmSheetOpen()).toBe(true);
+    expect(asked).toEqual([]);
+    click("[data-effort-go]");
+    expect(asked.map((sheet) => sheet.title)).toEqual(["End your protection?"]);
+    expect(queueSpecificTargets).not.toHaveBeenCalled();
+    asked[0]!.onConfirm();
+    expect(queueSpecificTargets).toHaveBeenCalledWith(["1,0"]);
+  });
+
   // Playtest Run 7 (pt-predator, Days 13-14): the town's Launch Attack stopped at Double (45%) with no slider,
   // while the flag sheet had one. Both sheets now give the same effort control.
   it("gives a single target the effort slider past Double, as the march sheet has", () => {

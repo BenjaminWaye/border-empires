@@ -7,7 +7,7 @@ const farm: Tile = { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState:
 const tech: TechInfo = { id: "agriculture", name: "Seeds", tier: 1, description: "", mods: {}, effects: { unlockHydrogarden: true }, requirements: { gold: 40, resources: {} } };
 const slots = { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 };
 const state = (): Parameters<typeof createManifestFitInput>[0] => ({
-  me: "me", manpower: 1000, gold: 100,
+  me: "me", allies: [], manpower: 1000, gold: 100,
   resourceSlots: { supply: slots, demand: slots },
   tiles: new Map([["5,5", farm]]), settleProgressByTile: new Map(),
   activeDevelopmentProcessCount: 0, developmentProcessLimit: 1

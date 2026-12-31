@@ -74,13 +74,12 @@ export const addExploredLandOverlays = (
   const footprint = foggedOverlayTileAt(deps, at.x, at.z, at.wx, at.wy, at.wxNext, at.wyNext);
   if (at.wash) addFoggedOverlayTile(deps.fogDarkenOverlay, footprint, at.wash);
   if (at.terrain !== "LAND") return;
-  // An owner's FRONTIER is excluded: an ephemeral claim, so tinting stale fog data as "still his" is misleading --
-  // stacked on the fog darkening it just read as a dark disconnected box.
-  if (!deps.state.showResourceOverlay && at.tile?.ownershipState === "FRONTIER") return;
   const tint = exploredLandTint(deps.state, at.tile, deps.ownerColor);
   if (!tint) return;
   deps.scratch.set(normalizeColorForThree(tint));
-  addFoggedOverlayTile(deps.fogOwnershipOverlay, footprint, deps.scratch);
+  // An owner's FRONTIER gets the outline only: a claim comes and goes, and its fill stacked on the fog darkening
+  // just read as a dark disconnected box.
+  if (deps.state.showResourceOverlay || at.tile?.ownershipState !== "FRONTIER") addFoggedOverlayTile(deps.fogOwnershipOverlay, footprint, deps.scratch);
   const sides = deps.state.showResourceOverlay ? undefined : rememberedBorderSides(at.tile, deps.borders); // the Resources lens hides borders
   if (sides) addRememberedBorder(deps.rememberedBorderOverlay, footprint, sides, deps.scratch);
 };

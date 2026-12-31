@@ -59,7 +59,7 @@ type Chip = {
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The report's finds as chips: tiles explored, then the most valuable finds first, each resource on its own. */
-export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
+export const scoutReportChips = (report: ScoutDroneLandingReport, nameOf?: (id: string) => string): Chip[] => {
   const chips: Chip[] = [];
   // Every flight uncovers map, so the card always has something to show, even on open sea (review 2026-11-21).
   if (report.explored) chips.push({ kind: "explored", count: report.explored, label: FIND_LABEL.explored });
@@ -81,7 +81,9 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
     chips.push(iconKey ? { kind: "resource-icon", count, label, html: resourceIconHtml(iconKey), find } : { kind: "resource", count, label, find });
   }
   if (sighted.length === 0 && report.resourceTiles > 0) chips.push({ kind: "resource", count: report.resourceTiles, label: FIND_LABEL.resource });
-  if (report.empiresSighted.length > 0) chips.push({ kind: "empire", count: report.empiresSighted.length, label: plural(FIND_LABEL.empire, report.empiresSighted.length), tone: "warn", find: { kind: "empire" } });
+  // One House goes by its name: "Empire 1" told nobody whose land it was (round 7, pt-warlord).
+  const [onlyHouse] = report.empiresSighted.length === 1 ? report.empiresSighted : [];
+  if (report.empiresSighted.length > 0) chips.push({ kind: "empire", count: report.empiresSighted.length, label: (onlyHouse && nameOf?.(onlyHouse)) || plural(FIND_LABEL.empire, report.empiresSighted.length), tone: "warn", find: { kind: "empire" } });
   if (report.planetaryDefenseTiles > 0) chips.push({ kind: "defense", count: report.planetaryDefenseTiles, label: FIND_LABEL.defense, tone: "warn", find: { kind: "defense" } });
   return chips;
 };
@@ -106,7 +108,7 @@ const chipHtml = (chip: Chip, i: number, framable: boolean): string => {
 };
 
 const reportCardHtml = (report: ScoutDroneLandingReport, nameOf: (id: string) => string, framable: (chip: Chip) => boolean): string => {
-  const chips = scoutReportChips(report);
+  const chips = scoutReportChips(report, nameOf);
   const body = chips.length > 0 ? chips.map((chip, i) => chipHtml(chip, i, framable(chip))).join("") : `<span class="srs-empty">Nothing new</span>`;
   // Says what happened, not just a name: "⟲ Red Reaper" read as one more find (Playtest Run 5, d3-1415-craftseeker).
   const turned = report.blockedBy ? `<span class="srs-turned">⟲ Turned back · ${escapeHtml(nameOf(report.blockedBy))} border</span>` : "";

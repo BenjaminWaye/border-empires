@@ -82,7 +82,7 @@ export const handleMusterCaptureMessage = (
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
     const unit = flagsFillFromRegimentsOnly() ? "regiment strength" : "manpower";
     const regimentsLost = lost > 0 ? `, ${lost} regiment${lost === 1 ? "" : "s"} destroyed` : "";
-    pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${regimentsLost}.`, type: "combat", severity: "warn", at: nowMs, ...at });
+    pushFeed({ title: "Muster flag lost", text: `${msg.cutOff === true ? "Cut off" : "Taken"}${by ? ` by ${by}` : ""} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${regimentsLost}.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();
   return true;

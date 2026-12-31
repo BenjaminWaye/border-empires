@@ -84,7 +84,10 @@ const dockCardText = (card: Extract<PersonalActivityCard, { kind: "DOCK_CAPTURED
 
 const musterCardText = (card: Extract<PersonalActivityCard, { kind: "MUSTER_CAPTURED" | "MUSTER_LOST" }>, playerNames: PlayerNameLookup): string => {
   const counterparty = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
-  if (card.kind === "MUSTER_LOST") return `Lost muster flag${counterparty ? ` to ${counterparty}` : ""} · −${roundedAmount(card.amount)} manpower`;
+  if (card.kind === "MUSTER_LOST") {
+    const lost = card.regiments ? `${card.regiments} regiment${card.regiments === 1 ? "" : "s"} destroyed` : `−${roundedAmount(card.amount)} manpower`;
+    return `Lost muster flag${card.cutOff ? " · cut off" : ""}${counterparty ? `${card.cutOff ? " by" : " to"} ${counterparty}` : ""} · ${lost}`;
+  }
   const gained = card.gained ?? card.amount;
   const capped = gained < card.amount ? ` (${roundedAmount(card.amount)} on flag, at cap)` : "";
   const fell = card.regiments ?? 0;

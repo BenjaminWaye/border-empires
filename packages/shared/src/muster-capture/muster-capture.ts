@@ -28,7 +28,10 @@ export type MusterLostPayload = {
   x: number;
   y: number;
   amount: number;
-  byPlayerId: string;
+  /** Absent when nobody took the tile: the land under the flag was cut off and let go. */
+  byPlayerId?: string;
+  /** The flag fell because its land was cut off from supply, not to an attack on it. */
+  cutOff?: true;
   /** Standing regiments destroyed with the flag; absent when it held none. */
   regiments?: number;
 };

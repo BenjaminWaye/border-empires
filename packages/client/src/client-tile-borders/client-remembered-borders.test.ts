@@ -21,8 +21,23 @@ describe("another House's remembered land", () => {
     expect(rememberedBorderSides(tiles.get("5,5"), deps(tiles))).toEqual({ top: true, right: false, bottom: true, left: true });
   });
 
-  it("leaves out my own land, Insurgents and ungarrisoned claims, whose last owner says little", () => {
-    for (const over of [{ ownerId: "me" }, { ownerId: "barbarian-1" }, { ownershipState: "FRONTIER" as const }]) {
+  // Round 7 (pt-warlord, pt-grandparent): a drone report led to a House's outer claims, which looked like empty forest.
+  it("outlines land only claimed too, with a thinner line, and none between it and the House's garrisoned land", () => {
+    const tiles = mapOf([land(5, 5, { ownershipState: "FRONTIER" }), land(6, 5)]);
+    expect(rememberedBorderSides(tiles.get("5,5"), deps(tiles))).toEqual({ top: true, right: false, bottom: true, left: true, claim: true });
+    expect(rememberedBorderSides(tiles.get("6,5"), deps(tiles))).toEqual({ top: true, right: true, bottom: true, left: true });
+    const depth = (claim: boolean): number => {
+      const quads: number[][] = [];
+      const overlay = { addTile: (...args: unknown[]) => quads.push(args.slice(0, 12) as number[]) } as unknown as OwnershipOverlay;
+      const footprint = { x0: 0, x1: 1, z0: 0, z1: 1, corner00Y: 0, corner10Y: 0, corner01Y: 0, corner11Y: 0, isHill: false, hillNeighbors: { north: false, south: false, east: false, west: false }, wx: 5, wy: 5, roadDirs: undefined };
+      addRememberedBorder(overlay, footprint, { top: true, right: false, bottom: false, left: false, ...(claim ? { claim: true as const } : {}) }, new Color("#8844cc"));
+      return quads[0]![8]!;
+    };
+    expect(depth(true)).toBeLessThan(depth(false));
+  });
+
+  it("leaves out my own land and Insurgents", () => {
+    for (const over of [{ ownerId: "me" }, { ownerId: "barbarian-1" }]) {
       const tiles = mapOf([land(5, 5, over)]);
       expect(rememberedBorderSides(tiles.get("5,5"), deps(tiles))).toBeUndefined();
     }

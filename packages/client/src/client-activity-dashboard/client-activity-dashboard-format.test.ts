@@ -116,6 +116,8 @@ describe("activityCardText / activityCardCoordinates", () => {
     expect(activityCardText(captured, "me", names)).toBe("Captured muster flag from Kara · +240 manpower");
     expect(activityCardText(capped, "me", names)).toBe("Captured muster flag from Kara · +90 manpower (240 on flag, at cap)");
     expect(activityCardText(lost, "me", names)).toBe("Lost muster flag to Kara · −240 manpower");
+    expect(activityCardText({ ...lost, regiments: 2 }, "me", names)).toBe("Lost muster flag to Kara · 2 regiments destroyed");
+    expect(activityCardText({ ...lost, regiments: 1, cutOff: true }, "me", names)).toBe("Lost muster flag · cut off by Kara · 1 regiment destroyed");
     expect(activityCardTone(captured, "me")).toBe("gain");
     expect(activityCardTone(lost, "me")).toBe("loss");
   });

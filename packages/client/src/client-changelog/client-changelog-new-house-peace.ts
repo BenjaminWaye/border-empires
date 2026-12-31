@@ -15,6 +15,9 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Your charges' search circles stay on the map while you pick a drone's stops",
     "Choosing Grow your town in the guide goes to your town, not to swearing fealty",
     "The guide rings your sealed House charges, not your crest, while a drone report covers them",
+    "The game shows the odds before it asks whether to end your protection",
+    "Land another House has claimed stays outlined on the map after your drones fly on, and a drone report names the House it found",
+    "The Manifest for Siphon says so while you know of nothing to drain",
     "The Integrity note waits while you are picking a target on the map"
   ]
 };

@@ -1,7 +1,7 @@
 import type { DomainPlayer } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import { readAwayLedger } from "../welcome-back/welcome-back-ledger.js";
-import { applyMusterFlagCapture, type MusterCaptureContext } from "./muster-capture.js";
+import { reportFlagCutOff, applyMusterFlagCapture, type MusterCaptureContext } from "./muster-capture.js";
 
 const player = (id: string, manpower: number, isAi = false): DomainPlayer => ({ id, isAi, points: 0, manpower, techIds: new Set(), allies: new Set() });
 
@@ -36,6 +36,17 @@ describe("applyMusterFlagCapture", () => {
     const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
     applyMusterFlagCapture({ ...context, emitEvent: (event) => { payloads.push(event.payloadJson); } }, { commandId: "c", captorId: "ai-1", x: 1, y: 2, muster: { ...flag("p1", 200), regiments } });
     expect(JSON.parse(payloads[0]!)).toMatchObject({ type: "MUSTER_LOST", amount: 200, regiments: 2 });
+  });
+
+  it("tells the owner about regiments lost on cut-off land, and counts them for the absence report", () => {
+    const owner = player("p1", 0);
+    const { context, messages, impacts } = harness([owner]);
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
+    reportFlagCutOff(context, { commandId: "c", x: 1, y: 2, muster: { ...flag("p1", 200)!, regiments } });
+    expect(messages).toEqual([{ playerId: "p1", messageType: "MUSTER_LOST" }]);
+    expect(impacts).toEqual([expect.objectContaining({ kind: "MUSTER_LOST", cutOff: true, regiments: 2 })]);
+    expect(readAwayLedger(owner)?.regimentsLost).toBe(2);
+    expect(owner.manpower).toBe(0);
   });
 
   // 2026-12-27, left to us by the owner: destroyed regiments are gone, they don't fill the captor's pool.

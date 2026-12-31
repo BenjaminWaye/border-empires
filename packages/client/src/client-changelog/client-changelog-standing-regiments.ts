@@ -160,6 +160,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march calls your ready regiments as soon as you order it, not only once it stands beside its target",
     "A march that is short of manpower still says how long it takes at the least",
     "The March sheet says how much a rival's open land on the way can wear off your regiments",
+    "When the land under a flag is cut off, you are told, and the Chronicle says how many regiments were destroyed",
     "On the staging server only, to try it out"
   ]
 };

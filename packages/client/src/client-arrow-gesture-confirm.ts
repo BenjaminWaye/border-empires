@@ -56,9 +56,11 @@ export const handleArrowGestureConfirm = (
     state.arrowGesture = { origin, target };
     showArrowGestureConfirmSheet(state, origin, target, deps.keyFor, {
       sendGameMessage: deps.sendGameMessage,
+      // Asked last, with the odds seen: asked first, it had to be answered blind (playtest 2026-12-31, pt-grandparent).
+      confirmGo: (go) => confirmProtectionEnd(state, [targetOwner], "March", go, deps.showSupplyTradeSheet),
       pushFeed: deps.pushFeed,
       renderHud: deps.renderHud
     });
   };
-  confirmSupplyTradeEnd(supplyTradeAttackWarningText(state, targetOwner), "March", () => confirmProtectionEnd(state, [targetOwner], "March", openSheet, deps.showSupplyTradeSheet), deps.showSupplyTradeSheet);
+  confirmSupplyTradeEnd(supplyTradeAttackWarningText(state, targetOwner), "March", openSheet, deps.showSupplyTradeSheet);
 };

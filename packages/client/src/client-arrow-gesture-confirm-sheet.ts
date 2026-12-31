@@ -44,6 +44,8 @@ import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine,
 
 export type ArrowGestureConfirmSheetDeps = {
   sendGameMessage: (payload: unknown) => boolean;
+  /** Asks what is left to ask once Go is pressed, then runs `go` (the march) or drops it. */
+  confirmGo?: (go: () => void) => void;
   pushFeed: (msg: string, type?: FeedType, severity?: FeedSeverity) => void;
   renderHud: () => void;
 };
@@ -248,12 +250,16 @@ export const showArrowGestureConfirmSheet = (
       if (routeSteps !== undefined) paint(commitManpower);
     },
     onConfirm: (commitManpower) => {
-      const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));
-      // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
-      // flag row (⚑ … March) and the arrow on the map say so now; the feed keeps a line.
-      if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${origin.x}, ${origin.y}) to (${target.x}, ${target.y})`, "combat", "info");
+      const go = (): void => {
+        const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));
+        // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
+        // flag row (⚑ … March) and the arrow on the map say so now; the feed keeps a line.
+        if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${origin.x}, ${origin.y}) to (${target.x}, ${target.y})`, "combat", "info");
+        deps.renderHud();
+      };
       clearPending();
-      deps.renderHud();
+      if (deps.confirmGo) deps.confirmGo(go);
+      else go();
     },
     onCancel: clearPending
   });

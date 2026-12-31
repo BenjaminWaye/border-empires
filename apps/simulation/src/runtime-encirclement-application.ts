@@ -3,6 +3,7 @@ import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { takenByTile, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
 import { FRONTIER_AUTO_HEAL_MS, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { abandonedStructureFields } from "./capture-structures/capture-structures.js";
+import type { CutOffFlag } from "./muster-capture/muster-capture.js";
 import { computeEncirclementDeltas } from "./encirclement/encirclement.js";
 import { canClaimEncirclementPocket, captureEncirclementPocket } from "./encirclement-pocket-capture/encirclement-pocket-capture.js";
 import { incrementEncirclementCounter } from "./encirclement/encirclement-metrics.js";
@@ -31,6 +32,8 @@ export type RuntimeEncirclementApplicationContext = {
   registerFrontierAutoHeal: (tileKey: string, deadlineAt: number) => void;
   /** A cut-off tile went to the House that cut it off (the absence report, welcome-back/away-land.ts). */
   onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
+  /** A flag went with its cut-off tile: its owner is told what was on it (muster-capture/muster-capture.ts). */
+  onFlagCutOff?: (cut: CutOffFlag) => void;
   /** True while a lock holds the tile; see encirclement-pocket-capture.ts. */
   hasTileLock?: (tileKey: string) => boolean;
   /**
@@ -284,7 +287,7 @@ export function applyEncirclement(
  * deltas; the caller emits them.
  */
 export function clearCutOffFrontierTiles(
-  context: Pick<RuntimeEncirclementApplicationContext, "tiles" | "replaceTileState" | "registerFrontierAutoHeal" | "tileDeltaFromState">,
+  context: Pick<RuntimeEncirclementApplicationContext, "tiles" | "replaceTileState" | "registerFrontierAutoHeal" | "tileDeltaFromState" | "onFlagCutOff">,
   keys: Iterable<string>,
   commandId: string,
   nowMs: number
@@ -319,7 +322,13 @@ export function clearCutOffFrontierTiles(
     };
     context.replaceTileState(key, cleared, commandId);
     context.registerFrontierAutoHeal(key, healAt);
-    tileDeltas.push(context.tileDeltaFromState(cleared));
+    const delta = context.tileDeltaFromState(cleared);
+    if (tile.muster) {
+      // Not in tileDeltaFromState's output: without it the owner's map keeps drawing the flag.
+      delta.musterJson = "";
+      context.onFlagCutOff?.({ commandId, x: tile.x, y: tile.y, muster: tile.muster });
+    }
+    tileDeltas.push(delta);
   }
   return tileDeltas;
 }

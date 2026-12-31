@@ -76,6 +76,10 @@ describe("manifestFit", () => {
     expect(manifestFit(tech({ unlockSurveySweep: true, unlockRevealEmpire: true }), input({ ownsAetherTower: false })).notUsefulYet).toContain("Survey Sweep is cast from an Aether Tower");
     expect(manifestFit(tech({ unlockSabotage: true }), input({ ownsAetherTower: false })).notUsefulYet).toContain("Siphon is cast from an Aether Tower");
     expect(manifestFit(bridge, input({ ownsAetherTower: true })).notUsefulYet).toBeUndefined();
+    // Round 7 (pt-techtree): 70 coin for Siphon with nothing known to drain, and nothing said so.
+    const siphon = tech({ unlockSabotage: true });
+    expect(manifestFit(siphon, input({ ownsAetherTower: true, knowsSiphonTarget: false })).notUsefulYet).toBe("Siphon drains an enemy's town or resource tile, and you know of none yet");
+    expect(manifestFit(siphon, input({ ownsAetherTower: true, knowsSiphonTarget: true })).notUsefulYet).toBeUndefined();
     expect(manifestFit(tech({ unlockForts: true }), input({ ownsAetherTower: false })).notUsefulYet ?? "").not.toContain("Aether Tower");
   });
 
