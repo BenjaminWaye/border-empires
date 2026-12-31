@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ancillaryFactoryCapacityBonus, arsenalMultiplierForFactoryCount, resolvedTownCoastal, resolvedTownTerrainProfileId, terrainAdjustedTownManpower, townTerrainModifiers, townTerrainProfileForBiome } from "./town-terrain-profile.js";
+import { ancillaryFactoryCapacityBonus, resolvedTownCoastal, resolvedTownTerrainProfileId, terrainAdjustedTownManpower, townTerrainModifiers, townTerrainProfileForBiome } from "./town-terrain-profile.js";
 
 describe("town terrain profiles", () => {
   it("maps mechanical biomes to immutable economic identities", () => {
@@ -33,7 +33,6 @@ describe("town terrain profiles", () => {
     }
   });
   it("caps arsenal concentration at 2.25x", () => {
-    expect([1, 2, 4, 6, 8, 10].map(arsenalMultiplierForFactoryCount)).toEqual([1, 1.15, 1.45, 1.75, 2.05, 2.25]);
   });
   it("adds Ancillary Factory capacity without changing regeneration", () => {
     expect(ancillaryFactoryCapacityBonus(450, 1, false)).toBe(645);

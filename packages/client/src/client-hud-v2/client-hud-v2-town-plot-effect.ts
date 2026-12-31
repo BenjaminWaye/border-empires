@@ -17,7 +17,9 @@ import {
 } from "@border-empires/game-domain";
 import { afcEffectMultiplier } from "../client-afc-upgrades/client-afc-effect.js";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
+import { plainEffectFigure, type EffectIcon } from "./client-hud-v2-build-effects.js";
 import { bestOpenPlot, siteGain } from "../client-building-site/client-building-site.js";
+import { arsenalShares, formatPercent } from "../client-weapons-factory-overview/client-weapons-factory-overview.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import type { TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { linkedTowns } from "../client-town-links/client-town-links.js";
@@ -186,6 +188,11 @@ export const plotBuildEffectText = (state: PlotState, tile: Tile, type: Buildabl
     const food = part(farmFood(state, tile, plots));
     return `+${food} food${food.includes(".") ? " · halves add up" : ""}`; // slots count whole, over all your plots
   }
+  if (isWeaponsFactory(type)) {
+    const { attack, defense } = armsGain(state, tile, type, count, plots);
+    const figures = [`Empire attack ${formatPercent(attack)}`, `Empire defense ${formatPercent(defense)}`];
+    return (type === "UMBRITE_WEAPONS_FACTORY" ? figures : figures.reverse()).join(" · ");
+  }
   const counts: Partial<Record<ModifierStructureType, number>> = { [type]: count };
   return townModifierTotalsFromCounts(counts, { clearingHouseActive: Boolean(tile.town?.clearingHouseActive), clearingHouseUpliftMult })
     .flatMap((group) => group.modifiers.map((modifier) => `${modifier.statLabel} ${modifier.valueText}`))
@@ -196,20 +203,46 @@ const farmFood = (state: PlotState, tile: Tile, plots: readonly string[]): numbe
   plots.length * (FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT ?? 0) +
   (state.tiles && state.me !== undefined ? siteGain({ tiles: state.tiles, me: state.me, ordered: state.ordered }, tile, "FARM_PLOT", plots).food : 0);
 
-export type PlotYield = { key: string; x: number; y: number; icon: "coin" | "food"; value: number; text: string; best: boolean };
+const isWeaponsFactory = (type: string | undefined): type is "TITANIUM_WEAPONS_FACTORY" | "UMBRITE_WEAPONS_FACTORY" =>
+  type === "TITANIUM_WEAPONS_FACTORY" || type === "UMBRITE_WEAPONS_FACTORY";
+
+/** Attack and defense `count` more Weapons Factories add to the empire, the lift they give the ones beside them included. */
+const armsGain = (state: PlotState, tile: Tile, type: "TITANIUM_WEAPONS_FACTORY" | "UMBRITE_WEAPONS_FACTORY", count: number, plots?: readonly string[]): { attack: number; defense: number } => {
+  const copies = plots && state.tiles && state.me !== undefined
+    ? siteGain({ tiles: state.tiles, me: state.me, ordered: state.ordered }, tile, type, plots).arsenal
+    : { titanium: type === "TITANIUM_WEAPONS_FACTORY" ? count : 0, umbrite: type === "UMBRITE_WEAPONS_FACTORY" ? count : 0 };
+  return arsenalShares(copies, afcEffectMultiplier(state.domainIds, "factoryDefenseContributionMult"));
+};
+
+const plotAt = (key: string): { x: number; y: number } => {
+  const [x, y] = key.split(",").map(Number) as [number, number];
+  return { x, y };
+};
+
+/** What hovers over a plot: coin or food, or for a Weapons Factory the percent of what it is best at. */
+const yieldIcon = (type: BuildableStructureType): PlotYield["icon"] =>
+  type === "FARM_PLOT" ? "food" : type === "TITANIUM_WEAPONS_FACTORY" ? "defense" : type === "UMBRITE_WEAPONS_FACTORY" ? "attack" : "coin";
+
+export type PlotYield = { key: string; x: number; y: number; icon: EffectIcon; value: number; text: string; best: boolean };
 
 /**
- * What the pick's building would give on each plot it can go on, shown over the map (client-plot-yields/). None for a
- * building that gives the same everywhere, or while the town's own coin is unknown.
+ * What the pick's building would give on each plot it can go on, shown over the map (client-plot-yields/), for every
+ * building with a figure of its own (owner 2026-12-31). No plot is best for one that gives the same everywhere. None
+ * while the town's own coin is unknown.
  */
 export const plotYields = (state: PlotState, pick: Pick<TownPlotPlacement, "townKey" | "actionId" | "candidates" | "ordered">): PlotYield[] => {
   const town = state.tiles?.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
-  if (!town?.town || (type !== "MANUFACTORY" && type !== "TRADE_NEXUS" && type !== "FARM_PLOT")) return [];
+  if (!town?.town || !type) return [];
+  if (type !== "MANUFACTORY" && type !== "TRADE_NEXUS" && type !== "FARM_PLOT" && !isWeaponsFactory(type)) {
+    const same = plainEffectFigure(pick.actionId as TileActionDef["id"]);
+    return same ? pick.candidates.map((key) => ({ key, ...plotAt(key), icon: same.icon, value: 1, text: same.text, best: false })) : [];
+  }
   const uplift = afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult");
   const sites = { ...state, ordered: pick.ordered };
   const valueOn = (key: string): number | undefined => {
     if (type === "FARM_PLOT") return farmFood(sites, town, [key]);
+    if (isWeaponsFactory(type)) return armsGain(sites, town, type, 1, [key])[type === "TITANIUM_WEAPONS_FACTORY" ? "defense" : "attack"] * 100;
     if (town.town?.isFed === false) return 0;
     if (type === "TRADE_NEXUS") return tradeNexusChange(sites, town, [key])?.total;
     const change = manufactoryChange(sites, town, 1, uplift, [key]);
@@ -219,8 +252,7 @@ export const plotYields = (state: PlotState, pick: Pick<TownPlotPlacement, "town
   const top = Math.max(...values.map(({ value }) => value ?? 0));
   return values.flatMap(({ key, value }) => {
     if (value === undefined) return [];
-    const [x, y] = key.split(",").map(Number) as [number, number];
-    return [{ key, x, y, icon: type === "FARM_PLOT" ? "food" as const : "coin" as const, value, text: part(value), best: value > 0 && value >= top - 0.05 }];
+    return [{ key, ...plotAt(key), icon: yieldIcon(type), value, text: `${part(value)}${isWeaponsFactory(type) ? "%" : ""}`, best: value > 0 && value >= top - 0.05 }];
   });
 };
 

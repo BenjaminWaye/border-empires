@@ -9,6 +9,7 @@ const TOWN := TownParityTest.TOWN
 static func run(check: Callable) -> void:
 	_rule(check)
 	_figures(check)
+	_weapons(check)
 	_target(check)
 	_sweep(check)
 
@@ -58,6 +59,25 @@ static func _figures(check: Callable) -> void:
 	session.tiles[good].merge(TownParityTest._works("FARM_PLOT"), true)
 	var rows := HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN)
 	check.call(rows == [["1 Farm Plot", "FOOD slots +1.5"]], "the town's list counts the ground: %s" % [rows])
+
+
+## Owner rule 2026-12-31: half more on hills or beside a mountain, 15 % for each one of either kind it touches.
+static func _weapons(check: Callable) -> void:
+	var beside := TownParityTest._at(11, 10)
+	var far := TownParityTest._at(9, 10)
+	var session := _setup()
+	var site := _site(session)
+	check.call(site.figure("UMBRITE_WEAPONS_FACTORY", far)["text"] == "+3%", "an Umbrite Weapons Factory on plain ground adds 3 % attack")
+	session.world.hills[far] = 1
+	check.call(is_equal_approx(site.strength(far, "UMBRITE_WEAPONS_FACTORY", {}), 1.5), "half more on hills")
+	session.world.hills[far] = 0
+	session.world.terrain[TownParityTest._at(12, 10)] = WorldData.TERRAIN_MOUNTAIN
+	check.call(site.figure("TITANIUM_WEAPONS_FACTORY", beside)["text"] == "+4.5%", "half more defense beside a mountain")
+	session.world.terrain[TownParityTest._at(12, 10)] = WorldData.TERRAIN_LAND
+	var row := {TownParityTest._at(9, 9): "UMBRITE_WEAPONS_FACTORY", TownParityTest._at(10, 9): "TITANIUM_WEAPONS_FACTORY", TownParityTest._at(11, 9): "UMBRITE_WEAPONS_FACTORY", TownParityTest._at(10, 11): "UMBRITE_WEAPONS_FACTORY"}
+	check.call(is_equal_approx(site.strength(TownParityTest._at(10, 9), "TITANIUM_WEAPONS_FACTORY", row), 1.3) and is_equal_approx(site.strength(TownParityTest._at(10, 11), "UMBRITE_WEAPONS_FACTORY", row), 1.0), "15 % for each beside it, none for one across the town")
+	check.call(site.figure("ANCILLARY_DEPOT", far, "build_ancillary_depot")["text"] == "+600", "a Depot shows its manpower on every plot")
+	check.call(site.figure("CLEARING_HOUSE", far, "build_clearing_house").is_empty(), "one whose worth hangs on other buildings shows none")
 
 
 ## Regression 2026-12-31: Godot named the first plot itself, so the server never got to choose the best one.
@@ -132,7 +152,7 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	screens.setup(session, null)
 	screens.game = game
 	var row: Dictionary = BuildCatalog.rows_for_town(session, TOWN).filter(func(r: Dictionary) -> bool: return r["id"] == "build_farm_plot")[0]
-	check.call(not TownPlotPick.begin(screens, TOWN, {"structure": "CENSUS_HALL"}), "a building worth the same everywhere needs no pick")
+	check.call(not TownPlotPick.begin(screens, TOWN, {"id": "build_census_hall", "structure": "CENSUS_HALL"}), "a building without a figure needs no pick")
 	check.call(TownPlotPick.begin(screens, TOWN, row), "a Farm Plot is placed on the map")
 	var pick := game.orders.select.plot_pick
 	for i in 3:

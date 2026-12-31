@@ -1,14 +1,15 @@
 // What a plot is worth to a building before it is built there (packages/shared/src/building-site/): the same rule the
 // simulation pays by, run on the tiles this player sees. Buildings still going up count as neighbours: the figure is
 // for when everything stands.
-import { bestSitePlot, farmSiteBonus, siteGroundFor, townSiteTotals, type BuildableStructureType, type BuildingSite } from "@border-empires/shared";
+import { bestSitePlot, farmSiteBonus, siteGroundFor, townArsenalTotals, townSiteTotals, type ArsenalTotals, type BuildableStructureType, type BuildingSite, siteStrength } from "@border-empires/shared";
+import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { openTownPlots, plotBelongsToTown, plotRefusalFor, townRingTiles, type TownPlotState } from "../client-town-plot-targets/client-town-plot-targets.js";
 import type { Tile } from "../client-types.js";
 
 /** `ordered`: plots this kind of building was ordered on in the running pick, neighbours already though no tile shows them yet. */
 export type SiteState = Pick<ClientState, "tiles" | "me"> & { ordered?: readonly string[] | undefined };
-export type SiteGain = { manufactoryStrength: number; tradeNexusCoinPerDay: number; food: number; /** Manufactories still going up, in plain copies: the town's coin does not hold them yet. */ comingStrength: number };
+export type SiteGain = { manufactoryStrength: number; tradeNexusCoinPerDay: number; food: number; /** Weapons Factories in plain copies, by kind: one can lift the other. */ arsenal: ArsenalTotals; /** Manufactories still going up, in plain copies: the town's coin does not hold them yet. */ comingStrength: number };
 
 const resourceReader = (state: Pick<ClientState, "tiles">) => (x: number, y: number): string | undefined => state.tiles.get(`${x},${y}`)?.resource;
 
@@ -39,12 +40,15 @@ export const siteGain = (state: SiteState, town: Tile, type: BuildableStructureT
   const after = [...before, ...plots.map((key) => keySite(key, type))];
   const resourceAt = resourceReader(state);
   const was = townSiteTotals(before, resourceAt);
+  const armsWere = townArsenalTotals(before, resourceAt);
+  const armsWill = townArsenalTotals(after, resourceAt);
   const will = townSiteTotals(after, resourceAt);
   return {
     manufactoryStrength: will.manufactoryStrength - was.manufactoryStrength,
     comingStrength: was.manufactoryStrength - townSiteTotals(working, resourceAt).manufactoryStrength,
     tradeNexusCoinPerDay: will.tradeNexusCoinPerDay - was.tradeNexusCoinPerDay,
-    food: farmSiteBonus(after, resourceAt) - farmSiteBonus(before, resourceAt)
+    food: farmSiteBonus(after, resourceAt) - farmSiteBonus(before, resourceAt),
+    arsenal: { titanium: armsWill.titanium - armsWere.titanium, umbrite: armsWill.umbrite - armsWere.umbrite }
   };
 };
 
@@ -66,3 +70,12 @@ export const bestOpenPlot = (state: TownPlotState, town: Tile, type: BuildableSt
 /** Extra FOOD part slots this town's working Farm Plots get from where they stand. */
 export const townFarmSiteBonus = (state: SiteState, town: Tile): number =>
   farmSiteBonus(townSites(state, town).filter((site) => state.tiles.get(`${site.x},${site.y}`)?.economicStructure?.status === "active"), resourceReader(state));
+
+/** How many plain copies the Weapons Factory standing on `tile` is worth; 1 outside your towns' plots. */
+export const standingFactoryStrength = (state: SiteState, tile: Tile): number => {
+  const site = siteOf(state, tile);
+  const town = tile.town ? tile : assignedTownForSupportTile(state.tiles, tile, state.me);
+  if (!site || !town) return 1;
+  const working = townSites(state, town).filter((other) => state.tiles.get(`${other.x},${other.y}`)?.economicStructure?.status === "active");
+  return siteStrength(site, working, resourceReader(state));
+};

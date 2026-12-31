@@ -76,7 +76,6 @@ export const terrainAdjustedTownManpower = (tier: PopulationTier, profile: TownT
   const terrain = townTerrainModifiers(profile, coastal);
   return { cap: base.cap * terrain.manpowerCapacityMultiplier, regenPerMinute: base.regenPerMinute * terrain.manpowerRegenerationMultiplier };
 };
-export const arsenalMultiplierForFactoryCount = (count: number): number => Math.min(2.25, 1 + 0.15 * Math.max(0, count - 1));
 /** Share of a town's terrain-adjusted base cap each Ancillary Depot adds, without and with a Reserve Lattice in reach. */
 export const ANCILLARY_DEPOT_BASE_CAP_SHARE = 0.1;
 export const ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE = 0.35;

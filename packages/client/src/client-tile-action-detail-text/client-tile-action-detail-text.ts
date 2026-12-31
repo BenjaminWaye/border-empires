@@ -57,8 +57,8 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_hydrogarden") return tile.resource === "FISH" ? "No effect on fish." : `+${TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} FOOD slots.`;
   if (actionId === "build_farm_plot") return `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} FOOD slot. More on grass, side by side.`;
   if (actionId === "build_hydrogarden_plot") return `${FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT} FOOD slots in all, +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} near Hydroworks.`;
-  if (actionId === "build_titanium_weapons_factory") return "+1.5% attack, +3% defense, empire-wide.";
-  if (actionId === "build_umbrite_weapons_factory") return "+3% attack, +1.5% defense, empire-wide.";
+  if (actionId === "build_titanium_weapons_factory") return "+1.5% attack, +3% defense, empire-wide. More on hills or by mountains, side by side.";
+  if (actionId === "build_umbrite_weapons_factory") return "+3% attack, +1.5% defense, empire-wide. More on hills or by mountains, side by side.";
   if (actionId === "build_manufactory") {
     // manufactory-stacking task: this describes what THIS one Manufactory will add
     // (stacks additively with any other Manufactory already supporting the

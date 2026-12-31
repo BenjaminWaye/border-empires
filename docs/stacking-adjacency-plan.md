@@ -1,9 +1,9 @@
 # Stacking-building adjacency (industrial districts) — plan
 
 Status: partly overtaken (2026-12-31). The owner asked for ground and neighbour
-bonuses, and a simpler form shipped for Manufactories, Trade Nexuses and Farm
-Plots: any plot is allowed, two neighbours at most count, nothing is
-disconnected (`docs/game-mechanics.md`, Ground and neighbours). The connected
+bonuses, and a simpler form shipped for Manufactories, Trade Nexuses, Farm
+Plots and Weapons Factories: any plot is allowed, two neighbours at most count
+(every one for Weapons Factories), nothing is disconnected (`docs/game-mechanics.md`, Ground and neighbours). The connected
 districts, the war target and the other families below are not built.
 
 Earlier status: proposed (2026-10-20), not reviewed by the owner. The plan records an
@@ -37,7 +37,7 @@ Stacking families are the uncapped repeatables in a town's support ring
 | Family | Types | Current stacking rule | Code |
 |---|---|---|---|
 | Manufactory | `MANUFACTORY` | +10% town coin per copy in the ring (+35% with Clearing House), plus a flat +2 coin/day and +20 on completion (4 and 40 before 2026-12-30) | `manufactoryGoldProductionMultiplier` (`packages/game-domain/src/server-game-constants/server-game-constants.ts`) |
-| Arsenal | `TITANIUM_WEAPONS_FACTORY`, `UMBRITE_WEAPONS_FACTORY` | Per town: each copy counts `1 + 0.15 × (copies − 1)` (both types together), capped at 2.25 | `concentratedFactoryEquivalent` (`apps/simulation/src/runtime-weapons-factory-mults.ts`), `arsenalMultiplierForFactoryCount` (`packages/shared/src/town-terrain-profile.ts`) |
+| Arsenal | `TITANIUM_WEAPONS_FACTORY`, `UMBRITE_WEAPONS_FACTORY` | Since 2026-12-31: +50% on hills or beside a mountain, +15% per Weapons Factory of either kind it touches (before: `1 + 0.15 × (copies − 1)` per town, capped at 2.25) | `siteStrength` (`packages/shared/src/building-site/`), `concentratedFactoryEquivalent` (`apps/simulation/src/runtime-weapons-factory-mults.ts`) |
 | Depot | `ANCILLARY_DEPOT` | +600 manpower cap per copy, plus town capacity `count × (600 + base × rate)` | `runtime-manpower-structure-bonus.ts`, `ancillaryFactoryCapacityBonus` |
 | Condenser | `AETHER_CONDENSER`, `HIGH_YIELD_AETHER_CONDENSER` | EXCHANGE mode: flat coin per copy folded into town; REFINE: +1 slot | `supportedConverterGoldPerMinuteForTown` (`apps/simulation/src/economy-network/`) |
 
