@@ -6,6 +6,7 @@ import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { closeTownScreen, renderTownScreen, runTownFocusPick, stepTown, townOnMenuView, townOnMenuHidden } from "./client-hud-v2-town-runtime.js";
 
+import { cancelTownPlotPick } from "./client-hud-v2-town-plot-pick.js";
 import { screenClick } from "./client-hud-v2-screens.js";
 
 const view: TileMenuView = { title: "Town", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
@@ -136,7 +137,10 @@ describe("town arrow detail refresh", () => {
     expect(screen.id).toBe("town");
     expect(screen.townBuildSelection).toBe("build_manufactory");
     expect(state.tileActionMenu.visible).toBe(true);
+    // On the town itself, Place asks where on the map first (client-hud-v2-town-plot-pick.ts).
     place();
+    screenClick(deps, document.querySelector<HTMLElement>('[data-v2-plot-pick="confirm"]')!);
+    cancelTownPlotPick(deps);
     deps.actionFlow.openSingleTileActionMenu(second, 0, 0);
     expect(screen.townBuildSelection).toBe("build_manufactory");
     place();

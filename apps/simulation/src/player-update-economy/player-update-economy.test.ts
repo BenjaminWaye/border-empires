@@ -311,12 +311,12 @@ describe("townGoldPerMinuteForPlayer — manufactory stacking", () => {
     expect(withOneManufactory).toBeCloseTo(expectedGoldPerMinute(baseWithNoManufactory, 1), 6);
   });
 
-  it("5 active Manufactory in the support ring grant +50% town gold production, not +10% and not capped", () => {
+  it("5 active Manufactories in the support ring each add their share, more where they touch, and are not capped", () => {
     const { player, townTile } = buildTownWithManufactory(0);
     const baseWithNoManufactory = plainTownCoinPerMinute(1, 1); // with none it makes nothing (townEarnsCoin)
     const { tiles, fedTownKeys } = buildTownWithManufactory(5);
     const withFiveManufactory = townGoldPerMinuteForPlayer(player, townTile, townTile.town!, tiles, fedTownKeys);
-    expect(withFiveManufactory).toBeCloseTo(expectedGoldPerMinute(baseWithNoManufactory, 5), 6);
+    expect(withFiveManufactory).toBeCloseTo(expectedGoldPerMinute(baseWithNoManufactory, 7.5), 6);
     // Explicitly rule out the old non-stacking behavior (flat +10% no
     // matter how many Manufactory) regressing back in.
     const oldNonStackingBehavior = expectedGoldPerMinute(baseWithNoManufactory, 1);

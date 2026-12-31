@@ -13,6 +13,8 @@ import { applyObservatoryProgressiveCost, applySlotWaivers } from "./resource-sl
 // tracked incrementally.
 import type { DomainTileState } from "@border-empires/game-domain";
 import {
+  farmSiteBonus,
+  type BuildingSite,
   BASE_SLOTS_BY_TILE_RESOURCE,
   TILE_SLOT_BOOST_STRUCTURES,
   townFoodSlotDemandForTier,
@@ -149,6 +151,7 @@ export const resourceSlotSupplyForPlayer = (
   //    resourceSlotSupplyForPlayer, not a local fix. Known gap, flagged for
   //    a future pass, not attempted here.
   const totals = emptyResourceSlotTotals();
+  const farmSites: BuildingSite[] = [];
   for (const tile of settledTiles) {
     const isActiveStructure = tile.economicStructure?.status === "active" && tile.economicStructure?.inactiveReason !== "manual";
     const structureType = isActiveStructure ? (tile.economicStructure!.type as BuildableStructureType) : undefined;
@@ -167,6 +170,7 @@ export const resourceSlotSupplyForPlayer = (
     const plot = farmPlotFoodSupply(tile.economicStructure);
     if (plot) {
       totals.FOOD += plot.slots;
+      farmSites.push({ x: tile.x, y: tile.y, type: plot.type });
       onSource?.("FOOD", "STRUCTURE", plot.type, plot.slots);
       if (plot.type === "HYDROGARDEN_PLOT" && hydroworksKeys.size > 0 && withinRadiusOfAnyKey(tile.x, tile.y, hydroworksKeys, HYDROWORKS_RADIUS)) {
         totals.FOOD += HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS;
@@ -203,6 +207,12 @@ export const resourceSlotSupplyForPlayer = (
     }
     totals[base.slotResource] += slots;
     onSource?.(base.slotResource, "TILE", tile.resource, base.baseSlots);
+  }
+  // Farm Plots on green ground and beside each other (building-site/): part slots add up over the House, then round down.
+  const farmBonus = Math.floor(farmSiteBonus(farmSites, () => undefined) + 1e-9);
+  if (farmBonus > 0) {
+    totals.FOOD += farmBonus;
+    onSource?.("FOOD", "STRUCTURE_BOOST", "FARM_PLOT", farmBonus);
   }
   if (domainGrantedSupply) {
     for (const resource of Object.keys(domainGrantedSupply) as SlotResource[]) {

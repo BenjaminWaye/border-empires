@@ -15,6 +15,7 @@ import {
   SIEGE_VARIANT_LABELS,
   TILE_SLOT_BOOST_STRUCTURES,
   FARM_PLOT_FOOD_SLOT_SUPPLY,
+  TRADE_NEXUS_SHORE_COIN_PER_DAY,
   HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS
 } from "@border-empires/shared";
 import { manufactoryGoldProductionMultiplier, MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, MANUFACTORY_INSTANT_GOLD_BONUS, MINISTRY_HALL_RADIUS, MANUFACTORY_GOLD_PRODUCTION_BONUS, MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE } from "@border-empires/game-domain";
@@ -54,7 +55,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   }
   if (actionId === "build_relay_beacon") return "Extends your reach.";
   if (actionId === "build_hydrogarden") return tile.resource === "FISH" ? "No effect on fish." : `+${TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} FOOD slots.`;
-  if (actionId === "build_farm_plot") return `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} FOOD slot.`;
+  if (actionId === "build_farm_plot") return `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} FOOD slot. More on grass, side by side.`;
   if (actionId === "build_hydrogarden_plot") return `${FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT} FOOD slots in all, +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} near Hydroworks.`;
   if (actionId === "build_titanium_weapons_factory") return "+1.5% attack, +3% defense, empire-wide.";
   if (actionId === "build_umbrite_weapons_factory") return "+3% attack, +1.5% defense, empire-wide.";
@@ -63,7 +64,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
     // (stacks additively with any other Manufactory already supporting the
     // town), not the town's total post-build multiplier.
     const perManufactoryPercent = Math.round((manufactoryGoldProductionMultiplier(1, Boolean(supportedTown?.town?.clearingHouseActive)) - 1) * 100);
-    return `+${Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * 1_440)} coin/day, +${perManufactoryPercent}% base town coin, +${MANUFACTORY_INSTANT_GOLD_BONUS} coin at once.`;
+    return `+${Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * 1_440)} coin/day, +${perManufactoryPercent}% base town coin, +${MANUFACTORY_INSTANT_GOLD_BONUS} coin at once. More on hills, desert or ore, side by side.`;
   }
   if (actionId === "build_incubation_engine") {
     // Incubation Engine (Incubation Engine) grants an instant one-time population
@@ -79,7 +80,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_sky_dock") return "Bombards enemy tiles within 30 tiles.";
   if (actionId === "build_ambaric_transformer") return "Powers sky and monument structures nearby.";
   if (actionId === "build_trade_nexus") {
-    return `Linked towns boost each other's coin.`;
+    return `Linked towns boost each other's coin. +${TRADE_NEXUS_SHORE_COIN_PER_DAY} coin/day by water, more by Manufactories.`;
   }
   if (actionId === "build_hydroworks") {
     // Hydroworks is not support-ring-only (structure-placement-metadata.json), so

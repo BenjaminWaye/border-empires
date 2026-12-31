@@ -78,7 +78,7 @@ type BuildableStructureId = BuildableStructureType;
 type AbilityCooldownId = keyof ClientState["abilityCooldowns"];
 
 export { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
-import { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
+import { freeCrystalTowers, hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 import { monumentAbilityActions } from "./client-monument-ability-actions.js";
 
 export {
@@ -554,7 +554,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
               : tile.siegeBattery || tile.economicStructure
                 ? "Tile already has structure"
                 : missingResourceSlotReason(state, "OBSERVATORY") ?? "Unavailable",
-            `${deps.structureCostText("OBSERVATORY")} • ${buildTimeLabel(structureBuildDurationMs("OBSERVATORY"))}${upkeepSuffixFor("OBSERVATORY", ownedActiveOrBuildingObservatoryCount(state))}`
+            `${deps.structureCostText("OBSERVATORY")} • ${buildTimeLabel(structureBuildDurationMs("OBSERVATORY"))}${upkeepSuffixFor("OBSERVATORY", ownedActiveOrBuildingObservatoryCount(state), undefined, freeCrystalTowers(state))}`
           )
         )
       });

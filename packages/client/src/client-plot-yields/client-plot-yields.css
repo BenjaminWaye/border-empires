@@ -1,0 +1,23 @@
+/* The figure hovering over each plot while a building is being placed (client-plot-yields.ts): one coin or food icon and
+   what the building would give there. The best plots are gold, the rest quiet. Taps go through to the map. */
+.plot-yield-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.plot-yield {
+  position: absolute;
+  display: flex; align-items: center; gap: 3px;
+  padding: 2px 7px 2px 4px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #8a7a55;
+  border-radius: 999px;
+  color: #efe4c8;
+  background: #1a1610e6;
+  box-shadow: 0 2px 6px #000a;
+  font: 700 14px/1.1 var(--v2-body, system-ui, sans-serif);
+  white-space: nowrap;
+}
+.plot-yield .v2t-fx-ico { flex: none; width: 16px; height: 16px; display: inline-flex; }
+.plot-yield .v2t-fx-ico > * { width: 16px; height: 16px; }
+.plot-yield.is-best { border: 2px solid #f0c75e; color: #ffe9a8; font-size: 15px; }
+.plot-yield.is-none { opacity: 0.75; }
+/* Plots close together on screen: the figure alone. */
+.plot-yield-layer.is-tight .plot-yield { padding: 1px 4px; font-size: 12px; }
+.plot-yield-layer.is-tight .v2t-fx-ico { display: none; }

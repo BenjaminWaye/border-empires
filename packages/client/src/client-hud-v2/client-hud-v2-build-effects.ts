@@ -5,7 +5,7 @@
 
 import {
   BIOTA_SLOTS_PER_SITE, ANCILLARY_DEPOT_BASE_CAP_SHARE, ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE,
-  CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE, CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, FARM_PLOT_FOOD_SLOT_SUPPLY, FORT_TIER_LADDER,
+  TRADE_NEXUS_SHORE_COIN_PER_DAY, CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE, CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, FARM_PLOT_FOOD_SLOT_SUPPLY, FORT_TIER_LADDER,
   HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS, INCUBATION_ENGINE_INSTANT_POPULATION_BURST, INCUBATION_ENGINE_ONGOING_GROWTH_MULT,
   NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, OUTPOST_REACH_RADIUS, OBSERVATORY_PROTECTION_RADIUS, OBSERVATORY_VISION_BONUS, SIEGE_TIER_LADDER, TILE_SLOT_BOOST_STRUCTURES,
   TITANIUM_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING, TITANIUM_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING, UMBRITE_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING,
@@ -58,7 +58,7 @@ type EffectsOf = (context: BuildEffectContext) => readonly BuildEffect[];
 
 const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
   build_vivarium: () => [fx("biota", `+${VIVARIUM_BIOTA_SLOTS} biota`)],
-  build_farm_plot: () => [fx("food", `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} food`)],
+  build_farm_plot: () => [fx("food", `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} food`), fx("food", "More on grass, side by side")],
   build_hydrogarden: () => [fx("food", `+${TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} food`)],
   build_hydrogarden_plot: () => [fx("food", `+${FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT! - FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT!} food`)],
   build_hydroworks: () => [fx("food", `+${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} food per Hydrogarden nearby`)],
@@ -66,10 +66,11 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
   build_manufactory: ({ clearingHouse }) => [
     fx("coin", `+${Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * 1_440)} coin/day`),
     ...(clearingHouse === undefined ? [] : [fx("coin", `+${pct(manufactoryGoldProductionMultiplier(1, clearingHouse) - 1)} town coin`)]),
-    fx("coin", `+${MANUFACTORY_INSTANT_GOLD_BONUS} at once`)
+    fx("coin", `+${MANUFACTORY_INSTANT_GOLD_BONUS} at once`),
+    fx("coin", "More on hills, desert or ore, side by side")
   ],
   build_clearing_house: () => [fx("coin", `Linked Manufactories give +${pct(MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE)}`)],
-  build_trade_nexus: () => [fx("coin", "Linked towns boost each other's coin")],
+  build_trade_nexus: () => [fx("coin", "Linked towns boost each other's coin"), fx("coin", `+${TRADE_NEXUS_SHORE_COIN_PER_DAY} coin/day by water, more by Manufactories`)],
   build_harbor_exchange: () => [fx("coin", "+5 coin/day per linked dock")],
   build_ancillary_depot: () => [
     fx("manpower", `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap`),

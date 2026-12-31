@@ -13,8 +13,10 @@ import {
   townEarnsCoin,
   townFlatCoinPerMinute,
   townFoodUpkeepPerMinute,
-  townPopulationMultiplier
+  townPopulationMultiplier,
+  UPKEEP_MINUTES_PER_DAY
 } from "@border-empires/game-domain";
+import { townCoinSites } from "../building-site/town-building-sites.js";
 import { townCostRows } from "../town-costs/town-costs.js";
 import { EMPIRE_INTEGRITY_INCOME_LABEL, townFocusMultipliers, biotaBlend, biotaShareMet, converterModeOf, isInnerSupportRing, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townSupportCoinRatios, townTerrainModifiers, type TownSupportCounts } from "@border-empires/shared";
 import { converterOutputPerMinute, structureUpkeepPerMinute } from "./player-update-economy-converters.js";
@@ -25,7 +27,6 @@ import {
   enrichTownWithConnectedNetwork,
   firstThreeTownKeysForPlayer,
   firstThreeTownMultipliersForTile,
-  countSupportedStructures,
   hasSupportedStructure,
   supportTileBelongsToTown,
   type ConnectedTownNetworkEntry,
@@ -209,7 +210,8 @@ const townCoinForPlayer = (
   // manufactory-stacking task: MANUFACTORY's gold bonus stacks additively per active
   // Manufactory in the support ring (manufactoryGoldProductionMultiplier), not a
   // boolean "any Manufactory" gate — see countSupportedStructures.
-  const manufactoryCount = countSupportedStructures(player.id, tile, "MANUFACTORY", tiles, dormantEconomicStructureKeys);
+  // Each counts for more on the right ground and beside its own kind (building-site/).
+  const sites = townCoinSites(player.id, tile, tiles, dormantEconomicStructureKeys);
   // connectedClearingHouseKeys is pre-filtered to ONLY towns with a CH at
   // network-build time. Re-verify defensively — a progression command may
   // have destroyed a CH between build and read — but the candidate set is
@@ -223,7 +225,7 @@ const townCoinForPlayer = (
         : false;
     });
   const { goldMult: firstThreeTownMult } = firstThreeTownMultipliersForTile(player, firstThreeTownKeys, tileKey);
-  if (!townEarnsCoin({ manufactories: manufactoryCount, hasTradeNexus: hasSupportedStructure(player.id, tile, "TRADE_NEXUS", tiles, false, dormantEconomicStructureKeys), converterCoin: converterGoldPerMinute })) return { coin: 0, plain: 0 };
+  if (!townEarnsCoin({ manufactories: sites.manufactories, hasTradeNexus: sites.hasTradeNexus, converterCoin: converterGoldPerMinute })) return { coin: 0, plain: 0 };
   const ratios = townSupportCoinRatios(support);
   const plain = focusCoinMult * plainTownCoinPerMinute(terrainGoldMultiplier, ratios.inner) * incomeMultiplier * PASSIVE_INCOME_MULT;
   // Bonuses add up on the plain coin (town-coin.ts); they never multiply each other.
@@ -231,9 +233,9 @@ const townCoinForPlayer = (
     tierMultiplier: biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(town.populationTier), biotaShare),
     outerRatio: ratios.outer,
     connectedTownBonus: town.connectedTownBonus ?? 0,
-    manufactoryMultiplier: manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive, multiplicativeEffectForPlayer(player, "clearingHouseUpliftMult")),
+    manufactoryMultiplier: manufactoryGoldProductionMultiplier(sites.manufactoryStrength, clearingHouseActive, multiplicativeEffectForPlayer(player, "clearingHouseUpliftMult")),
     firstThreeTownMultiplier: firstThreeTownMult
-  }) + focusCoinMult * townFlatCoinPerMinute(manufactoryCount, converterGoldPerMinute);
+  }) + focusCoinMult * townFlatCoinPerMinute(sites.manufactoryStrength, converterGoldPerMinute + sites.tradeNexusCoinPerDay / UPKEEP_MINUTES_PER_DAY);
   return { coin, plain };
 };
 

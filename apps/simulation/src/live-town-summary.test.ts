@@ -97,7 +97,8 @@ describe("buildTownSummary — townModifierTotals (unified building modifier dis
     ];
     const tilesByKey = new Map(tiles.map((t) => [keyFor(t.x, t.y), t as never]));
     const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true);
-    const expectedPercent = MANUFACTORY_GOLD_PRODUCTION_BONUS * 100 * 3;
+    // Two of the three touch the one below the town: 1.25 + 1.25 + 1.5 plain copies (building-site/).
+    const expectedPercent = MANUFACTORY_GOLD_PRODUCTION_BONUS * 100 * 4;
     expect(summary?.townModifierTotals).toContainEqual({
       heading: "3 Manufactories",
       modifiers: expect.arrayContaining([{ statLabel: "Coin production", valueText: percentLabel(expectedPercent), tone: "positive" }])

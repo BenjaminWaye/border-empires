@@ -10,6 +10,7 @@ import { townHasPlotsToGarrison } from "../client-town-plot-garrison/client-town
 import { createWaystationReadyToasts } from "../client-waystation-site/client-waystation-ready-toasts.js";
 import { createRefineryFieldToasts } from "../client-refineries/refinery-field-toasts.js";
 import { createMapTipPins } from "../client-map-tip-pins/client-map-tip-pins.js";
+import { createPlotYieldLayer } from "../client-plot-yields/client-plot-yields.js";
 import { createActionMarkerLayer } from "../client-action-markers/client-action-marker-layer.js";
 import { createCrestMomentLayer } from "../client-crest-moments/client-crest-moment-layer.js";
 import { createRelicSitePlates, type RelicSiteActions } from "../client-relic-overlay/relic-site-plates.js";
@@ -30,6 +31,7 @@ export function createMapScreenOverlays(canvas: HTMLCanvasElement, state: Client
   const waystationToasts = createWaystationReadyToasts(canvas, state);
   const refineryToasts = createRefineryFieldToasts(canvas, state);
   const tipPins = createMapTipPins(canvas);
+  const plotYields = createPlotYieldLayer(canvas, state);
   const relicPlates = createRelicSitePlates(canvas, state, relicActions);
   const actionMarkers = createActionMarkerLayer(canvas);
   const crestMoments = createCrestMomentLayer(canvas, state);
@@ -60,6 +62,8 @@ export function createMapScreenOverlays(canvas: HTMLCanvasElement, state: Client
       // The season lobby renders no tiles and a placeholder projection: no pins then.
       // After the waystation cards: a tile with an Activate card has no pin over it (one layer, both renderers).
       tipPins.render(projection, tiles.length > 0, waystationToasts.cardTiles());
+      // What the building being placed would give on each plot (one layer, both renderers).
+      plotYields.render(projection, tiles.length > 0);
       relicPlates.render(projection, tiles.length > 0);
       // Confirmed claims, builds and deals: a fading marker on the tile, or an edge arrow toward it (one layer, both renderers).
       actionMarkers.render(projection, tiles.length > 0);

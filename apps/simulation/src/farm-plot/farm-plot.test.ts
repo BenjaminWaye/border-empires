@@ -40,10 +40,12 @@ describe("Farm Plot slot supply", () => {
       [tile(1, 1, plot("FARM_PLOT")), tile(2, 1, plot("FARM_PLOT")), tile(3, 1, plot("HYDROGARDEN_PLOT")), tile(4, 1, undefined, "FARM")],
       new Set(), undefined, undefined, 0, sink
     );
-    expect(totals.FOOD).toBe(1 + 1 + 3 + 1);
+    // Three in a row: 0.25 + 0.5 + 0.25 of a slot more, one whole slot together (building-site/).
+    expect(totals.FOOD).toBe(1 + 1 + 3 + 1 + 1);
     expect(rows().FOOD).toEqual(expect.arrayContaining([
       { kind: "STRUCTURE", id: "FARM_PLOT", slots: 2, count: 2 },
-      { kind: "STRUCTURE", id: "HYDROGARDEN_PLOT", slots: 3, count: 1 }
+      { kind: "STRUCTURE", id: "HYDROGARDEN_PLOT", slots: 3, count: 1 },
+      { kind: "STRUCTURE_BOOST", id: "FARM_PLOT", slots: 1, count: 1 }
     ]));
   });
 

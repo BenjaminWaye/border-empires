@@ -218,7 +218,8 @@ demand is across its consumers. Gold does not use this system.
 - **Farm Plot** ([plan](../farm-plot-plan.md)): 300 manpower, no tech, no slot
   or coin upkeep. Built on an owned, garrisoned support-ring tile of an owned
   town (never a resource tile, never around the AFC); stacks one per open plot.
-  An active plot supplies 1 FOOD slot, the same as a FARM tile, without
+  An active plot supplies 1 FOOD slot, the same as a FARM tile (more on grass
+  and side by side, see Ground and neighbours), without
   changing `tile.resource`. With Hyperfeed Seedstock (`agriculture`) a plot
   upgrades in place to a **Hydrogarden Plot** for the full 160 manpower: 3 FOOD
   slots (a FARM tile with a Hydrogarden), plus Hydroworks' +2 in range. The
@@ -312,6 +313,11 @@ slot until removal completes.
   first day. Every House lands with the Industrial Tooling Manifest and its
   module, which does not raise the next Manifest's price; a House already in
   play without it gets it when the server starts.
+- **Ground and neighbours** (owner decision 2026-12-31): everything can be built
+  on every plot, but a Manufactory gives half more on hills, desert or by ore, a
+  Trade Nexus +3 Coin/day by water, a Farm Plot half a FOOD slot more on grass;
+  each gives more beside its own kind (a Trade Nexus beside Manufactories). Full
+  rule: `docs/game-mechanics.md`, `packages/shared/src/building-site/`.
 - **Town administration:** on top of upkeep, 5 garrisoned towns are free, then every town costs
   0.2 Coin/day for each town past 5, at most 8 each
   (`packages/shared/src/town-administration/`).

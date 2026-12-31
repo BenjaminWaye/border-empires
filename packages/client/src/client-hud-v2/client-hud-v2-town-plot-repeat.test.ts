@@ -139,7 +139,7 @@ describe("building many plot buildings in a town", () => {
     expect(siteKeys()).toContain(townPlotPlacement()!.chosenKey);
     expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 1,800 manpower");
     // What the three do to the town moves with the slider too (2026-12-25 playtest).
-    expect(document.querySelector(".v2t-pick-effect")?.textContent).toBe("Town coin 0 → 6/day (+6)");
+    expect(document.querySelector(".v2t-pick-effect")?.textContent).toBe("Town coin 0 → 7/day (+7)");
     expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 3");
     const framed = siteKeys();
     click('[data-v2-plot-pick="confirm"]');
@@ -182,6 +182,8 @@ describe("building many plot buildings in a town", () => {
     const { sent, opened, click } = setup(false);
     click(ROW);
     click('#v2t-build [data-hud-v2-action="build_manufactory"]');
+    click('[data-v2-plot-pick="confirm"]');
+    click('[data-v2-plot-pick="cancel"]');
     expect(sent).toHaveLength(1);
     // Only the town's menu is reopened for the next press; the plot's menu is never opened or drawn.
     expect(opened).toEqual(["5,5"]);

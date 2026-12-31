@@ -117,6 +117,13 @@ const trackMapTaps = (): void => {
   window.addEventListener("pointercancel", release);
 };
 
+/** Opens a list (Aether, Build) on the tile the bar shows now. */
+export const showDockPanel = (panel: BarPanel): void => {
+  if (!dock) return;
+  dock.panel = panel;
+  paintBar();
+};
+
 export const setDockListener = (next: DockListener): void => {
   listener = next;
   trackMapTaps();

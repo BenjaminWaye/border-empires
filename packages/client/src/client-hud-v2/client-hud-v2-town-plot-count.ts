@@ -2,7 +2,7 @@
 // pulling it frames more of the town's open plots on the map, spreading out from the chosen one
 // (townPlotPickSelection), and the bar shows what that many cost together before anything is built.
 import type { BuildableStructureType } from "@border-empires/shared";
-import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { setTownPlotPlacement, townPlotPickSelection, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import type { TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -76,7 +76,7 @@ const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: num
 export const pickEffectText = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): string => {
   const town = state.tiles.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
-  return town && type ? plotBuildEffectText(state, town, type, count) : "";
+  return town && type ? plotBuildEffectText({ ...state, ordered: pick.ordered }, town, type, count, townPlotPickSelection({ ...pick, count })) : "";
 };
 
 const esc = (text: string): string =>

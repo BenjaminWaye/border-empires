@@ -42,7 +42,7 @@ static func line(text: String, font: Font, color: Color) -> Label:
 	return label
 
 
-static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: Array, choices: Array, gold: float, net_per_minute: float, pending: String, phone: bool, commission: Callable, go := Callable(), town := -1) -> PanelContainer:
+static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: Array, choices: Array, gold: float, net_per_minute: float, pending: String, phone: bool, commission: Callable, go := Callable(), town := -1, sweep := Callable()) -> PanelContainer:
 	var data := HudScreenManifestData
 	var id := String(tech.get("id", ""))
 	var state := data.state_of(tech, owned, choices)
@@ -118,7 +118,10 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 		mid.add_child(line("Next after this: %s Coin" % HudScreenBase.num(after), HudKit.mono_font, HudKit.TAN))
 
 	var button: Button
-	if state == "owned":
+	if state == "owned" and sweep.is_valid() and unlocks.any(func(unlock: Dictionary) -> bool: return unlock["key"] == "survey_sweep"):
+		button = _button("Survey Sweep ›", true, false)
+		button.pressed.connect(sweep)
+	elif state == "owned":
 		button = _button("Commissioned", false, true)
 	elif pending == id:
 		button = _button("Commissioning…", true, true)

@@ -74,25 +74,27 @@ const TOWN_MODIFIER_AGGREGATE_LABELS: Partial<Record<ModifierStructureType, { si
 
 export const townModifierTotalsFromCounts = (
   countsByType: Partial<Record<ModifierStructureType, number>>,
-  ctx: { clearingHouseActive?: boolean; clearingHouseUpliftMult?: number } = {}
+  ctx: { clearingHouseActive?: boolean; clearingHouseUpliftMult?: number; manufactoryStrength?: number } = {}
 ): TownModifierTotal[] => {
   const groups: TownModifierTotal[] = [];
   for (const type of TOWN_MODIFIER_AGGREGATE_TYPES) {
     const count = countsByType[type] ?? 0;
     if (count <= 0) continue;
+    // Manufactories count for more on good ground and beside each other (building-site/ in shared).
+    const worth = type === "MANUFACTORY" ? ctx.manufactoryStrength ?? count : count;
     // Manufactory stacking is nonlinear (each copy is worth more with an
     // active Clearing House) — structureModifiersFor computes the real
     // already-aggregated total from the live count when given this
     // context, rather than a naive per-copy multiply.
     const modifierCtx = type === "MANUFACTORY"
-      ? { tile: { town: { manufactoryCount: count, clearingHouseActive: Boolean(ctx.clearingHouseActive), clearingHouseUpliftMult: ctx.clearingHouseUpliftMult ?? 1 } } }
+      ? { tile: { town: { manufactoryCount: worth, clearingHouseActive: Boolean(ctx.clearingHouseActive), clearingHouseUpliftMult: ctx.clearingHouseUpliftMult ?? 1 } } }
       : CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES.includes(type)
         ? { tile: { converterMode: "EXCHANGE" as const } }
         : {};
     const modifiers: Array<{ statLabel: string; valueText: string; tone: "positive" | "negative" | "neutral" }> = [];
     for (const modifier of structureModifiersFor(type, modifierCtx)) {
       if (!modifier.isTownWide || typeof modifier.rawValue !== "number") continue;
-      const total = Number((modifier.alreadyAggregated ? modifier.rawValue : modifier.rawValue * count).toFixed(4));
+      const total = Number((modifier.alreadyAggregated ? modifier.rawValue : modifier.rawValue * worth).toFixed(4));
       modifiers.push({
         statLabel: modifier.statLabel,
         valueText: modifier.unit === "percent" ? percentLabel(total) : `+${total}`,
