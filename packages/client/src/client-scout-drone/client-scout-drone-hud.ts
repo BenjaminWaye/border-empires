@@ -64,6 +64,8 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
   // Every flight uncovers map, so the card always has something to show, even on open sea (review 2026-11-21).
   if (report.explored) chips.push({ kind: "explored", count: report.explored, label: FIND_LABEL.explored });
   if (report.surveyBounty) chips.push({ kind: "coin", count: report.surveyBounty.coin, label: FIND_LABEL.coin });
+  // First after the tiles: the rarest thing a drone can find.
+  if (report.relics) chips.push({ kind: "relic", count: report.relics, label: plural(FIND_LABEL.relic, report.relics), find: { kind: "relic" } });
   const paid = Math.min(report.paidTowns ?? 0, report.towns);
   if (report.towns > 0) chips.push({ kind: "town", count: report.towns, label: plural(FIND_LABEL.town, report.towns), find: { kind: "town" }, ...(paid > 0 ? { paid } : {}) });
   if (report.docks > 0) chips.push({ kind: "dock", count: report.docks, label: plural(FIND_LABEL.dock, report.docks), find: { kind: "dock" } });

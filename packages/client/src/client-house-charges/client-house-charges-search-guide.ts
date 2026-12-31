@@ -15,7 +15,7 @@ import { correctionSearchDone } from "./client-house-charges-correction-afcs.js"
 export type ChargeSearchCircle = ChargeMapPoint & { radius: number };
 export type ChargeSearchGuide = { circles: ChargeSearchCircle[]; ringDots: ChargeMapPoint[]; linkDots: ChargeMapPoint[] };
 
-type GuideState = Pick<ClientState, "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "tilesRevision">>;
+type GuideState = Pick<ClientState, "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "tilesRevision" | "scoutDronePicking">>;
 
 /** Spacing between dots, in tiles. */
 const RING_DOT_SPACING = 0.75;
@@ -140,9 +140,16 @@ export const houseChargeGuideCentre = (
   return { x: wrap(Math.round(first.x + dx), worldWidth), y: wrap(Math.round(first.y + dy), worldHeight) };
 };
 
-/** The focused charge's rough circles and dotted link; empty without a focus. */
+/** While a drone's stops are picked: where each kept charge says to look. The circle went with its note, so the player
+ * aimed from memory (playtest 2026-12-31, pt-explorer). */
+const pickingGuide = (state: GuideState, worldWidth: number, worldHeight: number): ChargeSearchGuide => {
+  const guides = (state.houseCharges?.charges ?? []).filter((charge) => charge.kept && !charge.held).map((charge) => guideFor(charge, state, worldWidth, worldHeight));
+  return { circles: guides.flatMap((guide) => guide.circles), ringDots: guides.flatMap((guide) => guide.ringDots), linkDots: [] };
+};
+
+/** The focused charge's rough circles and dotted link; with none in focus, the kept charges' circles while a drone is aimed. */
 export const houseChargeSearchGuide = (state: GuideState, worldWidth: number, worldHeight: number): ChargeSearchGuide => {
   const charge = focusedHouseCharge(state);
-  if (!charge) return EMPTY;
+  if (!charge) return state.scoutDronePicking?.active ? pickingGuide(state, worldWidth, worldHeight) : EMPTY;
   return guideFor(charge, state, worldWidth, worldHeight);
 };

@@ -18,6 +18,7 @@ import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-t
 import { fightResultShowing } from "../client-action-markers/client-action-markers.js";
 import { commissionableManifestCost, ownedWithPending } from "../client-hud-v2/client-hud-v2-manifest.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { firstLookRound } from "./client-first-look.js";
 import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteHouseDirections, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
 /** The game state, from installAiEnvoy. */
@@ -84,7 +85,7 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
     },
     // Also while a tile's sheet or a placement is open: an introduction took the taps meant for it (playtest 2026-12-30).
     // Nor over "Your empire fell": the House that took it all wrote "War is terribly expensive" (playtest 2026-12-31).
-    busy: () => gameState.houseLandless === true || busyOnMap(gameState, Date.now()) || mapSheetOpen(document) || fightResultShowing(Date.now()),
+    busy: () => gameState.houseLandless === true || firstLookRound(gameState, Date.now()) || busyOnMap(gameState, Date.now()) || mapSheetOpen(document) || fightResultShowing(Date.now()),
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
       const sheet = document.getElementById("tile-action-menu");

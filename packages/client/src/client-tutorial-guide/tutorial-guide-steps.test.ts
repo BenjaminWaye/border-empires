@@ -231,10 +231,10 @@ describe("tutorial guide steps", () => {
     const allButDiplomacy = new Set(GUIDE_STEPS.filter((s) => s.id !== "diplomacy-truce" && s.id !== "turn-finish").map((s) => s.id));
     expect(evaluateGuide(baseInput({ checklist: footholdDone }), allButDiplomacy)).toEqual(expect.objectContaining({ step: expect.objectContaining({ id: "turn-finish" }) }));
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true }), allButDiplomacy)).toEqual(
-      expect.objectContaining({ title: "A rival House is near: open Diplomacy", anchor: "diplomacy" })
+      expect.objectContaining({ title: "You've met a rival House: open Diplomacy", anchor: "diplomacy" })
     );
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, hudV2: true }), allButDiplomacy)).toEqual(
-      expect.objectContaining({ title: "A rival House is near: open Diplomacy" })
+      expect.objectContaining({ title: "You've met a rival House: open Diplomacy" })
     );
     // Opening Allies before meeting anyone doesn't silently complete it.
     const early = evaluateGuide(baseInput({ checklist: footholdDone, diplomacyUsed: true }), allButDiplomacy);

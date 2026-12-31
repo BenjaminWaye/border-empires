@@ -18,6 +18,8 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
   manpower: '[data-hud-v2-open="manpower"]',
   // The sealed cards; once they have put themselves away, Manage charges on your profile, else the crest that opens it.
   charges: '#house-charges-bubble .hcb-orb, [data-v2-open-charges], .hud-v2-crest',
+  // Still sealed at the map's left edge: while a report or sheet hides them nothing is ringed, for the crest leads elsewhere.
+  chargesCards: '#house-charges-bubble .hcb-orb, [data-v2-open-charges]',
   chargesSave: '[data-house-charges-save]:not([disabled])',
   manifest: '[data-hud-v2-open="manifest"]',
   afc: '[data-hud-v2-open="afc"]',

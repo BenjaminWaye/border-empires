@@ -35,7 +35,7 @@ import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBe
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "trainRegiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "charges" | "chargesCards" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "trainRegiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
 export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
@@ -252,7 +252,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
   {
     id: "diplomacy-truce",
     chapter: "diplomacy",
-    title: () => "A rival House is near: open Diplomacy",
+    title: () => "You've met a rival House: open Diplomacy",
     why: "A truce stops a neighbour attacking you while you grow.",
     // Opening the panel before meeting anyone doesn't count: there was no one to offer a truce to.
     isDone: (i) => i.rivalHouseMet && i.diplomacyUsed,

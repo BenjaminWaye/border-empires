@@ -29,6 +29,7 @@ import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-rou
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
 import { guideRegimentsOf } from "./tutorial-guide-regiments-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
+import { houseChargesUnhandled } from "../client-house-charges/client-house-charges-bubble.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
 import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
@@ -381,6 +382,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     // Above capacity the same number explains the bonus instead ("reserve").
     manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
     chargesStage: guideChargesStage(state, Date.now()),
+    chargesCardsOut: houseChargesUnhandled(state.houseCharges, Date.now(), state.me),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.

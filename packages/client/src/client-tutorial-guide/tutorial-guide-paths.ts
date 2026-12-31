@@ -25,6 +25,9 @@ export const GUIDE_PATHS: readonly GuidePath[] = ["battle", "grow"];
 /** The choice card's step id. */
 export const GUIDE_CHOICE_STEP_ID = "turn-path";
 
+/** The Diplomacy chapter's last step (tutorial-guide-steps.ts). */
+const FEALTY_STEP_ID = "diplomacy-alliance";
+
 /** Saved with the completed steps when the player picks a path. */
 export const GUIDE_PATH_MARKER: Readonly<Record<GuidePath, string>> = { battle: "path-battle", grow: "path-grow" };
 
@@ -109,13 +112,20 @@ export const guideBattleReady = (input: Pick<GuideInput, "camp" | "scout" | "reg
 
 /**
  * The steps in the order they are asked for. With regiments on, a First battle under way comes before the shared
- * steps still left, which follow it; its Finish stays last.
+ * steps still left, which follow it; its Finish stays last. On Grow your town only the fealty step waits, until the
+ * town's own steps are done: the pick led straight to "Swear fealty" (six-player playtest 2026-12-31, pt-oldphone and
+ * pt-grandparent).
  */
 export const guideStepOrder = (steps: readonly GuideStepDef[], input: GuideInput, path: GuidePath | undefined, townTaken: boolean): GuideStepDef[] => {
   const first = (step: GuideStepDef): boolean => {
     if (path === undefined) return step.id === GUIDE_CHOICE_STEP_ID && townTaken && guideBattleReady(input);
     return path === "battle" && input.regiments !== undefined && step.path === "battle" && !step.acknowledge;
   };
+  if (path === "grow") {
+    const fealty = steps.filter((step) => step.id === FEALTY_STEP_ID);
+    const others = steps.filter((step) => step.id !== FEALTY_STEP_ID);
+    return [...others.filter((step) => step.id !== GUIDE_PATH_FINISH.grow), ...fealty, ...others.filter((step) => step.id === GUIDE_PATH_FINISH.grow)];
+  }
   return [...steps.filter(first), ...steps.filter((step) => !first(step))];
 };
 

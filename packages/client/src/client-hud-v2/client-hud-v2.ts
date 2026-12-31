@@ -53,7 +53,7 @@ import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
 import { RELAY_BEACON_TOWARD_ACTION_ID } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { syncHouseChargesBubble } from "../client-house-charges/client-house-charges-bubble.js";
 import { celebrateFoundRegions } from "../client-house-charges/client-house-charges-found.js";
-import { houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
+import { busyOnMap, houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
@@ -313,7 +313,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     pending: isAwaitingFreshPlayer(state, nowMs)
   }));
   syncTreasury(writtenRegion("bar"));
-  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel, fights: state });
+  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel, picking: busyOnMap(state, nowMs), fights: state });
   writeRegion("nav", navHtml(navInputForState(state, ownerColor(state.me), nowMs)));
   writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({

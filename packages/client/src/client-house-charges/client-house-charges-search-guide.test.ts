@@ -95,3 +95,14 @@ describe("Show on map for charges without an exact point", () => {
     }
   });
 });
+
+// Six-player playtest 2026-12-31, pt-explorer: the circle went with its note, so the drone was aimed from memory.
+describe("while a drone's stops are picked", () => {
+  const picking = { active: true, stops: [], bumpAt: 0, shakeAt: 0, launches: 0 };
+  it("shows where every kept charge says to look, with none in focus", () => {
+    const state = { ...stateFor(road), houseChargeFocusId: undefined };
+    expect(houseChargeSearchGuide(state, W, H).circles).toHaveLength(0);
+    expect(houseChargeSearchGuide({ ...state, scoutDronePicking: picking }, W, H).circles).toHaveLength(2);
+    expect(houseChargeSearchGuide({ ...stateFor({ ...road, kept: false }), houseChargeFocusId: undefined, scoutDronePicking: picking }, W, H).circles).toHaveLength(0);
+  });
+});

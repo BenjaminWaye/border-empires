@@ -23,7 +23,7 @@ export const createInitialScoutFindsState = (): ScoutFindsState => ({ scoutDrone
 
 let nextPopId = 1;
 
-const FIND_KINDS: ReadonlySet<string> = new Set(["town", "dock", "waystation", "resource", "empire", "defense"]);
+const FIND_KINDS: ReadonlySet<string> = new Set(["town", "dock", "waystation", "relic", "resource", "empire", "defense"]);
 
 const parseFinds = (value: unknown): ScoutFind[] => {
   if (!Array.isArray(value)) return [];
@@ -90,6 +90,7 @@ export const parseScoutFindingSites = (value: unknown): ScoutFindingSites | unde
     towns: parseTiles(raw.towns),
     docks: parseTiles(raw.docks),
     waystations: parseTiles(raw.waystations),
+    ...(raw.relics ? { relics: parseTiles(raw.relics) } : {}),
     planetaryDefense: parseTiles(raw.planetaryDefense),
     resources: parseKeyed(raw.resources),
     empires: parseKeyed(raw.empires)
@@ -104,6 +105,7 @@ export const scoutSitesFor = (sites: ScoutFindingSites | undefined, kind: ScoutF
     case "dock": return sites.docks;
     case "waystation": return sites.waystations;
     case "defense": return sites.planetaryDefense;
+    case "relic": return sites.relics ?? [];
     case "resource": return resource ? sites.resources[resource] ?? [] : Object.values(sites.resources).flat();
     case "empire": return Object.values(sites.empires).map((tiles) => tiles[0]).filter((tile): tile is ScoutFindingTile => Boolean(tile));
   }

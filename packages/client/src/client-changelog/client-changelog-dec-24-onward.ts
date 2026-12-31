@@ -1,3 +1,4 @@
+import { NEW_HOUSE_PEACE_ENTRY } from "./client-changelog-new-house-peace.js";
 import { POPUP_TAPS_ENTRY } from "./client-changelog-popup-taps.js";
 import { WAYSTATION_BOTH_FINDS_ENTRY } from "./client-changelog-waystation-both-finds.js";
 import { RUN11_CLARITY_ENTRY } from "./client-changelog-run11-clarity.js";
@@ -283,5 +284,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   RUN13_MESSAGES_ENTRY,
   POPUP_TAPS_ENTRY,
   TOWN_UPKEEP_ENTRY,
-  BUILDING_GROUND_ENTRY
+  BUILDING_GROUND_ENTRY,
+  NEW_HOUSE_PEACE_ENTRY
 ];

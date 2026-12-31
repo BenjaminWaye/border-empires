@@ -110,3 +110,12 @@ describe("Integrity drop ribbon tip", () => {
     expect(slot.hidden).toBe(true);
   });
 });
+
+// Six-player playtest 2026-12-31, pt-warlord: the tip lay over the first line of what "Attack…" had to say.
+describe("Integrity tip while picking on the map", () => {
+  it("waits until the player is done picking", () => {
+    const t = freshTrack();
+    expect(integrityDropTipVisible(noticeAt(AT), { ...onMap(AT), picking: true }, t)).toBe(false);
+    expect(integrityDropTipVisible(noticeAt(AT), onMap(AT + 1_000), t)).toBe(true);
+  });
+});

@@ -1,0 +1,20 @@
+// Owner, 2026-12-31: one price for empty land, and 48 hours in which a new House's first town and AFC can't be taken.
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+
+export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
+  createdAt: 1798744637036,
+  introducedIn: "2026.12.31",
+  title: "Peace for new Houses, and one price for empty land",
+  why: "A House that grew in peace could lose everything on its first night, and armies ran out of manpower on empty land before they met an enemy.",
+  changes: [
+    "Claiming empty land costs 10 manpower a tile wherever it is, by hand or on a march: it no longer costs more the further you are from home",
+    "Expansion Doctrine now halves the whole price of claiming land, to 5",
+    "Nobody can take a new House's first town or AFC for 48 hours. It ends early if you attack another House, and the game asks before you do",
+    "A rival's first letter waits until you have had a look at your own land",
+    "Drone reports name the relics they flew over, first of all their finds",
+    "Your charges' search circles stay on the map while you pick a drone's stops",
+    "Choosing Grow your town in the guide goes to your town, not to swearing fealty",
+    "The guide rings your sealed House charges, not your crest, while a drone report covers them",
+    "The Integrity note waits while you are picking a target on the map"
+  ]
+};

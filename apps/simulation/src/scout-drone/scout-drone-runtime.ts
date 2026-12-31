@@ -251,7 +251,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     const survey = deps.isExplored ? paySurveyBounty(deps.players().get(active.playerId), found) : undefined;
     const report: ScoutReportFindings = survey ? { ...found, surveyBounty: survey.bounty } : found;
     const { targetX, targetY, blockedByPlayerId } = active.flight;
-    const foundSomething = report.towns + report.docks + report.waystations + report.resourceTiles + report.planetaryDefenseTiles + report.empiresSighted.length > 0;
+    const foundSomething = report.towns + report.docks + report.waystations + (report.relics ?? 0) + report.resourceTiles + report.planetaryDefenseTiles + report.empiresSighted.length > 0;
     const lastLogged = lastReportActivityAt.get(active.playerId);
     if ((foundSomething || blockedByPlayerId) && (lastLogged === undefined || nowMs - lastLogged >= SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS)) {
       if (!lastReportActivityAt.has(active.playerId) && lastReportActivityAt.size >= SCOUT_SIGHTED_MAX_COOLDOWN_ENTRIES) {

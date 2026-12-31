@@ -35,6 +35,8 @@ export type TipContext = {
   /** On the map with the bar showing and the browser tab visible. */
   readonly canSee: boolean;
   readonly activePanel: ClientState["activePanel"];
+  /** Picking a tile on the map: the tip covered the words that say what to tap (playtest 2026-12-31, pt-warlord). */
+  readonly picking?: boolean;
   /** The player's strikes: the tip waits while one of their own fights is on the map. */
   readonly fights?: Pick<ClientState, "outgoingMusterAttacksByTile">;
 };
@@ -45,7 +47,7 @@ export const integrityDropTipVisible = (notice: IntegrityDropNotice | undefined,
   const tip = trackFor(notice, t);
   // The panel already shows the "Why it fell" card: the tip has done its job.
   if (ctx.activePanel === INTEGRITY_PANEL) tip.dismissed = true;
-  if (tip.dismissed || !ctx.canSee || watchingOwnFight(ctx.fights, ctx.nowMs)) return false;
+  if (tip.dismissed || !ctx.canSee || ctx.picking || watchingOwnFight(ctx.fights, ctx.nowMs)) return false;
   if (tip.shownFrom === undefined) {
     if (ctx.nowMs - notice.at >= INTEGRITY_TIP_STALE_MS) return false;
     tip.shownFrom = ctx.nowMs;

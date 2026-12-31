@@ -132,6 +132,7 @@ const parseScoutReport = (value: unknown): ScoutReport | undefined => {
     towns: count(raw.towns),
     docks: count(raw.docks),
     waystations: count(raw.waystations),
+    ...(count(raw.relics) > 0 ? { relics: count(raw.relics) } : {}),
     resourceTiles: count(raw.resourceTiles),
     resourcesSighted: readScoutResourceCounts(raw.resourcesSighted),
     planetaryDefenseTiles: count(raw.planetaryDefenseTiles),
@@ -158,6 +159,7 @@ export const scoutFindingParts = (findings: ScoutReportFindings, nameOf: (player
   const add = (text: string, tiles: ScoutFindingTile[] | undefined): void => {
     parts.push({ text, tiles: tiles ?? [] });
   };
+  if (findings.relics) add(plural(findings.relics, "relic"), sites?.relics);
   if (findings.towns > 0) add(plural(findings.towns, "town"), sites?.towns);
   if (findings.docks > 0) add(plural(findings.docks, "dock"), sites?.docks);
   if (findings.waystations > 0) add(plural(findings.waystations, "waystation"), sites?.waystations);

@@ -34,6 +34,8 @@ export type GuideInput = {
   manpowerExplained?: boolean;
   /** How far the House Charges keep choice has got (tutorial-guide-charges-step.ts). Unset: nothing to choose. */
   chargesStage?: GuideChargesStage;
+  /** The sealed cards wait at the map's left edge (or are only hidden for a moment): the crest is not the way to them. */
+  chargesCardsOut?: boolean;
   activityDashboardOpen: boolean;
   /** The new desktop HUD is active: the Activity dashboard is its Chronicle. */
   hudV2: boolean;

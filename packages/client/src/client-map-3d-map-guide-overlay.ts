@@ -77,7 +77,7 @@ const disposeDotMesh = (mesh: InstancedMesh): void => {
 };
 
 export type MapGuideScenePoint = OnboardingChecklistHighlightTile;
-export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision">> & OrderMarksState;
+export type MapGuideState = Pick<ClientState, "onboardingHighlightTiles" | "houseCharges" | "houseChargeFocusId" | "tiles" | "me"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "garrisonMany" | "tilesRevision" | "scoutDronePicking">> & OrderMarksState;
 
 export type MapGuideOverlay = {
   /**

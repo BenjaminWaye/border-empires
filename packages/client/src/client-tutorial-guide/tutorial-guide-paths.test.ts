@@ -315,3 +315,19 @@ describe("the choice card in the corner", () => {
     expect(hintsSettingsFieldHtml(EMAIL)).not.toContain("data-settings-guide-path");
   });
 });
+
+// Six-player playtest 2026-12-31, pt-oldphone and pt-grandparent: "Grow your town" led straight to "Swear fealty".
+describe("Grow your town picked with shared steps left", () => {
+  beforeEach(() => applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 0, regiments: [] }, 0));
+  afterEach(() => resetClientRegiments());
+
+  it("goes to the town first, and to the shared steps before its Finish", () => {
+    const regiments = { onFlags: 0, coming: 0, waiting: true, owned: 1, flagTiles: [] };
+    const done = new Set([...beforeChoice(), "path-grow"]);
+    done.delete("diplomacy-alliance");
+    const met = { rivalHouseMet: true, diplomacyUsed: true, truceStage: "active" as const, regiments };
+    expect(evaluateGuide(input({ ...met, ...growWith({}) }), done)).toMatchObject({ chapterTitle: "Grow your town" });
+    for (const step of GUIDE_STEPS) if (step.path === "grow" && !step.acknowledge) done.add(step.id);
+    expect(evaluateGuide(input({ ...met, ...growWith({}) }), done)).toMatchObject({ step: { id: "diplomacy-alliance" } });
+  });
+});

@@ -81,7 +81,9 @@ export const GUIDE_CHARGES_STEP: GuideStepDef = {
     const stage = stageOf(i);
     // With the cards open any of them may be picked, and the way in to them is behind the panel.
     if (stage === "choosing" || stage === "picking") return undefined;
-    return stage === "save" ? "chargesSave" : "charges";
+    if (stage === "save") return "chargesSave";
+    // The crest was ringed while a drone report hid the cards, and led to a profile page (playtest 2026-12-31, pt-oldphone).
+    return i.chargesCardsOut ? "chargesCards" : "charges";
   }
 };
 
