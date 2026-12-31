@@ -65,6 +65,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Regiments on your flag defend its tile and your garrisoned land within 3 tiles, so a flag on frontier land no longer falls to one cheap attack",
     "A marching army takes its flag with it: it moves onto each tile it wins, regroups there for a minute, then goes on by itself, and stays to hold the target",
     "Reinforcements follow a marching flag to where it stands now, and the march's arrival time counts the regrouping",
+    "Taking land nobody held is reported as that, not as a Victory",
     "The guide offers First battle as soon as you have a regiment and a camp in reach",
     "On an island that is all yours, the guide points to the dock",
     "A town's name on the map shows how many regiments wait in it",

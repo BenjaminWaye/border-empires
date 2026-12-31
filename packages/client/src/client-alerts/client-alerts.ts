@@ -1,3 +1,4 @@
+import { tookUndefendedLand } from "../client-regiments/client-regiments-undefended.js";
 import { FRONTIER_CLAIM_COST, spendableCoin, PLANETARY_DEFENSE_DISPLAY_NAME } from "@border-empires/shared";
 import { prettyToken } from "../client-app-runtime-utils.js";
 import { formatGoldAmount } from "../client-constants.js";
@@ -421,9 +422,12 @@ export const combatResolutionAlert = (
   const manpowerLossDetail = typeof manpowerLoss === "number" ? ` Lost ${manpowerLoss} manpower.` : "";
   if (attackerWon) {
     const plunderDetail = plunderSummary(msg, deps);
+    const undefended = tookUndefendedLand(msg, context?.targetTileBefore);
     return {
-      title: "Victory",
-      detail: `${targetLabel} was conquered from ${targetOwnerName}.${plunderDetail ?? ""}${manpowerLossDetail}`,
+      title: undefended ? "Undefended land taken" : "Victory",
+      detail: undefended
+        ? `${targetLabel} was taken from ${targetOwnerName}. Nobody held it: your most worn regiment lost ${manpowerLoss}.${plunderDetail ?? ""}`
+        : `${targetLabel} was conquered from ${targetOwnerName}.${plunderDetail ?? ""}${manpowerLossDetail}`,
       tone: "success",
       ...(target ? { focusX: target.x, focusY: target.y, actionLabel: "Center" } : {}),
       ...(typeof manpowerLoss === "number" ? { manpowerLoss } : {})
