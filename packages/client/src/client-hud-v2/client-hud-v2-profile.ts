@@ -4,6 +4,7 @@
 // (career stats, galactic holdings, public pacts), which keeps fetching while
 // its own overlay stays hidden under the new HUD.
 
+import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { profileCrestHtml, type ProfileCrestFields } from "./client-hud-v2-profile-crest.js";
 import { profileCourtHtml, type ProfileCourt } from "./client-hud-v2-profile-court.js";
 import { leaderboardScoreParts, type LeaderboardOverallEntry } from "@border-empires/game-domain";
@@ -153,6 +154,7 @@ const statsHtml = (entry: LeaderboardOverallEntry | undefined, combat: ProfileCo
     ${coin}
     ${card("Manifests", v((e) => int(e.techs)))}
     ${card("Manpower cap", v((e) => int(e.manpowerCap)))}
+    ${clientRegiments() ? card("Regiments", v((e) => int(e.regiments ?? 0)), "Trained regiments, not counting those inside forts") : ""}
     ${combat ? combatStatCardsHtml(combat) : ""}
   </div>`;
 };

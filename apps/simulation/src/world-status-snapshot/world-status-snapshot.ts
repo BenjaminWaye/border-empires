@@ -64,6 +64,7 @@ export const buildWorldStatusSnapshot = (
         incomePerMinute,
         techs: techCount,
         manpowerCap,
+        ...(player.regimentsPaidFor ? { regiments: player.regimentsPaidFor } : {}),
         score: leaderboardScoreFor(settledTileCount, incomePerMinute, techCount)
       };
     })
@@ -146,6 +147,7 @@ export const buildLeaderboardFromPlayers = (
         incomePerMinute,
         techs: techCount,
         manpowerCap,
+        ...(player.regimentsPaidFor ? { regiments: player.regimentsPaidFor } : {}),
         score: leaderboardScoreFor(settledTileCount, incomePerMinute, techCount)
       };
     })

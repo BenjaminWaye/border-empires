@@ -4,6 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { LOST_FIGHT_LABEL, showActionMarker, showWinMarker } from "../client-action-markers/client-action-markers.js";
+import { battlePlace } from "../client-battle-banner/client-battle-place.js";
 import { noteBattleEnd, takeFightOdds } from "../client-battle-banner/client-battle-banner.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
@@ -119,10 +120,6 @@ export const firstShowingOfCombatResult = (state: object, commandId: unknown): b
   if (shownResultIds.size > SHOWN_RESULT_CAP) shownResultIds.delete(shownResultIds.values().next().value as string);
   return true;
 };
-
-/** What the banner calls the ground fought over; "" for a plain garrisoned tile. */
-const battlePlace = (tile: Tile): string =>
-  isPlanetaryDefenseCampTile(tile) ? (tile.town?.name ?? "Insurgent camp") : tile.town?.populationTier === "SETTLEMENT" ? "The settlement" : tile.town ? tile.town.name || "The town" : tile.afc ? "The AFC" : tile.fort ? "The fort" : "";
 
 /** With regiments on, a fight over garrisoned ground ends on the battle banner (client-battle-banner.ts). */
 const noteBannerBattle = (state: ClientState, msg: Record<string, unknown>, tile: Tile | undefined, defenderOwnerId: string | undefined, odds: number | undefined): void => {

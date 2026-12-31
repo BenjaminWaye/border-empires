@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { battleSides } from "./client-hud-v2-battle-runtime.js";
+import { battleSides, noOddsReason } from "./client-hud-v2-battle-runtime.js";
 
 const css = readFileSync(new URL("./client-hud-v2-compact-screens.css", import.meta.url), "utf8");
 /** Every block for `selector`, joined; fails when there is none, so a renamed selector cannot pass by default. */
@@ -66,5 +66,15 @@ describe("battle side cards", () => {
 
   it("names an unknown defender Defender", () => {
     expect(battleSides(deps({ me: "Me" }), { tileKey: "4,5", defenderId: "ghost" }).them.name).toBe("Defender");
+  });
+});
+
+// Six-player playtest 2026-12-31 (pt-oldphone): a refused preview read "Reading the odds…" for good.
+describe("no odds on the battle screen", () => {
+  const state = (preview: object | undefined): Parameters<typeof noOddsReason>[0] => ({ tiles: new Map(), attackPreview: preview }) as never;
+  it("says so when the server refused them, and waits otherwise", () => {
+    expect(noOddsReason(state({ fromKey: "1,1", toKey: "4,5", valid: false }), "4,5")).toBe("No odds from here.");
+    expect(noOddsReason(state({ fromKey: "1,1", toKey: "9,9", valid: false }), "4,5")).toBeUndefined();
+    expect(noOddsReason(state(undefined), "4,5")).toBeUndefined();
   });
 });

@@ -53,6 +53,20 @@ export const takeFightOdds = (target: { x: number; y: number }): number | undefi
 
 let battles: Array<BannerBattle & { at: number }> = [];
 let shownFrom: number | undefined;
+
+/** A flag's fight under way. A march takes minutes and its fight 15 seconds, so players missed their own battle (six-player playtest 2026-12-31: three of six). */
+export type BannerFight = { x: number; y: number; place: string; odds?: number | undefined; /** The regiments reach the ground. */ startsAt?: number | undefined; endsAt: number };
+let fight: BannerFight | undefined;
+let fightNotedAt = -Infinity;
+/** Plain garrisoned tiles fall one after another on a march: only the first of a sweep is announced. */
+export const FIGHT_SWEEP_MS = 2 * 60_000;
+
+export const noteFightStart = (next: BannerFight, nowMs = Date.now()): void => {
+  const sweeping = nowMs - fightNotedAt < FIGHT_SWEEP_MS;
+  fightNotedAt = nowMs;
+  if (!next.place && sweeping) return;
+  fight = next;
+};
 let rankUps: string[] = [];
 const MAX_RANK_UPS = 3;
 
@@ -63,6 +77,7 @@ export const noteRankUp = (text: string): void => {
 
 /** Adds a battle's end, or fills in one already there: the fight's result and the battle's report come separately. */
 export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void => {
+  if (fight?.x === battle.x && fight.y === battle.y) fight = undefined;
   const known = battles.find((b) => b.x === battle.x && b.y === battle.y && b.end === battle.end && nowMs - b.at < BATTLE_BANNER_MS);
   if (known) {
     known.place = known.place || battle.place;
@@ -76,10 +91,21 @@ export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void =>
   battles = [...battles, { ...battle, at: nowMs }].slice(-MAX_BATTLES);
 };
 
-export const dismissBattleBanner = (): void => {
+const clearEnded = (): void => {
   battles = [];
   rankUps = [];
   shownFrom = undefined;
+};
+
+/** A tap: what is up goes; the sweep it belongs to stays announced. */
+const dismissShown = (): void => {
+  clearEnded();
+  fight = undefined;
+};
+
+export const dismissBattleBanner = (): void => {
+  dismissShown();
+  fightNotedAt = -Infinity;
 };
 
 const at = (battle: BannerBattle): string => battle.place || `(${battle.x}, ${battle.y})`;
@@ -120,12 +146,25 @@ export const battleBannerText = (list: readonly BannerBattle[], ranks: readonly 
 
 /** The battles to show now; starts the banner's clock on the first frame the player can see it. */
 const visibleBattles = (nowMs: number, canSee: boolean): readonly BannerBattle[] => {
-  if (shownFrom !== undefined && nowMs - shownFrom >= BATTLE_BANNER_MS) dismissBattleBanner();
+  if (shownFrom !== undefined && nowMs - shownFrom >= BATTLE_BANNER_MS) clearEnded();
   if (shownFrom === undefined) battles = battles.filter((b) => nowMs - b.at < BATTLE_BANNER_STALE_MS);
   if (!canSee || battles.length === 0) return [];
   shownFrom ??= nowMs;
   return battles;
 };
+
+/** The fight to announce now; a battle that ended goes first. */
+const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined => {
+  if (fight && nowMs >= fight.endsAt) fight = undefined;
+  return canSee && fight && nowMs >= (fight.startsAt ?? 0) ? fight : undefined;
+};
+
+export const fightBannerText = (now: BannerFight): { title: string; line: string; detail: string; tone: "won" } => ({
+  title: "Battle joined",
+  line: now.place || `(${now.x}, ${now.y})`,
+  detail: `${now.odds === undefined ? "" : `Odds ${Math.min(99, Math.max(1, Math.round(now.odds * 100)))}% · `}${now.odds === undefined ? "Tap" : "tap"} to watch`,
+  tone: "won"
+});
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -136,17 +175,18 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
   const host = doc.getElementById("hud-v2-bar")?.parentElement;
   if (!host) return;
   const list = visibleBattles(nowMs, canSee);
-  const text = battleBannerText(list, rankUps);
+  const started = list.length > 0 ? undefined : visibleFight(nowMs, canSee);
+  const text = started ? fightBannerText(started) : battleBannerText(list, rankUps);
   let slot = doc.getElementById(SLOT_ID);
   if (!slot) {
     if (!text) return;
     slot = doc.createElement("div");
     slot.id = SLOT_ID;
     slot.setAttribute("role", "status");
-    slot.addEventListener("click", () => setTimeout(dismissBattleBanner, 0));
+    slot.addEventListener("click", () => setTimeout(dismissShown, 0));
     host.append(slot);
   }
-  const last = list[list.length - 1];
+  const last = started ?? list[list.length - 1];
   const html = text && last
     ? `<button type="button" class="battle-banner battle-banner-${text.tone}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span><span class="battle-banner-detail">${esc(text.detail)}</span></button>`
     : "";

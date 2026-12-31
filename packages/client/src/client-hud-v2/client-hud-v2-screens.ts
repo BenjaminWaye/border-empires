@@ -30,7 +30,7 @@ import { coinShortText } from "./client-hud-v2-next-step.js";
 import { sweepTower } from "./client-hud-v2-sweep-pointer.js";
 import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
-import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
+import { MANIFEST_JUMP_HTML, MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
 import { clientManifestSlotNeeds } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestClick, revealManifestSelection } from "./client-hud-v2-manifest-click.js";
 import { forgetSeenEmpireTile, hasSeenEmpireTile, nearestSeenEmpireTile } from "../client-empire-map-focus/client-empire-map-focus.js";
@@ -168,7 +168,7 @@ const renderManifest = (deps: HudV2Deps): void => {
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
   const opening = bodyMode !== "manifest";
   if (opening) {
-    writeHtml("v2s-body", `<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
+    writeHtml("v2s-body", `${MANIFEST_JUMP_HTML}<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
     bodyMode = "manifest";
     forgetWritten("v2m-scroll", "v2m-detail");
   }

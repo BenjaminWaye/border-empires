@@ -167,6 +167,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The March sheet and your flags warn when hurt regiments can't heal there",
     "The Houses around you now keep regiments at home and on their flags",
     "Tap a rival's land to see how many regiments its flag holds and how many defend it",
+    "A House's profile counts its regiments",
+    "When your flag starts a fight, a banner says so with its odds: tap it to watch",
+    "An attack that calls or trains regiments also names the ones already on the flag",
     "The battle banner also says what the other side lost, and which regiment earned a new rank",
     "A flag with one regiment beside an enemy warns that it can be attacked",
     "On the staging server only, to try it out"

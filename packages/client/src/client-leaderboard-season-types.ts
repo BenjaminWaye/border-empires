@@ -1,7 +1,7 @@
 // Leaderboard/season-summary/mission view types moved out of client-types.ts
 // (file-line cap) -- re-exported there so existing importers of that path
 // don't need to change. Same pattern as client-tile-menu-types.ts.
-export type LeaderboardOverallEntry = { id: string; name: string; tiles: number; incomePerMinute: number; techs: number; manpowerCap: number; score: number; rank: number };
+export type LeaderboardOverallEntry = { id: string; name: string; tiles: number; incomePerMinute: number; techs: number; manpowerCap: number; regiments?: number; score: number; rank: number };
 export type LeaderboardMetricEntry = { id: string; name: string; value: number; rank: number };
 
 export type SeasonStatsView = {

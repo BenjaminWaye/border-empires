@@ -1,5 +1,7 @@
-import { noteFightOdds } from "../client-battle-banner/client-battle-banner.js";
+import { battlePlace } from "../client-battle-banner/client-battle-place.js";
+import { noteFightOdds, noteFightStart } from "../client-battle-banner/client-battle-banner.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { CaptureCombatSnapshot } from "../client-types.js";
 import { trackMarchStrikeStart } from "../client-march-summary/client-march-strike-flags.js";
 
@@ -166,7 +168,10 @@ export const handleMusterAdvanceCombatStart = (
   const musterOrigin = msg.musterOrigin as { x: number; y: number } | undefined;
   const lockedWinChance = (msg.result as { winChance?: unknown } | undefined)?.winChance;
   if (target && origin && typeof resolvesAt === "number") {
-    noteFightOdds(target, typeof lockedWinChance === "number" ? lockedWinChance : undefined);
+    const odds = typeof lockedWinChance === "number" ? lockedWinChance : undefined;
+    noteFightOdds(target, odds);
+    const ground = state.tiles?.get(keyFor(target.x, target.y));
+    if (ground?.ownerId && ground.ownershipState === "SETTLED" && flagsFillFromRegimentsOnly()) noteFightStart({ ...target, place: battlePlace(ground), odds, startsAt: typeof transitEndsAt === "number" ? transitEndsAt : undefined, endsAt: resolvesAt });
     state.outgoingMusterAttacksByTile.set(keyFor(target.x, target.y), {
       originX: origin.x, originY: origin.y, targetX: target.x, targetY: target.y, resolvesAt,
       // The server rolls the fight when it accepts the attack; this is the exact odds it used.

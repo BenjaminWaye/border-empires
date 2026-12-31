@@ -20,6 +20,12 @@ describe("phone layout at 375x667", () => {
     expect(rulesFor(screens, "body.hud-v2-compact .v2l-sort")).toContain("white-space: normal");
   });
 
+  it("keeps Confirm attack and Back pinned at the panel's foot, and shows the branch buttons only on phones", () => {
+    expect(rulesFor(screens, "body.hud-v2-compact .v2b-panel-actions")).toMatch(/position: sticky; bottom: 0; background: rgb/);
+    expect(rulesFor(screens, "body.hud-v2-compact .v2m-jump")).toContain("display: flex");
+    expect(rulesFor(read("./client-hud-v2-screens.css"), ".v2m-jump")).toBe("display: none;");
+  });
+
   // Owner screenshot, 2026-12-27: "41" hid the Chronicle icon, and the Towns list left an empty band under its header.
   it("keeps tab badges small and starts the Towns list under its one header line", () => {
     expect(rulesFor(compact, "body.hud-v2-compact .hud-v2-bubble-badge")).toContain("height: 15px");

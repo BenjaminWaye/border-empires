@@ -78,15 +78,17 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
 
 const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
 
-/** "Sends 2 of 3 regiments", or "Calls 1 regiment, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
+/** "Sends 2 of 3 regiments", or "1 regiment on the flag, calls 1, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
 export const regimentCallLine = (plan: RegimentCallPlan): string => {
   if (plan.here >= plan.need) return `Sends ${plan.need} of ${regimentsText(plan.here)}`;
   if (plan.missing > 0) return "";
   // The first number says what it counts ("Trains 3 · here in…": three what? — playtest 2026-12-29).
+  // Those already on the flag come first, or it read as paying for all of them (six-player playtest 2026-12-31, pt-oldphone).
   const parts = [
-    plan.bound > 0 ? `${regimentsText(plan.bound)} on the way` : "",
-    plan.call.length > 0 ? `calls ${plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
-    plan.train.length > 0 ? `trains ${plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
+    plan.here > 0 ? `${regimentsText(plan.here)} on the flag` : "",
+    plan.bound > 0 ? `${plan.here > 0 ? plan.bound : regimentsText(plan.bound)} on the way` : "",
+    plan.call.length > 0 ? `calls ${plan.here + plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
+    plan.train.length > 0 ? `trains ${plan.here + plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
   ].filter(Boolean).join(", ");
   return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · at the flag in ${regimentTimeLeft(plan.readyInMs)}`;
 };

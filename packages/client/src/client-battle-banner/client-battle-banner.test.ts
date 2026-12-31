@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
+import { handleMusterAdvanceCombatStart } from "../client-siege-tracking/client-siege-tracking.js";
 import type { Tile } from "../client-types.js";
-import { BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
+import { BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
 
 const battle = (extra: Partial<BannerBattle> = {}): BannerBattle => ({ x: 5, y: 6, end: "won", place: "Insurgent camp", loss: 30, coin: 25, odds: 0.67, ...extra });
 
@@ -54,6 +55,53 @@ describe("the battle banner", () => {
     syncBattleBanner(document, false, 2_000);
     syncBattleBanner(document, true, 5 * 60_000);
     expect(shown()).toContain("Insurgent camp taken");
+  });
+
+  // Six-player playtest 2026-12-31: three of six gave the order and never saw their battle (15 seconds after minutes of marching).
+  describe("a fight that starts", () => {
+    const start = (x: number, place: string, at: number): void => noteFightStart({ x, y: 6, place, odds: 0.89, endsAt: at + 15_000 }, at);
+
+    it("is announced with its odds and a tap that shows it, until it ends", () => {
+      start(5, "Insurgent camp", 1_000);
+      syncBattleBanner(document, true, 2_000);
+      expect(shown()).toBe("Battle joinedInsurgent campOdds 89% · tap to watch");
+      expect(document.querySelector<HTMLElement>("#battle-banner button")?.dataset.hudV2FocusX).toBe("5");
+      noteBattleEnd(battle(), 15_500);
+      syncBattleBanner(document, true, 15_600);
+      expect(shown()).toContain("Victory");
+      syncBattleBanner(document, true, 15_600 + BATTLE_BANNER_MS);
+      expect(shown()).toBeUndefined();
+    });
+
+    it("announces only the first plain tile of a sweep, and every named place", () => {
+      start(5, "", 1_000);
+      noteBattleEnd(battle({ place: "" }), 16_000);
+      syncBattleBanner(document, true, 16_000);
+      syncBattleBanner(document, true, 16_000 + BATTLE_BANNER_MS);
+      start(6, "", 26_000);
+      syncBattleBanner(document, true, 26_100);
+      expect(shown()).toBeUndefined();
+      start(7, "Hobble", 42_000);
+      syncBattleBanner(document, true, 42_100);
+      expect(shown()).toContain("Hobble");
+    });
+
+    it("waits for a flag's regiments to reach garrisoned ground, with regiments on", () => {
+      const now = Date.now();
+      const state = createInitialState();
+      state.me = "me";
+      state.tiles.set("5,6", { x: 5, y: 6, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", fort: { ownerId: "ai-1", status: "active" } } as Tile);
+      const combatStart = (): boolean => handleMusterAdvanceCombatStart(state, (x, y) => `${x},${y}`, { commandId: "territory-auto:muster-march:1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, musterOrigin: { x: 2, y: 6 }, transitEndsAt: now + 4_000, resolvesAt: now + 19_000, result: { winChance: 0.7 } });
+      combatStart();
+      syncBattleBanner(document, true, now + 5_000);
+      expect(shown()).toBeUndefined();
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+      combatStart();
+      syncBattleBanner(document, true, now + 1_000);
+      expect(shown()).toBeUndefined();
+      syncBattleBanner(document, true, now + 5_000);
+      expect(shown()).toContain("The fort");
+    });
   });
 
   const result = (tile: Partial<Tile>, attackerWon = true): void => {

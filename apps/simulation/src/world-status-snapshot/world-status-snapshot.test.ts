@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import type { SimulationRuntime } from "../runtime/runtime.js";
-import { buildWorldStatusSnapshot } from "./world-status-snapshot.js";
+import { buildLeaderboardFromPlayers, buildWorldStatusSnapshot } from "./world-status-snapshot.js";
 
 describe("buildWorldStatusSnapshot", () => {
+  it("counts each House's regiments in both leaderboards, and leaves them out with none", () => {
+    const player = (id: string, regimentsPaidFor?: number) => ({ id, name: id, points: 1, incomePerMinute: 0.01, settledTileCount: 1, techIds: [], allies: [], vision: 1, visionRadiusBonus: 0, territoryTileKeys: [] as string[], ...(regimentsPaidFor ? { regimentsPaidFor } : {}) });
+    const state = { tiles: [], players: [player("a", 4), player("b")], pendingSettlements: [], activeLocks: [] } as unknown as ReturnType<SimulationRuntime["exportState"]>;
+    for (const { overall } of [buildWorldStatusSnapshot("a", state).leaderboard, buildLeaderboardFromPlayers(state.players)]) {
+      expect(overall.find((entry) => entry.id === "a")?.regiments).toBe(4);
+      expect(overall.find((entry) => entry.id === "b")).not.toHaveProperty("regiments");
+    }
+  });
+
   // Regression: an AI record repaired from tile ownership is named by its id; show its seasonal name, not "AI 13".
   it("names AIs with no real stored name by their seasonal name", () => {
     const aiPlayer = (id: string, name: string) => ({

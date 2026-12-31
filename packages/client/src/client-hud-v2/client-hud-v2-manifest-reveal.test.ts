@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { revealPickedCard } from "./client-hud-v2-manifest-click.js";
+import { screen } from "./client-hud-v2-context.js";
+import { manifestClick, revealPickedCard } from "./client-hud-v2-manifest-click.js";
 
 // Playtest Run 6: on a very short screen the picked item's card sits below the tree, so a pick changed nothing in view.
 const setUp = (scrollHeight: number, clientHeight: number, overflowY: string) => {
@@ -30,5 +31,19 @@ describe("picking a Manifest item", () => {
     const fixed = setUp(700, 196, "visible");
     revealPickedCard();
     expect(fixed).not.toHaveBeenCalled();
+  });
+});
+
+describe("the branch buttons above the tree", () => {
+  it("open a folded branch and bring it into view", () => {
+    document.body.innerHTML = `<button data-v2-manifest-jump="war"></button><button data-v2-manifest-lane="war"></button>`;
+    const scrolled = vi.fn();
+    document.querySelector("[data-v2-manifest-lane]")!.scrollIntoView = scrolled;
+    screen.manifestClosedLanes.add("war");
+    const rerender = vi.fn();
+    expect(manifestClick({} as never, document.querySelector("[data-v2-manifest-jump]")!, rerender, () => undefined)).toBe(true);
+    expect(rerender).toHaveBeenCalledTimes(1);
+    expect(screen.manifestClosedLanes.has("war")).toBe(false);
+    expect(scrolled).toHaveBeenCalledWith({ block: "start", inline: "start" });
   });
 });

@@ -81,6 +81,8 @@ export type LeaderboardOverallEntry = {
   incomePerMinute: number;
   techs: number;
   manpowerCap: number;
+  /** Trained regiments outside forts; absent with none. */
+  regiments?: number;
   score: number;
   rank: number;
 };

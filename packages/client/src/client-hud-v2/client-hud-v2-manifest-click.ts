@@ -36,6 +36,12 @@ export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => 
     rerender();
     return true;
   }
+  const jump = target.closest<HTMLElement>("[data-v2-manifest-jump]")?.dataset.v2ManifestJump;
+  if (jump) {
+    if (screen.manifestClosedLanes.delete(jump)) rerender();
+    document.querySelector(`[data-v2-manifest-lane="${jump}"]`)?.scrollIntoView({ block: "start", inline: "start" });
+    return true;
+  }
   const pick = target.closest<HTMLElement>("[data-v2-manifest-select]");
   if (pick) {
     screen.manifestSelectedId = pick.dataset.v2ManifestSelect ?? "";

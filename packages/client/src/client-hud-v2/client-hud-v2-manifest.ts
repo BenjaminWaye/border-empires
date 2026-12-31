@@ -372,4 +372,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
     ${button}`;
 };
 
+/** Straight to a branch: on a phone the tree shows two or three rows, and War sits off screen (six-player playtest 2026-12-31, pt-warlord). */
+export const MANIFEST_JUMP_HTML = `<nav class="v2m-jump" aria-label="Go to a branch">${LANES.map(([branch, label]) => `<button type="button" class="v2m-jump-btn" data-v2-manifest-jump="${branch}">${label}</button>`).join("")}</nav>`;
+
 export const MANIFEST_LEGEND_HTML = `<div class="v2m-legend"><span>${manifestPipHtml("owned")}Commissioned</span><span>${manifestPipHtml("available")}Available</span><span>${manifestPipHtml("locked")}Locked</span></div>`;

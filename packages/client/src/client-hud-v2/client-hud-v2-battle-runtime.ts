@@ -181,6 +181,8 @@ const sideFor = (deps: SidesDeps, id: string, role: string, sub: string, fallbac
   sub
 });
 
+const NO_ODDS = "No odds from here.";
+
 /** Where this battle's attack comes from: its own capture, else the odds' launch tile. Never an expansion's (fast playtest run 14, pt-predator). */
 const battleOrigin = (state: SidesDeps["state"], tileKey: string): { x: number; y: number } | undefined => {
   const { capture, attackPreview } = state;
@@ -195,6 +197,10 @@ export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defend
   const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground", "Defender");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
+
+/** Why the cards have no odds; undefined while they are only on their way. */
+export const noOddsReason = (state: Pick<SidesDeps["state"], "tiles" | "attackPreview">, tileKey: string): string | undefined =>
+  state.tiles.get(tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : state.attackPreview?.toKey === tileKey && !state.attackPreview.valid ? NO_ODDS : undefined;
 
 // Set while the scope switch swaps one effort sheet for another (closed, then reopened at once).
 let sheetSwap = false;
@@ -349,7 +355,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     // Why the sheet holds Go (regiments nothing can raise) reads here too, with Confirm held.
     const held = document.querySelector<HTMLButtonElement>(`${SHEET} [data-effort-go]`)?.disabled === true;
     const notes = sheetNotes([`${SHEET} [data-effort-fill]`, `${SHEET} [data-effort-gate]:not([hidden])`].map((selector) => document.querySelector(selector)?.textContent).filter(Boolean).join("\n"));
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held, noOdds: deps.state.tiles.get(b.tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : undefined }));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held, noOdds: noOddsReason(deps.state, b.tileKey) }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {

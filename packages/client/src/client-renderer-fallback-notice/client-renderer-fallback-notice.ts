@@ -125,6 +125,10 @@ const armAutoDismiss = (notice: HTMLElement, ms: number): { hold: () => void; re
 /** The timed notice on screen, for stepTwoDimensionalNoticeAside. */
 let timedNotice: { element: HTMLElement; aside: boolean; hold: () => void; release: () => void } | undefined;
 
+/** The browser's own error runs to a paragraph and says nothing to a player; diagnostics keep it (six-player playtest 2026-12-31). */
+const NO_WEBGL = "This device or browser can't draw it right now.";
+const LONGEST_REASON = 80;
+
 /** Mounts the banner. Returns false (and does nothing) if one was already shown or there is no DOM. */
 const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs?: number): boolean => {
   if (shown) return false;
@@ -156,7 +160,7 @@ export const showRendererFallbackNotice = (reason: string, options?: RendererFal
   showNotice(
     {
       title: "3D map unavailable — showing the 2D map",
-      detail: escapeHtml(reason),
+      detail: escapeHtml(reason.length > LONGEST_REASON ? NO_WEBGL : reason),
       footnote: SETTINGS_POINTER,
       ...(options?.onRetry ? { actionLabel: "Try 3D again" } : {})
     },

@@ -135,6 +135,12 @@ describe("fallback banner", () => {
     document.body.innerHTML = "";
   });
 
+  it("says a long browser error in plain words", () => {
+    showRendererFallbackNotice(`THREE.WebGLRenderer: Error creating WebGL context. ${"Could not create a WebGL context, VENDOR = 0xffff, ".repeat(4)}`);
+    expect(noticeText()).toContain("This device or browser can't draw it right now.");
+    expect(noticeText()).not.toContain("VENDOR");
+  });
+
   it("points at the settings field even when it has no retry button", () => {
     showRendererFallbackNotice("webgl2 unavailable");
     expect(noticeText()).toContain("Settings → Gameplay → Map Renderer");

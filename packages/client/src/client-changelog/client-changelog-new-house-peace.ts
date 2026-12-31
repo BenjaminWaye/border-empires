@@ -19,6 +19,10 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Land another House has claimed stays outlined on the map after your drones fly on, and a drone report names the House it found",
     "The Manifest for Siphon says so while you know of nothing to drain",
     "An attack across the sea shows its odds for the land beside the far dock too; the screen stayed on \"Reading the odds…\"",
+    "On a phone, Confirm attack and Back stay in view however much the attack screen has to say",
+    "On a phone, the Manifest has a button for each branch: Economy, Manpower, War, Aether",
+    "An order refused because the land has already changed hands says so: No enemy holds that land now",
+    "When the 3D map can't start, the note says so in one line",
     "The Integrity note waits while you are picking a target on the map"
   ]
 };

@@ -113,6 +113,8 @@ export type LeaderboardOverallEntry = {
   incomePerMinute: number;
   techs: number;
   manpowerCap: number;
+  /** Trained regiments outside forts (the ones its Coin pays for); absent with none, or while regiments are off. */
+  regiments?: number;
   score: number; rank: number;
 };
 
