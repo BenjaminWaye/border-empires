@@ -138,7 +138,7 @@ func _read_march() -> void:
 	var sea_at := func(x: int, y: int) -> bool: return OrdersMarchRoute.unseen_sea(session, world, y * world.width + x)
 	_claims = MarchNotes.claim_tiles(way if not way.is_empty() else MarchNotes.straight_line(_point(_flag), _point(_target), Vector2i(world.width, world.height)), tile_at, sea_at)
 	_travel = MarchNotes.travel(_point(_flag), way, session.self_id, func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", "")), Vector2i(world.width, world.height))
-	_claim_prices = _claims.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
+	_claim_prices = _claims.map(func(_point: Vector2i) -> float: return float(orders.state.route.expand_cost()))
 	_integrity = MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), _claims + _fights() + [_point(_target)])
 
 
@@ -195,7 +195,7 @@ func _point(index: int) -> Vector2i:
 
 
 func _claim_note() -> String:
-	return MarchNotes.claim_line(_claim_prices, float(orders.state.route.expand_cost(_target)))
+	return MarchNotes.claim_line(_claim_prices, float(orders.state.route.expand_cost()))
 
 
 ## The march's draw on the pool, Integrity after it, then marchSheetNote: nearby-war growth, launch-tile risk, flag fill time.
