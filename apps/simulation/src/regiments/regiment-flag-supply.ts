@@ -190,6 +190,12 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       }
       deps.applyManpowerRegen(player);
       // The last one stays until another is back, so the flag isn't left empty.
+      // On ground the army took (MusterState.movedFrom) it waits for a relief called or trained first: nobody else holds it.
+      const needsRelief = worn && !ground.inReach && held === 1 && bound === 0 && muster.movedFrom !== undefined && sendOneMore(player, x, y, nowMs, true);
+      if (needsRelief) {
+        done.regiments = done.paid = true;
+        continue;
+      }
       const resting = worn && !ground.inReach && (held > 1 || bound === 0) ? regimentDueRest(muster, player.manpower, ground) : undefined;
       if (resting && rest(player, key, tile, muster, resting, nowMs)) done.regiments = true;
       if (resting || !short) continue;

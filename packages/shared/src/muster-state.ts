@@ -83,6 +83,11 @@ export type MusterState = {
   // (human flags, like marchStopped: muster-fill-pause.ts), and the client says it is awaiting orders until the
   // player gives it new ones or clears it. Cleared by the next SET_MUSTER.
   awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
+  // Regiments on, a player's MARCH: the army took a tile and stands on it with its flag (owner 2026-12-31; apps/
+  // simulation/src/regiments/regiment-march-move.ts). It attacks nothing on its march until `regroupUntil` (epoch ms).
+  regroupUntil?: number | undefined;
+  // The tile the flag stood on before its last such move and when it left, so the client can follow it.
+  movedFrom?: { x: number; y: number; at: number } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (musterFillRatePerMin / the count of flags still filling * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals); 0 for a paused flag (stopped

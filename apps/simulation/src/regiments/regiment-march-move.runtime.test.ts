@@ -1,0 +1,97 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { REGIMENT_REGROUP_MS, type RegimentState } from "@border-empires/shared";
+
+// Owner 2026-12-31: "the regiments shouldnt start from the flag every time but instead spend some time regrouping on the
+// tile they captured and then continue". Before: Jay's army took a town 25 tiles away while it stood at its flag, and the
+// town was lost again within the day.
+vi.hoisted(() => { process.env.MUSTER_SYSTEM_ENABLED = "true"; });
+beforeAll(() => vi.stubEnv("REGIMENTS_ENABLED", "true"));
+afterAll(() => vi.unstubAllEnvs());
+beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.5));
+afterEach(() => vi.restoreAllMocks());
+
+const { FLAG, HOME, leaveHouse, onFlag } = await import("./regiment-away.test-support.js");
+
+type World = ReturnType<typeof leaveHouse>;
+const march = (steps: number, regiments = onFlag(4)) => ({ mode: "MARCH" as const, targetX: FLAG.x + steps, targetY: FLAG.y, regiments, commitManpower: 240 });
+/** Lets time pass until `done`, a second at a time. */
+const until = (w: World, done: () => boolean, seconds = 300): void => {
+  for (let i = 0; i < seconds && !done(); i += 1) w.pass(1);
+  expect(done()).toBe(true);
+};
+const only = (w: World) => {
+  expect(w.flags()).toHaveLength(1);
+  return w.flags()[0]!;
+};
+
+describe("a marching army stands on what it takes", () => {
+  it("moves to the tile it won, regroups there for a minute, then goes on from there", () => {
+    const w = leaveHouse({ flag: march(3) });
+    until(w, () => w.attacks() === 1);
+    const first = only(w);
+    expect(first.x).toBe(FLAG.x + 1);
+    expect(w.tileAt(first.x, first.y)?.ownerId).toBe("p1");
+    expect(first.muster).toMatchObject({ mode: "MARCH", targetX: FLAG.x + 3, movedFrom: { x: FLAG.x, y: FLAG.y }, regroupUntil: w.now() + REGIMENT_REGROUP_MS });
+    expect(first.muster.regiments?.length).toBeGreaterThan(0);
+    expect(first.muster.amount).toBeCloseTo(first.muster.regiments!.reduce((sum, r) => sum + r.size, 0), 5);
+    expect(w.muster()).toBeUndefined();
+    // Nothing is attacked while it regroups; then the march goes on by itself.
+    w.pass(59);
+    expect(w.attacks()).toBe(1);
+    until(w, () => w.attacks() === 2, 200);
+    expect(only(w).x).toBe(FLAG.x + 2);
+  });
+
+  it("stays on the target it took and holds it", () => {
+    const w = leaveHouse({ flag: march(1) });
+    until(w, () => w.attacks() === 1);
+    w.pass(5);
+    const flag = only(w);
+    expect(flag).toMatchObject({ x: FLAG.x + 1, y: FLAG.y });
+    expect(flag.muster).toMatchObject({ mode: "HOLD", awaitingOrders: { x: FLAG.x + 1, y: FLAG.y } });
+    expect(flag.muster.regiments?.length).toBeGreaterThan(0);
+  });
+
+  it("walks over open land without a stop and stands at the end of the march", () => {
+    const open = (x: number) => (x <= FLAG.x + 4 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined);
+    const w = leaveHouse({ flag: march(3, onFlag(2)), rival: open });
+    until(w, () => w.tileAt(FLAG.x + 1, FLAG.y)?.ownerId === "p1");
+    expect(only(w).x).toBe(FLAG.x);
+    until(w, () => w.tileAt(FLAG.x + 3, FLAG.y)?.ownerId === "p1");
+    w.pass(2);
+    expect(only(w)).toMatchObject({ x: FLAG.x + 3, muster: { mode: "HOLD" } });
+    expect(only(w).muster.regroupUntil).toBeUndefined();
+  });
+
+  it("is followed by the regiments on their way, training or refilling for it", () => {
+    const bound: RegimentState[] = [
+      { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },
+      { id: "training", homeX: HOME.x, homeY: HOME.y, size: 100, status: "TRAINING", readyAt: 600_000, forFlagX: FLAG.x, forFlagY: FLAG.y }
+    ];
+    const w = leaveHouse({ flag: march(3), regiments: bound });
+    until(w, () => w.attacks() === 1);
+    const at = only(w);
+    const of = (id: string) => w.house().regiments?.find((r) => r.id === id);
+    expect(of("walking")).toMatchObject({ targetX: at.x, targetY: at.y, arrivesAt: 502_000 });
+    expect(of("training")).toMatchObject({ forFlagX: at.x, forFlagY: at.y });
+    w.pass(620);
+    expect(w.flags().flatMap((f) => f.muster.regiments ?? []).map((r) => r.id)).toContain("walking");
+  });
+
+  it("leaves a flag told to clear nearby on its post", () => {
+    const w = leaveHouse({ flag: { regiments: onFlag(4) } });
+    until(w, () => w.attacks() >= 2);
+    expect(only(w)).toMatchObject({ x: FLAG.x, y: FLAG.y });
+  });
+
+  it("out of reach, a lone worn regiment waits for relief instead of leaving the ground it took", () => {
+    const w = leaveHouse({ flag: { ...march(3, onFlag(1, 30)), movedFrom: { x: 60, y: 60, at: 1_000 } } });
+    vi.spyOn(w.runtime, "isPlayerTileInReach").mockReturnValue(false);
+    for (let i = 0; i < 90; i += 1) {
+      w.pass(1);
+      expect(only(w).muster.regiments?.length).toBeGreaterThan(0);
+    }
+    // The relief came; the worn one went home.
+    expect(only(w).muster.regiments?.map((r) => r.id)).not.toContain("f0");
+  });
+});

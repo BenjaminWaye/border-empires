@@ -59,6 +59,7 @@ const musterLabel = (tile: Tile, state: Pick<ClientState, "me" | "tiles">): stri
     inFlight: muster.inFlight,
     inFlightCount: muster.inFlightCount,
     nextActionAt: muster.nextActionAt,
+    regroupUntil: muster.regroupUntil,
     fightX: muster.fightX,
     fightY: muster.fightY,
     fightClaim: musterFightIsClaim(muster, state.me, (x, y) => state.tiles.get(`${x},${y}`)),

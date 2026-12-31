@@ -101,7 +101,7 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;
   const flagAt = `(${flag.x}, ${flag.y})`;
   const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : end === "flagLost" ? `Lost your flag at ${flagAt}` : "March ended";
-  const lead = end === "reached" ? `Took ${target}.` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.${tally && tally.strikeIds.size > 0 && tally.won > tally.lost ? "" : waitingFlagLost()}` : "";
+  const lead = end === "reached" ? `Took ${target}.${flag.x === flag.targetX && flag.y === flag.targetY ? " Your regiments hold it." : ""}` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.${tally && tally.strikeIds.size > 0 && tally.won > tally.lost ? "" : waitingFlagLost()}` : "";
   const totals = parts ? parts.join(" · ") : "";
   const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };

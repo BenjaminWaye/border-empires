@@ -23,7 +23,7 @@ import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-b
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
 import { marchClaimCostNote, marchClaimTiles, marchFlagFillNote, marchRivalLandWear } from "./client-march-attack-actions/client-march-claim-cost.js";
-import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, regimentMarchWearLine, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, regimentMarchWearLine, REGIMENT_MARCH_MOVES_LINE, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -91,10 +91,10 @@ export const marchSheetNote = (
   const fill = musterFillNote(...fillArgs);
   const fillMs = musterFillEtaMs(...fillArgs);
   const when = travel && travel.length > 0 && fillMs !== undefined ? marchStrikeNote(fillMs, travel) : fill;
-  const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
+  const marchTarget = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   // An empty target can still have rival land in front of it: those fights cost a launch tile the same way.
   const fightsOnTheWay = (fightTiles ?? []).some((tile) => tile.x !== target.x || tile.y !== target.y);
-  const risky = fightsOnTheWay || (Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE));
+  const risky = fightsOnTheWay || (Boolean(marchTarget && marchTarget !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE));
   // The flag can fill past the commitment (first-15 r4, pt-predator): said with the fill time, while it still fills.
   const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
@@ -146,8 +146,10 @@ export const showArrowGestureConfirmSheet = (
     const ready = plan?.readyInMs ?? 0;
     return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
   };
+  const marchTarget = state.tiles.get(keyFor(target.x, target.y));
+  const movesLine = marchTarget?.ownerId && marchTarget.ownerId !== state.me && marchTarget.ownershipState !== "FRONTIER" ? REGIMENT_MARCH_MOVES_LINE : "";
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

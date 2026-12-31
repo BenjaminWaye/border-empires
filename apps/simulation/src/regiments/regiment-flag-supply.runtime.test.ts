@@ -120,7 +120,9 @@ describe("a flag left alone", () => {
     const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 1, targetY: FLAG.y, regiments: [] }, regiments: [waiting("a"), waiting("b")] });
     for (let i = 0; i < 200 && w.attacks() === 0; i += 1) {
       w.pass(1);
-      expect((w.house().regiments?.length ?? 0) + sizes(w).length).toBe(2);
+      // The army moves onto the tile it wins, so count it wherever its flag stands.
+      const onFlags = w.flags().reduce((sum, flag) => sum + (flag.muster.regiments?.length ?? 0), 0);
+      expect((w.house().regiments?.length ?? 0) + onFlags).toBe(2);
     }
     expect(w.attacks()).toBeGreaterThan(0);
   });

@@ -82,6 +82,9 @@ export const regimentMarchPoolLine = (claims: number, training: number, pool: nu
 export const regimentMarchWearLine = (wear: number): string =>
   wear > 0 ? `Rival land on the way wears your regiments by up to ${wear.toLocaleString("en-US")}` : "";
 
+/** A march through or onto defended land: where the army stands afterwards, and why it takes longer. */
+export const REGIMENT_MARCH_MOVES_LINE = "The army moves to each tile it wins and regroups 1 min";
+
 /** Holds Go when the land on the way costs more than the pool can ever hold; the player can still send. */
 export const marchClaimsGate = (claims: number, manpowerCap: number): GoGate | undefined =>
   claims > manpowerCap && manpowerCap > 0

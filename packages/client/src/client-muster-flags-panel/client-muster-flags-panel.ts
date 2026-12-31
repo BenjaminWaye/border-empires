@@ -67,6 +67,7 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.inFlight !== undefined ? { inFlight: tile.muster.inFlight } : {}),
       ...(tile.muster.inFlightCount !== undefined ? { inFlightCount: tile.muster.inFlightCount } : {}),
       ...(tile.muster.nextActionAt !== undefined ? { nextActionAt: tile.muster.nextActionAt } : {}),
+      ...(tile.muster.regroupUntil !== undefined ? { regroupUntil: tile.muster.regroupUntil } : {}),
       ...(tile.muster.fightX !== undefined ? { fightX: tile.muster.fightX } : {}),
       ...(tile.muster.fightY !== undefined ? { fightY: tile.muster.fightY } : {}),
       ...(musterFightIsClaim(tile.muster, me, tileAt) ? { fightClaim: true } : {}),

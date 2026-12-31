@@ -83,3 +83,14 @@ export const reportSiegeWait = (input: MusterTickInput, musterTile: DomainTileSt
     unfundableTarget: !wait.affordable && wait.required > wait.flagCap ? { x: wait.target.x, y: wait.target.y, required: wait.required } : undefined
   });
 };
+
+/**
+ * True while the army regroups on the tile it took (regiments/regiment-march-move.ts): the march waits. An ADVANCE
+ * flag closing on a hostile (`approaching`) is no march of its own and never regroups.
+ */
+export const marchRegroups = (input: MusterTickInput, musterTile: DomainTileState, originKey: string, playerId: string, inFlightCount: number, approaching: boolean): boolean => {
+  const regroupUntil = musterTile.muster?.regroupUntil;
+  if (approaching || regroupUntil === undefined || regroupUntil <= input.nowMs) return false;
+  syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightCount > 0, inFlightCount, nextActionAt: regroupUntil });
+  return true;
+};

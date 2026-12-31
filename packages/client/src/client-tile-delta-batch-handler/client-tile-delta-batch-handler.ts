@@ -19,6 +19,7 @@ import { siegeAlreadyFiredAtLaunch } from "../client-battle-overlay/client-siege
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
 import { detectAfcModuleDeliveries, recordAfcModuleDeliveries, snapshotAfcModules } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { announceLostAfcs } from "../client-afc-slot-notices/client-afc-lost-alert.js";
+import { followMovedFlags, withoutOwnFlagGlimpses } from "../client-march-follow/client-march-follow.js";
 import { announceEndedMarches, marchingFlagsAmong } from "../client-march-summary/client-march-summary.js";
 import { celebrateTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-celebration.js";
 import { emitTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-detect.js";
@@ -61,7 +62,7 @@ export type TileDeltaBatchHandlerDeps = {
  * announces a town-capture hero popup when a tracked capture lands. */
 export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: TileDeltaBatchHandlerDeps): void => {
   const { state, keyFor } = deps;
-  const tileUpdates = msg.tiles as TileDeltaBatchUpdate[] | undefined;
+  const tileUpdates = Array.isArray(msg.tiles) ? withoutOwnFlagGlimpses(msg.tiles as TileDeltaBatchUpdate[], state.me) : undefined;
   const batchTouchesFrontierQueue =
     Array.isArray(tileUpdates) &&
     tileUpdates.some((update) => {
@@ -111,6 +112,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     { state, keyFor, mergeIncomingTileDetail: deps.mergeIncomingTileDetail, mergeServerTileWithOptimisticState: deps.mergeServerTileWithOptimisticState, clearRenderCaches: deps.clearRenderCaches, buildMiniMapBase: deps.buildMiniMapBase },
     tileUpdates
   );
+  if (tileUpdates) followMovedFlags(state, tileUpdates, marchingBefore, keyFor);
   if (Array.isArray(tileUpdates)) {
     // performance.now(), not Date.now(): the battle overlay's render loop
     // (client-map-3d.ts) ticks against performance.now(), so stamping

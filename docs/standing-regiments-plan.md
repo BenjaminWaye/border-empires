@@ -484,6 +484,26 @@ whether the FOOD share should rise with count.
   hands that tile to the defender only when no regiment is left on the flag
   (`regiments/regiment-holds-launch-tile.ts`). A fort there still holds it
   either way.
+- **A marching army stands on what it takes** (owner 2026-12-31: "the regiments
+  shouldnt start from the flag every time but instead spend some time regrouping
+  on the tile they captured and then continue"; `regiments/regiment-march-move.ts`).
+  When a player's flag on March wins a fight, a camp's too, the flag and its
+  regiments move onto the captured tile. They attack nothing on the march for
+  `REGIMENT_REGROUP_MS` (60 s, a starting value; `MusterState.regroupUntil`,
+  which new orders don't shorten), then it goes on by itself from there.
+  - Open land, a rival's too, is walked over without a stop. The end of the march
+    is where the army stays, won or claimed: it awaits orders on it and defends it
+    and the garrisoned land within 3 tiles.
+  - Regiments marching to the flag, training or refilling for it follow it; its
+    other fights are paid from it at its new tile. A second fight that ends while
+    it regroups doesn't pull it sideways.
+  - Outside reach worn regiments still walk home to refill. A lone worn one waits
+    for a relief first, so the ground it took isn't left empty.
+  - Clear nearby, Take towns, Inflict losses and Hold the border keep their flag
+    where it was put, as do a player's own attacks. AI Houses' flags don't move:
+    their planner places them.
+  - The risk is meant: captured land has no garrison, so the army falls with it.
+    The place it marched from loses its defenders. There is no retreat.
 - **Attack size** (owner 2026-12-23, built in the MVP;
   `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
   flag's own attacks (Clear nearby, the other orders, a march) and a player's

@@ -340,10 +340,8 @@ describe("a player's own attack with regiments on", () => {
 
   // 2026-12-29: with 2 of its 3 regiments away in a fight, the flag noted "Needs 2–4 regiments" for its next tile and
   // kept saying it, "3 here — call more", for up to 10 seconds after the fight had given them back.
-  it.each([
-    ["an advancing flag", {}, rival(9, 10)],
-    ["a marching flag", { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE }, rival(11, 11)]
-  ])("sends %s's regiments on as soon as their fight ends", async (_name, orders, second) => {
+  // A marching army regroups on the tile it won instead (regiments/regiment-march-move.runtime.test.ts, owner 2026-12-31).
+  it("sends an advancing flag's regiments on as soon as their fight ends", async () => {
     vi.useFakeTimers();
     const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
     let now = 1_000;
@@ -352,8 +350,8 @@ describe("a player's own attack with regiments on", () => {
       vi.advanceTimersByTime(ms);
     };
     try {
-      const flagExtra = { ...orders, regiments: [worn("a", 100), worn("b", 100), worn("c", 100)] };
-      const runtime = world(300, { attackMod: 3, extraTiles: [second], flagExtra, now: () => now });
+      const flagExtra = { regiments: [worn("a", 100), worn("b", 100), worn("c", 100)] };
+      const runtime = world(300, { attackMod: 3, extraTiles: [rival(9, 10)], flagExtra, now: () => now });
       runtime.tickMuster(now);
       await Promise.resolve();
       expect(lockCosts(runtime)).toHaveLength(1);

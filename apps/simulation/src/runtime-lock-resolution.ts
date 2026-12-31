@@ -15,6 +15,7 @@ import { afcCapturePlunderGold, afcPlanetaryDefenseBounty, withAfcCapturePlunder
 import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import { launchTileHeldByRegiments } from "./regiments/regiment-holds-launch-tile.js";
+import { moveMarchToCapture } from "./regiments/regiment-march-move.js";
 import { resolveLostOrigin } from "./runtime-lock-resolution-lost-origin.js";
 import { applyCombatEncirclement } from "./runtime-lock-resolution-encirclement.js";
 import { applyShieldConsumptionAndReveal } from "./runtime-lock-resolution-shield-reveal.js";
@@ -276,6 +277,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     const momentumTile = awardFlagMomentum(context, lock, combatResolution, targetWasSettled);
     if (momentumTile) context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: lock.commandId, playerId: lock.playerId, tileDeltas: [context.tileDeltaFromState(momentumTile)] });
     if (targetWasSettled) applyBreakthroughCapture(context, lock, combatResolution);
+    moveMarchToCapture(context, lock, hasDefendingForce);
   } else {
     if (originLost && previousOwnerId) resolveLostOrigin(context, lock, previousOwnerId);
     // Attacker lost and nothing about the target tile itself changed, so no

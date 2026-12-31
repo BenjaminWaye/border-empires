@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
+import { COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
@@ -25,6 +25,21 @@ describe("march arrival", () => {
   it("caps the walk of a far step, as the server does", () => {
     const path = Array.from({ length: 30 }, (_, i) => ({ x: 10, y: 11 + i }));
     expect(marchPathMs(path, "me", (_, y) => (y < 40 ? { ownerId: "me" } : undefined))).toBe(MUSTER_TRANSIT_MAX_TILES * MUSTER_TRANSIT_MS_PER_TILE);
+  });
+
+  // Owner 2026-12-31: the army regroups on each tile it wins and walks on from there.
+  it("counts a regroup after each battle, and the walk from where the army then stands", () => {
+    const path = [{ x: 10, y: 11 }, { x: 10, y: 12 }, { x: 10, y: 13 }, { x: 10, y: 14 }];
+    const held = (_x: number, y: number) => (y === 12 ? { ownerId: "foe", ownershipState: "SETTLED" as const } : y === 13 ? { ownerId: "foe", ownershipState: "FRONTIER" as const } : { ownerId: "me" });
+    // Walks of 1 (to the battle), 1 and 1; one battle, one tile of open land.
+    expect(marchPathMs(path, "me", held, true)).toBe(3 * MUSTER_TRANSIT_MS_PER_TILE + 2 * (1_000 + COMBAT_LOCK_MS) + REGIMENT_REGROUP_MS);
+  });
+
+  it("says the army regroups, how long, and when it arrives with that", () => {
+    const flag = { mode: "MARCH" as const, amount: 100, x: 10, y: 80, targetX: 10, targetY: 81, nextActionAt: 130_000, regroupUntil: 130_000 };
+    const tiles = new Map([80, 81].map((y) => [`10,${y}`, tile(10, y, y === 80 ? "me" : undefined)]));
+    const [marching] = withMarchArrival({ me: "me", tiles }, [flag], 90_000);
+    expect(musterStatusText(marching!, 90_000)).toBe("Regrouping at (10, 80) — 40s. Reaches (10, 81) in ~40s.");
   });
 
   it("says nothing without a land route", () => {

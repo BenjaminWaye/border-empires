@@ -65,7 +65,12 @@ export const leaveHouse = (options: AwayWorld) => {
     const json = tileAt(FLAG.x, FLAG.y)?.musterJson;
     return json ? (JSON.parse(json) as MusterState) : undefined;
   };
+  /** Where the player's flags stand now. */
+  const flags = () => runtime.exportState().tiles.flatMap((tile) => {
+    const state = tile.musterJson ? (JSON.parse(tile.musterJson) as MusterState) : undefined;
+    return state?.ownerId === "p1" ? [{ x: tile.x, y: tile.y, muster: state }] : [];
+  });
   const house = (id = "p1") => runtime.exportState().players.find((entry) => entry.id === id)!;
   const taken = (): number => runtime.exportState().tiles.filter((tile) => tile.ownerId === "p1" && tile.x > FLAG.x).length;
-  return { runtime, pass, muster, house, taken, tileAt, attacks: () => attacks, now: () => now };
+  return { runtime, pass, muster, flags, house, taken, tileAt, attacks: () => attacks, now: () => now };
 };

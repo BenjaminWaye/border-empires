@@ -140,6 +140,8 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       // New orders never dissolve the regiments standing on the flag (playtest 2026-12-27).
       ...(!isNewMuster && target.muster?.regiments ? { regiments: target.muster.regiments } : {}),
       ...(!isNewMuster && target.muster?.keepRegiments !== undefined ? { keepRegiments: target.muster.keepRegiments } : {}),
+      // New orders don't cut an army's regrouping short (regiments/regiment-march-move.ts).
+      ...(!isNewMuster && (target.muster?.regroupUntil ?? 0) > now ? { regroupUntil: target.muster!.regroupUntil } : {}),
       mode: payload.mode,
       ...(typeof payload.targetX === "number" ? { targetX: payload.targetX } : {}),
       ...(typeof payload.targetY === "number" ? { targetY: payload.targetY } : {}),
@@ -184,7 +186,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     eventType: "TILE_DELTA_BATCH",
     commandId: `${command.commandId}:bc`,
     playerId: "__broadcast__",
-    tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: JSON.stringify({ ownerId: command.playerId, mode: payload.mode, amount: 0, updatedAt: now }) }]
+    tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: JSON.stringify({ ownerId: command.playerId, mode: payload.mode, amount: 0, updatedAt: now, glimpse: true }) }]
   });
   context.emitPlayerStateUpdate(command);
   resolveCommand(context, command);

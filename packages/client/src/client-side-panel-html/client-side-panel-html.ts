@@ -37,6 +37,8 @@ export type ManpowerPanelMusterFlag = {
   inFlight?: boolean | undefined;
   inFlightCount?: number | undefined;
   nextActionAt?: number | undefined;
+  /** MARCH: the army stands on the tile it won until then (MusterState.regroupUntil). */
+  regroupUntil?: number | undefined;
   fightX?: number | undefined;
   fightY?: number | undefined;
   /** The in-flight action is a MARCH claim of neutral land, not a fight (see musterFightIsClaim). */
@@ -84,7 +86,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "strikeInMs" | "healing"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "regroupUntil" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "strikeInMs" | "healing"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -171,6 +173,7 @@ const musterBaseStatusText = (
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${heldText(flag)}.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
+    if (flag.mode === "MARCH" && flag.regroupUntil !== undefined && flag.regroupUntil > nowMs) return `Regrouping at (${flag.x}, ${flag.y}) — ${remainingS}s.`;
     if (flag.routeBlockedBy) return `Blocked by another House at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}). Pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower && regimentsAreUnpaid()) return REGIMENTS_UNPAID_TEXT;
