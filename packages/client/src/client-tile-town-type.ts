@@ -49,6 +49,10 @@ export type ClientTownWireSummary = {
   hasManufactory: boolean;
   manufactoryActive: boolean;
   manufactoryCount?: number;
+  /** What those are worth in plain copies, from where they stand (building-site/ in shared); absent means the count. */
+  manufactoryStrength?: number;
+  /** Coin a day the Trade Nexus earns from where it stands. */
+  tradeNexusCoinPerDay?: number;
   hasIncubationEngine: boolean;
   incubationEngineActive: boolean;
   hasClearingHouse?: boolean; clearingHouseActive?: boolean; clearingHouseTownNames?: string[];

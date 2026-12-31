@@ -62,3 +62,6 @@ export const abilityGainLine = (key: CrystalAbilityInfoKey): string => {
 /** The reveal line: what Reveal does and where to look. */
 export const revealWhere = (resource: string): string =>
   `Reveal ${resource.charAt(0)}${resource.slice(1).toLowerCase()}: marks deposits on tiles in sight, in the Resources lens`;
+
+/** The one ability used from your own tile, not on its target. */
+export const SWEEP_WHERE = "Survey Sweep: on your Aether Tower's tile, under Aether";

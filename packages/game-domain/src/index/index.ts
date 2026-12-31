@@ -233,6 +233,8 @@ export type DomainTileState = {
             | "hasManufactory"
             | "manufactoryActive"
             | "manufactoryCount"
+            | "manufactoryStrength"
+            | "tradeNexusCoinPerDay"
             | "hasIncubationEngine"
             | "incubationEngineActive"
             | "foodUpkeepPerMinute"

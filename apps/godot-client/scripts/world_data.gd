@@ -29,6 +29,8 @@ var biome := PackedByteArray()
 var region := PackedByteArray()
 var shade := PackedByteArray()
 var hills := PackedByteArray()
+## Which buildings the ground suits (BuildingSite.BITS); empty on a map that came without it.
+var site_ground := PackedByteArray()
 var resource := PackedByteArray()
 var towns := PackedInt32Array()
 var docks := PackedInt32Array()
@@ -170,6 +172,10 @@ static func from_layers(meta: Dictionary) -> WorldData:
 	world.shade = raw.slice(size * 3, size * 4)
 	world.hills = raw.slice(size * 4, size * 5)
 	world.resource.resize(size)
+	if meta.has("siteGround"):
+		var site := Marshalls.base64_to_raw(String(meta["siteGround"])).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+		if site.size() == size:
+			world.site_ground = site
 	world.rivers = meta.get("rivers", [])
 	world._build_heights()
 	return world

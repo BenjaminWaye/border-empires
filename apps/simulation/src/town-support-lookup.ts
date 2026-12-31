@@ -17,6 +17,9 @@
  */
 
 import {
+  bestSitePlot,
+  siteGroundFor,
+  type BuildingSite,
   landmarkConstructionBlocker,
   structureShowsOnTile,
   type LandmarkTile,
@@ -237,7 +240,16 @@ export function firstAvailableTownSupportTile<T extends TownSupportTile>(
   townKey: string,
   structureType: EconomicStructureType
 ): T | undefined {
-  return openTownSupportNeighborTiles(tiles, playerId, townKey).find((tile) =>
+  const plots = openTownSupportNeighborTiles(tiles, playerId, townKey).filter((tile) =>
     townSupportStructureShowsOnTile(tiles, playerId, tile, structureType)
   );
+  if (plots.length < 2 || !siteGroundFor(structureType)) return plots[0];
+  // The plot where it gives most (building-site/), so the AI and one-press builds use good ground. Buildings still going up count.
+  const [townX, townY] = townKey.split(",").map(Number) as [number, number];
+  const sites: BuildingSite[] = [];
+  for (const { tile } of supportRingCandidates(tiles, townX, townY, supportRingRadiusForTier(tiles.get(townKey)?.town?.populationTier))) {
+    const type = tile.ownerId === playerId ? tile.economicStructure?.type : undefined;
+    if (type && siteGroundFor(type) && assignedTownKeyForSupportTile(tiles, playerId, tile.x, tile.y) === townKey) sites.push({ x: tile.x, y: tile.y, type });
+  }
+  return bestSitePlot(structureType, plots, sites, (x, y) => tiles.get(`${x},${y}`)?.resource);
 }

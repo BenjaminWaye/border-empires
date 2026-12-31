@@ -132,6 +132,13 @@ const trackMapTaps = (): void => {
 export const panelAfterBarAction = (panel: BarPanel | undefined, actionId: string): BarPanel | undefined =>
   panel === "flag" && keepsFlagMenuOpen(actionId) ? panel : undefined;
 
+/** Opens a list (Aether, Build) on the tile the bar shows now. */
+export const showDockPanel = (panel: BarPanel): void => {
+  if (!dock) return;
+  dock.panel = panel;
+  paintBar();
+};
+
 export const setDockListener = (next: DockListener): void => {
   listener = next;
   trackMapTaps();

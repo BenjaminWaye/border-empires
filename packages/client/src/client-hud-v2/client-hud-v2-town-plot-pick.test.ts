@@ -191,7 +191,11 @@ describe("phone town plot pick", () => {
     click(ROW);
     expect(townPlotPlacement()).toBeUndefined();
     expect(screen.townBuildSelection).toBe("build_manufactory");
+    // Place asks where, as a Manufactory gives more on some plots; nothing is built until Build here.
     click('#v2t-build [data-hud-v2-action="build_manufactory"]');
+    expect(sent).toHaveLength(0);
+    expect(townPlotPlacement()).toBeDefined();
+    click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(1);
   });
 

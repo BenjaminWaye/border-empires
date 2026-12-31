@@ -4,6 +4,7 @@ import {
   WORLD_WIDTH,
   generateRiverPaths,
   grassShadeAt,
+  groundSuits,
   isHillsTileAt,
   regionTypeAt,
   setWorldSeed,
@@ -32,6 +33,10 @@ export type WorldLayersPayload = {
   // gzipped then base64.
   layers: readonly ["terrain", "biome", "region", "shade", "hills"];
   data: string;
+  // One byte per tile, gzipped then base64: which buildings the ground itself suits (building-site.ts), as SITE_BITS.
+  // Beside `data`, not in it, so an app that predates it still reads the five layers. Ore deposits are left out:
+  // they reach the client tile by tile as they are found.
+  siteGround: string;
   rivers: readonly RiverPath[];
 };
 
@@ -56,12 +61,15 @@ const REGION_CODES: Record<string, number> = {
   ANCIENT_HEARTLAND: 3,
   CRYSTAL_WASTES: 4
 };
+const SITE_BITS = { ore: 1, shore: 2, green: 4 } as const;
+const noDeposits = (): undefined => undefined;
 const NONE = 255;
 
 export const buildWorldLayers = (request: WorldLayersRequest): WorldLayersPayload => {
   setWorldSeed(request.seed, request.mapStyle, request.worldgenVersion);
   const size = WORLD_WIDTH * WORLD_HEIGHT;
   const raw = new Uint8Array(size * 5);
+  const site = new Uint8Array(size);
   const terrain = raw.subarray(0, size);
   const biome = raw.subarray(size, size * 2).fill(NONE);
   const region = raw.subarray(size * 2, size * 3).fill(NONE);
@@ -80,6 +88,7 @@ export const buildWorldLayers = (request: WorldLayersRequest): WorldLayersPayloa
       if (regionType !== undefined) region[index] = REGION_CODES[regionType] ?? NONE;
       shade[index] = grassShadeAt(x, y) === "LIGHT" ? 1 : 0;
       if (isHillsTileAt(x, y)) hills[index] = 1;
+      for (const ground of ["ore", "shore", "green"] as const) if (groundSuits(ground, x, y, noDeposits)) site[index]! |= SITE_BITS[ground];
     }
   }
   return {
@@ -90,6 +99,7 @@ export const buildWorldLayers = (request: WorldLayersRequest): WorldLayersPayloa
     worldgenVersion: request.worldgenVersion,
     layers: ["terrain", "biome", "region", "shade", "hills"],
     data: gzipSync(raw, { level: 9 }).toString("base64"),
+    siteGround: gzipSync(site, { level: 9 }).toString("base64"),
     rivers: generateRiverPaths(request.seed)
   };
 };

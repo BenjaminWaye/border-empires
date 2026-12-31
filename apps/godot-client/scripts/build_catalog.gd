@@ -44,16 +44,18 @@ static func rows_for_town(session: LiveSession, town: int) -> Array:
 	var rows := _present(state, _raw(state, town), town)
 	BuildCatalogSlots.gate(state, rows, town)
 	var candidates := _plot_rows(state, town)
+	var sites := BuildingSite.new(state, town)
 	for row: Dictionary in rows:
 		if row["disabled"] or not BuildCatalogState.structure(String(row["structure"])).get("requiresTownOrSupport", false):
 			continue
+		var takes: Array = []
 		for plot: Array in candidates:
-			for other: Dictionary in plot[1]:
-				if other["id"] == row["id"] and not other["disabled"]:
-					row["target"] = plot[0]
-					break
-			if row["target"] != town:
-				break
+			if (plot[1] as Array).any(func(other: Dictionary) -> bool: return other["id"] == row["id"] and not other["disabled"]):
+				takes.append(plot[0])
+				if not BuildingSite.BITS.has(String(row["structure"])):
+					break  # it gives the same everywhere: the first will do
+		if not takes.is_empty():
+			row["target"] = sites.best(String(row["structure"]), takes)
 		if row["target"] == town:
 			# Never a silent Place: no plot can take this building.
 			row["disabled"] = true

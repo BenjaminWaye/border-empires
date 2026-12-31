@@ -18,12 +18,15 @@ func fetch(ws_url: String, season: Dictionary) -> WorldData:
 	var version := int(season.get("worldgenVersion", 1))
 	var cache := "user://worlds/world-%d-%s-v%d.json" % [seed_value, style, version]
 	var cached_text := FileAccess.get_file_as_string(cache) if FileAccess.file_exists(cache) else ""
+	# A map kept from before the server sent the building ground is fetched again, and used only if that fails.
+	var older: WorldData = null
 	if not cached_text.is_empty():
 		var cached: Variant = JSON.parse_string(cached_text)
 		if cached is Dictionary:
 			var world := WorldData.from_layers(cached)
-			if world != null:
+			if world != null and not world.site_ground.is_empty():
 				return world
+			older = world
 	var base := ws_url.replace("wss://", "https://").replace("ws://", "http://")
 	base = base.substr(0, base.find("/", base.find("://") + 3)) if base.find("/", base.find("://") + 3) >= 0 else base
 	var url := "%s/world-layers?seed=%d&style=%s&version=%d" % [base, seed_value, style, version]
@@ -57,6 +60,8 @@ func fetch(ws_url: String, season: Dictionary) -> WorldData:
 			break
 		progress.emit("The server is preparing the map...")
 		await get_tree().create_timer(3.0).timeout
+	if older != null:
+		return older
 	var bundled := "res://data/world-%d-%s" % [seed_value, style]
 	if FileAccess.file_exists(bundled + ".json"):
 		var world := WorldData.load_from(bundled + ".json", bundled + ".bin.gz")

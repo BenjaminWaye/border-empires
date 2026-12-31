@@ -21,7 +21,7 @@ const FRIENDLY := 25
 const ATTITUDES := {"FURIOUS": "Furious", "ANNOYED": "Annoyed", "CAUTIOUS": "Cautious", "PLEASED": "Pleased", "FRIENDLY": "Friendly"}
 const FADE_NOTE := "Gifts count for up to +25 in all and lose half their effect each day."
 const OBLIGATIONS := "A liege and its sworn House can't attack each other. Their land counts as one realm toward Diplomatic Dominance, won by its top liege. Breaking the oath takes 24 hours' notice."
-const BASE_REASON := {"peace": "base", "attackedLately": "since you attacked them lately", "atWar": "at war", "aiWinning": "they're winning"}
+const BASE_REASON := {"peace": "base, follows their income", "attackedLately": "since you attacked them lately", "atWar": "at war", "aiWinning": "they're winning"}
 
 
 static func empty() -> Dictionary:

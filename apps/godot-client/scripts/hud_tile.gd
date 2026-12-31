@@ -354,6 +354,12 @@ func _fill() -> void:
 	queue_redraw()
 
 
+## Opens "build" or "aether" for the tile shown.
+func open_side(key: String) -> void:
+	_open = key
+	_fill()
+
+
 func _toggle(word: String, key: String, _rows: Array) -> Control:
 	var open := _open == key
 	var button := _act(word + " ▸", "", false, false, func() -> void:

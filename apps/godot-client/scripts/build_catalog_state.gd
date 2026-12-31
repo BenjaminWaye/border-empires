@@ -259,7 +259,8 @@ func upkeep_suffix(type: String) -> String:
 	var bits := PackedStringArray()
 	if type == "OBSERVATORY":
 		var count := owned("OBSERVATORY_LIVE") + 1
-		bits.append("%d CRYSTAL slot%s" % [count, "" if count == 1 else "s"])
+		if count > int(afc_effect("observatoryCrystalSlotWaiverCount")):  # the Starter Resonance Cell powers the first
+			bits.append("%d CRYSTAL slot%s" % [count, "" if count == 1 else "s"])
 	elif type == "RELAY_BEACON":
 		if owned(type) >= relay_free_food():
 			bits.append_array(PackedStringArray(structure(type).get("upkeep", [])))

@@ -213,7 +213,7 @@ func step_text(step: Dictionary) -> String:
 func _research(step: Dictionary, tech: String, tech_name: String) -> Array:
 	var first: Dictionary = step.get("first", {})
 	if int(first.get("of", 0)) > 1:
-		return ["Research %s (1 of %d)" % [first["name"], first["of"]], screen.open_tech.bind(String(first["tech"]))]
+		return ["Research 1 of %d: %s" % [first["of"], first["name"]], screen.open_tech.bind(String(first["tech"]))]
 	return ["Research %s" % tech_name, screen.open_tech.bind(tech)]
 
 

@@ -59,6 +59,10 @@ export type TownWireSummary = TownFocusFields & {
   // exactOptionalPropertyTypes; every real read site treats a missing
   // value as 0 via `?? 0`.
   manufactoryCount?: number;
+  // What those Manufactories are worth in plain copies, from where they stand (building-site/); absent means the count.
+  manufactoryStrength?: number;
+  // Coin a day the town's Trade Nexus earns from where it stands; absent means none.
+  tradeNexusCoinPerDay?: number;
   hasIncubationEngine: boolean;
   incubationEngineActive: boolean;
   foodUpkeepPerMinute?: number;

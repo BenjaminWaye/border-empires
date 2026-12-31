@@ -96,7 +96,7 @@ export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
   const goto = (label: string, x: number, y: number): BiotaFix => ({ label: `${label} (${x}, ${y})`, attrs: `data-v2-town-goto="${x},${y}"` });
   // The Manifest that can be commissioned now, and how many the goal takes.
   const research = (first: FirstOpenTech | undefined, techId: string, techName: string): BiotaFix => first && first.of > 1
-    ? { label: `Research ${first.techName} (1 of ${first.of})`, attrs: `data-view-tech="${esc(first.techId)}"` }
+    ? { label: `Research 1 of ${first.of}: ${first.techName}`, attrs: `data-view-tech="${esc(first.techId)}"` }
     : { label: `Research ${techName}`, attrs: `data-view-tech="${esc(techId)}"` };
   for (const step of steps) {
     switch (step.kind) {

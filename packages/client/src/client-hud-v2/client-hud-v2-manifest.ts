@@ -13,7 +13,8 @@ import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-te
 import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter } from "@border-empires/shared";
-import { abilityGainLine, revealWhere, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
+import { sweepPointerHtml } from "./client-hud-v2-sweep-pointer.js";
+import { abilityGainLine, revealWhere, SWEEP_WHERE, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
 import { coinReadyClock } from "./client-hud-v2-coin-clock.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
@@ -201,6 +202,8 @@ export type ManifestInput = {
   netPerMinute?: number;
   /** A town a Manufactory can go up on now (manufactoryPointer): short of coin, the detail points there. */
   manufactory?: { x: number; y: number } | undefined;
+  /** Your Aether Tower, once Survey Sweep is yours (sweepTower): its Manifest leads there. */
+  sweepTower?: { x: number; y: number } | undefined;
   /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); greys those chips and says why. */
   slotNeedsFor?: (tech: TechInfo) => readonly ManifestSlotNeed[];
 };
@@ -331,7 +334,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
       ? `<button type="button" class="v2m-chip v2m-chip-info${need ? " v2m-chip-unmet" : ""}" data-v2-info-${u.kind}="${esc(u.infoKey)}" title="${esc(need ? need.text : `About ${u.label}`)}">${inner}</button>`
       : `<span class="v2m-chip">${inner}</span>`;
   }).join("");
-  const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : []))
+  const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : u.infoKey === "survey_sweep" ? [SWEEP_WHERE] : []))
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-where">${esc(line)}</span>`).join("");
   const gains = unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : u.gain))
@@ -349,7 +352,9 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const cost = tech.requirements.gold;
   const discountNote = manifestDiscountNote(tech);
   const affordable = manifestAffordable(tech, input.gold);
-  const button = state === "owned"
+  const button = state === "owned" && input.sweepTower && unlocks.some((u) => u.infoKey === "survey_sweep")
+    ? sweepPointerHtml(input.sweepTower)
+    : state === "owned"
     ? `<button type="button" class="v2s-btn" disabled>Commissioned</button>`
     : input.pendingId === tech.id
       ? `<button type="button" class="v2s-btn v2s-btn-primary" disabled aria-busy="true">Commissioning…</button>`
