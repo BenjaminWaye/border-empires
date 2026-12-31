@@ -66,6 +66,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A marching army takes its flag with it: it moves onto each tile it wins, regroups there for a minute, then goes on by itself, and stays to hold the target",
     "Reinforcements follow a marching flag to where it stands now, and the march's arrival time counts the regrouping",
     "The guide, tips, Integrity notes and drone reports wait while your own fight is on the map",
+    "The Manifest shows the price you are charged, right from login",
     "A march short of manpower says when it really lands, the wait for refills included",
     "The guide has you train a regiment to guard your town, whichever way you finish it",
     "If your empire falls while you are away, you see that and Redeploy first, before the Chronicle and any letters",

@@ -313,6 +313,9 @@ function visiblePlayersProjection(
           : cloneStrategicProduction(summary.strategicProductionPerMinute),
         activeDevelopmentProcessCount: activeDevelopmentProcessCountForSummary(summary),
         relicDevelopmentBonus: player.relicDevelopmentBonus ?? 0,
+        // Both price the next Manifest: without them a login showed 100 Coin for what cost 70 (playtest 2026-12-31).
+        ...(player.manifestsGifted ? { manifestsGifted: player.manifestsGifted } : {}),
+        ...(player.wonderTechGoldDiscount ? { wonderTechGoldDiscount: player.wonderTechGoldDiscount } : {}),
         ...(player.id === visiblePlayerId && player.revealedEmpireId ? { revealedEmpireId: player.revealedEmpireId } : {}),
         ...(player.id === visiblePlayerId && input.relicMapHintsForPlayer ? { relicMapHints: input.relicMapHintsForPlayer(player.id) } : {}),
         autoSettle: autoSettlePrefsForOutput(player.autoSettle),
