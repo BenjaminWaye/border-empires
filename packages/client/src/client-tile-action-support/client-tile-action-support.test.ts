@@ -274,10 +274,13 @@ describe("shouldOptimisticallyBuildOnSelectedTile", () => {
 
   it("keeps same-tile structures optimistic on town tiles", () => {
     // Manufactory moved to same-tile/uncapped placement in the tech-tree redesign
-    // (per-town cap removed), so it's optimistic on the town tile now too,
-    // same as Ministry Hall.
-    expect(shouldOptimisticallyBuildOnSelectedTile("build_ministry_hall", townTile)).toBe(true);
+    // (per-town cap removed), so it's optimistic on the town tile now too.
     expect(shouldOptimisticallyBuildOnSelectedTile("build_manufactory", townTile)).toBe(true);
+  });
+
+  it("does not show a Hydroworks or Ministry Hall on the town tile itself: they go on one of its plots", () => {
+    expect(shouldOptimisticallyBuildOnSelectedTile("build_hydroworks", townTile)).toBe(false);
+    expect(shouldOptimisticallyBuildOnSelectedTile("build_ministry_hall", townTile)).toBe(false);
   });
 });
 

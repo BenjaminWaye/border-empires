@@ -110,7 +110,7 @@ describe("tileActionMenuHtml building category squares", () => {
     building("build_observatory", "Build Aether Tower"),
     building("build_sky_dock", "Build Sky Dock"),
     building("build_resonance_grid", "Build Resonance Grid"),
-    building("build_hydroworks", "Build Hydroworks"),
+    building("build_ambaric_transformer", "Build Ambaric Transformer"),
     building("build_relay_beacon", "Build Relay Beacon")
   ];
   const viewWith = (buildings: TileMenuView["buildings"]): TileMenuView => ({ ...baseView, tabs: ["buildings"], buildings });
