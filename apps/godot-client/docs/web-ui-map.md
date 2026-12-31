@@ -125,7 +125,7 @@ Prod column: yes / only when ... / no / unknown.
 | O20 | Renderer prompts: "3D is running slow on this device", "3D map unavailable — showing the 2D map" | Slow or failed 3D | CODE-ONLY | yes | `client-renderer-switch` | none |
 | O21 | Galaxy overlay (launcher "✧") | Only accounts with outposts or stipends and no planets | CODE-ONLY | only for those accounts (count unknown) | `client-galaxy-view/` | GET `{api}/hq/galaxy/me` |
 | O22 | Space View with Duke, Senate, fleet, action cards (launcher "✦" / "⌂") | Only planet owners (past contest winners) | CODE-ONLY; inner UI not enumerated | only for planet owners (count unknown) | `client-space-view/`, `client-space-cards/`, `client-duke-panel`, `client-senate-panel`, `client-fleet-panel/client-fleet-panel-html.ts` | `{api}/hq/*` |
-| O23 | Scout drone HUD: plan dock ("✕", drone "N/8", "↶", "Tap fog" / "Go" / "Add" + flight time, note "Stop moved · range limit"), flight pill (drone + "3m 04s"; offer "Explore 8/8", empty "Explore next in 3h 58m") and landing report card (find chips "Tiles", "Towns", "Dock", "Tower", resources, "Empire", "Insurgents", "Nothing new", "⟲ Turned back · <name> border", "✕") | Tap fog (or the "Explore" pill) with an active AFC to plan, "Go" to launch; the pill shows while the drone flies; the card for 90 s after it lands. Tile Explore row sends EXPLORE straight off | CODE-ONLY (no local account has an AFC: server answers `SCOUT_NO_AFC`) | yes | `client-hud-targeting-overlay.ts` (`renderScoutDroneHud`), `client-scout-drone/` (`-hud`, `-dock`, `-plan`, `-picking`, `-state`, `-icons`, `-find-labels`, `-find-places`, `-explore-action`, `explore-offer-window`) | WS `SCOUT_DRONE` in; `EXPLORE {x, y, waypoints}`, `SCOUT_REPORT_SEEN {id}` out |
+| O23 | Scout drone HUD: plan dock ("✕", drone "N/8", "↶", "Tap fog" / "Go" / "Add" + flight time, note "Stop moved · range limit from your nearest AFC", or "· range limit" on a later leg), flight pill (drone + "3m 04s"; offer "Explore 8/8", empty "Explore next in 3h 58m") and landing report card (find chips "Tiles", "Towns", "Dock", "Tower", resources, "Empire", "Insurgents", "Nothing new", "⟲ Turned back · <name> border", "✕") | Tap fog (or the "Explore" pill) with an active AFC to plan, "Go" to launch; the pill shows while the drone flies; the card for 90 s after it lands. Tile Explore row sends EXPLORE straight off | CODE-ONLY (no local account has an AFC: server answers `SCOUT_NO_AFC`) | yes | `client-hud-targeting-overlay.ts` (`renderScoutDroneHud`), `client-scout-drone/` (`-hud`, `-dock`, `-plan`, `-picking`, `-state`, `-icons`, `-find-labels`, `-find-places`, `-explore-action`, `explore-offer-window`) | WS `SCOUT_DRONE` in; `EXPLORE {x, y, waypoints}`, `SCOUT_REPORT_SEEN {id}` out |
 
 ### 1f. Separate pages
 
@@ -219,8 +219,8 @@ Desktop side column: "Your closest path" | "Economic Ascendancy" | "1%"; "Standi
 
 ### S8 Chronicle
 Head: "Chronicle" | "What happened · game updates" | "Esc" "✕". Tabs "YOURS", "AHEAD", "WORLD", "UPDATES" (unread badge, e.g. 57).
-- YOURS: "Since you last looked" / "Gained 21 tiles."; "YOUR RESULTS SINCE YOU LAST LOOKED"; group headers "TODAY"; rows "09:09 ▲ +2 tiles claimed (368, 160)" with "Show"; "Last 24 hours" chips "claimed", "lost", "towns lost", "built". Empty: "No activity in the last 24 hours".
-- AHEAD: "WORTH DOING NOW" rows: "+2,570 manpower bonus" / "Refill resumes below 150" / "Manpower ›"; "Your development slots are idle" / "No build or garrison waiting: start one" / "Towns ›". Empty queue: "Nothing is underway. Queue a build or an expansion before you go, and it will be here."
+- YOURS: "Since you last looked" ("You were away 3d 3h" after a longer absence) / "Gained 21 tiles."; "YOUR RESULTS SINCE YOU LAST LOOKED"; group headers "TODAY"; rows "09:09 ▲ +2 tiles claimed (368, 160)" with "Show"; "Last 24 hours" chips "claimed", "lost", "towns lost", "built". Empty: "No activity in the last 24 hours".
+- AHEAD: "WORTH DOING NOW" rows: "+2,570 manpower bonus" / "Refill resumes below 150" / "Manpower ›"; "Your development slots are idle" / "No build or garrison waiting: start one" / "Towns ›". "YOUR CHARGES" (once dealt): each kept charge with its progress / "Charges ›". Empty queue: "Nothing is underway. Queue a build or an expansion before you go, and it will be here."
 - WORLD: "This Sector Contest" | "You #10"; top-5 chips; stories "Fastest Expansion", "Fiercest Fighting".
 - UPDATES: date groups ("DEC 14") with expandable entries (▸/▾). Source: `client-changelog/client-changelog-data.ts`.
 Phone viewer bar after "Show": "‹" | "+2 tiles claimed (368, 160)" "2 of 5" | "›" | "LIST" | "✕".
@@ -344,7 +344,7 @@ Step titles from code: "Drag the map to look around", "Zoom in and out (scroll o
 | Bottom right, above orb | Confirm cards T6, capture toasts O5 | - | - |
 | Right edge | Docked panels P1 to P3, Chronicle drawer S8 | - | - |
 | Over map | Town nameplates ("Silwatch Weald 1k ▲"), waystation toast, tip pins, construction countdowns, resource corner badges | - | tile select |
-| Resource lens | Legend: "Grain", "Fish", "Titanium", "Crystal", "Umbrite", "Sedative biota", "Precursor salvage", "Tiles in sight only" | - | - |
+| Resource lens | Legend: "Grain", "Fish", "Titanium", "Crystal", "Umbrite", "Sedative biota", "Precursor salvage", "Explored land" | - | - |
 Keyboard: Esc closes the top layer; Esc with nothing open opens Settings; Ctrl+P photo mode; shift+drag multi-select.
 
 ### Phone (390x844)
@@ -386,7 +386,8 @@ Status: **ported** / **partly** (what is missing) / **missing**. Godot files are
 | M7 | `client-map-3d-retort-recast-fx/` | Recast flare tinted by resource | caster: `RETORT_RECAST` sent | `fx_cast_retort.gd` + `fx_recipe_retort_recast.gd` | ported |
 | M8 | `client-map-3d-reveal-empire-fx/` | Reveal pulse (also Astral Dock launch) | caster: `REVEAL_EMPIRE` / `ASTRAL_DOCK_LAUNCH` sent | `fx_cast_reveal_empire.gd` + `fx_recipe_reveal_empire.gd` / `fx_recipe_astral_launch.gd` | ported |
 | M9 | `client-map-3d-reveal-empire-stats-fx/` | Intel-scan pulse | caster: `REVEAL_EMPIRE_STATS` sent | `fx_cast_reveal_stats.gd` + `fx_recipe_reveal_empire_stats.gd` | ported |
-| M10 | `client-map-3d-monument-pulse-fx/` | Red strike / gold levy rings | caster: `SOVEREIGN_SIEGE_ENGINE_STRIKE` / `IMPERIAL_EXCHANGE_LEVY` sent | `fx_cast_monument_pulse.gd` + `fx_recipe_siege_strike.gd` / `fx_recipe_exchange_levy.gd` | ported |
+| M10 | `client-map-3d-monument-pulse-fx/` | Strike blast / gold levy rings | everyone: `SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT`; caster: `IMPERIAL_EXCHANGE_LEVY` sent | `fx_cast_monument_pulse.gd` + `fx_recipe_siege_strike.gd` / `fx_recipe_exchange_levy.gd` | ported |
+| M10b | none (Godot only, owner 2026-12-26) | The Worldbreaker itself firing: it turns to its target, the shell leaves the barrel, the recoil kicks the whole gun; a near shell is seen all the way to its target | `SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT` with the engine in view | `fx_worldbreaker_gun.gd` + `worldbreaker_gun.gd` + `fx_recipe_siege_charge.gd` (models: `tools/siege-gun-bake.mts`) | Godot only; the web keeps its still model |
 | M11 | `client-map-3d-aegis-lock-fx/` | 30-tile shield dome, 15 min | caster: `AEGIS_LOCK` sent | `fx_cast_aegis_field.gd` + `fx_recipe_aegis_lock.gd` / `fx_recipe_aegis_dome.gd` | ported |
 | M12 | `client-map-3d-camera-shake-fx/` | Camera shake | `SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT` | `fx_camera_shake.gd` | ported |
 | M13 | `client-map-3d-bombard-fx/` | Sky Dock shell hits/misses | `SKY_DOCK_BOMBARD_RESULT.tiles` | - | ported: `fxw_recipe_bombard.gd`, `fxw_layer.gd` (`SKY_DOCK_BOMBARD_RESULT`; test `--fxw-test=bombard`) |

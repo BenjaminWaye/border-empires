@@ -5,7 +5,7 @@
 // many slots it gets; the manpower card uses the blended figures.
 
 import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, STRUCTURE_DISPLAY_NAMES, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, type PopulationTier } from "@border-empires/shared";
-import { biotaAlertHtml, biotaMissingText } from "./client-hud-v2-town-biota-fix.js";
+import { biotaAlertHtml, biotaMissingText, unrulyTagHtml } from "./client-hud-v2-town-biota-fix.js";
 import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import type { BiotaStep, VivariumPlots } from "./client-hud-v2-town-biota-steps.js";
@@ -13,8 +13,10 @@ import type { BiotaStep, VivariumPlots } from "./client-hud-v2-town-biota-steps.
 export type TownBiota = {
   /** Set while the town is short: the manpower card's note. */
   unrulyNote?: string;
-  /** Set while the town is short: what it is missing and the one-tap fix, shown under the growth bar. */
+  /** Set while the town is short: what it is missing and the one-tap fix, shown right under the town's name. */
   alertHtml?: string;
+  /** Set while the town is short: the "Unruly 0/3" tag beside its tier. */
+  tagHtml?: string;
   /** "Town bonuses" row; empty for a town that needs no biota. */
   rowHtml: string;
 };
@@ -78,5 +80,5 @@ export const townBiota = (tier: PopulationTier, status: BiotaTownStatus | undefi
   const rowHtml = `<div class="v2t-built"><span><span class="v2t-built-name">${short ? "Unruly · sedative biota" : "Sedative biota"}</span><span class="v2t-built-mods"><span class="v2t-mod-${short ? "negative" : "positive"}">${esc(detail)}</span></span>${stepLines}</span></div>`;
   if (!short) return { rowHtml };
   const cap = Math.round(status.missingCap ?? 0);
-  return { unrulyNote: cap > 0 ? `Unruly · missing ${cap.toLocaleString("en-US")} cap` : "Unruly · short of biota", alertHtml: biotaAlertHtml(status, steps), rowHtml };
+  return { unrulyNote: cap > 0 ? `Unruly · missing ${cap.toLocaleString("en-US")} cap` : "Unruly · short of biota", alertHtml: biotaAlertHtml(status, steps), tagHtml: unrulyTagHtml(status), rowHtml };
 };

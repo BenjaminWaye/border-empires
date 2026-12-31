@@ -54,6 +54,16 @@ export const rivalReachOverMyTile = (tile: IncursionTile | undefined, me: string
 };
 
 /**
+ * Why Garrison is refused on land won inside a rival's reach. The first House to claim ground keeps it while one of
+ * its anchors there stands, so a beacon of the viewer's can't help: Garrison said "Relay Beacon extends reach" there
+ * and a player paid for one (fast playtest run 5, pt-warlord). Undefined anywhere else.
+ */
+export const rivalReachGarrisonReason = (tile: IncursionTile, me: string, playerNames: ReadonlyMap<string, string>): string | undefined => {
+  const rival = rivalReachOverMyTile(tile, me);
+  return rival ? `Inside ${playerNames.get(rival) ?? "Enemy"} Reach · theirs until their towns and beacons there fall` : undefined;
+};
+
+/**
  * A tile held by one empire inside another's reach, including conflicts
  * between two other Houses. The viewer's reach set remains the fallback
  * for tiles received without authoritative reach ownership. `pusher` holds the

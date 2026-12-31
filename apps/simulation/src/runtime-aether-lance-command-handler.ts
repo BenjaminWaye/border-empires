@@ -95,7 +95,7 @@ export function handleAetherLanceCommand(context: RuntimeAbilityCommandContext, 
   // Purging the tile can strand the defender's other frontier tiles that
   // routed through it back to a settled tile or dock -- same re-check as
   // UNCAPTURE_TILE and combat capture.
-  context.applyEncirclement([targetKey], target.ownerId, command.commandId, { bfsCap: 2000 });
+  context.applyEncirclement([targetKey], target.ownerId, command.commandId, { bfsCap: 2000, takenById: actor.id });
   // target.ownerId was checked non-empty and hostile (not the caster, not
   // allied/truced) above, so this always addresses a real defender.
   context.emitEvent({

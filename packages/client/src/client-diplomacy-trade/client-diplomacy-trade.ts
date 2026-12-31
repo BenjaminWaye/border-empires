@@ -1,4 +1,5 @@
 import { resourceCounterTerms, resourceOfferCardsHtml } from "./client-resource-offer-cards.js";
+import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { OFFER_NOTE_ROW_HTML, handleOfferNoteTap, offerNoteField, offerNoteRefusalText, syncOfferNoteChips, syncOfferNoteRow } from "./client-diplomacy-offer-note.js";
 import { activeResourceDealsHtml } from "./client-active-resource-deals.js";
 import { ownSupplyAgreementCount, ownSupplyLimitReason, supplyAgreementUsageHtml } from "./client-supply-agreement-limit.js";
@@ -186,7 +187,7 @@ const render = (screen: OpenScreen): void => {
   renderTownReturn(overlay, { towns: askable, terms: selection.terms, kind: selection.kind, side: "ask" });
   const dealEl = overlay.querySelector<HTMLElement>("[data-trade-deal]");
   if (dealEl) dealEl.innerHTML = dealSummaryHtml({ selection, treaty: screen.treaty, targetName, locked: screen.counters !== undefined, townName: townNameLookup([...towns, ...askable]), fealty });
-  const shared = tradeVerdict({ targetName, reply, selection, own, fealty, cooldownRemainingMs: cooldownRemainingMs(screen), ...(ownSupplyAgreements === undefined ? {} : { ownSupplyAgreements }) });
+  const shared = tradeVerdict({ targetName, reply, selection, own, fealty, cooldownRemainingMs: cooldownRemainingMs(screen), attackingTown: screen.deps.attackingTown, ...(ownSupplyAgreements === undefined ? {} : { ownSupplyAgreements }) });
   const verdict = dealVerdictOverride(screen.treaty, selection.kind, selection.terms, shared.sendLabel, screen.allied) ?? shared;
   const shown = screen.notice ?? verdict;
   const verdictEl = overlay.querySelector<HTMLElement>("[data-trade-verdict]");
@@ -223,6 +224,7 @@ export const closeDiplomacyTradeScreen = (): void => {
   if (giftPending) clearTimeout(giftPending.timer);
   document.removeEventListener("keydown", onKey);
   overlay.remove();
+  setOverMapCard("deal", false);
   if (previousFocus?.isConnected) previousFocus.focus();
 };
 
@@ -293,6 +295,7 @@ export const openDiplomacyTradeScreen = (
   ensureStyles();
   const overlay = document.createElement("div");
   overlay.className = "diplomacy-trade-overlay";
+  setOverMapCard("deal", overlay);
   const name = escapeHtml(targetName);
   const terms = input.terms ?? emptyDiplomacyTerms();
   // A truce is already running: a truce offer extends it, up to the cap on a truce's total length. A gift works either way.

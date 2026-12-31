@@ -11,8 +11,8 @@ const TIERS := {"METROPOLIS": "Monumental City", "GREAT_CITY": "Great City", "SE
 ## SETTLEMENT_BASE_GOLD_PER_MIN = TOWN_BASE_GOLD_PER_MIN = 2 / GOLD_RESCALE_DIVISOR.
 const BASE_GOLD_PER_MIN := 2.0 / 288.0
 const POP_MULT := {"CITY": 1.25, "GREAT_CITY": 1.75, "METROPOLIS": 2.1}
-const OUTPUT_NOTE := "These are the town's terrain-adjusted base outputs. Support tiles and structures can improve the coin rate further."
-const BASE_OUTPUT_NOTE := "These are the town's terrain-adjusted base outputs. Coin production and manpower gains begin once the town is garrisoned; support tiles and structures can then improve the coin rate further."
+const OUTPUT_NOTE := "Build on its plots for more."
+const BASE_OUTPUT_NOTE := "Starts once garrisoned."
 const NOTE := Color(230 / 255.0, 214 / 255.0, 195 / 255.0, 0.7)
 
 var watch: TownCaptureWatch
@@ -135,7 +135,7 @@ func _figures() -> Array:
 	var suffix := "[font_size=11][color=#f0e0c899]%s[/color][/font_size]"
 	return [
 		["Population", _figure(info["population"], info["max"]), ""],
-		["Coin Production", green % ("+%.1f" % (gold * 1440.0) + suffix % "/day"), "%.1f standard base · %s terrain" % [standard * 1440.0, percent(terrain["goldMultiplier"])]],
+		["Coin Production", green % ("+%.1f" % (gold * 1440.0) + suffix % "/day") if tier == "SETTLEMENT" else "%.1f" % (gold * 1440.0) + suffix % "/day", "" if tier == "SETTLEMENT" else "Once it has a Manufactory · upkeep %d/day from now" % HudScreenTownsData.upkeep_per_day(tier)],
 		["Manpower Cap", green % ("+" + locale(float(manpower.get("cap", 0.0)))), "%s terrain" % percent(terrain["manpowerCapacityMultiplier"])],
 		["Manpower Regen", green % ("+%d" % int(round(HudScreenTownText.per_batch(regen))) + suffix % " per batch"), "%s terrain" % percent(terrain["manpowerRegenerationMultiplier"])],
 	]
@@ -212,6 +212,9 @@ func _garrison_note(garrison: Dictionary) -> Control:
 		stack.add_theme_constant_override("separation", 2)
 		stack.add_child(text("Not garrisoned", 11, Color("f0b04f"), 800, 0.12, true))
 		stack.add_child(wrapped("Auto-garrison picks it up once you can afford it." if bool(garrison.get("auto", false)) else "No coin or manpower until you garrison it.", 12.5, Color(1.0, 228 / 255.0, 190 / 255.0, 0.86), 400, 1.4))
+		var food := watch.food_text(int(info["index"]))
+		if food != "":
+			stack.add_child(wrapped(food, 12.5, Color(1.0, 228 / 255.0, 190 / 255.0, 0.86), 400, 1.4))
 		box.add_child(stack)
 		return box
 	if status == "on_its_way":

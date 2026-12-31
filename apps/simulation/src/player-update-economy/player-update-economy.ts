@@ -5,15 +5,20 @@ import type { DomainPlayer, DomainStrategicResourceKey, DomainTileState } from "
 
 import {
   DOCK_INCOME_PER_MIN,
-  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
   PASSIVE_INCOME_MULT,
+  plainTownCoinPerMinute,
   SETTLEMENT_BASE_GOLD_PER_MIN,
-  TOWN_BASE_GOLD_PER_MIN,
+  townCoinBonusMultiplier,
+  townEarnsCoin,
+  townFlatCoinPerMinute,
   townFoodUpkeepPerMinute,
-  townPopulationMultiplier
+  townPopulationMultiplier,
+  UPKEEP_MINUTES_PER_DAY
 } from "@border-empires/game-domain";
-import { EMPIRE_INTEGRITY_INCOME_LABEL, townFocusMultipliers, biotaBlend, biotaShareMet, converterModeOf, isInnerSupportRing, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townSupportCoinMultiplier, townTerrainModifiers, type TownSupportCounts } from "@border-empires/shared";
+import { townCoinSites } from "../building-site/town-building-sites.js";
+import { townCostRows } from "../town-costs/town-costs.js";
+import { EMPIRE_INTEGRITY_INCOME_LABEL, townFocusMultipliers, biotaBlend, biotaShareMet, converterModeOf, isInnerSupportRing, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townSupportCoinRatios, townTerrainModifiers, type TownSupportCounts } from "@border-empires/shared";
 import { converterOutputPerMinute, structureUpkeepPerMinute } from "./player-update-economy-converters.js";
 import {
   buildConnectedTownNetworkForPlayer,
@@ -22,7 +27,6 @@ import {
   enrichTownWithConnectedNetwork,
   firstThreeTownKeysForPlayer,
   firstThreeTownMultipliersForTile,
-  countSupportedStructures,
   hasSupportedStructure,
   supportTileBelongsToTown,
   type ConnectedTownNetworkEntry,
@@ -31,6 +35,7 @@ import {
 } from "../economy-network/economy-network.js";
 import { supportedConverterGoldPerMinuteForTown } from "../economy-network/economy-network-converter-support.js";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
+import { summedBonusMultiplierForPlayer } from "../tech-domain-bridge/summed-bonus.js";
 import { multiplicativeEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import { radiusStructureKeysForSettledTiles } from "../tile-yield-view/tile-yield-view.js";
 
@@ -167,7 +172,8 @@ export const buildStrategicProductionForSettledTiles = (
   return strategicProductionPerMinute;
 };
 
-export const townGoldPerMinuteForPlayer = (
+/** A town's Coin a minute, and the `plain` Coin its percentage bonuses are measured on (0 for a settlement, which takes none). */
+const townCoinForPlayer = (
   player: EconomyPlayer,
   tile: DomainTileState,
   town: NonNullable<DomainTileState["town"]>,
@@ -188,7 +194,7 @@ export const townGoldPerMinuteForPlayer = (
   // Share of the town's sedative biota need that is met (biota-town-output.ts): a
   // short City+ earns between a Town's coin and its own tier's.
   biotaShare: number = 1
-): number => {
+): { coin: number; plain: number } => {
   const incomeMultiplier = player.mods?.income ?? 1;
   const tileKey = `${tile.x},${tile.y}`;
   const isSettlement = town.populationTier === "SETTLEMENT" || !town.populationTier;
@@ -198,13 +204,14 @@ export const townGoldPerMinuteForPlayer = (
   ).goldMultiplier;
   // Town focus (docs/town-focus-plan.md): Commerce raises, Growth and Levy lower the town's whole Coin.
   const focusCoinMult = townFocusMultipliers(town).coin;
-  if (isSettlement) return SETTLEMENT_BASE_GOLD_PER_MIN * terrainGoldMultiplier * incomeMultiplier * PASSIVE_INCOME_MULT * focusCoinMult;
-  if (!fedTownKeys.has(tileKey)) return 0;
+  if (isSettlement) return { coin: SETTLEMENT_BASE_GOLD_PER_MIN * terrainGoldMultiplier * incomeMultiplier * PASSIVE_INCOME_MULT * focusCoinMult, plain: 0 };
+  if (!fedTownKeys.has(tileKey)) return { coin: 0, plain: 0 };
   const support = supportSummaryForTown(player.id, tile, tiles);
   // manufactory-stacking task: MANUFACTORY's gold bonus stacks additively per active
   // Manufactory in the support ring (manufactoryGoldProductionMultiplier), not a
   // boolean "any Manufactory" gate — see countSupportedStructures.
-  const manufactoryCount = countSupportedStructures(player.id, tile, "MANUFACTORY", tiles, dormantEconomicStructureKeys);
+  // Each counts for more on the right ground and beside its own kind (building-site/).
+  const sites = townCoinSites(player.id, tile, tiles, dormantEconomicStructureKeys);
   // connectedClearingHouseKeys is pre-filtered to ONLY towns with a CH at
   // network-build time. Re-verify defensively — a progression command may
   // have destroyed a CH between build and read — but the candidate set is
@@ -218,17 +225,21 @@ export const townGoldPerMinuteForPlayer = (
         : false;
     });
   const { goldMult: firstThreeTownMult } = firstThreeTownMultipliersForTile(player, firstThreeTownKeys, tileKey);
-  return focusCoinMult * ((
-    TOWN_BASE_GOLD_PER_MIN *
-    terrainGoldMultiplier *
-    townSupportCoinMultiplier(support, townPopulationMultiplier("TOWN"), biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(town.populationTier), biotaShare)) *
-    (1 + (town.connectedTownBonus ?? 0)) *
-    manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive, multiplicativeEffectForPlayer(player, "clearingHouseUpliftMult")) *
-    firstThreeTownMult *
-    incomeMultiplier *
-    PASSIVE_INCOME_MULT
-  ) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * manufactoryCount + converterGoldPerMinute);
+  if (!townEarnsCoin({ manufactories: sites.manufactories, hasTradeNexus: sites.hasTradeNexus, converterCoin: converterGoldPerMinute })) return { coin: 0, plain: 0 };
+  const ratios = townSupportCoinRatios(support);
+  const plain = focusCoinMult * plainTownCoinPerMinute(terrainGoldMultiplier, ratios.inner) * incomeMultiplier * PASSIVE_INCOME_MULT;
+  // Bonuses add up on the plain coin (town-coin.ts); they never multiply each other.
+  const coin = plain * townCoinBonusMultiplier({
+    tierMultiplier: biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(town.populationTier), biotaShare),
+    outerRatio: ratios.outer,
+    connectedTownBonus: town.connectedTownBonus ?? 0,
+    manufactoryMultiplier: manufactoryGoldProductionMultiplier(sites.manufactoryStrength, clearingHouseActive, multiplicativeEffectForPlayer(player, "clearingHouseUpliftMult")),
+    firstThreeTownMultiplier: firstThreeTownMult
+  }) + focusCoinMult * townFlatCoinPerMinute(sites.manufactoryStrength, converterGoldPerMinute + sites.tradeNexusCoinPerDay / UPKEEP_MINUTES_PER_DAY);
+  return { coin, plain };
 };
+
+export const townGoldPerMinuteForPlayer = (...args: Parameters<typeof townCoinForPlayer>): number => townCoinForPlayer(...args).coin;
 
 export { refreshTownEconomyFields } from "./player-update-economy-refresh.js";
 
@@ -324,7 +335,7 @@ export const buildPlayerUpdateEconomySnapshot = (
   // rather than a bigger stockpile ceiling. dockGoldOutputMult already
   // boosted real dock income (dockBaseGoldPerMinuteForPlayer, below), so
   // docks needed no code change, just the domain-tree.json key swap.
-  const townGoldOutputMult = multiplicativeEffectForPlayer(player, "townGoldOutputMult");
+  const townGoldOutputMult = summedBonusMultiplierForPlayer(player, "townGoldOutputMult");
   const biotaMissingGoldPerMinuteByTown: Record<string, number> = {};
 
   for (const tile of settledTiles) {
@@ -353,7 +364,7 @@ export const buildPlayerUpdateEconomySnapshot = (
       const connectedClearingHouseKeys = townNetwork.get(tileKey)?.connectedClearingHouseKeys;
       const isSettlement = town.populationTier === "SETTLEMENT" || !town.populationTier;
       const biotaShare = biotaShareMet(biotaTownSupply?.get(tileKey));
-      const goldAt = (share: number): number => townGoldPerMinuteForPlayer(
+      const coinAt = (share: number): { coin: number; plain: number } => townCoinForPlayer(
         player,
         tile,
         town,
@@ -365,18 +376,19 @@ export const buildPlayerUpdateEconomySnapshot = (
         converterTownBonusByTileKey.get(tileKey) ?? 0,
         share
       );
-      const rawGoldPerMinute = goldAt(biotaShare);
+      const { coin: rawGoldPerMinute, plain: plainGoldPerMinute } = coinAt(biotaShare);
       // The town screen's "missing … Coin/day" (client-hud-v2-town-biota.ts): the same per-town rate at a full biota
       // share, on the basis of the town's own Coin figure (no domain share or Integrity, as "Towns" below).
-      const biotaMissing = biotaShare < 1 && !isSettlement ? goldAt(1) - rawGoldPerMinute : 0;
+      const biotaMissing = biotaShare < 1 && !isSettlement ? coinAt(1).coin - rawGoldPerMinute : 0;
       if (biotaMissing > 0) biotaMissingGoldPerMinuteByTown[tileKey] = Number(biotaMissing.toFixed(6));
       // townGoldOutputMult excludes SETTLEMENT-tier towns, same exclusion
       // townGoldCapMult used before it — a fresh settlement's flat base rate
       // isn't meant to be boosted by administrative/treasury domains. The
       // domain share is its own line: "Towns" is the sum of the per-town
-      // rates the Towns list and town screen show, which never carry it.
+      // rates the Towns list and town screen show, which never carry it. It is a
+      // share of the plain coin, like every other percentage (town-coin.ts).
       if (rawGoldPerMinute > 0) addBucket(goldSources, "Towns", rawGoldPerMinute, { count: 1 });
-      if (!isSettlement) addBucket(goldSources, DOMAIN_TOWN_BONUS_LABEL, rawGoldPerMinute * (townGoldOutputMult - 1), { count: 1 });
+      if (!isSettlement) addBucket(goldSources, DOMAIN_TOWN_BONUS_LABEL, plainGoldPerMinute * (townGoldOutputMult - 1), { count: 1 });
       addBucket(foodSinks, "Town", townFoodUpkeepPerMinute(town.populationTier), { count: 1 });
     }
     // Automated Fabrication Complex (Phase 6, docs/manifest-tree-mapping-plan.md):
@@ -422,6 +434,10 @@ export const buildPlayerUpdateEconomySnapshot = (
       }
     }
   }
+
+  const grossGold = [...goldSources.values()].reduce((sum, bucket) => sum + bucket.amountPerMinute, 0) * integrityEconMult;
+  // The accrual path charges the same rows (runtime-upkeep-accrual.ts).
+  for (const row of townCostRows(summary.ownedTownTierByTile.values(), grossGold)) addBucket(goldSinks, row.label, row.coinPerMinute, { count: row.count });
 
   const upkeepPerMinute = {
     food: Number([...foodSinks.values()].reduce((sum, bucket) => sum + bucket.amountPerMinute, 0).toFixed(6)),

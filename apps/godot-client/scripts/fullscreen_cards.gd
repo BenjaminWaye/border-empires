@@ -82,6 +82,7 @@ func _ready() -> void:
 	hud.add_child(pins)
 	hud.move_child(pins, toasts.get_index() + 1)  # map-tip-pin-layer: over the toasts' map layer
 	session.raw.connect(_on_raw)
+	session.tiles_changed.connect(unlocks.tiles_changed)
 	var args: Dictionary = game.host.get("_args")
 	if args.has("cards-test"):
 		FullscreenCardsTest.run(self, String(args["cards-test"]))
@@ -142,11 +143,12 @@ func queued() -> int:
 
 ## noticesHeld (client-notice-gate.ts): a press now or within 700 ms, a
 ## screen (Manifest, Diplomacy, a deal being drafted, Chronicle...), a side
-## panel, or a sheet or dialog (confirm, profile edit, settings).
+## panel, or a sheet or dialog (confirm, profile edit, settings). The flight
+## report is read first too (client-post-bootstrap-installs.ts).
 func held() -> bool:
 	if _pressing or Time.get_ticks_msec() - _pressed_at < QUIET_MS:
 		return true
-	if hud._screen != "":
+	if hud._screen != "" or HudChronicleBadge.briefing_due() or report_up(game):
 		return true
 	if game.screens != null and game.screens.has_method("is_open") and game.screens.call("is_open"):
 		return true
@@ -159,6 +161,15 @@ func held() -> bool:
 		if node is FlowDialog and (node as FlowDialog).is_open:
 			return true
 	return _modal_up(flow.found)
+
+
+## The scout drone's report card is on the map.
+static func report_up(live_game: LiveGame) -> bool:
+	return report_on(live_game.orders.select.scout if live_game != null and live_game.orders != null and live_game.orders.select != null else null)
+
+
+static func report_on(scout: OrdersScout) -> bool:
+	return scout != null and scout.card_up()
 
 
 ## isPopupBlocked (client-popup-gate.ts, isMapUnobstructed): an auto-opening
@@ -220,6 +231,7 @@ func _mount(key: String, card: FullscreenCard) -> void:
 
 
 func _process(_delta: float) -> void:
+	unlocks.look()
 	if _retry_at > 0 and Time.get_ticks_msec() >= _retry_at:
 		_retry_at = 0
 		_flush()

@@ -230,6 +230,23 @@ func _paint_sub(sub: String) -> void:
 	_extras = {}  # one show_tile's worth: other callers (a selection box) get none
 
 
+## MOVED_BUTTON_GRACE_MS: a tap this soon after the buttons changed was aimed
+## at what stood there before.
+const MOVED_GRACE_MS := 800
+var buttons_moved_at := -MOVED_GRACE_MS
+
+
+static func action_ids(actions: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for action: Variant in actions:
+		out.append(String(action.get("id", "")) if action is Dictionary else str(action))
+	return out
+
+
+func just_moved() -> bool:
+	return Time.get_ticks_msec() - buttons_moved_at < MOVED_GRACE_MS
+
+
 ## `detail` is " · "-joined lines from LiveGame.select: "(x,y)" first.
 func show_tile(title: String, detail: String, owner_name: String, actions: Array) -> void:
 	var lines := detail.split(" · ", false)
@@ -259,6 +276,8 @@ func show_tile(title: String, detail: String, owner_name: String, actions: Array
 			side.emit("", [])
 		_open = "" if moved else _open
 	set_meta("title", title)
+	if action_ids(actions) != action_ids(_last):
+		buttons_moved_at = Time.get_ticks_msec()
 	_last = actions.duplicate(true)
 	_fill()
 	visible = true
@@ -333,6 +352,12 @@ func _fill() -> void:
 		_checks.add_child(OrdersSelectKit.checkbox(row, func() -> void: action.emit(String(row["id"]))))
 	_checks.visible = not checks.is_empty()
 	queue_redraw()
+
+
+## Opens "build" or "aether" for the tile shown.
+func open_side(key: String) -> void:
+	_open = key
+	_fill()
 
 
 func _toggle(word: String, key: String, _rows: Array) -> Control:

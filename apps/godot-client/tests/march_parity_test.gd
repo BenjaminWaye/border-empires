@@ -34,6 +34,8 @@ static func _session() -> FakeSession:
 	world.terrain.resize(W * H)
 	world.terrain.fill(WorldData.TERRAIN_LAND)
 	world.hills.resize(W * H)
+	world.shade.resize(W * H)
+	world.biome.resize(W * H)
 	session.world = world
 	session.self_id = "me"
 	session.player = {"id": "me", "manpower": 1000.0, "manpowerCap": 1000.0, "musterFlagLimit": 2}
@@ -87,7 +89,7 @@ static func _drop(hub: Orders) -> void:
 
 
 static func _free_shared() -> void:
-	for part: Node in [_shared.state, _shared.targeting, _shared.map, _shared.battle, _shared.tracker, _shared.sheet._card, _shared.sheet, _shared.reports, _shared.alerts, _shared.select, _shared.gate, _shared.effort, _shared.launch, _shared.battle_screen, _shared.results]:
+	for part: Node in [_shared.state, _shared.targeting, _shared.map, _shared.battle, _shared.tracker, _shared.sheet._card, _shared.sheet, _shared.reports, _shared.alerts, _shared.select, _shared.gate, _shared.region, _shared.effort, _shared.launch, _shared.battle_screen, _shared.results]:
 		part.free()
 	_shared.free()
 	_shared = null
@@ -103,7 +105,6 @@ static func run(check: Callable) -> void:
 	_attack_sheet(check)
 	_flag_figures(check)
 	_gate(check)
-	_rows(check)
 	_free_shared()
 
 
@@ -174,8 +175,8 @@ static func _march_results(check: Callable) -> void:
 		desk.session.raw.emit("COMBAT_RESULT", body)
 	check.call(desk.cards.is_empty() and desk.marks.is_empty(), "a march's strikes announce nothing by themselves")
 	desk.delta({flag: {"muster": _ended({"awaitingOrders": {"at": 99, "x": 7, "y": 5}})}})
-	check.call(desk.log_line() == "March complete · Took (7, 5). +2 tiles · −600 manpower", "a won march logs its totals, a resent strike once: %s" % desk.log_line())
-	check.call(desk.marks == [[_at(7, 5), "March: +2 tiles, −600 MP"]] and desk.cards.is_empty(), "a won march marks its target and takes no card")
+	check.call(desk.log_line() == "March complete · Took (7, 5). +2 tiles · −600 manpower · +2 score once garrisoned", "a won march logs its totals, a resent strike once: %s" % desk.log_line())
+	check.call(desk.marks == [[_at(7, 5), "March: +2 tiles, −600 MP · +2 score once garrisoned"]] and desk.cards.is_empty(), "a won march marks its target and takes no card")
 	desk.delta({flag: {"muster": _ended({"awaitingOrders": {"at": 99, "x": 7, "y": 5}})}})
 	check.call(desk.session.chronicle.size() == 1, "an ended march is announced once")
 	desk.done()
@@ -183,7 +184,7 @@ static func _march_results(check: Callable) -> void:
 	desk = _desk(_marching(7, 5, {"marchStopped": {"x": 1, "y": 1, "at": 5}}))
 	desk.session.raw.emit("COMBAT_RESULT", _strike(1, 5))
 	desk.delta({flag: {"muster": _ended({"marchStopped": {"x": 7, "y": 5, "at": 99}})}})
-	check.call(desk.cards == [["March stopped short", "Couldn't reach (7, 5). +1 tile · −300 manpower", "warn"]], "a march that stopped short takes the warn card")
+	check.call(desk.cards == [["March stopped short", "Couldn't reach (7, 5). +1 tile · −300 manpower · +1 score once garrisoned", "warn"]], "a march that stopped short takes the warn card")
 	desk.done()
 
 	desk = _desk(_marching(7, 5, {"marchStopped": {"x": 1, "y": 1, "at": 5}}))
@@ -224,8 +225,11 @@ static func _march_results(check: Callable) -> void:
 	tally.add(_strike(2, 6, {"changes": null, "manpowerDelta": -13.4}), "me", Vector2i(4, 5), {})
 	tally.add(_strike(3, 6, {"attackerWon": false, "changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me", Vector2i(4, 5), {})
 	var said := tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")
-	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
-	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me") == 0, "a won strike whose changes hand us nothing counts no tile")
+	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +1 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
+	var open := tally.garrisonable(func(spot: Vector2i) -> bool: return spot == tally.won_spots[0])
+	check.call(open == 0 and tally.garrisonable(func(_spot: Vector2i) -> bool: return false) == 1, "land a rival's reach still holds, or lost on the way, promises no score")
+	check.call(not String(tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached", 0)["detail"]).contains("score"), "with none to garrison no score is promised")
+	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me").is_empty(), "a won strike whose changes hand us nothing counts no tile")
 
 
 static func _strike_matching(check: Callable) -> void:
@@ -240,7 +244,7 @@ static func _strike_matching(check: Callable) -> void:
 	session.raw.emit("COMBAT_RESULT", _strike(2, 6))
 	session.raw.emit("COMBAT_RESULT", _strike(3, 5, {"commandId": "territory-auto:muster-advance:me:3"}))
 	desk.delta({_at(4, 5): {"muster": _ended({"marchStopped": {"at": 99}})}, _at(4, 9): {"muster": _ended({"marchStopped": {"at": 99}}, 9)}})
-	check.call(desk.log_line(0) == "March stopped short · Couldn't reach (7, 9). +1 tile · −20 manpower", "a strike counts for the flag its start named")
+	check.call(desk.log_line(0) == "March stopped short · Couldn't reach (7, 9). +1 tile · −20 manpower · +1 score once garrisoned", "a strike counts for the flag its start named")
 	check.call(desk.log_line(1) == "March stopped short · Couldn't reach (7, 5).", "a strike no flag can be sure of, and an Advance strike, are dropped")
 	check.call(desk.cards == [["March stopped short (+1 more)", "Couldn't reach (7, 5).", "warn"]], "several bad marches share one card")
 	desk.done()
@@ -281,6 +285,19 @@ static func _strait(session: LiveSession) -> void:
 		session.world.terrain[_at(60, y)] = WorldData.TERRAIN_COASTAL_SEA
 
 
+## Expand To plans round unexplored sea, as marches do (client-remembered-terrain.test.ts).
+static func _expand_route(check: Callable, hub: Orders, session: LiveSession, from: int) -> void:
+	var docks: Variant = session.init
+	session.init = {}
+	var beyond := _at(33, 14)
+	check.call(not bool(hub.state.route.plan(beyond)["reachable"]) and hub.state.route.last_block == "NO_PATH", "Expand To finds no way across unseen sea")
+	var guess := hub.state.route.plan(_at(30, 14))
+	check.call(bool(guess["reachable"]), "an unseen sea tile itself is not given away")
+	var near := hub.state.route.plan(_at(28, 14))
+	check.call(bool(near["reachable"]) and hub.state.route.last_block == "" and int(near.get("unexploredCount", 0)) > 0, "a route over unseen land counts it")
+	session.init = docks
+
+
 static func _route(check: Callable) -> void:
 	var session := _session()
 	_own(session, 25, 10)
@@ -308,7 +325,8 @@ static func _route(check: Callable) -> void:
 	check.call(OrdersMarchRoute.steps_to(session, session.world, [], from, to) == 9, "a dock pair crosses in one step")
 	var no_tile := func(_x: int, _y: int) -> Dictionary: return {}
 	var sea := func(x: int, _y: int) -> bool: return x == 30
-	check.call(MarchNotes.claim_tiles(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H), no_tile, sea) == [Vector2i(29, 10), Vector2i(31, 10)], "unseen sea on the line is not a claim")
+	_expand_route(check, hub, session, from)
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H)), no_tile, sea) == [Vector2i(29, 10), Vector2i(31, 10), Vector2i(32, 10)], "a march claims one tile a step, and unseen sea on the way is not a claim")
 	_drop(hub)
 
 
@@ -331,6 +349,7 @@ static func _truth(check: Callable) -> void:
 	var session := _session()
 	_block(session)
 	var shape := HudPanelIntegrityShape.new(session)
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64)), func(_x: int, _y: int) -> Dictionary: return {}).size() == 10, "a diagonal march claims one tile a step too")
 	check.call(MarchTruth.open_sides_delta(shape, [Vector2i(14, 10)]) == 2, "one tile on the block's side opens three and closes one")
 	# 28 tiles, 40 open sides against an ideal 22: 0.55 / 0.64 = 85.9%.
 	var line := MarchTruth.integrity_line(session.player, shape, _tail())
@@ -361,10 +380,10 @@ static func _march_sheet(check: Callable) -> void:
 	_root().add_child(sheet)
 	_root().add_child(sheet._card)
 	sheet.open_march(_at(13, 10), _at(26, 10))
-	# 60 - 20 held, plus 12 claims at 10 each.
+	# 60 - 20 held, plus 12 claims (one a step) at 10 each.
 	var notes := sheet._march_note().split("\n")
-	check.call(notes[0] == "Needs ~160 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
-	check.call(notes[1].begins_with("Integrity 100% → "), "the March sheet warns of the Integrity drop: %s" % notes[1])
+	check.call(notes[0] == "⚠ Needs ~160 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
+	check.call(notes[1].begins_with("⚠ Integrity 100% → "), "the March sheet warns of the Integrity drop: %s" % notes[1])
 	check.call("ATTACK_PREVIEW" in session.types() and not sheet._go.is_null(), "a march with a route asks for its odds and may go")
 	session.out.clear()
 	for y in H:
@@ -419,6 +438,7 @@ static func _flag_figures(check: Callable) -> void:
 	check.call(MusterFill.holds_line(4000.0, {}, 60.0) == "Flag holds up to 400 MP from your pool", "a new flag fills to its cap")
 	check.call(MusterFill.holds_line(4000.0, {"amount": 0, "mode": "HOLD"}, 500.0) == "Flag holds up to 800 MP from your pool", "a bigger commitment grows the flag")
 	check.call(MusterFill.holds_line(4000.0, {"amount": 0, "mode": "HOLD", "spendCap": 120}, 15.0) == "Flag holds up to 120 MP from your pool", "a spending limit stops it lower")
+	check.call(MarchNotes.base_rate(1350.0, 3999.0) == 180.0 and MarchNotes.base_rate(1350.0, 11173.0) == 550.0 and MarchNotes.base_rate(11000.0, 200.0) == 550.0, "a big reserve fills flags in about one visit (musterFillRatePerMin)")
 	check.call(MusterFill.attack_rate({"ratePerMin": 0, "awaitingOrders": {"at": 1}}, 2) == 90.0 and MusterFill.attack_rate({"ratePerMin": 30}, 2) == 30.0, "an attack resumes a paused flag, so its fill is quoted at its share")
 
 
@@ -441,8 +461,12 @@ static func _gate(check: Callable) -> void:
 		hub.gate._on_raw("ERROR", {"commandId": "cmd-1", "code": "INSUFFICIENT_MUSTER", "message": refusal})
 		var said := hub.gate.explain(refusal)
 		check.call(said == "Attack blocked: needs 120 manpower mustered on a flag within 10 tiles." + String(case[2]), "a blocked attack says when its flag has enough: %s" % said)
+		check.call(hub.gate.requeued_last() and hub.gate.pending.size() == 1 and int(hub.gate.pending[0]["target"]) == _at(6, 5), "a refused attack waits on its flag again")
 		hub.gate._on_raw("ERROR", {"code": "LOCKED", "message": "tile locked"})
+		check.call(not hub.gate.requeued_last(), "another refusal is shown")
 		check.call(hub.gate.explain("tile locked") == "tile locked", "other refusals keep the server's words")
+		hub.gate._on_raw("ERROR", {"commandId": "cmd-2", "code": "MUSTER_UNDER_SIEGE", "message": "muster under siege"})
+		check.call(hub.gate.explain("muster under siege").begins_with("Your muster is under attack"), "a besieged flag's refusal says why its troops can't move")
 		_drop(hub)
 	# Launch Attack reusing a flag: a paused one is sent Stay so it fills, a filling one is left alone.
 	for paused: bool in [true, false]:
@@ -471,30 +495,3 @@ class FixedOrigin extends TileActions:
 
 
 ## The rows and notes as the player sees them.
-static func _rows(check: Callable) -> void:
-	var session := _session()
-	_block(session)
-	session.player["manpower"] = 948.0
-	session.tiles[_at(13, 10)]["muster"] = {"ownerId": "me", "amount": 130, "mode": "HOLD", "setAt": 1.0}
-	_enemy(session, 14, 10)
-	_enemy(session, 26, 10)
-	var hub := _hub(session)
-	hub.more.orders = hub
-	hub.more.session = session
-	hub.more.world = session.world
-	var disband: Dictionary = hub.more._muster_rows(_at(13, 10), session.tile(_at(13, 10))).back()
-	check.call(String(disband["detail"]) == "Returns 52 MP · pool near full" and String(disband["description"]).ends_with("so 78 is lost."), "the Disband row shows the capped refund")
-	var stuck := [hub.more._row("attack", "Launch Attack", "", "act", TileActionAttack.NO_ORIGIN), hub.more._row("attack_connected_region", "Attack Connected Region (2)", "", "act", TileActionAttack.NO_ORIGIN)]
-	var ids: Array = hub.more._with_marches(_at(26, 10), session.tile(_at(26, 10)), stuck).map(func(row: Dictionary) -> String: return row["id"])
-	check.call("march_from:%d" % _at(13, 10) in ids and not "attack_connected_region" in ids and not "attack" in ids, "a march replaces the rows with no bordering origin")
-	hub.game = LiveGame.new()
-	var actions := FixedOrigin.new()
-	actions.origin = _at(13, 10)
-	hub.game.actions = actions
-	var sheet := hub.launch.single_options(_at(14, 10), func() -> void: pass)
-	var notes := String((sheet["note"] as Callable).call(60, "normal")).split("\n")
-	check.call(String(sheet["mode"]) == "slider" and "Spends 60 MP win or lose" in notes and "Flag holds up to 150 MP from your pool" in notes, "Launch Attack has a slider and says what its flag holds")
-	session.tiles[_at(13, 10)]["muster"].merge({"amount": 0, "ratePerMin": 0, "awaitingOrders": {"at": 1}}, true)
-	check.call(hub.launch._fill_line(_at(14, 10), 60) == "Flag fills in ~1m · can be attacked while filling", "a paused flag's fill is quoted at the rate the attack resumes it at")
-	hub.game.free()
-	_drop(hub)

@@ -1,4 +1,4 @@
-import type { AfcRecoveryState } from "@border-empires/shared";
+import { parseAfcLostAt, type AfcRecoveryState } from "@border-empires/shared";
 import type { DomainInfo } from "../client-types.js";
 export { aetherHijackAlertFeedEntry } from "./client-afc-alerts.js";
 
@@ -50,6 +50,8 @@ export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Re
     if (typeof raw.globalLosses === "number" && Number.isSafeInteger(raw.globalLosses) && raw.globalLosses >= 0) {
       const next: AfcRecoveryState = { globalLosses: raw.globalLosses };
       if (typeof raw.requiredSince === "number" && Number.isFinite(raw.requiredSince)) next.requiredSince = raw.requiredSince;
+      const lostAt = parseAfcLostAt(raw.lostAt);
+      if (lostAt) next.lostAt = lostAt;
       if (typeof raw.cancellation === "string") next.cancellation = raw.cancellation.slice(0, 200);
       const p = raw.pending;
       if (object(p) && typeof p.x === "number" && Number.isInteger(p.x) && typeof p.y === "number" && Number.isInteger(p.y) && typeof p.cost === "number" && Number.isFinite(p.cost) && typeof p.arrivesAt === "number" && Number.isFinite(p.arrivesAt) && typeof p.commandId === "string") next.pending = { x: p.x, y: p.y, cost: p.cost, arrivesAt: p.arrivesAt, commandId: p.commandId };
@@ -70,7 +72,7 @@ export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Re
   if (object(payload.afcInstallationPreviews)) state.afcInstallationPreviews = Object.fromEntries(Object.entries(payload.afcInstallationPreviews).filter((entry): entry is [string, string] => typeof entry[1] === "string").slice(0, 2));
   const outcome = payload.afcInstallationOutcome;
   if (object(outcome)) {
-    state.afcInstallationOutcome = typeof outcome.deliveredPopulation === "number" ? `${outcome.deliveredPopulation} population delivered to your core towns.`
+    state.afcInstallationOutcome = typeof outcome.deliveredPopulation === "number" ? `${Math.round(outcome.deliveredPopulation).toLocaleString("en-US")} population delivered to your core towns.`
       : outcome.fallbackFoodSlots === 1 ? "No eligible deposit: orbital supplies provide 1 additional FOOD slot."
       : typeof outcome.deliveredBuildings === "number" ? `${outcome.deliveredBuildings} ${String(outcome.resource ?? "resource")} boosting buildings delivered.` : "";
   }

@@ -40,8 +40,13 @@ func interval() -> float:
 	return 1.0 if not _own_flags().is_empty() else 15.0
 
 
+## The guide's "Tap your manpower gauge" step is done once this has opened (social_guide.gd).
+static var ever_opened := false
+
+
 func opened() -> void:
 	super.opened()
+	ever_opened = true
 	if not _wired:
 		_wired = true
 		session.player_changed.connect(_stamp_batch)
@@ -114,8 +119,9 @@ func build_panel(column: VBoxContainer) -> void:
 	if callout != null:
 		summary.add_child(callout)
 	if next_at != null and manpower < cap and regen > 0.0:
-		summary.add_child(_spaced(_footnote(_full_text(manpower, cap, regen, float(next_at), now)), 6))
+		summary.add_child(_spaced(_footnote(_full_text(manpower, cap, regen, float(next_at), now, _next_batch_amount(now))), 6))
 	summary.add_child(_spaced(_info(next_at, now), 8))
+	summary.add_child(_spaced(_done_button(), 10))
 	_add_spaced_card(column, summary)
 	var breakdown := as_dict(player.get("manpowerBreakdown"))
 	_modifiers(column, "Cap modifiers", as_array(breakdown.get("cap")), 1.0)
@@ -144,6 +150,17 @@ func _kicker(value: String, size := 11) -> Label:
 	HudKit.track(label, 0.88)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+
+## Leaves early: the sheet the orb's own "I'm done" opens.
+func _done_button() -> Control:
+	var button := HudScreenTownKit.label_button("I'm done", HudKit.title_font, 14, HudKit.GOLD_HI, Color.TRANSPARENT, HudKit.GOLD, HudKit.GOLD_HI)
+	button.custom_minimum_size.y = 44
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(func() -> void:
+		if game != null:
+			(game.host.hud.get_node("HudDone") as HudDone).open_sheet())
+	return button
 
 
 func _footnote(value: String) -> Label:
@@ -187,10 +204,11 @@ func _callout_box(label: String, value: String, tone: Color) -> Control:
 
 
 ## manpowerFullStatusText.
-func _full_text(manpower: float, cap: float, regen: float, next_at: float, now: float) -> String:
+static func _full_text(manpower: float, cap: float, regen: float, next_at: float, now: float, batch: Variant = null) -> String:
 	var per_refill := regen * WINDOW_MINUTES
-	var needed := int(ceil((cap - manpower) / per_refill))
-	var ms := maxf(0.0, next_at - now) + (needed - 1) * WINDOW_MS
+	# The next batch at the server's figure (less when manpower was spent after sitting at the cap), as the Chronicle counts it.
+	var first := float(batch) if batch != null else per_refill
+	var ms := maxf(0.0, next_at - now) + maxf(0.0, ceilf((cap - manpower - first) / per_refill)) * WINDOW_MS
 	return "Manpower full in %s." % hours_minutes(ms)
 
 
@@ -276,7 +294,7 @@ func _flags(column: VBoxContainer, manpower: float, cap: float, now: float) -> v
 		var amount := float(muster.get("amount", 0))
 		_observe(key, muster, now)
 		var per_min := float(muster.get("ratePerMin", 0))
-		rows.append({"x": x, "y": y, "amount": amount, "cap": flag_cap, "strike": _strike(muster, now), "status": orders.flag_status(index),
+		rows.append({"x": x, "y": y, "amount": amount, "cap": flag_cap, "strike": _strike(muster, now), "status": orders.flag_status(index, true),
 			"drawn": _drawn(key, now), "refill": per_min if per_min > 0.0 and amount < flag_cap - 0.5 and manpower > 0.0 else 0.0})
 	for key: String in draw_log.keys():
 		if not seen.has(key):

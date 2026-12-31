@@ -48,8 +48,14 @@ static func _next(world: WorldData, links: Dictionary, index: int) -> Array:
 ## marchRouteSteps: route steps from `origin` to `target`, or -1 with no land
 ## route within the cap. Run once per sheet: with no route it floods the whole cap.
 static func steps_to(session: LiveSession, world: WorldData, bridges: Array, origin: int, target: int) -> int:
+	var way := path_to(session, world, bridges, origin, target)
+	return way.size() if not way.is_empty() or origin == target else -1
+
+
+## marchRoutePath: the tiles a march walks from `origin` to `target`, the target included; [] with no land route.
+static func path_to(session: LiveSession, world: WorldData, bridges: Array, origin: int, target: int) -> Array:
 	if origin == target:
-		return 0
+		return []
 	var links := _links(session, world, bridges)
 	var steps := {target: 0}
 	var queue: Array = [target]
@@ -62,11 +68,39 @@ static func steps_to(session: LiveSession, world: WorldData, bridges: Array, ori
 			if steps.has(index) or not passable(session, world, index):
 				continue
 			if index == origin:
-				return level
+				return _trace(world, links, steps, origin, target, level)
 			steps[index] = level
 			if level < SHEET_ROUTE_STEPS:
 				queue.append(index)
-	return -1
+	return []
+
+
+## Each step the neighbour one step closer, nearest the straight line when several are (traceMarchPath on the server).
+static func _trace(world: WorldData, links: Dictionary, steps: Dictionary, origin: int, target: int, left: int) -> Array:
+	var way: Array = []
+	var line := _offset(world, origin, target)
+	var at := origin
+	while left > 0:
+		left -= 1
+		var best := -1
+		var best_off := 0
+		for index: int in _next(world, links, at):
+			if int(steps.get(index, -1)) != left:
+				continue
+			var from := _offset(world, origin, index)
+			var off := absi(from.x * line.y - from.y * line.x)
+			if best < 0 or off < best_off:
+				best = index
+				best_off = off
+		if best < 0:
+			return []
+		way.append(best)
+		at = best
+	return way
+
+
+static func _offset(world: WorldData, from: int, to: int) -> Vector2i:
+	return Vector2i(MarchNotes._delta(from % world.width, to % world.width, world.width), MarchNotes._delta(from / world.width, to / world.width, world.height))
 
 
 ## {flags: [{index, distance}] (nearest first, at most 3), new_flag: {index, distance} or {},

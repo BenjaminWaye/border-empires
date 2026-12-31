@@ -121,6 +121,7 @@ export class RuntimeAutomationAdvisor {
         slotSupplyByResource: deps.resourceSlotSupplyForPlayer(playerId),
         slotDemandByResource: deps.resourceSlotDemandForPlayer(playerId),
         techIds: [...player.techIds],
+        ...(player.manifestsGifted ? { manifestsGifted: player.manifestsGifted } : {}),
         domainIds: player.domainIds ? [...player.domainIds] : [],
         ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
         strategicResources: { ...(player.strategicResources ?? {}) },

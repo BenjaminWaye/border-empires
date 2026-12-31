@@ -7,7 +7,7 @@
 // validated build handler (runtime-structure-command-handlers.ts) always
 // does the final, authoritative charge. See runtime-dev-queue-command-
 // handlers.ts for where these hooks are called.
-import { relayBeaconFreeFoodSlotCountForPlayer } from "./tech-domain-bridge/slot-waivers.js";
+import { unwaivedSlotRequirements } from "./runtime-structure-slot-gate.js";
 import { settleManpowerCostFor } from "./runtime-settlement-rules.js";
 import {
   resolveFortBuildTier,
@@ -20,7 +20,6 @@ import {
   structurePlacementMetadata,
   structureBuildManpowerCostScaled,
   structureSlotRequirements,
-  SYNTHESIZER_STRUCTURE_TYPES,
   type BuildableStructureType,
   type StructureSpec,
   type SlotResource,
@@ -31,7 +30,7 @@ import { currentTileFieldSlotRequirements, totalsFromSlotRequirements, emptyReso
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { installedAfcModuleTechIds } from "./afc-module-build-access/afc-module-build-access.js";
 import { structureLabel, type RuntimeStructureCommandContext } from "./runtime-structure-command-handlers.js";
-import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { overflowPartOfHold, refundHeldManpower, releaseHeldManpower } from "./runtime-manpower-ceiling.js";
 import { fortBuildManpowerCharge, structureManpowerCostForPlayer } from "./structure-manpower-cost/structure-manpower-cost.js";
 import type { DomainTileState } from "@border-empires/game-domain";
 
@@ -53,15 +52,16 @@ export type RuntimeDevQueueReservationContext = {
     tier?: ChosenStructureTier
   ) => DevQueueBuildReservation;
   estimateSettleReservation: (playerId: string) => DevQueueBuildReservation;
-  applyManpowerReservation: (playerId: string, amount: number) => void;
-  refundManpowerReservation: (playerId: string, amount: number) => void;
+  /** Takes the hold; returns the part of it that came from above the cap (kept on the entry as reservedOverflow). */
+  applyManpowerReservation: (playerId: string, amount: number) => number;
+  refundManpowerReservation: (playerId: string, amount: number, heldOverflow?: number) => void;
   /**
    * Hands a reservation back with no cap clamp, for a held garrison about to
    * be charged by its own SETTLE straight after (drain, or a client-sent
    * SETTLE). Regen keeps refilling the pool while the hold sits outside it,
    * so a clamped refund near the cap would charge that garrison twice.
    */
-  releaseManpowerReservationForCharge: (playerId: string, amount: number) => void;
+  releaseManpowerReservationForCharge: (playerId: string, amount: number, heldOverflow?: number) => void;
 };
 
 /** Sums the slot requirements already reserved by other queued BUILD entries, so a new enqueue's slot check nets them out too (queue-time-only demand -- never double-counted once an entry drains, since it leaves the array). */
@@ -82,15 +82,18 @@ export function devQueueBuildReservationContext(context: RuntimeStructureCommand
     estimateSettleReservation: (playerId) => estimateDevQueueSettleReservation(context, playerId),
     applyManpowerReservation: (playerId, amount) => {
       const player = context.players.get(playerId);
-      if (player) player.manpower = Math.max(0, player.manpower - amount);
+      if (!player) return 0;
+      const heldOverflow = overflowPartOfHold(player, amount, context.playerManpowerCap(player));
+      player.manpower = Math.max(0, player.manpower - amount);
+      return heldOverflow;
     },
-    refundManpowerReservation: (playerId, amount) => {
+    refundManpowerReservation: (playerId, amount, heldOverflow = 0) => {
       const player = context.players.get(playerId);
-      if (player) creditManpower(player, amount, context.playerManpowerCap(player));
+      if (player) refundHeldManpower(player, amount, heldOverflow, context.playerManpowerCap(player));
     },
-    releaseManpowerReservationForCharge: (playerId, amount) => {
+    releaseManpowerReservationForCharge: (playerId, amount, heldOverflow = 0) => {
       const player = context.players.get(playerId);
-      if (player) player.manpower = Math.max(0, player.manpower) + amount;
+      if (player) releaseHeldManpower(player, amount, heldOverflow);
     }
   };
 }
@@ -163,9 +166,7 @@ function estimateDevQueueBuildReservation(
   if (actor.manpower < manpowerCost) {
     return { ok: false, code: "INSUFFICIENT_MANPOWER", message: `need ${manpowerCost.toFixed(0)} manpower for ${structureLabel(structureType)}` };
   }
-  const skipSlotGate = SYNTHESIZER_STRUCTURE_TYPES.includes(structureType as BuildableStructureType) ||
-    (structureType === "RELAY_BEACON" && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") < relayBeaconFreeFoodSlotCountForPlayer(actor));
-  const slotRequirements = skipSlotGate ? [] : structureSlotRequirements(slotStructureType);
+  const slotRequirements = unwaivedSlotRequirements(context, playerId, structureType as BuildableStructureType, slotStructureType, target, spec.tileField, queuedNewBuilds(context, playerId, structureType, spec));
   const shortfall = firstSlotShortfall(context, playerId, target, spec.tileField, extraSlotDemand, slotRequirements);
   if (shortfall) {
     const { req, free } = shortfall;
@@ -178,6 +179,17 @@ function estimateDevQueueBuildReservation(
     return { ok: false, code: "INSUFFICIENT_SLOT", message };
   }
   return { ok: true, manpowerCost, slotRequirements };
+}
+
+// Queued builds of the same kind on tiles without one yet. A free Fort's entry reserves no slot, so without this
+// two Forts queued on the last free place were both accepted and the second was refused when it drained.
+function queuedNewBuilds(context: RuntimeStructureCommandContext, playerId: string, structureType: string, spec: { kind: string; tileField: StructureTileField }): number {
+  return (context.summaryForPlayer?.(playerId).devQueue ?? []).filter((entry) => {
+    if (entry.kind !== "BUILD") return false;
+    // Every fort tier shares the free Forts; the other free places are for one structure type each.
+    const sameKind = spec.kind === "FORT" ? STRUCTURE_REGISTRY[entry.structureType as BuildableStructureType]?.kind === "FORT" : entry.structureType === structureType;
+    return sameKind && !context.tiles.get(entry.tileKey)?.[spec.tileField];
+  }).length;
 }
 
 // First requirement that doesn't fit the player's free slots (net of this

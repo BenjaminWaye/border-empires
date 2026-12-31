@@ -1,6 +1,6 @@
 import type { FortVariant, NaturalWonderType, ResourceSupplyOffer, ScoutFindingSites, WaystationGoldTier, WaystationGrantedEffect } from "@border-empires/shared";
 
-// Shared response types for the personal Activity dashboard's 24h "Yours"
+// Shared response types for the personal Activity dashboard's "Yours"
 // timeline (docs/activity-dashboard-plan.md), mirroring
 // activity-dashboard-types.ts's placement: kept in game-domain so
 // apps/simulation (RPC producer, apps/simulation/src/personal-activity-aggregation/)
@@ -14,6 +14,12 @@ import type { FortVariant, NaturalWonderType, ResourceSupplyOffer, ScoutFindingS
 // apps/simulation/src/personal-impact-log exists -- not stubbed here ahead
 // of a real producer.
 export const PERSONAL_ACTIVITY_TIMELINE_CARD_CAP = 100;
+/**
+ * How far back a player's own Chronicle reaches, and how long the logs behind it keep entries. Longer than a day:
+ * with 24h, someone who plays at the same hour each evening never saw what landed just after they left (fast
+ * playtest run 7, pt-oldphone: a won march). Public "last 24h" figures cut the same logs to a day themselves.
+ */
+export const PERSONAL_ACTIVITY_WINDOW_MS = 36 * 60 * 60_000;
 export const PERSONAL_ACTIVITY_RIVAL_CAP = 5;
 
 export type PersonalActivityDirection = "GAINED" | "LOST";
@@ -97,6 +103,8 @@ export type PersonalActivityCombatGroupCard = {
   defenderGoldLoss: number;
   x: number;
   y: number;
+  /** Insurgent camps among `captures`, when the player attacked; absent when none. */
+  campsTaken?: number;
   /** What stood on the tiles the group's attacks captured. */
   capturedFeatures?: PersonalActivityTileFeatureCount[];
   /** What stood on the launch tiles counted in `originsSeized`. */

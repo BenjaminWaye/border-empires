@@ -3,20 +3,25 @@
 // activity dashboard, which never opens while the new HUD is on.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
-import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, latestWelcomeBack, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
-import { createChronicleSession } from "./client-hud-v2-chronicle-session.js";
-import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
+import { commissionableManifestCost } from "./client-hud-v2-manifest.js";
+import { createChronicleSession, VISIT_AWAY_AFTER_MS } from "./client-hud-v2-chronicle-session.js";
+import { chronicleProgressForState, chronicleRankMove } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
 import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
+import { aheadChargesHtml } from "./client-hud-v2-chronicle-charges.js";
+import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
+import { foundTowns, type FoundTowns } from "../client-town-list/client-found-towns.js";
 import { agendaInputForState } from "../client-visit-agenda/client-visit-agenda-state.js";
 import { plotPlacedBuildType } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
@@ -24,8 +29,11 @@ import { forecastInputForState } from "../client-visit-forecast/client-visit-for
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
+import { chronicleHeadlineClick } from "./client-hud-v2-chronicle-headline-figures.js";
+import { openMarches } from "./client-hud-v2-chronicle-open-marches.js";
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
+import { nearestKnownDeposit } from "../client-hud/client-hud-economy-panel.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { Tile } from "../client-types.js";
 
@@ -34,6 +42,11 @@ import type { Tile } from "../client-types.js";
 // (playtest 2026-11-18). The Updates tab keeps its own count until it is opened.
 /** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
 const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
+
+const visitSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document, awayAfterMs: VISIT_AWAY_AFTER_MS });
+
+/** When this visit began, for the goodbye card: a few minutes away don't start a new one. */
+export const visitStartedAt = (): number => visitSession.startedAt();
 
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
@@ -82,7 +95,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       error: dash.error,
       rivalFilter: screen.chronicleRival,
       selectedId: screen.chronicleSelectedId,
-      nameOf: (id) => state.playerNames.get(id),
+      nameOf: activityPlayerNameLookup(state),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,
@@ -91,16 +104,21 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awaySince: screen.chronicleAwaySince,
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
-      welcomeBack: latestWelcomeBack(),
+      welcomeBack: latestWelcomeBack(welcomeBackKey(state)),
+      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack(welcomeBackKey(state)))),
+      manifest: { gold: state.gold, cost: commissionableManifestCost(state.techCatalog, new Set(state.techIds ?? []), new Set(state.techChoices ?? [])) },
       progress: chronicleProgressForState(state),
-      surveys: occupationSurveyController.currentReports(state.techIds ?? [])
+      rankMove: chronicleRankMove(state),
+      surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));
     if (dash.timeline) acknowledgeActivitySeen(state, state.bridgeDebugSeasonId, deps);
     return;
   }
   if (tab === "ahead") {
-    const ahead = aheadForecast(deps, Date.now());
-    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda)}`);
+    const nowMs = Date.now();
+    const ahead = aheadForecast(deps, nowMs);
+    const charges = aheadChargesHtml(houseChargesWithLiveNames(state.houseCharges, state.playerNames), nowMs);
+    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda, charges, ahead.found)}`);
     return;
   }
   const body = tab === "world"
@@ -117,7 +135,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
  * so AFC recovery and the other construction gates count), whose rows are gated on a plot that takes them and on
  * the free slots after queued builds.
  */
-const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
+export const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
   const menuActionsForSingleTile = deps.actionFlow.menuActionsForSingleTile;
   if (!menuActionsForSingleTile) return false;
   return tileMenuGatedActions(town, { menuActionsForSingleTile, state: deps.state }).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);
@@ -125,12 +143,12 @@ const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
 
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
-let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
+let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[]; found: FoundTowns } | undefined;
 
-const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[] } => {
+const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[]; found: FoundTowns } => {
   if (!aheadCache || nowMs - aheadCache.at >= AHEAD_MAX_AGE_MS || nowMs < aheadCache.at) {
     const towns = myTowns(deps, nowMs);
-    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))) };
+    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))), found: foundTowns(deps.state) };
   }
   return aheadCache;
 };
@@ -146,6 +164,10 @@ export const loadChronicleTab = (deps: HudV2Deps, tab: ChronicleTab): void => {
 /** Tab and release-note clicks inside the Chronicle; true when handled. */
 export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => {
   if (chronicleSurveyClick(deps, target)) return true;
+  if (chronicleHeadlineClick(deps, target, () => renderChronicle(deps))) {
+    syncChronicleViewer();
+    return true;
+  }
   if (chronicleScoutFindClick(deps, target, () => renderChronicle(deps))) return true;
   const ahead = target.closest<HTMLElement>("[data-v2-ahead-focus]");
   if (ahead) {

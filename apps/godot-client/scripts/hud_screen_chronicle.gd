@@ -2,7 +2,7 @@ class_name HudScreenChronicle
 extends HudScreenBase
 ## The web client's Chronicle drawer (client-hud-v2-chronicle.ts, -tabs.ts,
 ## -runtime.ts): tabs Yours / Ahead / World / Updates. Yours is the server's
-## 24h personal activity timeline; Show flies the camera to an event. The
+## personal activity timeline; Show flies the camera to an event. The
 ## other tabs are drawn by HudScreenChronicleTabs.
 
 const TABS := [["yours", "Yours"], ["ahead", "Ahead"], ["world", "World"], ["updates", "Updates"]]
@@ -10,6 +10,7 @@ const REQUEST_TIMEOUT_MS := 15000.0
 const ACTIVITY_FAILED := "Couldn't load your activity. Tap Yours to try again."
 const PULSE_FAILED := "Couldn't load world news. Tap World to try again."
 const AWAY_RESULTS := "YOUR RESULTS SINCE YOU LAST LOOKED"
+const NIGHT_RESULTS := "YOUR RESULTS WHILE YOU WERE AWAY"
 const AWAY_LOSSES := "LOST WHILE YOU WERE AWAY"
 const ROW_LIT := Color("221c13")
 const AETHER := Color("7fc4d6")
@@ -45,6 +46,8 @@ var teller: HudScreenChronicleText
 var stops := {}
 var shown_kind := ""
 var shown_key := ""
+## The only keys the arrows step through, while a headline figure is shown ([]: every stop).
+var only: Array = []
 var _shown_at := -1
 var _viewer: HudScreenChronicleViewer
 
@@ -75,6 +78,11 @@ func listens() -> Array:
 
 func interval() -> float:
 	return 5.0 if tab == "ahead" else (1.0 if loading or pulse_loading else 0.0)
+
+
+## awayNewsSince: when the player left, after a night away; else the read watermark.
+func news_since() -> float:
+	return HudScreenChronicleAway.news_since(away_since, session.welcome_back)
 
 
 func opened() -> void:
@@ -345,6 +353,7 @@ func stop(kind: String, key: String, label: String, press: Callable) -> Callable
 	var run := func() -> void:
 		shown_kind = kind
 		shown_key = key
+		only = []
 		_shown_at = shown_index()
 		press.call()
 	if not stops.has(kind):
@@ -353,8 +362,13 @@ func stop(kind: String, key: String, label: String, press: Callable) -> Callable
 	return run
 
 
-func shown_index() -> int:
+func run_stops() -> Array:
 	var list: Array = stops.get(shown_kind, [])
+	return list if only.is_empty() else list.filter(func(entry: Dictionary) -> bool: return entry["key"] in only)
+
+
+func shown_index() -> int:
+	var list := run_stops()
 	for i: int in list.size():
 		if String(list[i]["key"]) == shown_key:
 			return i
@@ -366,7 +380,7 @@ func shown_index() -> int:
 func neighbour(dir: int) -> Variant:
 	if shown_kind == "":
 		return null
-	var list: Array = stops.get(shown_kind, [])
+	var list := run_stops()
 	var at := shown_index()
 	var next := at + dir if at >= 0 else (_shown_at if dir > 0 else _shown_at - 1)
 	return list[next] if next >= 0 and next < list.size() else null
@@ -374,13 +388,14 @@ func neighbour(dir: int) -> Variant:
 
 func _viewer_label() -> String:
 	var at := shown_index()
-	return String(stops[shown_kind][at]["label"]) if at >= 0 else _viewer._what.text
+	return String(run_stops()[at]["label"]) if at >= 0 else _viewer._what.text
 
 
 ## Back to the list: the Chronicle returns where it was scrolled, the ring goes.
 func back_to_list(reopen := true) -> void:
 	shown_kind = ""
 	shown_key = ""
+	only = []
 	HudScreenChronicleFinds.clear_ring()
 	if _viewer != null and is_instance_valid(_viewer):
 		_viewer.queue_free()
@@ -416,9 +431,13 @@ func _tabs(phone: bool) -> Control:
 			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			number.custom_minimum_size = Vector2(18, 16)
 			var badge := pad(number, [5, 0, 5, 0], HudKit.RED_HI)
-			badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			inside.add_child(badge)
+			# Over the tab's corner: a badge clearing must not move the next tabs under the finger.
+			badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			badge.z_index = 1
+			badge.name = "Badge"
+			button.add_child(badge)
 		var side := 8 if phone else 12
 		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		inside.offset_bottom = -4
@@ -426,8 +445,6 @@ func _tabs(phone: bool) -> Control:
 		# Measured from the font: nothing here is in the tree yet.
 		var spacing := 0.72 if phone else 1.2
 		var wide := HudKit.title_font.get_string_size(String(entry[1]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + spacing * String(entry[1]).length()
-		if count > 0:
-			wide += 6.0 + maxf(18.0, 10.0 + HudKit.mono_bold_font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
 		button.custom_minimum_size.x = ceilf(wide) + side * 2.0
 		if not on:
 			button.mouse_entered.connect(func() -> void: label.add_theme_color_override("font_color", HudKit.TEXT))

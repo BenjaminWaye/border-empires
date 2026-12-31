@@ -136,6 +136,18 @@ describe("payload parsers", () => {
   });
 });
 
+describe("the price agreed for a route (quotedManpower)", () => {
+  it("is kept, handed back to the client, and replaced only by a new one", () => {
+    expect(parseWaypointEnqueuePayload(JSON.stringify({ x: 3, y: 4, quotedManpower: 890 }))).toMatchObject({ quotedManpower: 890 });
+    expect(parseWaypointEnqueuePayload(JSON.stringify({ x: 3, y: 4, quotedManpower: -1 }))).not.toHaveProperty("quotedManpower");
+    const added = waypointQueueEnqueue([], { x: 3, y: 4, plannedAt: 1, quotedManpower: 890 }, 10);
+    const older = waypointQueueEnqueue(added.queue, { x: 3, y: 4, plannedAt: 2 }, 20);
+    expect(waypointQueueWireEntries(older.queue)[0]).toMatchObject({ quotedManpower: 890 });
+    const approved = waypointQueueEnqueue(older.queue, { x: 3, y: 4, plannedAt: 3, quotedManpower: 2_885 }, 30);
+    expect(waypointQueueWireEntries(approved.queue)[0]).toMatchObject({ quotedManpower: 2_885 });
+  });
+});
+
 describe("Expand To & Attack effort (commitManpower)", () => {
   it("parses a positive commitManpower and ignores a non-positive one", () => {
     expect(parseWaypointEnqueuePayload(JSON.stringify({ x: 3, y: 4, commitManpower: 150 }))).toMatchObject({ commitManpower: 150 });

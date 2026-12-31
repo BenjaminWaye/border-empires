@@ -208,6 +208,8 @@ export const planWaypoint = (
   // reveals a barrier, a later re-plan returns TARGET_BARRIER and the caller
   // (topUpFromWaypoint) cancels, keeping whatever ground was captured.
   const goalUnexplored = !goalTile;
+  const rememberedTerrainAt = (x: number, y: number): string | undefined => deps.rememberedTerrainAt?.(x, y);
+  if (goalUnexplored && (rememberedTerrainAt(goalX, goalY) ?? "LAND") !== "LAND") return blockedPlan("TARGET_BARRIER");
   const alliedPlayerIds = alliedPlayerIdsOf(state);
   // EXPAND is no longer reach-gated server-side (fixed-border reach only
   // gates SETTLE/build now), so a waypoint chain whose target is plain
@@ -227,9 +229,16 @@ export const planWaypoint = (
   // destination — reaching a distant target means crossing other
   // undiscovered tiles too, which get the same optimistic treatment (a known
   // tile, e.g. a confirmed mountain/sea/enemy, still classifies for real).
+  const unheldGroundBlocks = (x: number, y: number): boolean => {
+    const remembered = rememberedTerrainAt(x, y);
+    if (remembered !== undefined) return remembered !== "LAND";
+    return !(x === goalX && y === goalY) && (deps.unexploredBlockedAt?.(x, y) ?? false);
+  };
   const classifyForSearch = (tile: WaypointPlannerTile | undefined, x: number, y: number): ClassifiedTile =>
     !tile
-      ? { kind: "NEUTRAL", durationMs: expandDurationMsAt(x, y) }
+      ? unheldGroundBlocks(x, y)
+        ? { kind: "IMPASSABLE" }
+        : { kind: "NEUTRAL", durationMs: expandDurationMsAt(x, y) }
       : classifyTile(tile, x, y, me, attackDurationMs, alliedPlayerIds, truceTargetIds, expandDurationMsAt, now);
 
   const isExpandOnlyChain = classifyForSearch(goalTile, goalX, goalY).kind === "NEUTRAL";
@@ -394,6 +403,11 @@ export const planWaypoint = (
   pathStates.reverse();
   pathIndices.reverse();
   if (pathIndices.length < 2) return blockedPlan("NO_PATH");
+  // A relic's or AFC's nine tiles are one site: the claim on the first of them takes the centre too, at the centre's
+  // price (landmark-super-tile.ts), so the walk ends there instead of quoting a second claim.
+  const claimsSite = isExpandOnlyChain && Boolean(goalTile?.naturalWonder || goalTile?.afc);
+  const inSite = (idx: number): boolean => { const at = coordFromIndex(idx); return chebyshevToroid(at.x, at.y, goalX, goalY) <= 1; };
+  while (claimsSite && pathIndices.length > 2 && inSite(pathIndices[pathIndices.length - 2]!)) pathIndices.pop();
 
   const steps: WaypointStep[] = [];
   let totalGold = 0;
@@ -401,6 +415,7 @@ export const planWaypoint = (
   let totalDurationMs = 0;
   let expandCount = 0;
   let attackCount = 0;
+  let unexploredCount = 0;
   let firstAttackFromExistingFrontier: boolean | undefined;
 
   for (let i = 1; i < pathIndices.length; i += 1) {
@@ -422,7 +437,9 @@ export const planWaypoint = (
     // priced from where it lands (base), same as the sim.
     const expandCost = isViaDock
       ? EXPAND_MANPOWER_COST
-      : expandManpowerCostForClaim(next, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1, prev);
+      : claimsSite && inSite(nextIdx)
+        ? expandManpowerCostForClaim({ x: goalX, y: goalY }, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1)
+        : expandManpowerCostForClaim(next, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1, prev);
     const manpowerCost = action === "ATTACK" ? requiredMusterForTarget(nextTile, state.domainIds) : expandCost;
     const manpowerMin = manpowerCost;
     const throughFog = Boolean(nextTile?.fogged);
@@ -438,6 +455,7 @@ export const planWaypoint = (
       viaDock: isViaDock
     };
     steps.push(step);
+    if (!nextTile && rememberedTerrainAt(next.x, next.y) === undefined) unexploredCount += 1;
     totalGold += goldCost;
     totalManpower += manpowerCost;
     totalDurationMs += classified.durationMs;
@@ -459,6 +477,7 @@ export const planWaypoint = (
     totalDurationMs,
     expandCount,
     attackCount,
+    ...(unexploredCount > 0 ? { unexploredCount } : {}),
     reachable: true
   };
   if (firstAttackFromExistingFrontier !== undefined) {

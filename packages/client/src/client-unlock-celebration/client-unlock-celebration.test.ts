@@ -109,6 +109,22 @@ describe("achievement celebration", () => {
     expect(document.body.children).toHaveLength(0);
   });
 
+  it("waits for a hidden page before it starts to close itself", () => {
+    vi.useFakeTimers();
+    const setVisibility = (value: string): void => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value }); };
+    setVisibility("hidden");
+    const state = holder();
+    applyPlayerUpdateAchievementsAndCelebrate(state, view({}));
+    applyPlayerUpdateAchievementsAndCelebrate(state, view({ WARLORD: 5_000 }));
+    vi.advanceTimersByTime(60_000);
+    expect(cards()).toHaveLength(1);
+    setVisibility("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(CELEBRATION_AUTO_DISMISS_MS + 100);
+    expect(cards()).toHaveLength(0);
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
   it("closes on a tap anywhere, and the tap does not reach the map underneath", () => {
     const mapTaps = vi.fn();
     document.body.addEventListener("pointerdown", mapTaps);

@@ -270,7 +270,7 @@ a development slot. It buys three things:
   to FRONTIER.
 - A Relay Beacon has to go on a SETTLED tile you own. So the growth step is:
   get a garrisoned tile near the edge of your reach (usually a resource or
-  town-ring tile that auto-garrisoned) → build a beacon there (30 MP, 60s) → its
+  town-ring tile that auto-garrisoned) → build a beacon there (50 MP and instant for the first five, then 100 MP and 30s) → its
   radius-5 disk auto-claims the next ring of land → repeat.
 - **Expand To is the way across gaps, not a way to garrison.** Its lasting use
   is reaching a town or dock outside your reach. Towns and docks auto-garrison
@@ -289,7 +289,7 @@ growing your economy *means* taking the land around you.
 | Verb | What it does | Primary cost | Where |
 |---|---|---|---|
 | **Relay Beacon** | The main growth verb. An outpost on a SETTLED tile that anchors reach radius 5. Every neutral tile in that radius becomes your FRONTIER for free | First five owned: 50 MP, instant, no food slots; later: 100 MP, 100s, one food slot | `relayBeaconManpowerCost`, `relayBeaconBuildDurationMs`, `OUTPOST_REACH_RADIUS` |
-| **Explore** | Plan a scout drone route from your AFC through stops on unexplored ground (each leg up to 20 open tiles), then straight home: it reveals radius 3 around itself, claims nothing, and files a scout report. It flies over rival land too, and each House it crosses is alerted (2026-12-05) | 1 charge per stop (8 held, each back 4h after use); one drone in the air; 3s per tile past your land, 1s over it | `planScoutDroneFlight`, `apps/simulation/src/scout-drone/` |
+| **Explore** | Plan a scout drone route from your AFC through stops on unexplored ground (each leg up to 20 open tiles), then straight home: it reveals radius 3 around itself, claims nothing, and files a scout report. It flies over rival land too, and each House it crosses is alerted (2026-12-05) | 1 charge per stop (8 held, each back 4h after use); one drone in the air; 1.5s per tile past your land, 0.5s over it (halved 2026-12-29) | `planScoutDroneFlight`, `apps/simulation/src/scout-drone/` |
 | **Expand To** | Claim an adjacent neutral tile. Not offered on unexplored tiles (Explore is). Mostly used *beyond* reach to reach a town or dock, which then auto-garrisons and becomes an anchor. Other out-of-reach claims stay FRONTIER (can't be garrisoned; lost only if cut off from supply) | 10 MP within 3 tiles of your nearest garrisoned town, AFC or dock, +5 per tile beyond (6 tiles 25, 10 tiles 45); 7.5s (×1.5 forest/hills) | `expandManpowerCostAt`, `FRONTIER_CLAIM_MS` |
 | **Garrison** | FRONTIER → SETTLED: produces yield, gains defense, can hold a structure. Only legal in reach (towns, docks, AFCs, relics and Relay Beacons excepted: they make their own reach). Auto-garrison does this for towns, docks, revealed resources and town-ring tiles, per the player's opt-in (see below) | 20 MP, same time as an EXPAND on that tile (first 10 lifetime garrisons instant), uses a development slot | `SETTLE_MANPOWER_COST`, `garrisonBaseDurationMsAt`, `INSTANT_GARRISON_COUNT` |
 | **Build** | Place one structure on a garrisoned tile | MP (e.g. Hydrogarden 80, Fort/Bank 300) plus a resource slot, 1–10 min | `structure-registry*.ts`, `structure-slots.ts` |
@@ -426,7 +426,7 @@ small one-time Influence payout.
 | Resource | Sources | Sinks | Role |
 |---|---|---|---|
 | **Manpower (MP)** | Cap and regen come from the starting capital (720 cap, 0.4/min average paid in four-hour refills) plus each owned town by tier. Cap and regen scale separately, so there's no fixed time to fill the pool. Regen weight per settlement drops (×1 for the first 5, ×0.5 up to 15, ×0.2 after). Ancillary Depot and neural-works bonuses | Expand 10+ (scales with frontier held), Garrison 20, Relay Beacon 50 for the first five / 100 later, structures 80–960, attacks 10–960 depending on target (via muster) | **The pacing gate.** Everything physical costs MP |
-| **Gold** | **Towns**: about 10/day base per fed town, ×1 / 1.25 / 1.75 / 2.1 at Town / City / Great City / Monumental City (`townPopulationMultiplier`), times the road-network bonus and Mintworks. Paused while a town is unfed. **Docks**: a base amount per dock plus a bonus per connected dock (`DOCK_INCOME_PER_MIN`, Harbor Exchange adds more). Also Banks and barbarian clears (+5). Stops after 12h inactive | Tech (rising cost), domains, town upgrades, rush-buy, synthesizer upkeep, a few abilities | Support currency: progression and acceleration |
+| **Gold** | **Towns**: about 10/day base per fed town, ×1 / 1.25 / 1.75 / 2.1 at Town / City / Great City / Monumental City (`townPopulationMultiplier`), plus the road-network bonus and Manufactories, all added together. Paused while a town is unfed. **Docks**: a base amount per dock plus a bonus per connected dock (`DOCK_INCOME_PER_MIN`, Harbor Exchange adds more). Also Banks and barbarian clears (+5). Stops after 12h inactive | Tech (rising cost), domains, town upgrades, rush-buy, synthesizer upkeep, town administration, a few abilities | Support currency: progression and acceleration |
 | **FOOD / TITANIUM / CRYSTAL / UMBRITE** | *Slots* from owned resource tiles (FARM 1, FISH 2, …), boosted by structures and domains | Each structure or town tier permanently *occupies* a slot. If a slot is lost, the structure goes **dormant** instead of being destroyed | Slots, not stockpiles. Land quality limits development |
 
 **Why manpower is the gate:** gold was rescaled so it could no longer outrun
@@ -466,6 +466,15 @@ to expansion and war.
   friction between expanding and optimising.
 - **Diminishing MP regen per settlement** and the empire-wide storage cap
   (income × 12h).
+- **Towns are a cost first** (2026-12-30). A taken town gives manpower at once
+  but costs coin every day and earns none until it has a coin building, so
+  taking it and developing it are two choices.
+- **Place matters** (2026-12-31). Hills and ore, water and grass each favour a
+  different building, and neighbours of a kind lift each other, so towns differ
+  and a good plot is worth more than a first plot.
+- **Coin limits** (2026-12-28). A town's coin bonuses add up instead of
+  multiplying, and past 5 towns each new town raises the coin upkeep of all of
+  them (`town-administration.ts`).
 - **Slot dormancy.** Building past your land's slot supply does nothing.
 - **Exposure-based defense.** Wide, stringy borders are weak, and FRONTIER
   tiles have zero defense.
@@ -487,7 +496,10 @@ to expansion and war.
    *attack* halves of the conflict loop, paid for with manpower and resource
    slots, so they compete with economic structures for the same budget.
 3. **Stage:** plant muster flags (cap = 10% of MP cap). Manpower gathers at
-   180/min base.
+   180/min base; from a 4,000 manpower reserve (cap or pool, the larger) it
+   rises so a pool at the cap can be staged in about 20 minutes, a landing
+   reserve above it in longer, since the rate falls as it drains
+   (`musterFillRatePerMin`, 2026-12-27).
 4. **Strike:** the manpower an attack needs depends on the target
    (`requiredMusterForTarget`, `ATTACK_MANPOWER_LOSS_RANGE`). The flag must
    hold the maximum. The amount actually lost is random within the range,

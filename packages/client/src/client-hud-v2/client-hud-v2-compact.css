@@ -122,7 +122,13 @@ body.hud-v2-compact .hud-v2-bubble {
 body.hud-v2-compact .hud-v2-crest { font-size: 22px; }
 body.hud-v2-compact .hud-v2-bubble .tab-icon-img { width: 22px; height: 22px; }
 body.hud-v2-compact .hud-v2-bubble-label { font-size: clamp(10px, 2.8vw, 11px); }
-body.hud-v2-compact .hud-v2-bubble-badge { top: -3px; right: 1px; }
+body.hud-v2-compact .hud-v2-bubble-badge {
+  /* Small and out in the corner: at desktop size a two-digit count covered the tab's icon. */
+  top: -4px; right: -2px; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 3px; font-size: 9px; line-height: 15px;
+}
+body.hud-v2-compact .hud-v2-bubble-badge-info { line-height: 13px; }
+/* Wider than a phone bubble: above the bar, clear of the Diplomacy count, and left of its bubble, where the manpower orb ends. */
+body.hud-v2-compact .hud-v2-bubble-badge-note { top: -20px; right: 100%; transform: none; z-index: 1; }
 
 /* ---- Under the bar: folded tracker left, season pill right; rivals live in Diplomacy ---- */
 body.hud-v2-compact .hud-v2-right { top: var(--v2c-top); right: calc(var(--v2c-safe-right) + var(--v2c-gutter)); max-width: 44vw; gap: 0; }
@@ -181,17 +187,7 @@ body.hud-v2-compact .hud-v2-lens-menu { left: 0; top: auto; bottom: calc(var(--v
 body.hud-v2-compact .hud-v2-lens-item { min-height: var(--v2c-touch); }
 
 body.hud-v2-compact .hud-v2-orb-slot { right: calc(var(--v2c-safe-right) + 8px); bottom: calc(var(--v2c-bottom) + 8px); }
-body.hud-v2-compact .hud-v2-orb { width: 84px; height: 84px; }
-body.hud-v2-compact .hud-v2-orb-label,
-body.hud-v2-compact .hud-v2-orb-refill { display: none; }
-/* Full / over cap stays visible inside the fixed 84px orb (no countdown exists in that state). */
-body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; letter-spacing: -0.03em; }
-/* The flag drain stays visible on phones, smaller. */
-body.hud-v2-compact .hud-v2-orb-drain { margin-top: 0; font-size: 8px; }
-body.hud-v2-compact .hud-v2-orb-value { font-size: 18px; }
-body.hud-v2-compact .hud-v2-orb-cap { font-size: 10px; }
-body.hud-v2-compact .hud-v2-orb-cap-long { display: none; }
-body.hud-v2-compact .hud-v2-orb-cap-short { display: inline; }
+body.hud-v2-compact .hud-v2-orb { width: 92px; height: 92px; }
 
 /* The tutorial guide (a layer above the whole HUD) moves under the top bar, clear of the bottom sheets, and steps
    aside while a full screen is open. */
@@ -200,6 +196,12 @@ body.hud-v2-compact #tutorial-guide-root { top: calc(var(--v2c-top) + 44px); bot
 body.hud-v2-compact #tutorial-guide-root.tg-side-end { margin-top: var(--tg-end-drop, 0px); }
 /* Over a screen or panel the Victory Race column is covered: no drop, so the card's buttons stay on screen in landscape. */
 body.hud-v2-compact #tutorial-guide-root.tg-raised.tg-side-end { margin-top: 0; }
+/* Neither side is clear (tutorial-guide-placement.ts): title and buttons only. */
+body.hud-v2-compact #tutorial-guide-root.tg-slim :is(.tg-chapter, .tg-why, .tg-lookfor, .tg-later, .tg-progress-row, .tg-skip-guide) { display: none; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-card { position: relative; width: min(220px, calc(100vw - 32px)); padding: 8px 10px; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-head { position: absolute; top: 2px; right: 4px; margin: 0; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-title { padding-right: 24px; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-actions { margin-top: 6px; }
 body.hud-v2-compact.hud-v2-screen-open #tutorial-guide-root { display: none; }
 body.hud-v2-compact:has(#hud.desktop-side-panel-open) #tutorial-guide-root,
 body.hud-v2-compact:has(.hud-v2-sheet) #tutorial-guide-root { display: none; }
@@ -297,7 +299,7 @@ body.hud-v2-compact .v2c-treasury-rows .hud-v2-gear::after { content: " Settings
    Lifted clear of the tab bar (z-index 45) and the manpower orb above it; under the tab bar the
    Confirm button was unreachable, so a placement could never be committed on a phone. */
 body.hud-v2-compact #placement-overlay {
-  bottom: calc(var(--v2c-bottom) + 100px); z-index: 48; box-sizing: border-box;
+  bottom: calc(var(--v2c-bottom) + 108px); z-index: 48; box-sizing: border-box;
   width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 24px);
 }
 body.hud-v2-compact #placement-label { white-space: normal; text-align: center; flex: 1 1 100%; }

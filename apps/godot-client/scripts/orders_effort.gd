@@ -13,7 +13,6 @@ signal closed(confirmed: bool)
 
 const PRESETS := [["normal", "Normal", 1.0], ["extra", "Extra", 1.5], ["double", "Double", 2.0]]
 const REFRESH_S := 0.4
-const FILL_INK := Color("f0a447")
 
 var orders: Orders
 var _options := {}
@@ -22,7 +21,7 @@ var _preset := "normal"
 var _amounts := {}
 var _buttons := {}
 var _info: Label
-var _fill: Label
+var _fill: AttackSheetNotes
 var _slider: HSlider
 var _readout: Label
 var _clock := 0.0
@@ -97,7 +96,7 @@ func info_text() -> String:
 
 
 func note_text() -> String:
-	return _fill.text if _fill != null and _fill.visible else ""
+	return _fill.raw if _fill != null and _fill.visible else ""
 
 
 ## The battle screen covers the sheet; it stays live underneath.
@@ -139,8 +138,9 @@ func refresh() -> void:
 		_info.text = String((_options["describe"] as Callable).call(_commit, _preset))
 	_info.visible = _info.text != ""
 	if _options.get("note") is Callable:
-		_fill.text = String((_options["note"] as Callable).call(_commit, _preset))
-	_fill.visible = _fill.text != ""
+		_fill.show_notes(String((_options["note"] as Callable).call(_commit, _preset)))
+	else:
+		_fill.show_notes("")
 
 
 func _teardown(confirmed: bool) -> void:
@@ -231,8 +231,7 @@ func _build() -> void:
 	_info = HudKit.mono("", HudKit.TEXT, 12)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_info)
-	_fill = HudKit.mono("", FILL_INK, 11)
-	_fill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fill = AttackSheetNotes.new()
 	column.add_child(_fill)
 	var actions := HudKit.row(8)
 	var cancel_button := HudKit.plain_button(HudKit.WELL, HudKit.LINE, HudKit.GILT, 18)

@@ -181,7 +181,7 @@ func rows() -> Array:
 				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), "", _no_plot()))
 		for entry: Array in FACTORIES:
 			if shows(entry[1]):
-				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), " (rises with each one you own)"))
+				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1])))
 	if shows("RELAY_BEACON") and not occupied() and not has("economicStructure"):
 		var free := st.owned("RELAY_BEACON") < st.relay_free_food() or st.free_slots("FOOD") >= 1
 		var slot := "" if free else st.slot_reason("RELAY_BEACON")
@@ -250,8 +250,8 @@ func _afc_row() -> Dictionary:
 	var recovery: Variant = st.session.player.get("afcRecovery")
 	var pending: bool = recovery is Dictionary and bool(recovery.get("pending", false))
 	var price := int(BuildCatalogState.data().get("constants", {}).get("afcReplacementCost", 20))
-	var reason := "AFC delivery in progress" if pending else ("Need %d gold" % price if st.gold() < price else "")
-	return {"id": "build_afc", "label": "AFC inbound" if pending else "Call down replacement AFC", "detail": "", "cost": "%d gold · 60-second landing" % price, "disabled": reason != "", "reason": reason, "structure": ""}
+	var reason := "AFC delivery in progress" if pending else ("Need %d coin" % price if st.gold() < price else "")
+	return {"id": "build_afc", "label": "AFC inbound" if pending else "Call down replacement AFC", "detail": "", "cost": "%d coin · 60-second landing" % price, "disabled": reason != "", "reason": reason, "structure": ""}
 
 
 ## The Fortify row and its tier picker (fortTierOptionsForTile, tierRowAvailability).
@@ -276,6 +276,22 @@ func _afford(men: int, price: int, settles: bool) -> String:
 	if st.manpower() < total_men:
 		return "Need %d manpower" % total_men
 	return ""
+
+
+## fortPerimeterGarrisonText: the plain land you hold inside the perimeter, which the server garrisons once the fort stands.
+func _perimeter_garrison(variant: String) -> String:
+	var radius := int(MarchOdds.PERIMETER_RADIUS.get(variant, 0))
+	var here := Vector2i(index % st.world.width, index / st.world.width)
+	var waiting := 0
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			if dx == 0 and dy == 0:
+				continue
+			var near := st.world.index_of(posmod(here.x + dx, st.world.width), posmod(here.y + dy, st.world.height))
+			var at: Dictionary = st.session.tile(near)
+			if String(at.get("ownerId", "")) == st.me() and String(at.get("ownershipState", "")) == "FRONTIER" and not at.get("town") and not at.get("dockId") and not at.get("resource") and TileActionCosts.in_reach(st.session, st.world, near):
+				waiting += 1
+	return " • then garrisons %d %s around it (%d manpower)" % [waiting, "tile" if waiting == 1 else "tiles", waiting * st.settle_manpower()] if waiting > 0 else ""
 
 
 func fort_tiers() -> Array:
@@ -312,7 +328,7 @@ func fort_tiers() -> Array:
 			if reason == "":
 				reason = _afford(men, int(tier.get("gold", 0)), frontier)
 		var men_text := "free (Fortification Patterns)" if free else "%d manpower" % men
-		var cost := "%s • %s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, st.upkeep_suffix(variant)]
+		var cost := "%s • %s%s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, _perimeter_garrison(variant), "" if free and st.slot_needs(variant, current).is_empty() else st.upkeep_suffix(variant)]
 		out.append({"variant": variant, "structure": "PALISADE" if variant == "PALISADE" else "FORT", "tier": "" if variant == "PALISADE" else variant, "label": String(tier.get("label", variant)), "stat": String(tier.get("stat", "")), "cost": cost, "disabled": reason != "", "reason": reason, "tech_id": link})
 	return out
 

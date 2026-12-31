@@ -64,7 +64,7 @@ export const formatRemaining = (ms: number): string => {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 };
 
-export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
+export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "manpowerCap">): TrackerNeed[] => {
   const needs: TrackerNeed[] = [];
   const awaiting: TrackerNeed[] = [];
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });
@@ -78,7 +78,7 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
     // Done with its orders but still drawing from the pool: it needs new orders or Clear.
     // Listed after the other flag rows (below), so a stalled flag isn't pushed out of the capped group.
     if (flag.mode === "HOLD" && flag.awaitingOrders) {
-      const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Reached (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
+      const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
       awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${reached}New orders or Clear`, ...at });
       continue;
     }
@@ -97,8 +97,9 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
-    } else if (flag.noTargetInRange) {
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: "No target in range", ...at });
+    } else if (flag.noTargetInRange && flag.mode !== "MARCH") {
+      // A march reports this for a few seconds between steps; one that can't go on stops (marchStopped) or names what blocks it.
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stalled`, sub: flag.focus === "TOWNS" ? "No enemy town in range" : "No target in range", ...at });
     }
   }
   return [...needs, ...awaiting];

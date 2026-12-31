@@ -68,6 +68,29 @@ describe("attack preview prefetch and cache", () => {
     expectAttackPreviewRequest(send, { fromX: 11, fromY: 8, toX: 12, toY: 8 });
   });
 
+  // Regression (fast playtest run 14, pt-predator): the attack sheet said "Reading the odds…" for as long as an expansion ran elsewhere.
+  it("fetches the odds of an opened target while an expansion runs elsewhere", () => {
+    const state = createInitialState();
+    state.authSessionReady = true;
+    state.me = "me";
+    state.actionInFlight = true;
+    state.capture = { startAt: 0, resolvesAt: 9_000, target: { x: 40, y: 40 }, origin: { x: 39, y: 40 }, actionType: "EXPAND" };
+    const origin = makeTile({ x: 11, y: 8, ownerId: "me" });
+    const target = makeTile({ x: 12, y: 8, ownerId: "enemy" });
+    const send = vi.fn();
+    const ask = (): void => requestAttackPreviewForTarget(state, target, {
+      ws: { OPEN: 1, readyState: 1, send } as unknown as RealtimeSocket,
+      authSessionReady: true,
+      keyFor: (x, y) => `${x},${y}`,
+      pickOriginForTarget: () => origin
+    });
+    ask();
+    expectAttackPreviewRequest(send, { fromX: 11, fromY: 8, toX: 12, toY: 8 });
+    state.capture = { startAt: 0, resolvesAt: 9_000, target: { x: 12, y: 8 }, actionType: "ATTACK" };
+    ask();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores a fresh cached preview when the action menu requests current odds", () => {
     vi.spyOn(Date, "now").mockReturnValue(5_000);
     const state = createInitialState();

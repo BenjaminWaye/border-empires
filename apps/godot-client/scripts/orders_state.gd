@@ -43,6 +43,7 @@ var _dev_hold_until := 0.0
 var _claim_hold_until := 0.0
 ## The Expand To planner (OrdersRoute) and driver (OrdersWaypoints).
 var route: OrdersRoute
+var march_eta: OrdersMarchEta
 var expansions: OrdersWaypoints
 
 
@@ -51,6 +52,7 @@ func setup(live: LiveSession, world_data: WorldData) -> void:
 	world = world_data
 	expansions = OrdersWaypoints.new(self)
 	route = expansions.route
+	march_eta = OrdersMarchEta.new(session, world)
 	walls = session.init.get("activeAetherWalls", []) if session.init.get("activeAetherWalls") is Array else []
 	bridges = session.init.get("activeAetherBridges", []) if session.init.get("activeAetherBridges") is Array else []
 	session.raw.connect(_on_raw)
@@ -132,9 +134,10 @@ func _held_by_orders(muster: Dictionary) -> bool:
 
 
 ## The flag's status line (client-side-panel-html.ts musterStatusText).
-func flag_status(index: int) -> String:
+## `timed`: with the time of a march's strike, as the tracker and the Manpower panel show it.
+func flag_status(index: int, timed := false) -> String:
 	var muster: Dictionary = flags.get(index, {})
-	var status := _base_status(index, muster)
+	var status := _base_status(index, muster) + (march_eta.note(index, muster, bridges) if timed else "")
 	var skipped: Variant = muster.get("unfundableTarget")
 	if not (skipped is Dictionary):
 		return status
@@ -148,20 +151,25 @@ func _base_status(index: int, muster: Dictionary) -> String:
 	var amount := int(floor(float(muster.get("amount", 0))))
 	var stopped: Variant = muster.get("marchStopped")
 	if mode == "HOLD" and stopped is Dictionary:
-		return "Holding %d manpower. The march on (%d, %d) stopped: no land route from here. Clear returns the manpower." % [amount, int(stopped.get("x", 0)), int(stopped.get("y", 0))]
+		return "Holding %d manpower. No route to (%d, %d)." % [amount, int(stopped.get("x", 0)), int(stopped.get("y", 0))]
 	if mode == "HOLD" and muster.get("awaitingOrders") is Dictionary:
-		return "Awaiting orders. Holding %d manpower; Clear returns it." % amount
+		return "Awaiting orders. Holding %d manpower." % amount
 	if mode == "HOLD" and focus != "BORDER":
 		return "Holding %d manpower at %s." % [amount, at(index)]
 	if bool(muster.get("inFlight", false)):
 		var count := int(muster.get("inFlightCount", 1))
 		var suffix := " (%d actions active)" % count if count > 1 else ""
+		if not muster.has("fightX") and mode == "MARCH" and muster.has("targetX"):
+			return "Marching toward (%d, %d)%s." % [int(muster["targetX"]), int(muster["targetY"]), suffix]
 		if not muster.has("fightX"):
 			return "Fighting nearby%s." % suffix
 		var fight := index_of(muster, "fightX", "fightY")
 		var owner := String(session.tile(fight).get("ownerId", "")) if fight >= 0 else "?"
 		var claim := (owner == "" and session.explored.has(fight)) or owner == session.self_id
-		return "%s (%d, %d)%s." % ["Claiming" if claim else "Fighting at", int(muster["fightX"]), int(muster["fightY"]), suffix]
+		var status := "%s (%d, %d)%s." % ["Claiming" if claim else "Fighting at", int(muster["fightX"]), int(muster["fightY"]), suffix]
+		# marchTilesToGo (client-side-panel-html.ts).
+		var left := march_distance(fight, index_of(muster, "targetX", "targetY")) if mode == "MARCH" and fight >= 0 and muster.has("targetX") else 0
+		return status if left <= 0 else "%s %d %s to go." % [status, left, "tile" if left == 1 else "tiles"]
 	if focus == "BORDER" and not bool(muster.get("insufficientManpower", false)):
 		return "Holding the border with %d manpower." % amount
 	var next := float(muster.get("nextActionAt", 0))
@@ -169,12 +177,16 @@ func _base_status(index: int, muster: Dictionary) -> String:
 		var left := maxi(1, int(ceil((next - session.now_ms()) / 1000.0)))
 		var blocked: Variant = muster.get("routeBlockedBy")
 		if blocked is Dictionary:
-			return "Another House's land blocks the march at (%d, %d) — pick a new target." % [int(blocked.get("x", 0)), int(blocked.get("y", 0))]
+			return "Blocked by another House at (%d, %d). Pick a new target." % [int(blocked.get("x", 0)), int(blocked.get("y", 0))]
 		var fight: Variant = muster.get("blockedByFight")
 		if fight is Dictionary:
 			return "Waiting for the fight at (%d, %d) — %ds." % [int(fight.get("x", 0)), int(fight.get("y", 0)), left]
 		if bool(muster.get("insufficientManpower", false)):
 			return "Not enough manpower for the nearest target — retrying in %ds." % left
+		if bool(muster.get("noTargetInRange", false)) and mode == "MARCH" and muster.has("targetX"):
+			return "Planning the march to (%d, %d) — %ds." % [int(muster["targetX"]), int(muster["targetY"]), left]
+		if bool(muster.get("noTargetInRange", false)) and focus == "TOWNS":
+			return "No enemy town in range — retrying in %ds." % left
 		if bool(muster.get("noTargetInRange", false)):
 			return "No target within range — retrying in %ds." % left
 		return "Planning next move — %ds." % left

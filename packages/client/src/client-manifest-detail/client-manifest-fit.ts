@@ -82,6 +82,8 @@ export type ManifestFitInput = {
   manpower: number;
   hasBuildSite: (type: BuildableStructureType, tech: TechInfo) => boolean;
   ownsFish: boolean;
+  /** Whether the player holds anything Aether abilities are cast from; undefined says nothing about it. */
+  ownsAetherTower?: boolean | undefined;
   resourceSlots: { supply: Record<SlotResource, number>; demand: Record<SlotResource, number> };
   // hasProspectClueNearTerritory over the client's tiles; injected so the
   // caller can memoise it per tile revision (it scans every known tile).
@@ -140,7 +142,7 @@ const resourceLeadReason = (tech: Pick<TechInfo, "effects">, input: ManifestFitI
   const resource = prospectSignatureResource(signature);
   const label = resource === "GEMS" ? "Crystal" : RESOURCE_LABEL[resource];
   if (input.surveyReportFor(resource)) return `A town you garrisoned turned up signs of ${label} nearby`;
-  if (input.clueNearTerritory(signature)) return `Signs of ${label} near your land`;
+  if (input.clueNearTerritory(signature)) return `Signs of ${label} near your land. A deposit shows once you see its land`;
   return undefined;
 };
 
@@ -148,6 +150,40 @@ const REVEAL_SLOT_RESOURCE: Readonly<Record<string, SlotResource>> = { titanium:
 
 const revealedSlotResource = (tech: Pick<TechInfo, "effects">): SlotResource | undefined =>
   typeof tech.effects?.revealResource === "string" ? REVEAL_SLOT_RESOURCE[tech.effects.revealResource.toLowerCase()] : undefined;
+
+/**
+ * 40 coin for "Reveal Crystal" revealed nothing and said nothing (fast playtest run 13, pt-explorer and pt-oldphone).
+ * Says only what the player's own clues and surveys say: the client never knows where an unrevealed deposit is.
+ */
+const unseenRevealNote = (tech: Pick<TechInfo, "effects">, lead: string | undefined): string | undefined => {
+  const revealed = revealedSlotResource(tech);
+  return revealed && revealed !== "FOOD" && !lead ? `no signs of ${RESOURCE_LABEL[revealed]} near your land so far` : undefined;
+};
+
+// Abilities cast from an Aether Tower: the Manifest alone does nothing until one stands.
+const TOWER_ABILITIES: ReadonlyArray<readonly [effect: string, name: string]> = [
+  ["unlockNavalInfiltration", "Aether Bridge"],
+  ["unlockAetherWall", "Aether Wall"],
+  ["unlockAetherEmp", "Aether EMP"],
+  ["unlockTerrainShaping", "Terrain Works"],
+  ["unlockRevealEmpireStats", "Reveal Empire Stats"],
+  // Left out, 210 coin of these said nothing of a tower (fast playtest run 15, pt-techtree).
+  ["unlockSurveySweep", "Survey Sweep"],
+  ["unlockRevealEmpire", "Reveal Empire"],
+  ["unlockSabotage", "Siphon"],
+  ["unlockAetherLance", "Aether Purge"],
+  ["unlockRetortRecasting", "Retort Transmutation"]
+];
+
+/** 70 coin for Aether Bridge, and no word that it needs a tower (fast playtest run 13, pt-explorer). */
+const towerNote = (tech: Pick<TechInfo, "effects">, input: ManifestFitInput): string | undefined => {
+  if (input.ownsAetherTower !== false) return undefined;
+  const ability = TOWER_ABILITIES.find(([effect]) => tech.effects?.[effect] === true);
+  if (!ability) return undefined;
+  // The tower was only half the way: it takes a Crystal slot too (fast playtest run 14, pt-explorer).
+  const slot = structureSlotRequirements("OBSERVATORY").find((requirement) => freeSlots(input, requirement.resource) < requirement.count);
+  return `${ability[1]} is cast from an Aether Tower, and you hold none yet. A tower costs ${structureBuildManpowerCost("OBSERVATORY")} manpower${slot ? ` and takes ${slot.count} ${RESOURCE_LABEL[slot.resource]} slot${slot.count === 1 ? "" : "s"}, and you have ${Math.max(0, freeSlots(input, slot.resource))} free` : ""}`;
+};
 
 const freeSlots = (input: ManifestFitInput, resource: SlotResource): number =>
   (input.resourceSlots.supply[resource] ?? 0) - (input.resourceSlots.demand[resource] ?? 0);
@@ -184,9 +220,10 @@ export const manifestFit = (tech: TechInfo, input: ManifestFitInput): ManifestFi
   }));
   const allStarved = starved.length > 0 && starved.every((entry) => entry.missing);
   const firstStarved = starved[0];
-  const notUsefulYet =
+  const starvedNote =
     allStarved && firstStarved?.missing
       ? `${structureName(firstStarved.type)} needs ${RESOURCE_LABEL[firstStarved.missing.resource]} slots, and you hold no ${RESOURCE_LABEL[firstStarved.missing.resource]} yet`
       : undefined;
+  const notUsefulYet = starvedNote ?? towerNote(tech, input) ?? unseenRevealNote(tech, lead);
   return { goodPickReasons: reasons, ...(notUsefulYet ? { notUsefulYet } : {}) };
 };

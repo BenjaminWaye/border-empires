@@ -61,7 +61,7 @@ const scoped = (key: string, me: string): string => (me ? `${key}:${me}` : key);
  * The server keeps the first two offered charges until the House chooses, so any other kept set is a keep
  * the House made: it has seen its charges, whatever this device's storage says.
  */
-const keepChosen = (payload: HouseChargesPayload): boolean =>
+export const houseChargesKeepChosen = (payload: HouseChargesPayload): boolean =>
   payload.charges.some((charge, index) => charge.kept !== index < HOUSE_CHARGES_KEPT);
 
 /**
@@ -75,7 +75,7 @@ const flagsFor = (me: string, payload: HouseChargesPayload): DealFlags => {
   const { dealtAt } = payload;
   if (flags?.dealtAt !== dealtAt || flags.me !== me) {
     const handled =
-      keepChosen(payload) ||
+      houseChargesKeepChosen(payload) ||
       read(scoped(HANDLED_KEY, me)) === String(dealtAt) ||
       (me !== "" && read(HANDLED_KEY) === String(dealtAt));
     flags = { me, dealtAt, handled, pointerSeen: undefined, pointerUntil: 0 };
@@ -263,6 +263,9 @@ export const syncHouseChargesBubble = (
     lastHtml = "";
   }
   root.classList.toggle("is-docked", !unhandled);
+  // Show on map centres the charge, so on a phone the cards and their note move to the bottom, off it (fast playtest
+  // run 14, pt-oldphone: the note hid the very desert it named). The guide's card stands there while it is open.
+  root.classList.toggle("is-below-map", !unhandled && !guideCardOpen(document));
   // A separate name: `unhandled` narrows `payload` itself to never in the docked branch.
   const deal: HouseChargesPayload = payload;
   const html = unhandled ? houseChargesBubbleHtml(deal, !guideCardOpen(document)) : houseChargesDockHtml(deal, state.houseChargeFocusId);

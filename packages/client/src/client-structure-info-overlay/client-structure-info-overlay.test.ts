@@ -39,10 +39,10 @@ describe("Relay Beacon build-time label", () => {
   const info = (ownedCountOfType: number) =>
     structureInfoForKey("RELAY_BEACON", { formatCooldownShort: (ms) => `${ms}ms`, prettyToken: (value) => value, ownedCountOfType });
 
-  it("reads instant for a player's first 5 beacons and the flat minute from the 6th", () => {
+  it("reads instant for a player's first 5 beacons and half the flat minute from the 6th", () => {
     expect(info(0).buildTimeLabel).toBe("0ms");
     expect(info(4).buildTimeLabel).toBe("0ms");
-    expect(info(5).buildTimeLabel).toBe("60000ms");
+    expect(info(5).buildTimeLabel).toBe("30000ms");
   });
 });
 

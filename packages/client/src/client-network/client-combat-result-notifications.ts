@@ -3,7 +3,9 @@ import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
-import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { LOST_FIGHT_LABEL, showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
+import { noteRegionAttackResult } from "../client-region-attack/client-region-attack.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
@@ -11,10 +13,25 @@ import { recordMarchStrike } from "../client-march-summary/client-march-summary.
  * battle screen closed on Confirm it reached only the Chronicle (first-15 r4, pt-warlord). Claims and
  * garrisons have their own confirmations (client-claim-confirm.ts); undefined for those.
  */
-export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined): string | undefined => {
+export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined, targetTileBefore?: Tile): string | undefined => {
   if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
-  return msg.attackerWon ? "Victory" : "Beaten back";
+  const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
+  if (!msg.attackerWon) return `${LOST_FIGHT_LABEL}${loss > 0 ? ` · −${loss} MP` : ""}`;
+  const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
+  const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
+  // A Settlement's people leave with their House, so taking one wins no town.
+  const town = targetTileBefore?.town && targetTileBefore.town.populationTier !== "SETTLEMENT" ? targetTileBefore.town : undefined;
+  // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
+  const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `${town.name || "Town"} taken` : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
+
+/**
+ * The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator), and a march
+ * that ends on one leads with it ("March: +3 tiles" hid a destroyed beacon in run 13, pt-warlord).
+ */
+const PRIZE_LABEL = /^(AFC captured|Relay Beacon destroyed|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
+export const isPrizeLabel = (label: string): boolean => PRIZE_LABEL.test(label);
 
 /**
  * A lost fight with a "Beaten back" marker on its tile reports there, not on the alert card that covered the
@@ -26,9 +43,10 @@ export const markerReportedLossTarget = (
   msg: Record<string, unknown>,
   defenderOwnerId: string | undefined,
   alert: { tone: "success" | "warn" }
-): { x: number; y: number } | undefined => {
+): { x: number; y: number; label: string } | undefined => {
   const target = msg.target as { x: number; y: number } | undefined;
-  return alert.tone === "warn" && target && combatResultMarkerLabel(msg, defenderOwnerId) ? target : undefined;
+  const label = combatResultMarkerLabel(msg, defenderOwnerId);
+  return alert.tone === "warn" && target && label ? { x: target.x, y: target.y, label } : undefined;
 };
 
 /**
@@ -38,11 +56,12 @@ export const markerReportedLossTarget = (
 const reportCombatLossOnMap = (
   state: Partial<Pick<ClientState, "offCardAlert">>,
   target: { x: number; y: number },
+  label: string,
   alert: CombatReportAlert,
   flagAutoFire: boolean
 ): void => {
   if (!flagAutoFire) recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
-  showActionMarker(target.x, target.y, "Beaten back");
+  showActionMarker(target.x, target.y, label);
 };
 
 /** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
@@ -60,7 +79,7 @@ export const announcePredictedCombatOutcome = (
     text: alert.detail, type: "combat", severity: alert.tone === "success" ? "success" : fromMuster ? "info" : "warn",
     at: Date.now(), ...(lossTarget ? { feedOnly: true } : {})
   });
-  if (lossTarget) reportCombatLossOnMap(state, lossTarget, alert, fromMuster);
+  if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, alert, fromMuster);
   else if (!fromMuster) deps.showCaptureAlert(alert.title, alert.detail, alert.tone, alert.manpowerLoss);
 };
 
@@ -116,7 +135,7 @@ export const notifyCombatResult = (
   // Only the flag's own auto-fire that kept its launch tile stays in the feed.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
   const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
-  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
+  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId, context.targetTileBefore);
   const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
     deps.appendFeedEntry({
@@ -125,14 +144,18 @@ export const notifyCombatResult = (
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (lossTarget) reportCombatLossOnMap(state, lossTarget, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
+    if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel, undefined, 0, isPrizeLabel(markerLabel));
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
-  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore, (before) => {
+    const label = msg.attackerWon === true ? combatResultMarkerLabel(msg, defenderOwnerId, before) : undefined;
+    return label && isPrizeLabel(label) ? label : undefined;
+  });
+  noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };

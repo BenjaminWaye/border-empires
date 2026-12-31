@@ -55,6 +55,8 @@ export type WaypointPlan = {
   totalDurationMs: number;
   expandCount: number;
   attackCount: number;
+  // Steps over ground never explored: the route assumes land there, so its price can change once it is seen.
+  unexploredCount?: number;
   reachable: boolean;
   blockReason?: WaypointBlockReason;
   // True when the first ATTACK step launches from a tile already
@@ -77,6 +79,9 @@ export type WaypointPlannerTile = {
   fogged?: boolean | undefined;
   frontierDecayAt?: number | undefined;
   frontierDecayKind?: string | undefined;
+  /** A relic or an AFC here: its nine tiles are claimed as one. */
+  naturalWonder?: unknown;
+  afc?: unknown;
   fort?: { attackCommitmentMult?: number | undefined; status?: string | undefined; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null | undefined;
 };
 
@@ -111,6 +116,12 @@ export type WaypointPlannerDeps = {
   // this -- ATTACK is not reach-gated, matching the fixed-borders-via-reach
   // plan and validateFrontierCommand's own EXPAND-only reach requirement.
   isInReach?: (x: number, y: number) => boolean;
+  // Terrain of ground the player has explored but the caller holds no tile for (a reload keeps which tiles were seen,
+  // not their data); undefined for unexplored ground. Without it that ground counts as unexplored, i.e. as open land.
+  rememberedTerrainAt?: (x: number, y: number) => string | undefined;
+  // Unexplored ground a route may not be planned over (seeded sea and mountains), as marches already do: the price then
+  // holds instead of jumping when the line meets a coast. Never asked about the target itself, so it gives nothing away.
+  unexploredBlockedAt?: (x: number, y: number) => boolean;
   // Search node budget; defaults to 200,000. Background scans (the empty Towns screen's next step) pass far less.
   maxExpanded?: number;
 };

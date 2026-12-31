@@ -1,3 +1,4 @@
+import { busyFlagLimit } from "./client-flag-busy.js";
 import { attackSyncLog } from "../client-debug/client-debug.js";
 import { MUSTER_TRANSIT_MS_PER_TILE } from "../client-constants.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -196,8 +197,8 @@ export const musterReservedAt = (state: Pick<ClientState, "musterTransitByComman
 };
 
 /** Staged manpower on a flag tile that no unresolved attack has claimed yet. */
-export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number } }): number =>
-  Math.max(0, (tile.muster?.amount ?? 0) - musterReservedAt(state, tile.x, tile.y));
+export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; inFlightCount?: number | undefined } }): number =>
+  Math.min(busyFlagLimit(tile), Math.max(0, (tile.muster?.amount ?? 0) - musterReservedAt(state, tile.x, tile.y)));
 
 // Record when the server will resolve a locked attack, so the stale-entry
 // prune above keeps its reservation alive for the whole combat lock.

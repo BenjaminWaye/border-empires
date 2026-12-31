@@ -19,13 +19,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(v
 const isSurveySweepPingKind = (value: unknown): value is SurveySweepPingKind =>
   value === "resource" || value === "town";
 
-export const surveySweepPingsFromPayload = (value: unknown): Array<{ x: number; y: number; kind: SurveySweepPingKind }> => {
+export const surveySweepPingsFromPayload = (value: unknown): Array<{ x: number; y: number; kind: SurveySweepPingKind; unidentified?: true }> => {
   if (!Array.isArray(value)) return [];
-  const out: Array<{ x: number; y: number; kind: SurveySweepPingKind }> = [];
+  const out: Array<{ x: number; y: number; kind: SurveySweepPingKind; unidentified?: true }> = [];
   for (const entry of value) {
     if (!isRecord(entry)) continue;
     if (typeof entry.x !== "number" || typeof entry.y !== "number" || !isSurveySweepPingKind(entry.kind)) continue;
-    out.push({ x: entry.x, y: entry.y, kind: entry.kind });
+    out.push({ x: entry.x, y: entry.y, kind: entry.kind, ...(entry.unidentified === true ? { unidentified: true as const } : {}) });
   }
   return out;
 };

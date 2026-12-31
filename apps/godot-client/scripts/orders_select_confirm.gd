@@ -64,7 +64,7 @@ func press() -> void:
 	go.call()
 
 
-func show_card(title: String, subtitle: String, consequences: Array, confirm_label: String, on_confirm: Callable, on_cancel := Callable()) -> void:
+func show_card(title: String, subtitle: String, consequences: Array, confirm_label: String, on_confirm: Callable, on_cancel := Callable(), danger := false) -> void:
 	K.clear(_body)
 	# The web closes the tile menu behind the card.
 	select.hud.hide_tile()
@@ -78,7 +78,7 @@ func show_card(title: String, subtitle: String, consequences: Array, confirm_lab
 	list.add_child(K.bullets(consequences))
 	list.add_child(K.gap(14))
 	_body.add_child(list)
-	_body.add_child(K.actions(cancel, confirm_label, press))
+	_body.add_child(K.actions(cancel, confirm_label, press, danger))
 	_card.visible = true
 	_place.call_deferred()
 	# Wrapped lines only know their height once the width is set.
@@ -114,7 +114,7 @@ func abandon(index: int) -> void:
 		"This can't be undone.",
 	])
 	show_card("Abandon %s?" % (name if name != "" else "this town") if has_town else "Abandon this tile?", "Gives up %s." % select.at(index), lines, "Abandon", func() -> void:
-		session.tile_command("UNCAPTURE_TILE", index))
+		session.tile_command("UNCAPTURE_TILE", index), Callable(), true)
 
 
 ## The structure REMOVE_STRUCTURE acts on, as [kind, label, removal ms]
@@ -142,16 +142,22 @@ func removal_target(state: Dictionary) -> Array:
 	return []
 
 
+## The building of ours on the tile, or "": what a lost tile takes with it (MarchStakes).
+func building_name(state: Dictionary) -> String:
+	var target := removal_target(state)
+	return "" if target.is_empty() else String(target[1])
+
+
 ## confirmRemoveStructure. False when nothing of ours stands there.
 func remove(index: int) -> bool:
 	var state := session.tile(index)
 	var target := removal_target(state)
 	if target.is_empty():
 		return false
-	var lines: Array = ["It stops working when removal starts and is gone %s later; with your build slots full, it waits in the queue." % ("instant" if float(target[2]) <= 0.0 else K.short_span(target[2]))]
+	var lines: Array = ["Stops working at once. Takes %s. With full build slots it waits in the queue." % ("instant" if float(target[2]) <= 0.0 else K.short_span(target[2]))]
 	var works: Variant = state.get("economicStructure")
 	if target[0] == "RECLAMATION_WORKS" and works is Dictionary and int(works.get("salvageLoadsShipped", 0)) > 0:
-		lines.append("The salvage field is partly stripped, so removing it ruins the field for good.")
+		lines.append("This ruins the salvage field for good.")
 	if target[0] == "RELAY_BEACON":
 		lines.append("Its reach goes with it.")
 	lines.append("Building it again costs the full price.")
@@ -183,7 +189,7 @@ func expand_to(index: int, proceed: Callable) -> void:
 		if select.rows.in_reach(index) or select.rows.ignores_reach(session.tile(index)):
 			proceed.call(plan)
 		else:
-			show_card("Ends outside your reach", "Can't garrison it.", ["Lost if its supply route is cut."], "Expand anyway", proceed.bind(plan))
+			show_card("Ends outside your reach", "Can't garrison it.", ["Lost if its supply route is cut.", "Relay Beacons extend your reach."], "Expand anyway", proceed.bind(plan))
 	if attacks <= 0:
 		reach_step.call()
 		return

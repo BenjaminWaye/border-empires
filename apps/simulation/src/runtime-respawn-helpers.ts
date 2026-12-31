@@ -1,5 +1,6 @@
+import { emitStartingManifest } from "./starting-manifest/starting-manifest.js";
 import { TOWN_REACH_RADIUS, WORLD_WIDTH, WORLD_HEIGHT, isAfcFootprintClear, wrapX, wrapY, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
-import { STARTING_CAPITAL_MANPOWER_CAP, TOWN_MANPOWER_BY_TIER, starterSiteQuality, type DomainTileState } from "@border-empires/game-domain";
+import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_MODULE_TECH_ID, TOWN_MANPOWER_BY_TIER, starterSiteQuality, type DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { buildRewritePlayerRespawnNotice, type PendingRespawnNoticeContext } from "./player-respawn-notice.js";
 import { chooseLegacySpawnPlacement, RALLY_SPAWN_RADIUS, type LegacySpawnPlacementInput } from "./spawn-placement/spawn-placement.js";
@@ -16,7 +17,12 @@ import { createHumanRuntimePlayer, isAiControlledActor } from "./runtime-player-
 import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import { knockOutRecord } from "./knock-out-record/knock-out-record.js";
+import { announceHouseFallen, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
+import { landFoundingAiAfc } from "./ai-house-founding/ai-house-founding.js";
+import { queueLandingNotice } from "./landing-notice/landing-notice.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
+
+export type { HouseTakenBy };
 
 export type RuntimeRespawnContext = SpawnSearchLookups & {
   afcGlobalLosses?: () => number;
@@ -328,7 +334,7 @@ export const ensurePlayerHasSpawnTerritory = (
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   const commandId = `bootstrap-spawn:${playerId}:${ctx.now()}`;
   const flattenedTiles = prepareAfcLandingFootprint(ctx, spawn.x, spawn.y, commandId);
@@ -338,6 +344,7 @@ export const ensurePlayerHasSpawnTerritory = (
   if (redeploy) countRedeploy(player);
   finalizeRespawnNotice(ctx, playerId, tileKey);
   ctx.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, ...(redeploy ? { redeployPlayerIds: [playerId] } : {}), tileDeltas: [spawnedTile, ...flattenedTiles, ...clearedBarbarianTiles, ...clearedWaystationTiles].map((deltaTile) => ctx.tileDeltaFromState(liveTile(ctx, deltaTile))) });
+  emitStartingManifest(ctx, player, commandId);
   ctx.emitPlayerStateUpdate({ commandId, playerId });
   if (rallyAnchor && onRallySpawnPlaced) {
     // Measured from where the player actually landed, so it also catches the fair-spawn-site claim (which picks
@@ -348,8 +355,9 @@ export const ensurePlayerHasSpawnTerritory = (
   return true;
 };
 
-// Infrastructure repair never manufactures an AFC. Humans and AI must commission one.
+// Infrastructure repair never replaces a lost AFC: humans and AI commission one. It only lands a new AI House's first.
 export const ensurePlayerHasAfc = (ctx: RuntimeRespawnContext, playerId: string): boolean => {
+  if (landFoundingAiAfc(ctx, playerId)) return true;
   const player = ctx.players.get(playerId);
   if (player) {
     const state = player.afcRecovery ??= { globalLosses: ctx.afcGlobalLosses?.() ?? 0 };
@@ -388,7 +396,7 @@ export const respawnPlayerOnUnownedLand = (ctx: RuntimeRespawnContext, playerId:
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   actor.manpower = Math.max(actor.manpower, STARTING_CAPITAL_MANPOWER_CAP);
   actor.points = Math.max(actor.points, ctx.respawnMinimumGold);
@@ -423,9 +431,10 @@ const countRedeploy = (player: { redeploys?: number }): void => {
  * `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy.
  * `requested`: the player pressed Redeploy (REDEPLOY_HOUSE). A human House never lands otherwise: a knock-out
  * leaves it landless until its player chooses to redeploy (owner, 2026-11-29). AI Houses still land at once.
+ * `takenBy`: the player whose action took the last land, who is told this House has fallen.
  */
 export const respawnIfEliminated = (
-  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean }
+  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean; takenBy?: HouseTakenBy | undefined }
 ): void => {
   const actor = ctx.players.get(playerId);
   if (!actor) return;
@@ -434,6 +443,7 @@ export const respawnIfEliminated = (
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) {
     preparePlayerRespawnNotice(ctx, playerId, "eliminated", commandId, { wasOnline: true });
   }
+  announceHouseFallen(ctx, playerId, commandId, options?.takenBy);
   if (!isAiControlledActor(playerId, actor.isAi) && options?.voluntary !== true && options?.requested !== true) {
     announceKnockOut(ctx, playerId, commandId);
     return;
@@ -458,7 +468,7 @@ export const respawnIfEliminated = (
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now() }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
   };
   actor.manpower = Math.max(actor.manpower, STARTING_CAPITAL_MANPOWER_CAP);
   ctx.grantLandingReserve?.(actor);
@@ -483,5 +493,7 @@ export const respawnIfEliminated = (
     ...(redeploy ? { redeployPlayerIds: [playerId] } : {}),
     tileDeltas: [respawnedTile, ...flattenedTiles, ...clearedBarbarianTiles, ...clearedWaystationTiles].map((deltaTile) => ctx.tileDeltaFromState(liveTile(ctx, deltaTile)))
   });
-  if (!actor.isAi) ctx.emitPlayerStateUpdate({ commandId: respawnCommandId, playerId });
+  if (actor.isAi) return;
+  queueLandingNotice(ctx.lastRespawnNoticeByPlayerId.get(playerId));
+  ctx.emitPlayerStateUpdate({ commandId: respawnCommandId, playerId });
 };

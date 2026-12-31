@@ -26,6 +26,7 @@ import {
 } from "./tutorial-guide-card.js";
 import { syncGuideManifestPick } from "./tutorial-guide-manifest-pick.js";
 import { setGuideManufactoryTargets } from "./tutorial-guide-manufactory-recommendation.js";
+import { CHARGES_STEP_ID } from "./tutorial-guide-charges-step.js";
 import { syncGuideAfcPick } from "./tutorial-guide-afc-pick.js";
 import { removeGuideAnchorOutline, syncGuideAnchorOutline } from "./tutorial-guide-anchor.js";
 import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
@@ -33,6 +34,7 @@ import { GROW_EXPAND_STEP_ID } from "./tutorial-guide-grow-steps.js";
 import { guideGrowLandShown } from "./tutorial-guide-grow-input.js";
 import { manufactoryTowns } from "./tutorial-guide-manufactory-step.js";
 import { syncGuideCardPlacement, type GuideTileProjector } from "./tutorial-guide-placement.js";
+import { guideShownSpot } from "./tutorial-guide-shown-spot.js";
 import { noteGuideShowMe, resetGuideShowMeForTests, syncGuideShowMe } from "./tutorial-guide-show-me.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
@@ -298,19 +300,22 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   const manufactoryStep = view.step.id === "build-first" && !needsTownForBuild(input) && manufactoryTowns(input).length > 0;
   const buildAnchor = manufactoryStep && input.manufactoryUnlocked ? "manufactory" : undefined;
   syncGuideAnchorOutline(expanded ? buildAnchor ?? view.anchor : undefined);
+  // Over the Charges cards only while the guide is about them: a phone's cards need the whole panel otherwise.
+  const overPanel = input.openPanel === "manpower" || (input.openPanel === "charges" && view.step.id === CHARGES_STEP_ID);
   // Not over Settings: on the new HUD its modal dim shares the raised layer.
-  syncGuideCardLayer((input.openPanel !== null && input.openPanel !== "settings") || bodyHasScreenOpen(), input.openPanel === "manpower", input.openPanel !== null || bodyHasScreenOpen());
+  syncGuideCardLayer((input.openPanel !== null && input.openPanel !== "settings") || bodyHasScreenOpen(), overPanel, input.openPanel !== null || bodyHasScreenOpen(), input.openPanel === "charges");
   syncGuideManifestPick(!view.waiting && guideRecommendsManifest(view.step.id) ? RECOMMENDED_FIRST_MANIFEST_ID : undefined);
   setGuideManufactoryTargets(manufactoryStep && !view.waiting ? view.highlightTiles : undefined);
   syncGuideAfcPick(!view.waiting && guideRecommendsAfcUpgrade(view.step.id) ? RECOMMENDED_FIRST_AFC_UPGRADE_ID : undefined);
   return [...view.highlightTiles];
 };
 
-/** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles and off notifications (tutorial-guide-placement.ts). */
-export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number): void => {
+/** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles, the spot a Show button moved the `camera` to, and notifications (tutorial-guide-placement.ts). */
+export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number, camera?: { camX?: number; camY?: number; camSubX?: number; camSubY?: number }): void => {
   if (!lastView) return;
   syncGuideCardAlertYield();
-  syncGuideCardPlacement(lastView.highlightTiles, project, nowMs);
+  const shown = camera?.camX !== undefined && camera.camY !== undefined ? guideShownSpot({ x: camera.camX, y: camera.camY, subX: camera.camSubX ?? 0, subY: camera.camSubY ?? 0 }) : undefined;
+  syncGuideCardPlacement(shown ? [...lastView.highlightTiles, shown] : lastView.highlightTiles, project, nowMs);
   if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
     expanded = false;
     forceRerender();

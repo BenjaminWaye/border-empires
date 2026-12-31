@@ -13,7 +13,7 @@ import type { Tile } from "../client-types.js";
 // Measured from the flag's last fill progress, not from when the attack was
 // parked: a commitment bigger than the flag's cap expands the flag
 // (fitPendingMusterFlagCapacity) and can take well over 5 minutes to stage at
-// MUSTER_BASE_RATE_PER_MIN split across the player's flags, and that wait is
+// musterFillRatePerMin split across the player's flags, and that wait is
 // progress, not a stall.
 export const MUSTER_PENDING_STALL_TIMEOUT_MS = 5 * 60 * 1000;
 

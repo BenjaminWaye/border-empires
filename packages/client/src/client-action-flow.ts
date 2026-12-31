@@ -1,3 +1,4 @@
+import { pressAetherWall } from "./client-aether-wall-press/client-aether-wall-press.js";
 import { processAutoBuilds } from "./client-structure-build-trigger/client-process-auto-builds.js"; import { blockOfflineGameCommand } from "./client-offline-command-guard/client-offline-command-guard.js";
 import { dispatchTileAetherAction } from "./client-afc-upgrades/client-afc-tower-action.js";
 import { createGarrisonManyFlow } from "./client-garrison-many/client-garrison-many.js";
@@ -127,7 +128,7 @@ import {
   tileActionIsCrystal as tileActionIsCrystalFromModule
 } from "./client-tile-action-support/client-tile-action-support.js";
 import { handleGenericBuildAction } from "./client-generic-build-action.js";
-import { afcArmTapMenuOptions, handleAfcTileAction, ownAfcFootprintTapTarget } from "./client-afc-tile-action.js";
+import { afcArmTapMenuOptions, handleAfcTileAction, landmarkFootprintTapTarget } from "./client-afc-tile-action.js";
 import {
   areaEffectModifiersForTileWithDomainDebugLog
 } from "./client-structure-effects/client-structure-effects.js";
@@ -152,7 +153,7 @@ import {
 import { confirmPromptOffer, confirmTapAction, confirmTapActionForTile, confirmTapReady, createTapConfirm, neutralTileClickOutcome, offerBesideTileSheet } from "./client-tile-interaction/client-tile-interaction.js";
 import { createSheetDismissDisarm } from "./client-tile-interaction/client-tap-confirm-dismiss.js";
 import { createTapConfirmButton } from "./client-tap-confirm-button/client-tap-confirm-button.js";
-import { handleWaypointAction } from "./client-waypoint-action-handlers.js";
+import { canClaimWithoutAsking, handleWaypointAction } from "./client-waypoint-action-handlers.js";
 import { openUnexploredTileActionMenu } from "./client-unexplored-tile-menu/client-unexplored-tile-menu.js";
 import { revealWholeMapInTrue3DMode } from "./client-renderer-mode.js";
 import type { RealtimeSocket } from "./client-socket-types.js";
@@ -899,7 +900,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
           title: "Garrison moving in",
           detail: progress.awaitingServerConfirm
             ? "Garrison finished. Confirming..."
-            : "Troops are moving in. Once garrisoned, this tile can be defended and built on, and its town or resource starts producing. Nothing is built here.",
+            : "",
           remainingLabel: progress.awaitingServerConfirm ? "Syncing..." : formatCountdownClock(remainingMs),
           progress: progress.awaitingServerConfirm
             ? 1
@@ -1097,7 +1098,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     openBulkTileActionMenuFromModule(state, targetKeys, clientX, clientY, tileActionMenuUiDeps());
 
   const attackLaunchDeps = (): AttackLaunchDeps => ({
-    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu,
+    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu, renderHud,
     regionKeysFor: (tile) => connectedEnemyRegionKeys(state, tile, { keyFor, wrapX, wrapY }) });
 
   const garrisonMany = createGarrisonManyFlow(state, {
@@ -1155,7 +1156,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
             hideTileActionMenu();
             return;
           }
-          const adjacentOrigin = pickOriginForTarget(selected.x, selected.y, false);
+          const adjacentOrigin = canClaimWithoutAsking(state, selected, keyFor) && pickOriginForTarget(selected.x, selected.y, false);
           if (adjacentOrigin) {
             const out = queueSpecificTargets([k]);
             if (out.queued > 0) {
@@ -1164,9 +1165,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
               showVisibleActionWarning({ pushFeed, showCaptureAlert }, FRONTIER_CLAIM_BLOCKED_TITLE, frontierClaimBlockedMessage(state, [k]));
             }
           } else {
-            // Not adjacent yet, but still inside reach (that's the only way
-            // this row is visible at all -- see the targetInReach gate on
-            // "settle_land" in client-tile-action-logic.ts). Walk there
+            // Not adjacent yet, or beyond reach (it asks first there). Walk there
             // first via the exact same waypoint mechanism "Add Waypoint"
             // used to offer as a separate button for this case -- one
             // action that does the right thing regardless of distance,
@@ -1257,17 +1256,12 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       }
     }
     if (actionId === "aether_wall") {
-      const selectedDirections = validAetherWallDirectionsForTile(selected);
-      if (selectedDirections.length === 1) {
-        const direction = selectedDirections[0]!;
-        const length = preferredAetherWallLength(selected.x, selected.y, direction);
-        if (length !== undefined) sendGameMessage({ type: "CAST_AETHER_WALL", x: selected.x, y: selected.y, direction, length });
-        else pushFeed("Aether Wall cannot extend from that selected tile.", "combat", "warn");
-      } else if (selectedDirections.length > 1) {
-        beginCrystalTargeting("aether_wall");
-      } else {
-        pushFeed("Select one of your garrisoned border tiles before casting Aether Wall.", "combat", "warn");
-      }
+      pressAetherWall({
+        directions: validAetherWallDirectionsForTile(selected),
+        lengthFor: (direction) => preferredAetherWallLength(selected.x, selected.y, direction),
+        cast: (direction, length) => void sendGameMessage({ type: "CAST_AETHER_WALL", x: selected.x, y: selected.y, direction, length }),
+        arm: () => beginCrystalTargeting("aether_wall")
+      });
     }
     if (actionId === "aether_bridge") beginCrystalTargeting("aether_bridge");
     if (actionId === "aether_emp") beginCrystalTargeting("aether_emp");
@@ -1403,6 +1397,8 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
         renderHud();
         return;
       }
+      const target = state.tiles.get(keyFor(x, y));
+      if (target && !canClaimWithoutAsking(state, target, keyFor)) return void handleWaypointAction({ state, selected: target, actionId: "expand_here", keyFor, pushFeed, renderHud, hideTileActionMenu, showCaptureAlert, processActionQueue, sendGameMessage });
       const blockReason = enqueueAdjacentExpandWaypoint(state, x, y, keyFor, sendGameMessage, processActionQueue); if (blockReason) showVisibleActionWarning({ pushFeed, showCaptureAlert }, "Frontier claim blocked", waypointBlockReasonMessage(blockReason));
       requestAttackPreviewForHover();
       renderHud();
@@ -1443,7 +1439,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       return;
     }
 
-    const to = ownAfcFootprintTapTarget(state.tiles, state.me, wx, wy) ?? clicked; // an own AFC's support tile opens the AFC
+    const to = landmarkFootprintTapTarget(state.tiles, state.me, wx, wy) ?? clicked; // a tile of an own AFC or an unheld relic opens the landmark
     if (shouldRefreshTileDetailOnPress(to, vis)) requestTileDetailIfNeeded(to, { force: true });
     state.selected = { x: to.x, y: to.y };
     const frontierOrigin = pickOriginForTarget(to.x, to.y, false);

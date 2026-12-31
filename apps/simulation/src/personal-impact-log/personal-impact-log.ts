@@ -1,12 +1,12 @@
-import type { PersonalActivitySupplyEndedCard, PersonalActivityTownUpgradedCard } from "@border-empires/game-domain";
+import { PERSONAL_ACTIVITY_WINDOW_MS, type PersonalActivitySupplyEndedCard, type PersonalActivityTownUpgradedCard } from "@border-empires/game-domain";
 import type { ScoutReportFindings, WaystationGoldTier, WaystationGrantedEffect } from "@border-empires/shared";
 
-// Durable, bounded 24-hour source for the personal Activity dashboard's
+// Durable, bounded source for the personal Activity dashboard's
 // high-signal milestones. Unlike DomainPlayer.eventLog this is not snapshot
 // state: it is a global rolling tail persisted alongside territory/combat
 // activity logs. Producers opt in explicitly; do not route general
 // SimulationEvent traffic through this log (state-and-persistence-discipline).
-export const PERSONAL_IMPACT_WINDOW_MS = 24 * 60 * 60_000;
+export const PERSONAL_IMPACT_WINDOW_MS = PERSONAL_ACTIVITY_WINDOW_MS;
 export const PERSONAL_IMPACT_LOG_MAX_ENTRIES = 5_000;
 
 type PersonalImpactBase = {
@@ -93,7 +93,14 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   counterpartyPlayerId: string;
 };
 
+// Neutral land a new reach anchor brought in at once (reach-claim-impact/reach-claim-impact.ts).
+export type PersonalImpactLandClaimed = PersonalImpactBase & {
+  kind: "LAND_CLAIMED";
+  tileCount: number;
+};
+
 export type PersonalImpactEvent =
+  | PersonalImpactLandClaimed
   | PersonalImpactMuster
   | PersonalImpactSupplyEnded
   | PersonalImpactWaystationActivated

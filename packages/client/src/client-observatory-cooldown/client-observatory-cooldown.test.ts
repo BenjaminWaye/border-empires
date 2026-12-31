@@ -4,6 +4,7 @@ import {
   observatoryProtectionActive,
   ownTowerReadyInMs,
   ownTowerShotReadyInMs,
+  ownTowerShotsLeftText,
   readyOwnedObservatoryCooldownRemainingMs
 } from "./client-observatory-cooldown.js";
 import { ownObservatoryMaxShots } from "../client-observatory-rules/client-observatory-rules.js";
@@ -15,6 +16,16 @@ describe("client observatory cooldown helpers", () => {
   it("drops protection while an observatory cooldown is active", () => {
     expect(observatoryProtectionActive({ cooldownUntil: 200 }, 100)).toBe(false);
     expect(observatoryProtectionActive({ cooldownUntil: 200 }, 200)).toBe(true);
+  });
+
+  it("counts the shots left in the player's towers in range", () => {
+    const now = AETHER_TOWER_SHOT_REFILL_MS * 3;
+    const tower = (x: number, extra: object = {}, ownerId = "me"): [string, Tile] =>
+      [`${x},30`, { ...baseTile(x, 30), ownerId, observatory: { ownerId, status: "active", ...extra } } as Tile];
+    const tiles = new Map([tower(31, { shotsUsedAt: [now - 5, now - AETHER_TOWER_SHOT_REFILL_MS - 1] }), tower(90), tower(33, {}, "rival")]);
+    expect(ownTowerShotsLeftText({ tiles, me: "me", techIds: [], techCatalog: [], domainCatalog: [], domainIds: [] } as never, baseTile(30, 30), now)).toBe("2 of 3 shots");
+    expect(ownTowerShotsLeftText({ tiles, me: "me", techIds: [], techCatalog: [], domainCatalog: [], domainIds: ["afc-oracle-2"] } as never, baseTile(30, 30), now)).toBe("5 of 6 shots");
+    expect(ownTowerShotsLeftText({ tiles, me: "me", techIds: [], techCatalog: [], domainCatalog: [], domainIds: [] } as never, baseTile(200, 200), now)).toBeUndefined();
   });
 
   it("returns the shortest remaining cooldown among owned observatories in range", () => {

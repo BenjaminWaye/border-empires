@@ -13,6 +13,11 @@ describe("durable client command identity", () => {
     expect(payload.commandId).toBe(firstId);
     expect(state.nextCommandClientSeq).toBe(6);
   });
+  it("gives Survey Sweep an identity: the gateway drops a sweep without one", () => {
+    const sweep: { type: string; commandId?: string } = { type: "SURVEY_SWEEP" };
+    ensureClientCommandEnvelope({ nextCommandClientSeq: 1 }, sweep);
+    expect(sweep.commandId).toEqual(expect.any(String));
+  });
   it("preserves ordinary action behavior and leaves view requests without command metadata", () => {
     const state = { nextCommandClientSeq: 1 };
     const attack: { type: string; clientSeq?: number } = { type: "ATTACK" };

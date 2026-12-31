@@ -33,7 +33,7 @@ describe("House Charges keep choice", () => {
     expect(toggleHouseChargePick(["b"], "c")).toEqual(["b", "c"]);
     expect(toggleHouseChargePick(["a", "b"], "c")).toEqual(["a", "b", "c"]);
     const html = houseChargesPanelHtml({ activePanel: "charges", houseCharges: { type: "HOUSE_CHARGES", dealtAt: 1_000, choiceClosesAt: 10_000, charges }, houseChargesDraftKeep: ["a", "b", "c"] }, 5_000);
-    expect(html).toContain("You have 3 cards kept. Tap one to set it aside: you can keep only 2.");
+    expect(html).toContain("Keep only 2. Tap one to drop it.");
     expect(html).toMatch(/data-house-charges-save disabled/);
   });
 
@@ -72,6 +72,12 @@ describe("House Charges keep choice", () => {
     card!.click();
     // The untouched default pair steps aside: the tap starts the player's own pick (houseChargePickAfterTap).
     expect(state.houseChargesDraftKeep).toEqual(["c"]);
+    // The card's face does the same (fast playtest run 12, pt-oldphone: its button was below the screen); Show on map keeps nothing.
+    const face = panelEl.querySelector('[data-house-charge-pick="a"]')!.closest(".hcd-card")!;
+    face.querySelector<HTMLElement>("[data-house-charge-jump]")!.click();
+    expect(state.houseChargesDraftKeep).toEqual(["c"]);
+    panelEl.querySelector('[data-house-charge-pick="a"]')!.closest(".hcd-card")!.querySelector<HTMLElement>(".hc-text")!.click();
+    expect(state.houseChargesDraftKeep).toEqual(["c", "a"]);
   });
 
   // Review of #2878: opening the read-more changed the panel's HTML, so it was rewritten, dropping focus.

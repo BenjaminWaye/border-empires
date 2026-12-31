@@ -2,20 +2,20 @@ import { recoverBusyDevelopmentAttempt, refusedDevelopmentTileKey } from "../cli
 import { applyPlayerResourceState, applyResourceTradeMessage } from "../client-diplomacy-trade/client-player-resource-state.js";
 import { announceRelicWakesForClient, applyRelicAndProgressionUpdate } from "../client-relic-overlay/relic-map-hints.js";
 import { handleIntelResult } from "./client-network-intel-result.js";
+import { applyGlobalStatusUpdate } from "./client-network-global-status.js";
 import { aetherHijackAlertFeedEntry, applyAfcHijackMessage, applyAfcStateMessage } from "../client-afc-upgrades/client-afc-state.js";
 import { applyMapPushMessage } from "./client-map-push-messages.js";
 import { notifyCombatResult } from "./client-combat-result-notifications.js";
 import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
-import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
-import { resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { COMBAT_LOCK_MS, DEV_QUEUE_NO_SLOT_YET, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
+import { refusalNeedsAlert, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
-import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js"; import { applyJoinSeasonSpawnRecenter, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
+import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js"; import { applyJoinSeasonSpawnRecenter, recenterOnRespawnLanding, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
 import { feedEntryForEventLogEntry, seedFeedFromEventLog } from "../client-event-log-html.js"; import { eventLogDepsFromClientState, notifyWaystationActivationsFromEventLog } from "../client-waystation-activation/client-waystation-activation-catchup.js"; import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
-import type { SeasonStatsView } from "../client-types.js";
 import { setServerDeployingSession } from "../client-server-deploying-session/client-server-deploying-session.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
 import { buildServerErrorContext } from "../client-server-error-context/client-server-error-context.js";
@@ -23,6 +23,8 @@ import { persistWaypointQueueForPlayer, waypointCancelWirePayload } from "../cli
 import { cancelWaypointsBlockedByOutOfReach } from "../client-waypoint-out-of-reach/client-waypoint-out-of-reach.js";
 import { releaseDevelopmentRefusedOutOfReach } from "../client-out-of-reach-rejection/client-out-of-reach-rejection.js";
 import {
+  currentAttackResolvedAt,
+  currentExpandCovers,
   bindQueuedFrontierCommandIdentity,
   matchesCurrentFrontierCommand
 } from "../client-frontier-command/client-frontier-command.js";
@@ -69,7 +71,7 @@ import { applyInitMessage } from "../client-network-init-message/client-network-
 import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/client-tile-menu-delta-refresh.js"; import { applySeasonFullError } from "../client-season-full-error.js"; import { applyPlayerUpdateColorChange, applyProfileSaveRejection } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
-import { applyServerErrorSideEffects } from "./client-network-error-side-effects.js";
+import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js";
 import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
@@ -246,9 +248,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       : (entry: { text: string; type?: string; severity?: string }) =>
           pushFeed(entry.text, (entry.type as any) ?? "info", (entry.severity as any) ?? "info");
 
-  const applyIncomingRespawnNotice = (value: unknown): void => {
+  const applyIncomingRespawnNotice = (value: unknown, landing = false): void => {
     const notice = normalizeRespawnNotice(value);
-    applyRespawnNoticeToState(state, notice, appendFeedEntry);
+    applyRespawnNoticeToState(state, notice, appendFeedEntry, landing);
   };
 
   const maybeRequestTileDetail = (tile: any): void =>
@@ -377,18 +379,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
 
   const { clearLateFrontierAck, rebindLateFrontierAck, matchesCurrentOrLateFrontierAck } = createLateFrontierAckHandlers({ state, keyFor });
 
-  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => {
-    if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
-    return state.actionCurrent.actionType === "EXPAND";
-  };
+  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => currentExpandCovers(state, targetKey, keyFor);
 
-  const currentActionCanResolveFromPostCombatTileSync = (targetKey: string): boolean => {
-    if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
-    if (!state.combatStartAck) return false;
-    if (state.actionCurrent.actionType !== "ATTACK") return false;
-    if (!state.capture || keyFor(state.capture.target.x, state.capture.target.y) !== targetKey) return false;
-    return Date.now() >= state.capture.resolvesAt;
-  };
+  const currentActionCanResolveFromPostCombatTileSync = (targetKey: string): boolean => currentAttackResolvedAt(state, targetKey, keyFor, Date.now());
 
   const applyAcceptedExpandOptimisticState = (target: { x: number; y: number }): void => {
     if (typeof applyOptimisticTileState !== "function") return;
@@ -1019,7 +1012,8 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       state.currentResearch = (msg.currentResearch as typeof state.currentResearch | undefined) ?? undefined;
       if (typeof msg.profileNeedsSetup === "boolean") state.profileSetupRequired = msg.profileNeedsSetup;
       if (typeof msg.canToggleFog === "boolean") state.mapRevealEligible = msg.canToggleFog;
-      applyIncomingRespawnNotice((msg as { respawnNotice?: unknown }).respawnNotice);
+      applyIncomingRespawnNotice((msg as { respawnNotice?: unknown }).respawnNotice, true);
+      recenterOnRespawnLanding(state, normalizeRespawnNotice(msg.respawnNotice), requestViewRefreshSafely); // only a redeploy's own landing update carries one
       state.domainIds = (msg.domainIds as string[]) ?? state.domainIds;
       applyRelicAndProgressionUpdate(state, msg); announceRelicWakesForClient(state, appendFeedEntry); // a rival's running relic gets one feed line; the map plate and edge tab name it on screen
       state.domainChoices = (msg.domainChoices as string[]) ?? state.domainChoices;
@@ -1048,11 +1042,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
 
     if (msg.type === "GLOBAL_STATUS_UPDATE") {
-      state.leaderboard = (msg.leaderboard as typeof state.leaderboard) ?? state.leaderboard;
-      applySeasonVictorySnapshot(state, msg.seasonVictory as any[] | undefined, msg.seasonWinner as any | undefined, state.me);
-      if (typeof msg.acceptLatencyP95Ms === "number") state.bridgeDebugAcceptLatencyP95Ms = msg.acceptLatencyP95Ms;
-      if (msg.seasonStats) state.seasonStats = msg.seasonStats as SeasonStatsView;
-      if (Array.isArray(msg.scoreHistory)) state.seasonScoreHistory = msg.scoreHistory as typeof state.seasonScoreHistory;
+      applyGlobalStatusUpdate(state, msg);
       renderHud(); return;
     }
 
@@ -1770,7 +1760,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     // the one ERROR code it owns, before the generic ERROR handler below
     // (which would otherwise always match ERROR first).
     if (handleActivityDashboardMessage(msg, state, { sendGameMessage, renderHud })) return;
-    if (msg.type === "ERROR") {
+    if (msg.type === "ERROR" && msg.code !== DEV_QUEUE_NO_SLOT_YET) {
       // Defense-in-depth against upstream labeling bugs (see #233 / the
       // TILE_YIELD_ANCHOR_UPDATED fallthrough). Every legitimate rejection
       // emitter sets a non-empty code, so an ERROR with both code and
@@ -1799,7 +1789,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       // COLOR_TAKEN / limits / a generic error during a profile save: clears both pending changes and tells the waiting modal.
       if (applyProfileSaveRejection({ state, authProfileColorEl, setAuthStatus, syncAuthOverlay, pushFeed }, errorCode, msg as { message?: unknown; suggestion?: unknown })) return;
       // Queue-mirror dedup and rate-limit backoff: handled silently, never a popup.
-      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>)) return;
+      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>) || requeueUnfundedAttack(state, errorCode, { refusedCommandId: msg.commandId, keyFor, sendGameMessage, pushFeed, clearLateFrontierAck, clearOptimisticTileState: clearOptimisticTileStateSafely, processActionQueue: processActionQueueSafely, renderHud })) return;
       const namedTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : undefined;
       // The server names no tile when it refuses a build: take the build last sent, so its ghost is cleared too.
       const errorTileKey = refusedDevelopmentTileKey(state, { code: errorCode, tileKey: namedTileKey });
@@ -2031,8 +2021,8 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         showCaptureAlertSafely(OUT_OF_REACH_LABEL, actionFailureExplanation, "warn");
       } else if (errorCode === "EXPAND_TARGET_OWNED" && failedTargetKey) {
         showCaptureAlertSafely(
-          "Frontier sync mismatch",
-          "Server says that tile is already owned. Download the debug log from this popup and refresh nearby tiles to resync.",
+          "Tile already taken",
+          "Someone already holds that tile.",
           "warn"
         );
       } else if (
@@ -2045,7 +2035,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         errorCode === "BARRIER" ||
         errorCode === "ORIGIN_CUT_OFF"
       ) {
-        showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
+        if (refusalNeedsAlert(state, errorCode, errorMessage, failedTargetKey)) showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "NOT_OWNER") {
         showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "DOCK_COOLDOWN" || errorCode === "INSUFFICIENT_MANPOWER") {

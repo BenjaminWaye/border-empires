@@ -143,7 +143,8 @@ export const createClientSocketSetup = (
   });
   const { wsUrl, backend } = selection;
 
-  state.localhostDevAetherWall = isLocalHost;
+  // Not for playtest personas: a Wall they hadn't researched was offered, and refused by the server (fast playtest run 7).
+  state.localhostDevAetherWall = isLocalHost && !(new URLSearchParams(window.location.search).get("devPlayerId") ?? "").startsWith("pt-");
   state.activeBackend = backend;
   state.bridgeDebugWsUrl = wsUrl;
   state.bridgeDebugMode = backend === "gateway" ? "rewrite-gateway" : "legacy-server";

@@ -1,3 +1,4 @@
+import { stopRegionAttacks, stopRegionAttacksNearFlag } from "./client-region-attack/client-region-attack.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
@@ -28,6 +29,14 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   const fillsTo = musterFillCeiling(muster, cap);
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
+};
+
+/** Why no more flags can be raised, before the confirm sheet rather than after it (fast playtest run 3, pt-predator). */
+const flagsFullReason = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "musterFlagLimit">>): string | undefined => {
+  if (state.musterFlagLimit === undefined) return undefined;
+  let flags = 0;
+  for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flags += 1;
+  return flags >= state.musterFlagLimit ? `Muster flags full (${flags}/${state.musterFlagLimit})` : undefined;
 };
 
 type FlagStatusState = Pick<ClientState, "me" | "tiles">;
@@ -66,7 +75,7 @@ export { musterOrderName } from "./client-muster-orders/client-muster-order-name
 const allyFlagSendHomeAction = (tile: Tile): TileActionDef => ({
   id: "muster_clear",
   label: "Send Flag Home",
-  detail: `Return this ally's ${Math.floor(tile.muster?.amount ?? 0)} staged manpower to them and remove their flag from your land.`,
+  detail: `Gives the ally back ${Math.floor(tile.muster?.amount ?? 0)} manpower.`,
   disabled: false
 });
 
@@ -90,7 +99,7 @@ export const buildMusterActions = (
     ClientState,
     | "me" | "authEmail" | "manpowerCap" | "manpower" | "musterAmountRateByTile" | "bridgeDebugSeasonId" | "incomingAttacksByTile" | "tiles"
     | "pendingMusterAttacks" | "dockPairs" | "musterTransitByCommand" | "activeAetherBridges"
-  > & Partial<Pick<ClientState, "allies">>,
+  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
   // Your land, or an ally's land connected to yours. Your own flag shows its
@@ -103,12 +112,13 @@ export const buildMusterActions = (
   const muster = tile.muster;
 
   if (!muster) {
+    const full = flagsFullReason(state);
     // No muster flag — offer to set one in HOLD mode.
     out.push({
       id: "muster_hold",
       label: "Stage Muster",
-      detail: `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`,
-      ...avail()
+      detail: `Gathers up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower to attack with.`,
+      ...(full ? { disabled: true, disabledReason: full } : avail())
     });
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };
@@ -130,8 +140,8 @@ export const buildMusterActions = (
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
       detail: muster.mode === "MARCH"
-        ? `${status} · tap a new tile to march to, or drag the march target on the map.`
-        : `Pick a target tile (up to ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles away) for this flag to fight toward.`,
+        ? `${status} · tap or drag to change target`
+        : `Pick a target within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.`,
       flagMenu: true,
       ...siegeLock()
     });
@@ -153,7 +163,7 @@ export const buildMusterActions = (
         id: "muster_expand_cap",
         label: "Grow Flag",
         cost: `Holds ${nextCap} MP`,
-        detail: `Raise this flag's cap from ${cap} to ${nextCap} manpower so it can afford the target it is skipping.`,
+        detail: `Cap ${cap} → ${nextCap} manpower.`,
         flagMenu: true,
         ...avail()
       });
@@ -167,7 +177,7 @@ export const buildMusterActions = (
       out.push({
         id: "muster_cancel_queued_attack",
         label: queued.length === 1 ? `Cancel Attack on ${targets}` : `Cancel ${queued.length} Queued Attacks`,
-        detail: `Stop waiting to attack ${targets}. Manpower already staged stays on this flag.`,
+        detail: `Stop waiting to attack ${targets}.`,
         flagMenu: true,
         ...avail()
       });
@@ -256,7 +266,10 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     return true;
   }
   if (actionId === "muster_clear") {
-    if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
+    if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) {
+      stopRegionAttacksNearFlag(deps.state, x, y);
+      expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
+    }
     return true;
   }
   if (actionId === "muster_expand_cap") {
@@ -266,6 +279,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
   if (actionId === "muster_cancel_queued_attack") {
     const flagKey = `${x},${y}`;
     const before = deps.state.pendingMusterAttacks.length;
+    if (before > 0) stopRegionAttacks(deps.state);
     // Drop each cancelled target's recorded effort too, or a later attack on
     // the same tile would silently re-send it (attackWireMessage).
     for (const entry of deps.state.pendingMusterAttacks) if (entry.musterTileKey === flagKey) clearAttackCommit(deps.state, entry.targetX, entry.targetY);

@@ -15,12 +15,19 @@ const OFF_ALPHA := 0.6
 const GREY_SHADER := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(vec3(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), c.a);\n}\n"
 static var _grey: ShaderMaterial
 
+const PICKED_ROW := "PickedRow"  # the picked row's node name (HudScreenTown._scroll_to_pick)
 var screen: HudScreenTown
 var session: LiveSession
 var index := -1
 var phone := false
 var rows: Array = []
 var pointers: HudScreenTownPointers
+
+
+## disabledNote (client-hud-v2-build-list.ts): a row short of a slot says its price too.
+static func off_note(row: Dictionary) -> String:
+	var reason := String(row["reason"])
+	return "%s · %s" % [reason, row["cost"]] if reason.begins_with("Need ") and reason.contains(" free ") and reason.contains(" slot") and String(row.get("cost", "")) != "" else reason
 
 
 func _init(owner: HudScreenTown, at: int, compact: bool, list: Array) -> void:
@@ -122,6 +129,8 @@ func _row(row: Dictionary) -> Control:
 	var locked := String(row.get("tech_id", "")) != ""
 	var on: bool = row["id"] == screen.picked
 	var item := VBoxContainer.new()
+	if on:
+		item.name = PICKED_ROW
 	item.add_theme_constant_override("separation", 0)
 	var fill := K.ROW_ON if on else Color.TRANSPARENT
 	var node := K.button(fill, Color.TRANSPARENT, Color.TRANSPARENT)
@@ -151,7 +160,7 @@ func _row(row: Dictionary) -> Control:
 	if String(row["detail"]) != "":
 		text.add_child(K.spectral(String(row["detail"]), 13, HudKit.TAN, true))
 	if not locked:
-		var cost := K.mono(String(row["reason"]) if row["disabled"] else String(row["cost"]), 11, HudKit.TAN)
+		var cost := K.mono(off_note(row) if row["disabled"] else String(row["cost"]), 11, HudKit.TAN)
 		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_child(cost)
@@ -182,6 +191,13 @@ func _row(row: Dictionary) -> Control:
 			item.add_child(_pointer("%s →" % short["text"], screen.open_town.bind(int(short["town"]), "")))
 		elif not farm.is_empty():
 			item.add_child(_pointer("%s →" % farm["text"], screen.open_town.bind(int(farm["town"]), HudScreenTownPointers.FARM_PLOT_ACTION)))
+		else:
+			var supplier := pointers.slot_supplier(row)
+			if not supplier.is_empty():
+				item.add_child(_pointer("%s →" % supplier["text"], screen.open_town.bind(int(supplier["town"]), String(supplier["action"]))))
+			var manifest := pointers.slot_manifest(row)
+			if not manifest.is_empty():
+				item.add_child(_pointer("%s →" % manifest["text"], screen.open_tech.bind(String(manifest["tech"]))))
 	var rule := ColorRect.new()
 	rule.color = K.ROW_RULE
 	rule.custom_minimum_size = Vector2(0, 1)
@@ -201,7 +217,14 @@ func _place(row: Dictionary) -> Control:
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(name)
+	# .v2t-place-cost: the row with the price may have scrolled away behind this bar.
+	var named := HudKit.column(2)
+	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	named.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	named.add_child(name)
+	if String(row.get("cost", "")) != "":
+		named.add_child(K.mono(String(row["cost"]), 12, HudKit.TAN))
+	line.add_child(named)
 	var words := "Place another" if screen.placed_before else "Place"
 	if screen.focus != index:
 		words = "Build on (%d, %d)" % [screen.focus % session.world.width, screen.focus / session.world.width]

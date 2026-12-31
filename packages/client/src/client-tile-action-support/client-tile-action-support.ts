@@ -274,16 +274,19 @@ export const observatoryTileRank = (state: Pick<ClientState, "tiles" | "me">, ti
   return index >= 0 ? index + 1 : 1;
 };
 
-export const ownedActiveObservatoryWithinRange = (
-  state: Pick<ClientState, "tiles" | "me" | "techIds" | "techCatalog" | "domainIds" | "domainCatalog">,
-  tile: Tile
-): boolean => {
+type TowerReachState = Pick<ClientState, "tiles" | "me" | "techIds" | "techCatalog" | "domainIds" | "domainCatalog">;
+
+/** Whether one of your working Aether Towers casts as far as a tile. The towers are gathered once, for many tiles. */
+export const ownedTowerReach = (state: TowerReachState): ((tile: Pick<Tile, "x" | "y">) => boolean) => {
   const range = ownObservatoryRange(state);
+  const towers: Array<{ x: number; y: number; reach: number }> = [];
   for (const candidate of state.tiles.values()) {
     if (candidate.fogged || candidate.ownerId !== state.me || candidate.terrain !== "LAND") continue;
     if (candidate.observatory?.ownerId !== state.me || candidate.observatory.status !== "active") continue;
     if (isAetherTowerSuppressed(candidate.observatory, Date.now())) continue;
-    if (chebyshevDistanceClient(candidate.x, candidate.y, tile.x, tile.y) <= relicCastRadius(candidate.naturalWonder, range)) return true;
+    towers.push({ x: candidate.x, y: candidate.y, reach: relicCastRadius(candidate.naturalWonder, range) });
   }
-  return false;
+  return (tile) => towers.some((tower) => chebyshevDistanceClient(tower.x, tower.y, tile.x, tile.y) <= tower.reach);
 };
+
+export const ownedActiveObservatoryWithinRange = (state: TowerReachState, tile: Tile): boolean => ownedTowerReach(state)(tile);

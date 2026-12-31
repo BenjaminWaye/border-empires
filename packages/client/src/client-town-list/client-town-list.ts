@@ -1,9 +1,10 @@
 // Sortable list of the viewer's towns for the Towns panel, so a player can
 // spot the towns producing the least/most coin or holding the most people
 // without clicking through every town tile.
+import { townUpkeepPerDay } from "@border-empires/game-domain";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { ownTownCoinPending } from "../client-tile-menu-town-economy/client-tile-menu-town-economy.js";
-import { townPlotIncomeNote } from "../client-town-plot-income/client-town-plot-income.js";
+import { townPlotIncomeNote, townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
 import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
 import { displayTownPopulationTierLabel, isOwnTownUngarrisoned, townPopulationTarget } from "../client-town-growth/client-town-growth.js";
 import type { Tile } from "../client-types.js";
@@ -95,7 +96,7 @@ export const deriveTownListRows = (
   for (const tile of towns) {
     const town = tile.town;
     if (!town || tile.ownerId !== me || tile.fogged) continue;
-    const plotsNote = townPlotIncomeNote(town);
+    const plotsNote = townPlotIncomeNote(town) ?? (townZeroCoinReason(tile)?.startsWith("No coin building") && town.goldPerMinute === 0 ? `No coin building · −${townUpkeepPerDay(town.populationTier)}/day` : undefined);
     const garrisoned = !isOwnTownUngarrisoned(tile, me, garrisoning);
     rows.push({
       x: tile.x,

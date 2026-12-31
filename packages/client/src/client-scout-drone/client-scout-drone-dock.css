@@ -179,8 +179,8 @@ body.hud-v2-compact.scout-focus:not(.scout-flying) .hud-v2-lens-btn {
 }
 
 /* Phone: sit above the tab bar (client-hud-v2-compact-bottom-reserve.test.ts), left-aligned so
-   the manpower gauge in the right corner stays visible beside it. The gauge is 84px wide and 8px
-   in from the right safe area; 116px keeps 8px clear of it plus the 8px left gutter and 8px spare
+   the manpower gauge in the right corner stays visible beside it. The gauge is 92px wide and 8px
+   in from the right safe area; 116px keeps 8px clear of it plus the 8px left gutter
    (client-scout-drone-dock-layout.test.ts). */
 body.hud-v2-compact #scout-drone-dock {
   bottom: calc(var(--v2c-bottom) + 10px);
@@ -204,15 +204,16 @@ body.hud-v2-compact #scout-drone-dock {
 #scout-drone-dock .sd-note {
   max-width: 100%;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 12px;
   background: rgba(20, 15, 10, 0.92);
   border: 1px solid rgba(255, 138, 92, 0.6);
   color: #ffd2bf;
   font: 600 12px/1.2 var(--sp-font-sans, system-ui, sans-serif);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wraps: on a phone the reason was cut off ("range limit from your neares..."). */
+  text-align: center;
 }
+/* A plain fact, not a stop that went wrong. */
+#scout-drone-dock .sd-note.is-info { border-color: rgba(240, 216, 144, 0.35); color: #e8dcc0; }
 
 body.hud-v2-compact #scout-drone-dock {
   align-items: flex-start;

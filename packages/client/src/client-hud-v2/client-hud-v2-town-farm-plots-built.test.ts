@@ -29,10 +29,10 @@ const setup = () => {
 
 describe("town card farm plots", () => {
   // Review of #3357: plots being built were left out, and a Hydrogarden Plot by Hydroworks showed too little FOOD.
-  it("counts every plot of the town, with the FOOD the sim credits and what is still building", () => {
+  it("counts every plot of the town, with the FOOD the sim credits (a whole slot of it for standing side by side) and what is still building", () => {
     const { state, town } = setup();
     expect(townFarmPlotGroups(state, town)).toEqual([
-      { heading: "3 Farm Plots", modifiers: [{ statLabel: "FOOD slots", valueText: `+${2 * FARM}`, tone: "positive" }, { statLabel: "1 building", valueText: "", tone: "neutral" }] },
+      { heading: "3 Farm Plots", modifiers: [{ statLabel: "FOOD slots", valueText: `+${2 * FARM + 1}`, tone: "positive" }, { statLabel: "1 building", valueText: "", tone: "neutral" }] },
       { heading: "1 Hydrogarden Plot", modifiers: [{ statLabel: "FOOD slots", valueText: `+${HYDRO}`, tone: "positive" }] }
     ]);
     // Your Hydroworks within range adds the Hydrogarden bonus, as the sim does.

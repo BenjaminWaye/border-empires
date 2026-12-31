@@ -19,6 +19,15 @@ describe("launch tile risk", () => {
     expect(launchTileRiskNote("me", origin, dock, undefined)).toContain("(556, 302)");
   });
 
+  // Playtest: a player lost an Ancillary Depot to a warning that gave only the tile.
+  it("names the town, AFC or building that goes with the tile, as the march sheet does", () => {
+    const on = (extra: object): string => launchTileRiskNote("me", { ...origin, ...extra } as Tile, dock, 0.37);
+    expect(on({ economicStructure: { ownerId: "me", type: "ANCILLARY_DEPOT", status: "active" } })).toBe("If beaten back, you lose Ancillary Depot (556, 302) · a fort there prevents it");
+    expect(on({ town: { name: "Varn" } })).toContain("you lose Varn (556, 302)");
+    expect(on({ afc: { ownerId: "me", status: "active" } })).toContain("you lose your AFC (556, 302)");
+    expect(on({ ownerId: "ally", afc: { ownerId: "ally", status: "active" } })).toContain("your ally loses their AFC (556, 302) and your flag there");
+  });
+
   it("stays quiet for a certain win, a neutral target, or a launch tile a fort holds", () => {
     expect(launchTileRiskNote("me", origin, dock, 1)).toBe("");
     expect(launchTileRiskNote("me", origin, {}, 0.5)).toBe("");
@@ -60,8 +69,8 @@ describe("launch tile risk", () => {
     state.tiles.set("346,306", { x: 346, y: 306, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", mode: "HOLD", amount: 112, setAt: 0, ratePerMin: 180 } } as unknown as Tile);
     state.tiles.set("350,306", dock);
     const keyFor = (x: number, y: number): string => `${x},${y}`;
-    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 765, 0.83)).toBe(`${MARCH_LAUNCH_TILE_RISK}\nFlag fills in ~4m · can be attacked while filling`);
-    // Enough staged and a certain win: nothing to say.
-    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 100, 1)).toBe("");
+    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 765, 0.83)).toBe(`⚠ ${MARCH_LAUNCH_TILE_RISK}\nFlag fills in ~4m · can be attacked while filling · Camp taken: +10 coin`);
+    // Enough staged and a certain win: only what it pays.
+    expect(marchSheetNote(state, { x: 346, y: 306 }, { x: 350, y: 306 }, keyFor, 100, 1)).toBe("Camp taken: +10 coin");
   });
 });

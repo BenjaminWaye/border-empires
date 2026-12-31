@@ -21,10 +21,17 @@ var _marks: Array = []
 ## On the right edge (the web client's tg-side-end).
 var _on_end := false
 var _side_clock := 0.0
+var _shown_spot := GuideShownSpot.new()
+var _shown_at := GuideShownSpot.NOWHERE
 ## The card on the map, for the screen host's foot cut.
 static var live: SocialGuideCard
+## Cards on the map the guide keeps off (NOTIFICATION_SELECTORS, tutorial-guide-placement.ts).
+const AVOID_GROUP := "guide_avoids"
 ## The strip's height (--v2c-guide-dock) that Manifest, Diplomacy and the Manpower panel end above.
 const DOCK_CUT := 88.0
+## Skip guide's second tap.
+const END_GUIDE_CONFIRM := "End guide?"
+const END_GUIDE_LAPSE_MS := 20000
 var _last_cut := 0.0
 
 
@@ -81,8 +88,25 @@ func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> 
 	var ink := Color("fbf3e6") if quiet else Color("eafff0")
 	for color_name: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(color_name, ink)
-	button.pressed.connect(on_press)
+	if on_press.is_valid():
+		button.pressed.connect(on_press)
 	return button
+
+
+## It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap. A double tap is
+## one tap, and the question lapses.
+func _skip_guide(button: Button) -> void:
+	var asked := Time.get_ticks_msec() - int(button.get_meta("asked_at", -END_GUIDE_LAPSE_MS))
+	if asked < SocialEnvoyCard.SETTLE_MS:
+		return
+	if asked < END_GUIDE_LAPSE_MS:
+		state.guide.hide_guide()
+		return
+	button.set_meta("asked_at", Time.get_ticks_msec())
+	button.text = END_GUIDE_CONFIRM
+	get_tree().create_timer(END_GUIDE_LAPSE_MS / 1000.0).timeout.connect(func() -> void:
+		if is_instance_valid(button):
+			button.text = "Skip guide")
 
 
 func _process(_delta: float) -> void:
@@ -96,6 +120,7 @@ func _process(_delta: float) -> void:
 	if cut != _last_cut:
 		_last_cut = cut
 		state.screens.call_deferred("_layout")  # the screen or panel ends above the docked strip
+	_watch_shown_spot()
 	_side_clock += _delta
 	if visible and _side_clock >= 0.2:
 		_side_clock = 0.0
@@ -180,7 +205,9 @@ func _build(view: Dictionary) -> void:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(gap)
-		actions.add_child(_small("Skip guide", false, guide.hide_guide, true))
+		var skip_all := _small("Skip guide", false, Callable(), true)
+		skip_all.pressed.connect(_skip_guide.bind(skip_all))
+		actions.add_child(skip_all)
 		_box.add_child(actions)
 	elif kind == "complete":
 		_box.add_child(HudKit.label("Guide complete", HudKit.body_font, 11, Color("9fe0b0")))
@@ -263,12 +290,12 @@ func _place() -> void:
 	if _docked():
 		# Raised over a screen or panel on a phone held upright: a strip above the tab bar (client-hud-v2-compact-overlays.css).
 		var inset := hud._insets()
-		var strip := Vector2(view.x - inset.position.x - inset.size.x - 12.0, 80.0)
+		var strip := Vector2(view.x - inset.position.x - inset.size.x - 12.0 if phone else minf(560.0, view.x - 40.0), 80.0)
 		_card.custom_minimum_size = Vector2(strip.x, 0)
 		_card.reset_size()
 		strip.y = maxf(strip.y, _card.get_combined_minimum_size().y)
 		_card.size = strip
-		_card.position = Vector2(inset.position.x + 6.0, view.y - hud.nav_inset() - 4.0 - strip.y)
+		_card.position = Vector2(inset.position.x + 6.0, view.y - hud.nav_inset() - 4.0 - strip.y) if phone else Vector2((view.x - strip.x) * 0.5, view.y - 4.0 - strip.y).floor()
 		_launcher.position = _card.position
 		return
 	var shown: Control = _card if _card.visible else _launcher
@@ -318,6 +345,16 @@ func _end_drop(hud: Hud, top: float) -> float:
 	return maxf(0.0, ceilf(column.get_global_rect().end.y + 8.0 - top))
 
 
+## Where a Show button just moved the map to: the card keeps off it too.
+func _watch_shown_spot() -> void:
+	var game := _game()
+	var world: WorldData = state.session.world
+	if game == null or world == null or game.orders == null or game.orders.rig == null:
+		return
+	var goal: Vector3 = game.orders.rig._goal_focus
+	_shown_at = _shown_spot.at(Vector2(fposmod(goal.x, world.width), fposmod(goal.z, world.height)), Vector2(world.width, world.height))
+
+
 ## Moves the card to the other edge when its own covers more of the marked
 ## tiles or the notifications than the other would (guideCardOnEndSide).
 func _choose_side() -> void:
@@ -327,12 +364,18 @@ func _choose_side() -> void:
 	if hud == null or not shown.visible or _raised():
 		return
 	var avoid: Array[Rect2] = []
-	for index: Variant in _marks:
+	var world: WorldData = state.session.world
+	var marks := _marks if _shown_at == GuideShownSpot.NOWHERE or world == null else _marks + [world.index_of(int(_shown_at.x), int(_shown_at.y))]
+	for index: Variant in marks:
 		var at := _spot(int(index), 0.2)
 		if at.x >= 0.0:
 			avoid.append(Rect2(at - Vector2(28, 28), Vector2(56, 56)))
 	for control: Control in [hud._tracker, hud._tracker_line, hud._right_column, hud._toast, _tip]:
 		if control.is_visible_in_tree() and control.size != Vector2.ZERO:
+			avoid.append(control.get_global_rect())
+	for node: Node in get_tree().get_nodes_in_group(AVOID_GROUP):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and control.size != Vector2.ZERO:
 			avoid.append(control.get_global_rect())
 	var phone := view.x <= HudScreens.PHONE_WIDTH
 	var here := Rect2(_spot_for(view, hud, phone, shown.size, _on_end), shown.size)
@@ -355,20 +398,23 @@ func _raised() -> bool:
 ## How much the screen host shortens `screen` while the docked strip is up
 ## (client-hud-v2-compact-overlays.css: .v2s-body and #side-panel end above it).
 static func screen_cut(screen: String) -> float:
-	if live == null or not is_instance_valid(live) or not (screen in ["Manifest", "Diplomacy", "Deal", "Messages", "Manpower"]):
+	if live == null or not is_instance_valid(live) or not (screen in ["Manifest", "Diplomacy", "Deal", "Messages", "Manpower", "Charges"]):
 		return 0.0
 	return DOCK_CUT if live._docked() and live._card.visible and not live._stepped_aside() else 0.0
 
 
-## Raised on a phone held upright: the card docks at the foot.
+## Raised on a phone held upright, or over the House Charges cards on a desktop (where it lay on the first card):
+## the card docks at the foot.
 func _docked() -> bool:
 	var view := get_viewport_rect().size
+	if _raised() and view.x > HudScreens.PHONE_WIDTH:
+		return String(state.screens.get("_name")) == "Charges"
 	return _raised() and view.x <= HudScreens.PHONE_WIDTH and view.y > view.x
 
 
 ## When the web client hides the guide (client-hud-v2-compact.css): on a
 ## phone, behind every full screen but Manifest and Diplomacy, behind a side
-## panel unless it is Manpower, behind the tile sheet and the unfolded
+## panel unless it is Manpower (or the Charges cards on their step), behind the tile sheet and the unfolded
 ## tracker. On a desktop it stays, raised over screens and panels.
 func _stepped_aside() -> bool:
 	var hud := _hud()
@@ -383,6 +429,9 @@ func _stepped_aside() -> bool:
 	if _raised():
 		if screens._current is HudPanelDock:
 			return screens._name != "Manpower"
+		if screens._name == "Charges":  # only while the guide is about the cards, and upright (no room for the strip on its side)
+			var view := get_viewport_rect().size
+			return view.x >= view.y or String(state.guide.view().get("id", "")) != SocialGuide.CHARGES_ID
 		return not (hud._screen in ["manifest", "diplomacy"])
 	return hud._tile.visible or hud._tracker.is_visible_in_tree()
 

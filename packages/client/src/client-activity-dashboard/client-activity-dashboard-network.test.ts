@@ -1,5 +1,7 @@
+import { applyWelcomeBackMessage, resetWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerHintStateSender } from "../client-discovery-tips/client-hint-server-sync.js";
+import { latestClientChangelogTimestamp } from "../client-changelog/client-changelog.js";
 import { CLIENT_CHANGELOG_AUTO_OPENED_KEY } from "../client-changelog/client-changelog-auto-open.js";
 
 // In-memory localStorage stand-in: these tests run in node, where the real one is absent.
@@ -54,7 +56,8 @@ const makeState = () => ({
   authSessionReady: true,
   profileSetupRequired: false,
   bridgeDebugSeasonId: "season-1",
-  authEmail: "a@example.com"
+  authEmail: "a@example.com",
+  me: ""
 });
 
 const timelineWith = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -239,9 +242,24 @@ describe("applyPersonalActivityTimelineMessage", () => {
     expect(state.activityDashboard.autoOpenedThisSession).toBe(true);
   });
 
+  it("opens on overnight losses in a browser that never opened the Updates tab, and starts its release notes at the current release", () => {
+    // Fast playtest run 2 (2026-12-28): the missing watermark passed for a first visit on every login, so a player who
+    // lost his only town overnight saw no report.
+    const state = makeState();
+    state.changelog.seenAt = 0;
+    state.authSessionReady = true;
+    state.activitySeen.lastActivitySeenAt = 500;
+    const timeline = timelineWith({ cards: [{ kind: "COMBAT", occurredAt: 900 }] });
+    applyPersonalActivityTimelineMessage({ timeline }, state, { sendGameMessage: vi.fn(), renderHud: vi.fn() });
+    expect(state.activityDashboard.open).toBe(true);
+    expect(state.activityDashboard.activeView).toBe("YOURS");
+    expect(state.changelog.seenAt).toBe(latestClientChangelogTimestamp());
+  });
+
   it("never auto-opens for a first-time visitor (activity or release notes)", () => {
     const state = makeState();
     state.changelog.seenAt = 0;
+    state.activityDashboard.quietedSeasonId = "";
     const timeline = timelineWith({ cards: [{ kind: "COMBAT", occurredAt: 900 }] });
     const renderHud = vi.fn();
     applyPersonalActivityTimelineMessage({ timeline }, state, { sendGameMessage: vi.fn(), renderHud });
@@ -433,5 +451,31 @@ describe("a returning player with unread events and unread release notes", () =>
     state.activitySeen.lastActivitySeenAt = 950;
     applyPersonalActivityTimelineMessage({ timeline: raided() }, state, deps());
     expect(state.activityDashboard.open).toBe(true);
+  });
+});
+
+// Regression (fast playtest run 6, pt-grandparent): after a quiet night the game opened on the bare map.
+describe("a night away with no activity", () => {
+  const back = (elapsedMs: number, at: number): void => {
+    resetWelcomeBack();
+    applyWelcomeBackMessage({ type: "WELCOME_BACK", elapsedMs, goldEarned: 92, manpowerRefilled: 1_890, flagsDrawn: 0, incomeCapped: false, at });
+  };
+  const opensAfter = (seenAt = 0): boolean => {
+    const state = makeState();
+    state.activitySeen.lastActivitySeenAt = seenAt;
+    applyPersonalActivityTimelineMessage({ timeline: timelineWith() }, state as never, { sendGameMessage: vi.fn(() => true), renderHud: vi.fn() });
+    return state.activityDashboard.open;
+  };
+  afterEach(() => resetWelcomeBack());
+
+  it("opens the Chronicle once it was 8 hours or more", () => {
+    back(22 * 3_600_000, 500);
+    expect(opensAfter()).toBe(true);
+    back(2 * 3_600_000, 500);
+    expect(opensAfter()).toBe(false);
+  });
+  it("not again for a summary already seen", () => {
+    back(22 * 3_600_000, 500);
+    expect(opensAfter(600)).toBe(false);
   });
 });

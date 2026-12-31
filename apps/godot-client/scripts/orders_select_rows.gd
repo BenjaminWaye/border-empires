@@ -131,9 +131,8 @@ func auto_category(state: Dictionary) -> String:
 
 
 func auto_label(category: String) -> String:
-	if category == "towns":
-		return "Garrison towns, docks and the tiles around them automatically from now on"
-	return "Garrison %s tiles automatically from now on" % String(CATEGORY_LABELS[category]).to_lower()
+	var what := "towns, docks and the tiles around them" if category == "towns" else "%s tiles" % String(CATEGORY_LABELS[category]).to_lower()
+	return "Garrison %s automatically from now on (%d manpower each)" % [what, int(session.player.get("settleManpowerCost", 20))]
 
 
 func amend(index: int, rows: Array) -> Array:
@@ -186,8 +185,8 @@ func _afc_rows(index: int, state: Dictionary) -> Array:
 	if owned_afcs() == 0:
 		var recovery: Variant = session.player.get("afcRecovery")
 		var pending: bool = recovery is Dictionary and recovery.get("pending") is Dictionary
-		var reason := "AFC delivery in progress" if pending else ("Need %d gold" % AFC_REPLACEMENT_COST if gold < AFC_REPLACEMENT_COST else "")
-		out.append(_row("build_afc", "AFC inbound" if pending else "Call down replacement AFC", "%d gold · 60-second landing" % AFC_REPLACEMENT_COST, "act", reason))
+		var reason := "AFC delivery in progress" if pending else ("Need %d coin" % AFC_REPLACEMENT_COST if gold < AFC_REPLACEMENT_COST else "")
+		out.append(_row("build_afc", "AFC inbound" if pending else "Call down replacement AFC", "%d coin · 60-second landing" % AFC_REPLACEMENT_COST, "act", reason))
 	elif not state.has("afc") and _afc_ready_to_expand() and afc_site_valid(index, false):
 		# afcBuildCost: the ninth Manifest's price, doubling per AFC owned.
 		var cost := int(HudScreenManifestData.gold_cost(8) * pow(2.0, maxi(0, owned_afcs() - 1)))
@@ -239,7 +238,8 @@ func run(index: int, id: String) -> bool:
 			select.place.cancel()
 			select.many.begin(index)
 		"abandon":
-			select.confirm.abandon(index)
+			if not select.hud._tile.just_moved():
+				select.confirm.abandon(index)
 		"remove":
 			return select.confirm.remove(index)
 		"expand_to":

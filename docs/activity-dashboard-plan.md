@@ -43,8 +43,8 @@ merged into `develop`. No player-visible change (old Activity Feed and
   Phase 1 made the Activity dashboard their first client consumer. It fetches
   once on the true first INIT and on manual dashboard open; it does not add a
   synchronous simulation round trip to login. The automatic briefing still
-  uses a trailing-24-hour interval, so the longer-absence truncation wording
-  in §4.2 remains a follow-up.
+  uses a trailing-24-hour interval; the longer-absence wording in §4.2
+  shipped on 2026-12-27.
 - `last_activity_seen_at`/`last_activity_seen_season_id` SQLite migration +
   monotonic, season-scoped `setActivitySeen` (`sqlite-player-profile-store.ts`,
   `player-profile-store.ts`). **No separate `getActivitySeen` method** —
@@ -442,6 +442,12 @@ at the gateway boundary.
 
 ### 4.2 Interval semantics
 
+> **2026-12-29:** a player's own timeline reaches back 36 hours
+> (`PERSONAL_ACTIVITY_WINDOW_MS`), and the logs keep entries that long, so a
+> daily player sees what landed just after they left. Read "24 hours" for the
+> personal timeline in this plan as 36. Public "last 24h" figures, the fog
+> memory of lost land and the elimination captor still use 24 (`lastDayEntries`).
+
 The normal dashboard always queries the trailing 24 hours. The automatic
 return briefing queries:
 
@@ -450,6 +456,14 @@ return briefing queries:
 If the player was gone longer than 24 hours, display both facts:
 
 `You were away 3 days. This activity history covers the latest 24 hours.`
+
+Shipped 2026-12-27 as the Chronicle's heading (`chronicleHeadlineTitle`,
+`headline_title` in Godot): `You were away 3d 3h`, from the server's
+`WELCOME_BACK.elapsedMs`, then the lines about the whole absence, then `Last 24
+hours:` above the lines that reach no further back. A player who kept playing without opening the
+Chronicle was not away, so they get `Last 24 hours only · last looked 3d ago`.
+After a night away (8 h or more) inside the window the heading is `While you were away`, and the figures count from
+when the player left, not from their last look, so the evening's own work doesn't open it (2026-12-29).
 
 Never label a truncated report "since you were away." A first-time player
 with no acknowledgement gets the trailing window but only sees the automatic

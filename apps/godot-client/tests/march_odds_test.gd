@@ -68,6 +68,18 @@ static func run(check: Callable) -> void:
 	# A fort raises the floor (300): the same 300 commit reads as the plain base odds.
 	check.call(near.call(plain.chance(TARGET, 300.0, 300.0, NOW), 0.371747), "commit equal to the floor leaves the odds")
 	_notes(check)
+	_budget(check)
+
+
+## Web client-march-budget.test.ts: a 1,000 march gives the garrison in front 250 and the town 750.
+static func _budget(check: Callable) -> void:
+	var tile_of := func(_index: int) -> Dictionary: return _enemy()
+	var floor_of := func(_index: int) -> int: return 60
+	var short := MarchBudget.plan([TARGET - 1], TARGET, 1000.0, 1000.0, 0.0, tile_of, floor_of, NOW)
+	check.call(short["left"] == 750.0 and absf(float(short["ratios"][TARGET - 1]) - 250.0 / 60.0) < 0.001, "a fight on the way takes a quarter of the march")
+	check.call(MarchBudget.line(short, true) == "On the way: 1 fight, ~250 manpower. ~750 left for the target.", "the sheet says what the way takes")
+	check.call(MarchBudget.plan([TARGET - 1], TARGET, 1000.0, 1000.0, 400.0, tile_of, floor_of, NOW)["left"] == 1000.0, "a pool that refills the flag keeps the whole strike")
+	check.call(MarchBudget.line(MarchBudget.plan([], TARGET, 500.0, 0.0, 0.0, tile_of, floor_of, NOW), true) == "", "nothing in the way says nothing")
 
 
 static func _notes(check: Callable) -> void:
@@ -80,11 +92,17 @@ static func _notes(check: Callable) -> void:
 	check.call(MarchNotes.fill_line(13000.0, 180.0, -1.0) == "Flag fills in ~1h 13m · can be attacked while filling", "an hour and minutes")
 	check.call(MarchNotes.fill_line(100.0, 180.0, 50.0) == "Flag waits for manpower · can be attacked while filling" and MarchNotes.fill_line(0.0, 180.0, 50.0) == "", "short pool waits; nothing missing says nothing")
 	check.call(MarchNotes.overfill_line(1000.0, 0.0, 200.0).begins_with("The flag fills to 250 and keeps") and MarchNotes.overfill_line(1000.0, 0.0, 150.0) == "", "the flag fills past the commitment by a cap step")
+	var route := func(kinds: String) -> Array: return Array(kinds.split("")).map(func(kind: String) -> Array: return [{"C": "CLAIM", "F": "FIGHT"}[kind], 0.0])
+	# Regression (run 12, pt-warlord): "Flag fills in ~5m" for a town that fell after 10m 23s.
+	check.call(MarchNotes.strike_line(5.0, route.call("CCCCCCCFFFFFF")) == "Strikes in ~12m, 13 tiles away · can be attacked while filling", "the march's time counts the way there")
+	check.call(MarchNotes.sheet_note("me", {}, 600.0, 1000.0, 1000.0, "foe", 1.0, "", "", false, route.call("CCF")).contains("3 tiles away") and MarchNotes.sheet_note("me", {}, 600.0, 100.0, 1000.0, "foe", 1.0, "", "", false, route.call("CCF")).contains("Flag waits"), "on the sheet, unless the pool can't fill the flag")
+	# Review of #3432: a crossing took no time, and a march over the map's edge was read the long way round.
+	check.call(MarchNotes.travel(Vector2i(99, 5), [Vector2i(0, 5), Vector2i(1, 5), Vector2i(21, 5)], "me", func(x: int, _y: int) -> String: return {0: "me", 21: "foe"}.get(x, ""), Vector2i(100, 100)) == [["OWN", 0.0], ["CLAIM", 0.0], ["FIGHT", 15.0]] and not MarchNotes.strike_line(0.0, route.call("F")).contains("filling"), "the march's time follows its route, crossings included")
 	check.call(MarchNotes.growth_line([Vector2i(5, 5), Vector2i(40, 40)], [Vector2i(12, 12)], false) == "May pause growth 1h in 1 of your towns", "one town near the fight")
 	check.call(MarchNotes.growth_line([Vector2i(5, 5), Vector2i(8, 9)], [Vector2i(12, 12)], false) == "May pause growth 1h in 2 of your towns" and MarchNotes.growth_line([Vector2i(5, 5)], [Vector2i(12, 12)], true) == "", "two towns; Citadel Reserves says nothing")
 	var muster := {"ownerId": "me", "amount": 0, "capLevel": 0}
 	var note := MarchNotes.sheet_note("me", muster, 600.0, 1000.0, 1000.0, "foe", 0.37, "May pause growth 1h in 1 of your towns")
-	check.call(note == "May pause growth 1h in 1 of your towns\n%s\nFlag fills in ~4m · can be attacked while filling · The flag fills to 650 and keeps what the strike doesn't use for fights on the way." % MarchNotes.MARCH_LAUNCH_TILE_RISK, "growth, risk and fill notes stack in the web's order")
+	check.call(note == "⚠ %s\nFlag fills in ~4m · can be attacked while filling · The flag fills to 650 and keeps what the strike doesn't use for fights and claims on the way. · May pause growth 1h in 1 of your towns" % MarchNotes.MARCH_LAUNCH_TILE_RISK, "the risk is marked, then fill and growth share one line")
 	check.call(MarchNotes.sheet_note("me", {"ownerId": "me", "amount": 600}, 600.0, 1000.0, 1000.0, "foe", 1.0, "") == "", "a certain win with a full flag has no notes")
 	check.call(MarchNotes.claim_line([10.0, 25.0, 10.0], 0.0) == " · about 3 tiles to claim on the way: ~45 more manpower (10–25 each)" and MarchNotes.claim_line([], 10.0) == " · each tile claimed on the way costs 10 more manpower", "claim cost line")
 

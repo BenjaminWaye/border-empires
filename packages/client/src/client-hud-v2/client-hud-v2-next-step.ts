@@ -10,7 +10,8 @@ import { MANUFACTORY_INSTANT_GOLD_BONUS } from "@border-empires/game-domain";
 import type { ClientState } from "../client-state/client-state.js";
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
 import { relayBeaconManpowerCostForState } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
-import { manifestNodeState } from "./client-hud-v2-manifest.js";
+import { coinReadyClock } from "./client-hud-v2-coin-clock.js";
+import { commissionableManifestCost } from "./client-hud-v2-manifest.js";
 import { structureManpowerCostForState } from "../client-structure-manpower-cost/client-structure-manpower-cost.js";
 import { scanNextStepSources, type NextStepSite, type NextStepSources } from "./client-hud-v2-next-step-sources.js";
 import { foodShortBy, scanFoodSources, type FoodScan } from "./client-hud-v2-food-shortage.js";
@@ -61,15 +62,18 @@ export const msUntilCoin = (gold: number, cost: number, netPerMinute: number): n
 };
 
 /**
- * "Need 30 more Coin · +24.0/day", or the no-income state. Undefined when affordable. No "ready in" time:
- * Coin arrives in batches, so the estimate sat still for hours ("ready in 34h 18m" ten minutes apart,
- * Playtest Run 4), and spending or new income moves it anyway; the gap and the rate say the same.
+ * "Need 30 more Coin · +24.0/day · about Sun 06:00", or the no-income state. Undefined when affordable.
+ * A clock time, never a "ready in" countdown: Coin arrives in batches, so the countdown sat still for hours
+ * ("ready in 34h 18m" ten minutes apart, Playtest Run 4) and was wrong by as much. A clock time stays true as
+ * time passes, and without one players had to work the wait out from the gap and the rate themselves.
  */
-export const coinShortText = (gold: number, cost: number, netPerMinute: number): string | undefined => {
+export const coinShortText = (gold: number, cost: number, netPerMinute: number, nowMs = Date.now()): string | undefined => {
   const short = cost - spendableCoin(gold);
   if (short <= 0) return undefined;
   const need = `Need ${short.toLocaleString("en-US")} more Coin · ${formatCoinPerDay(netPerMinute)}`;
-  return netPerMinute > 0 ? need : `${need} · feed a town for Coin`;
+  if (!(netPerMinute > 0)) return `${need} · feed a town for Coin`;
+  const ready = coinReadyClock(gold, cost, netPerMinute, nowMs);
+  return ready ? `${need} · ${ready}` : need;
 };
 
 export const isManpowerLow = (input: Pick<NextStepInput, "manpower" | "manpowerCap" | "beaconCost">): boolean =>
@@ -158,8 +162,7 @@ export const nextStepsForState = (state: ClientState, scan: NextStepScan = nextS
   const owned = new Set(state.techIds);
   const choices = new Set(state.techChoices);
   // Every Manifest shares one price, but only count it while one can be commissioned (not all locked).
-  const canCommission = state.techCatalog.some((t) => manifestNodeState(t, owned, choices) === "available");
-  const nextManifestCost = canCommission ? state.techCatalog.find((t) => !owned.has(t.id))?.requirements.gold : undefined;
+  const nextManifestCost = commissionableManifestCost(state.techCatalog, owned, choices);
   const netPerMinute = empireCoinIncome(state).netPerMinute;
   const levels = { manpower: state.manpower, manpowerCap: state.manpowerCap, beaconCost: scan.beaconCost, gold: state.gold, nextManifestCost, netPerMinute };
   if (!isManpowerLow(levels) && !isCoinLow(levels)) return [];

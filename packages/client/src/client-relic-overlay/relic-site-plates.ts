@@ -15,10 +15,11 @@ import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
+import { ownerColorOnDark } from "../client-owner-colors/client-owner-color-on-dark.js";
 import { createSeparatedOwnerColor } from "../client-owner-colors/client-owner-color-separation.js";
 import { handleScoutPlanTap, scoutPlanTapStarts } from "../client-scout-drone/client-scout-drone-plan.js";
 import { RELIC_WAKE_FALLBACK_COLOR } from "./relic-map-hints.js";
-import { RELIC_EXPLAINER, edgeTabPoint, pickEdgeTab, mapPointPickArmed, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
+import { RELIC_EXPLAINER, edgeTabPoint, pickEdgeTab, mapPointPickArmed, relicCardTop, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { markRelicSiteReached, relicSiteReached } from "./relic-site-reached.js";
 import "./relic-site-plates.css";
@@ -104,7 +105,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       cardFor = signature;
       card.innerHTML =
         `<div class="relic-card-head"><span class="relic-plate-badge">${DIAMOND}</span><div><div class="relic-card-title"></div><div class="relic-card-detail"></div></div>` +
-        `<button type="button" class="relic-card-help" data-relic-help aria-label="What is this?" aria-expanded="false">?</button></div>` +
+        `<button type="button" class="relic-card-help" data-relic-help aria-label="What is this?" aria-expanded="false">?</button><button type="button" class="relic-card-help relic-card-close" data-relic-close aria-label="Close">✕</button></div>` +
         `<p class="relic-card-explainer" hidden></p>` +
         `<div class="relic-card-where">(${plate.x}, ${plate.y})</div>` +
         `<div class="relic-card-actions"><button type="button" data-relic-show>Show</button>${canScout ? "<button type=\"button\" data-relic-scout>Send scout</button>" : ""}</div>`;
@@ -123,6 +124,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
       (card.querySelector("[data-relic-show]") as HTMLButtonElement).onclick = (event) => {
         event.stopPropagation(); openKey = undefined; centerOn(plate.x, plate.y); actions.renderHud();
       };
+      (card.querySelector("[data-relic-close]") as HTMLButtonElement).onclick = (event) => { event.stopPropagation(); closeOnMapPress(); actions.renderHud(); };
       const scout = card.querySelector("[data-relic-scout]") as HTMLButtonElement | null;
       if (scout) scout.onclick = (event) => {
         event.stopPropagation(); openKey = undefined;
@@ -132,13 +134,13 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
     }
     // The edge tab has no text, so its card says how far off screen the site is (from the view's centre).
     setText(card, ".relic-card-where", `(${plate.x}, ${plate.y})${edge ? ` · ${tilesFromCamera(state.camX, state.camY, plate.x, plate.y)} tiles from view` : ""}`);
-    card.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : RELIC_WAKE_FALLBACK_COLOR);
+    card.style.setProperty("--relic-owner", plate.ownerId ? ownerColorOnDark(ownerColor(plate.ownerId)) : RELIC_WAKE_FALLBACK_COLOR);
     // Centred above the plate (below it near the top), kept on screen.
     const at = anchor.getBoundingClientRect();
     const plateX = at.left - bounds.left + at.width / 2, plateTop = at.top - bounds.top, plateBottom = at.bottom - bounds.top;
     const w = card.offsetWidth || 220, h = card.offsetHeight || 120;
     const x = Math.min(bounds.width - w - 8, Math.max(8, plateX - w / 2));
-    const y = plateTop - h - 8 < 8 ? Math.min(bounds.height - h - 8, plateBottom + 8) : plateTop - h - 8;
+    const y = relicCardTop({ top: plateTop, bottom: plateBottom, edge }, h, bounds.height, EDGE_INSETS);
     card.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     card.hidden = false;
   };
@@ -203,7 +205,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         if (el.className !== className) el.className = className;
         const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}`;
         if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
-        el.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : "#d3e7be");
+        el.style.setProperty("--relic-owner", plate.ownerId ? ownerColorOnDark(ownerColor(plate.ownerId)) : "#d3e7be");
         if (edge) el.style.setProperty("--relic-arrow-angle", `${edge.angle}rad`);
         const transform = edge ? `translate3d(${left}px, ${top}px, 0) translate(${edge.x < bounds.width / 2 ? "0" : "-100%"}, -50%)` : `translate3d(${left}px, ${top}px, 0) translate(-50%, -100%)`;
         if (el.style.transform !== transform) el.style.transform = transform;

@@ -5,6 +5,7 @@ import type {
   PersonalActivityScoutReportCard,
   PersonalActivityScoutSightedCard,
   PersonalActivitySupplyEndedCard,
+  PersonalActivityTerritoryCard,
   PersonalActivityTownCard,
   PersonalActivityTownUpgradedCard,
   PersonalActivityWaystationCard
@@ -13,6 +14,7 @@ import type {
 import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact-log.js";
 
 export type PersonalImpactCards = {
+  land: PersonalActivityTerritoryCard[];
   waystations: PersonalActivityWaystationCard[];
   towns: PersonalActivityTownCard[];
   townUpgrades: PersonalActivityTownUpgradedCard[];
@@ -24,11 +26,13 @@ export type PersonalImpactCards = {
 };
 
 export const personalImpactCardsForPlayer = (playerId: string, events: readonly PersonalImpactEvent[]): PersonalImpactCards => {
-  const cards: PersonalImpactCards = { waystations: [], towns: [], townUpgrades: [], docks: [], musters: [], buildings: [], scouting: [], supplies: [] };
+  const cards: PersonalImpactCards = { land: [], waystations: [], towns: [], townUpgrades: [], docks: [], musters: [], buildings: [], scouting: [], supplies: [] };
   const supplyIds = new Set<string>();
   for (const event of events) {
     if (event.playerId !== playerId) continue;
-    if (event.kind === "WAYSTATION_ACTIVATED") {
+    if (event.kind === "LAND_CLAIMED") {
+      cards.land.push({ kind: "TERRITORY_FLIP_GROUP", id: event.id, occurredAt: event.occurredAt, direction: "GAINED", counterpartyPlayerId: undefined, tileCount: event.tileCount, x: event.x, y: event.y });
+    } else if (event.kind === "WAYSTATION_ACTIVATED") {
       cards.waystations.push({ ...event });
     } else if (event.kind === "TOWN_CAPTURED" || event.kind === "TOWN_LOST") {
       cards.towns.push({ ...event });

@@ -10,6 +10,7 @@ import type { Tile } from "../client-types.js";
 import { onboardingChecklistState, type OnboardingChecklistState } from "../client-onboarding-checklist/client-onboarding-checklist.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { guideInputSignals } from "./tutorial-guide-input-signals.js";
+import { hudExplainSeen } from "../client-hud-explain/client-hud-explain.js";
 import { GUIDE_STEPS, RECOMMENDED_FIRST_MANIFEST_ID, type GuideInput } from "./tutorial-guide-steps.js";
 import { readGuideProgress } from "./tutorial-guide-storage.js";
 import { structureSlotRequirements } from "@border-empires/shared";
@@ -28,10 +29,11 @@ import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-rou
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
-import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
 import { guideFoodExploreStatus, resetGuideFoodExploreMemoryForTests } from "./tutorial-guide-food-explore.js";
 import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
+import { guideChargesStage, resetGuideChargesForTests, type GuideChargesState } from "./tutorial-guide-charges-step.js";
 import { guideBuildPlots, type GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInputState = Pick<
@@ -81,6 +83,7 @@ export type GuideInputState = Pick<
   | "autoSettleTargets"
 > &
   GuideContestState &
+  GuideChargesState &
   GuideCampState;
 
 const MAX_BUILD_TARGETS = 6;
@@ -364,6 +367,9 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     panned: signals.panned,
     zoomed: signals.zoomed,
     openPanel,
+    // Above capacity the same number explains the bonus instead ("reserve").
+    manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
+    chargesStage: guideChargesStage(state, Date.now()),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.
@@ -383,7 +389,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
       return current.beaconSite.value;
     },
     buildTargetTiles: cached.scan.buildTargetTiles,
-    farmPlot: () => (farmPlot ??= guideFarmPlot(state, current.scan.buildTargetTiles, current.reach)),
+    farmPlot: () => (farmPlot ??= { ...guideFarmPlot(state, current.scan.buildTargetTiles, current.reach), cost: farmPlotManpowerCost(state) }),
     foodMarkValid: (action, at) => guideFoodMarkValid({ tiles: state.tiles, me: state.me, reach: current.reach, discovered: state.discoveredTiles }, action, at),
     foodExplore: (stepId) => guideFoodExploreStatus(state.authEmail, state.me, stepId, Date.now(), state.scoutDroneFlight),
     buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
@@ -422,5 +428,6 @@ export const resetGuideInputCacheForTests = (): void => {
   flightsSeen = { me: "", launches: new Set() };
   resetGuideFoodExploreMemoryForTests();
   resetGuideCampForTests();
+  resetGuideChargesForTests();
   resetGuideGrowForTests();
 };

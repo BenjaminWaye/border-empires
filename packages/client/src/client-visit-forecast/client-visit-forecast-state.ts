@@ -1,7 +1,10 @@
 // Reads ClientState into the forecast's input (client-visit-forecast.ts). Every figure comes from a helper
 // another screen already uses, so the forecast never disagrees with the orb, the tracker or the town screen.
 
-import { DEV_QUEUE_SERVER_CAP, MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { DEV_QUEUE_SERVER_CAP } from "@border-empires/shared";
+import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
+import { manifestNodeState } from "../client-hud-v2/client-hud-v2-manifest.js";
+import { msUntilCoin } from "../client-hud-v2/client-hud-v2-next-step.js";
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
 import { freshNextBatchAmount, msUntilManpowerFull, nextBatchGain, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -13,7 +16,23 @@ type ForecastState = Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "waypoint"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt" | "seasonVictory" | "activeTruces"
-> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks">>;
+> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks" | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "incomePerMinute" | "upkeepPerMinute" | "economyBreakdown">>;
+
+/** Further off than this, today's income says too little to promise a time. */
+const MANIFEST_FORECAST_MAX_MS = 3 * 86_400_000;
+
+/** Time until the player can pay for the next Manifest, one that is open to them (fast playtest run 3: "the thing I'd come back for"). */
+export const manifestAffordableInMs = (state: ForecastState): number | undefined => {
+  const { gold, techCatalog, incomePerMinute, upkeepPerMinute } = state;
+  if (gold === undefined || !techCatalog || incomePerMinute === undefined || !upkeepPerMinute || state.pendingTechUnlockId) return undefined;
+  const owned = new Set(state.techIds);
+  const choices = new Set(state.techChoices);
+  const costs = techCatalog.filter((tech) => manifestNodeState(tech, owned, choices) === "available").map((tech) => tech.requirements.gold);
+  if (costs.length === 0) return undefined;
+  const net = empireCoinIncome({ incomePerMinute, upkeepPerMinute, economyBreakdown: state.economyBreakdown }).netPerMinute;
+  const inMs = msUntilCoin(gold, Math.min(...costs), net);
+  return inMs !== undefined && inMs > 0 && inMs <= MANIFEST_FORECAST_MAX_MS ? inMs : undefined;
+};
 
 /** The player's marching or advancing flags (a HOLD flag only waits). */
 export const activeFlagsForForecast = (tiles: Iterable<Tile>, me: string): NonNullable<ForecastInput["flags"]> => {
@@ -58,24 +77,6 @@ export const townReadyForecast = (tile: Tile, me: string, nowMs: number): Foreca
   return { name: town.name ?? tile.townName ?? `Town ${tile.x}, ${tile.y}`, x: tile.x, y: tile.y, nextTier, readyInMs: (remaining / growth) * 60_000 };
 };
 
-/**
- * Time until the pool is full. The server says what the next batch adds (less than a full window of regen
- * when manpower was spent after sitting at the cap), so that figure is used for the first batch and a full
- * window of regen for each one after it. Without the server's figure every batch is assumed full.
- */
-export const manpowerFullInMs = (
-  state: Pick<ForecastState, "manpower" | "manpowerCap" | "manpowerRegenPerMinute">, nextRefillAt: number, nextBatchAmount: number | undefined, nowMs: number
-): number | undefined => {
-  if (nextBatchAmount === undefined) return msUntilManpowerFull(state.manpower, state.manpowerCap, state.manpowerRegenPerMinute, nextRefillAt, nowMs);
-  const room = state.manpowerCap - state.manpower;
-  if (room <= 0) return 0;
-  const untilBatch = Math.max(0, nextRefillAt - nowMs);
-  if (nextBatchAmount >= room) return untilBatch;
-  const perRefill = state.manpowerRegenPerMinute * (MANPOWER_REFILL_WINDOW_MS / 60_000);
-  if (!(perRefill > 0)) return undefined;
-  return untilBatch + Math.ceil((room - nextBatchAmount) / perRefill) * MANPOWER_REFILL_WINDOW_MS;
-};
-
 /** `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile). */
 export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile>, nowMs: number): ForecastInput => {
   // The busy count is not read here, so the tile scan that refines it is skipped.
@@ -97,16 +98,17 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
     expansions: {
       total: state.waypoint.length,
       paused: state.waypoint.filter((waypoint) => Boolean(waypoint.pausedForManpower)).length,
-      held: state.waypoint.filter((waypoint) => !waypoint.pausedForManpower && Boolean(waypoint.pausedForAttack || waypoint.blockedReason || waypoint.stalledKey)).length
+      held: state.waypoint.filter((waypoint) => !waypoint.pausedForManpower && Boolean(waypoint.pausedForAttack || waypoint.pausedForPrice || waypoint.blockedReason || waypoint.stalledKey)).length
     },
     manpower: {
       current: state.manpower,
       cap: state.manpowerCap,
-      fullInMs: nextRefillAt === undefined ? undefined : manpowerFullInMs(state, nextRefillAt, batch, nowMs),
+      fullInMs: nextRefillAt === undefined ? undefined : msUntilManpowerFull(state.manpower, state.manpowerCap, state.manpowerRegenPerMinute, nextRefillAt, nowMs, batch),
       nextBatchInMs: nextRefillAt === undefined ? undefined : Math.max(0, nextRefillAt - nowMs),
       nextBatchGain: batch === undefined ? undefined : nextBatchGain(state.manpower, state.manpowerCap, batch)
     },
     towns: townRows,
+    manifestInMs: manifestAffordableInMs(state),
     holds: state.seasonVictory
       .filter((objective) => objective.conditionMet && typeof objective.holdRemainingSeconds === "number" && objective.holdRemainingSeconds > 0)
       .map((objective) => ({ pathName: objective.name, holderName: objective.leaderName || "A rival", mine: objective.leaderPlayerId === state.me, remainingMs: (objective.holdRemainingSeconds ?? 0) * 1000 })),

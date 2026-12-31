@@ -3,7 +3,7 @@
 // not the tracker's "Next step" (client-hud-v2-next-step.ts), which stays limited to fixes for a shortage.
 // Pure; client-visit-agenda-state.ts reads ClientState into the input.
 
-export type AgendaKind = "manpower_full" | "town_ungarrisoned" | "town_unfed" | "town_upgrade" | "manifest" | "afc_upgrade" | "manpower_near_full" | "slots_idle" | "town_upgrade_saving";
+export type AgendaKind = "manpower_full" | "waystation" | "town_ungarrisoned" | "town_unfed" | "town_upgrade" | "manifest" | "afc_upgrade" | "manpower_near_full" | "slots_idle" | "town_upgrade_saving";
 
 export type AgendaItem = {
   kind: AgendaKind;
@@ -22,7 +22,7 @@ export type AgendaTown = {
   ungarrisoned: boolean;
   unfed: boolean;
   /** Set when the town's population has passed the next tier's threshold. */
-  upgrade?: { tier: string; goldCost: number };
+  upgrade?: { tier: string; goldCost: number; warning?: string };
 };
 
 /** Where an idle development slot has work: a town with an open build plot, else a plot by a town to garrison. */
@@ -51,13 +51,15 @@ export type AgendaInput = {
   /** Price of the next Manifest when one can be commissioned. */
   manifestCost: number | undefined;
   afcUpgradesReady: number;
+  /** Waystations on your own land with the cache still unopened. */
+  waystations: ReadonlyArray<{ x: number; y: number }>;
 };
 
 /** The doc asks for 3 to 5: more than five stops being a short list of decisions. */
 export const AGENDA_CAP = 5;
 
 /** Most pressing first: waste and stalled towns, then things to buy, then nice-to-haves. */
-const ORDER: readonly AgendaKind[] = ["manpower_full", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"];
+const ORDER: readonly AgendaKind[] = ["manpower_full", "waystation", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"];
 
 const count = (n: number): string => Math.round(n).toLocaleString("en-US");
 
@@ -90,13 +92,13 @@ const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined
     return { kind: "manpower_full", title: `+${count(current - cap)} manpower bonus`, sub: `Refill resumes below ${count(cap)}`, open: "manpower" };
   }
   if (current >= cap) {
-    return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} adds nothing until you spend some`, open: "manpower" };
+    return { kind: "manpower_full", title: "Manpower is full", sub: `The next batch${when} is wasted`, open: "manpower" };
   }
   // The server caps its figure at the room left. A batch that fills the pool while a full window of regen is
   // more than that room means some of it has nowhere to go; how much is banked is not known here, so no number.
   const room = cap - current;
   if (nextBatchAmount === undefined || nextBatchAmount < room || fullBatch - room < 1) return undefined;
-  return { kind: "manpower_near_full", title: "Manpower is nearly full", sub: `The next batch${when} fills it: spend some first so none is lost`, open: "manpower" };
+  return { kind: "manpower_near_full", title: "Manpower is nearly full", sub: `The next batch${when} fills it`, open: "manpower" };
 };
 
 // Only with somewhere to use a slot, and it goes there: "→ Towns" with no open plot and nothing to garrison led
@@ -122,9 +124,11 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
   const upgradable = towns.filter((town) => town.upgrade && !town.ungarrisoned && !town.unfed);
   // The tile menu's own gate: the Coin and one free FOOD slot (client-tile-action-town-growth.ts).
   const hasFoodSlot = input.freeFoodSlots >= 1;
-  const affordable = hasFoodSlot ? upgradable.filter((town) => (town.upgrade?.goldCost ?? Infinity) <= gold) : [];
+  // One that would turn the town Unruly pays nothing yet, so it is not worth doing now (fast playtest run 12, pt-oldphone).
+  const affordable = hasFoodSlot ? upgradable.filter((town) => !town.upgrade?.warning && (town.upgrade?.goldCost ?? Infinity) <= gold) : [];
   const waiting = upgradable.filter((town) => !affordable.includes(town));
   const needs = (town: AgendaTown): string => {
+    if (town.upgrade?.warning) return town.upgrade.warning;
     const cost = town.upgrade?.goldCost ?? 0;
     const parts = [...(cost > gold ? [`${count(cost)} Coin · ${have}`] : []), ...(hasFoodSlot ? [] : ["a free FOOD slot"])];
     return `Needs ${parts.join(" and ")}`;
@@ -147,10 +151,14 @@ export const visitAgenda = (input: AgendaInput): AgendaItem[] => {
     input.afcUpgradesReady > 0
       ? { kind: "afc_upgrade", title: input.afcUpgradesReady === 1 ? "An AFC upgrade is ready" : `${input.afcUpgradesReady} AFC upgrades are ready`, sub: "Choose at your landing base", open: "afc" }
       : undefined,
+    // Claimed, and nothing said the reward was there for the taking (fast playtest run 3, pt-explorer: over two minutes).
+    input.waystations[0]
+      ? { kind: "waystation", title: input.waystations.length === 1 ? "A Waystation is unopened" : `${input.waystations.length} Waystations are unopened`, sub: "Activate it for its reward", focus: input.waystations[0] }
+      : undefined,
     slotsItem(input.slots),
     townItem("town_upgrade_saving", waiting,
       (town) => ({ title: `${town.name} is big enough to become a ${town.upgrade?.tier ?? "City"}`, sub: needs(town) }),
-      (n) => `${n} towns are big enough to upgrade${hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
+      (n) => `${n} towns are big enough to upgrade${waiting.every((town) => town.upgrade?.warning) ? " once they have biota" : waiting.some((town) => town.upgrade?.warning) ? " once their needs are met" : hasFoodSlot ? " once you have the Coin" : " once a FOOD slot is free"}`)
   ];
   return items
     .filter((item): item is AgendaItem => item !== undefined)

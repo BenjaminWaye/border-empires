@@ -15,13 +15,14 @@ import { drawResourceOverlay2D } from "./client-resource-overlay-2d/client-resou
 import { drawDockEndpoint2D } from "./client-dock-endpoint-2d/client-dock-endpoint-2d.js";
 import { drawLoopFrameDue, isPhoneViewport, renderTileSize, startGuardedDrawLoop } from "./client-runtime-loop-frame-gap.js";
 import { drawVisibleTerrain2D } from "./client-map-render/client-map-render-visible-terrain.js";
+import { drawExploredLandTint2D } from "./client-resource-lens/client-resource-lens.js";
 import { drawSelectedDockSeaRoute2D } from "./client-dock-route-draw.js";
 import { drawEconomicStructureOverlay2D } from "./client-resource-overlay-2d/client-economic-overlay-2d.js";
 import { getCurrentFps, hasSustainedLowFps, recordFrame as recordFpsFrame } from "./client-fps-monitor/client-fps-monitor.js";
 import { paintFpsAndZoomReadouts } from "./client-fps-monitor/client-fps-readouts.js";
 import { tickJoinExperienceForFrame } from "./client-onboarding-ui-gate/client-join-experience-frame.js";
 import { recordDrawFrame, recordFramePhaseSample } from "./client-performance-metrics/client-performance-metrics.js";
-import { RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, shouldShowRendererPrompt } from "./client-renderer-prompt/client-renderer-prompt.js";
+import { briefingInTheWay, RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, shouldShowRendererPrompt } from "./client-renderer-prompt/client-renderer-prompt.js";
 import { effectiveFogDisabled } from "./client-map-reveal/client-map-reveal.js";
 import { drawTileFortificationOverlays2D } from "./client-fortification-overlays/client-fortification-overlay-2d-draw.js";
 import { renderBuildingPlacementPreview2D } from "./client-placement-preview-2d/client-placement-preview-2d.js";
@@ -221,7 +222,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           authSessionReady: state.authSessionReady,
           profileSetupRequired: state.profileSetupRequired,
           changelogOpen: state.changelog.open,
-          activityDashboardOpen: state.activityDashboard.open
+          activityDashboardOpen: briefingInTheWay(state.activityDashboard)
         })
       ) {
         lowFpsRendererHudPinged = true;
@@ -254,7 +255,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       afcJoinDrop: state.afcJoinDrop,
       resourceInstallations: deps
     };
-    const tileFeatureDeps2D = { relicMapHints: state.relicMapHints, ctx: deps.ctx, structureAccentColor: deps.structureAccentColor, effectiveOverlayColor: deps.effectiveOverlayColor, afcJoinDrop: state.afcJoinDrop, afcModuleDeliveryLandedAt: state.afcModuleDeliveryLandedAt, remembered: rememberedStructureDeps2D, townTierUpgradeFxByKey: state.townTierUpgradeFxByKey, waystationOpenFxByKey: state.waystationOpenFxByKey, tiles: state.tiles, siegeRangeState: state }; // hoisted: drawTileFeatureOverlays2D runs per visible tile per frame
+    const tileFeatureDeps2D = { relicMapHints: state.relicMapHints, ctx: deps.ctx, structureAccentColor: deps.structureAccentColor, effectiveOverlayColor: deps.effectiveOverlayColor, afcJoinDrop: state.afcJoinDrop, afcModuleLandings: state.afcModuleLandings, remembered: rememberedStructureDeps2D, townTierUpgradeFxByKey: state.townTierUpgradeFxByKey, waystationOpenFxByKey: state.waystationOpenFxByKey, tiles: state.tiles, siegeRangeState: state }; // hoisted: drawTileFeatureOverlays2D runs per visible tile per frame
     const verboseTileDebug = verboseTileDebugEnabled(nowMs); // read once per frame: renderOverlayTile runs for every visible tile
     const crystalTargetingActive = state.crystalTargeting.active;
     const crystalTone = crystalTargetingActive ? deps.crystalTargetingTone(state.crystalTargeting.ability) : "amber";
@@ -473,13 +474,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // flip, then it fogs": the delta already updated t.ownerId to the
         // new owner before freezing, so a captured-then-fogged tile reads
         // as the new owner's color, not the player's own.
-        if (!isTrue3DRendererActive() && t && vis === "fogged" && t.terrain === "LAND" && t.ownerId && !state.showResourceOverlay) { // the Resources lens hides territory (client-resource-lens.ts)
-          deps.ctx.fillStyle = deps.effectiveOverlayColor(t.ownerId);
-          deps.ctx.globalAlpha = t.ownershipState === "SETTLED" ? 0.4 : 0.12;
-          if (t.ownershipState === "SETTLED") deps.ctx.fillRect(px, py, size, size);
-          else deps.ctx.fillRect(px, py, size - 1, size - 1);
-          deps.ctx.globalAlpha = 1;
-        }
+        if (!isTrue3DRendererActive() && t && vis === "fogged" && t.terrain === "LAND") drawExploredLandTint2D(deps.ctx, state, t, deps.effectiveOverlayColor, px, py, size);
 
         overlayTiles.push({ wx, wy, wk, px, py, vis, t, settlementProgress });
         if (

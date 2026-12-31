@@ -3,7 +3,7 @@
 // category (towns, or that one resource) in the player's server-side auto-settle prefs (shared auto-settle-prefs.ts, same ones the
 // Settings panel edits). Until a category is answered, a Yes/No question replaces the checkbox (new players
 // missed the small box); "No" swaps in the checkbox, highlighted. All of it lives inside the tile menu.
-import { AUTO_SETTLE_CATEGORIES, autoSettleCategoryForTile, townFoodSlotDemandForTier, type AutoSettleCategory } from "@border-empires/shared";
+import { AUTO_SETTLE_CATEGORIES, SETTLE_MANPOWER_COST, autoSettleCategoryForTile, townFoodSlotDemandForTier, type AutoSettleCategory } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { autoSettleCategoryLabel } from "./client-auto-settle-labels.js";
@@ -19,10 +19,18 @@ let liveSend: ((payload: unknown) => boolean) | undefined;
 
 const RESOURCE_LABELS: Record<string, string> = { TITANIUM: "titanium", UMBRITE: "umbrite", CRYSTAL: "crystal", GEMS: "gems" };
 
-const optionLabel = (category: AutoSettleCategory): string =>
+/** Says the price: automatic garrisons spent a pool the player was saving, unannounced (fast playtest run 6, pt-techtree). */
+const optionLabel = (category: AutoSettleCategory, manpowerEach: number): string =>
+  `${whatLabel(category)} (${manpowerEach} manpower each)`;
+
+const whatLabel = (category: AutoSettleCategory): string =>
   category === "towns"
     ? "Garrison towns, docks and the tiles around them automatically from now on"
     : `Garrison ${autoSettleCategoryLabel(category).toLowerCase()} tiles automatically from now on`;
+
+/** The town screen's narrow bar: "Garrison these automatically?" didn't say what (fast playtest run 15, pt-grandparent). */
+export const autoSettleShortLabel = (category: AutoSettleCategory): string =>
+  `Garrison ${category === "towns" ? "towns and docks" : `${autoSettleCategoryLabel(category).toLowerCase()} tiles`} automatically`;
 
 const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -53,10 +61,10 @@ export const settleOutcomeText = (state: Pick<ClientState, "resourceSlots">, til
  * and for natural wonders: the shared category function has no wonder bucket, so one would silently fall into
  * the "towns" setting and the label would be wrong. Wonders are rare and strategic, so settling is a manual click.
  */
-export const autoSettleOptionForTile = (state: Pick<ClientState, "autoSettle">, tile: Tile): AutoSettleOption | undefined => {
+export const autoSettleOptionForTile = (state: Pick<ClientState, "autoSettle"> & Partial<Pick<ClientState, "settleManpowerCost">>, tile: Tile): AutoSettleOption | undefined => {
   if (state.autoSettle.status !== "loaded" || tile.naturalWonder) return undefined;
   const category = autoSettleCategoryForTile(tile);
-  return { category, checked: state.autoSettle.prefs[category], label: optionLabel(category), tileKey: `${tile.x},${tile.y}` };
+  return { category, checked: state.autoSettle.prefs[category], label: optionLabel(category, state.settleManpowerCost ?? SETTLE_MANPOWER_COST), tileKey: `${tile.x},${tile.y}` };
 };
 
 const liveChecked = (option: AutoSettleOption): boolean =>

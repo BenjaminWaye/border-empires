@@ -27,6 +27,12 @@ const ownedFortCount = (state: ClientState): number => {
  */
 export type SlotBuildsAhead = { observatories?: number; forts?: number };
 
+const slotWaiverCount = (state: Pick<ClientState, "domainCatalog" | "domainIds">, key: string): number =>
+  Math.max(0, ...state.domainCatalog.filter(item => state.domainIds.includes(item.id)).map(item => typeof item.effects?.[key] === "number" ? item.effects[key] : 0));
+
+/** How many first Aether Towers need no CRYSTAL slot (Starter Resonance Cell). */
+export const freeCrystalTowers = (state: Pick<ClientState, "domainCatalog" | "domainIds">): number => slotWaiverCount(state, "observatoryCrystalSlotWaiverCount");
+
 export const additionalResourceSlotRequirements = (
   state: ClientState,
   type: SlotStructureType,
@@ -40,7 +46,7 @@ export const additionalResourceSlotRequirements = (
     type === "OBSERVATORY"
       ? [{ resource: "CRYSTAL" as const, count: observatoryCrystalSlotCostForOwnedCount(observatories) }]
       : structureSlotRequirements(type);
-  const effect = (key: string): number => Math.max(0, ...state.domainCatalog.filter(item => state.domainIds.includes(item.id)).map(item => typeof item.effects?.[key] === "number" ? item.effects[key] : 0));
+  const effect = (key: string): number => slotWaiverCount(state, key);
   // Fort waiver only: counting owned forts walks every known tile, so it runs only for a fort with a waiver to
   // spend (it used to run on every slot check, including each building row of every tile menu).
   const fortWaiver = (): boolean => {
@@ -50,7 +56,7 @@ export const additionalResourceSlotRequirements = (
     return Boolean(target && fortIsWithinSlotWaiver(target, state.tiles.values(), state.me, waiverCount));
   };
   const waived = newRequirements.filter(req => !(
-    (req.resource === "CRYSTAL" && type === "OBSERVATORY" && observatories < effect("observatoryCrystalSlotWaiverCount")) ||
+    (req.resource === "CRYSTAL" && type === "OBSERVATORY" && observatories < freeCrystalTowers(state)) ||
     (req.resource === "TITANIUM" && FORT_TYPES.has(type) && fortWaiver())
   ));
   if (!currentType) return waived;

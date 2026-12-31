@@ -1,4 +1,4 @@
-import { pricingForFealtySide, truceNeedsTownReturn, type ReturnableTown } from "@border-empires/shared";
+import { pricingForFealtySide, truceNeedsTownReturn, type DiplomacyTownRef, type ReturnableTown } from "@border-empires/shared";
 import { RESOURCE_SUPPLY_TRADE_DAYS, spendableCoin, hasRecurringCoin, TRADABLE_SUPPLY_RESOURCES, supplyResourceLabel, evaluateResourceTradeOffer, hasResourceSupplyOffer, supplyAgreementLimitMessage } from "@border-empires/shared";
 // Pure view logic for the diplomacy trade screen: what the verdict line says
 // and whether the offer can be sent. Uses the same shared pricing rules the
@@ -104,7 +104,7 @@ export const warTally = (reply: DiplomacyStanceReply | undefined): { youTook: nu
   return { youTook: tilesTakenFromAi, theyTook: tilesTakenByAi };
 };
 
-/** This empire's head-to-head row in your Chronicle (PersonalActivityRival): distinct tiles over the last 24 hours. */
+/** This empire's head-to-head row in your Chronicle (PersonalActivityRival): distinct tiles over the last 36 hours. */
 export type ChronicleWarCounts = { tilesTaken: number; tilesLost: number };
 
 const tilesWord = (count: number): string => (count === 1 ? "tile" : "tiles");
@@ -114,7 +114,7 @@ const escapeText = (value: string): string =>
 
 /**
  * The war tally block. With a Chronicle row for this empire, the tile counts
- * are the Chronicle's own (the same territory flip log, last 24 hours), so the
+ * are the Chronicle's own (the same territory flip log, last 36 hours), so the
  * two screens cannot disagree, and the AI's fading weighting is a separate,
  * labelled line. Without one it shows the AI's weighting, labelled as such.
  * "" when not at war with an AI.
@@ -128,7 +128,7 @@ export const warTallyHtml = (reply: DiplomacyStanceReply | undefined, targetName
   if (!chronicle) {
     return `<span class="diplomacy-trade-war-head">War tally · as ${name} weighs it, recent captures count most</span>${rows(tally.youTook, tally.theyTook)}`;
   }
-  return `<span class="diplomacy-trade-war-head">War tally · last 24 hours, as in your Chronicle</span>${rows(chronicle.tilesTaken, chronicle.tilesLost)}
+  return `<span class="diplomacy-trade-war-head">War tally · last 36 hours, as in your Chronicle</span>${rows(chronicle.tilesTaken, chronicle.tilesLost)}
     <p class="diplomacy-trade-war-weight">${name} weighs recent captures most: ${tally.youTook} taken by you, ${tally.theyTook} by them.</p>`;
 };
 
@@ -211,6 +211,8 @@ export const tradeVerdict = (input: {
   nowMs?: number;
   /** Your active supply agreements; at the limit, a deal with resource supply can't be sent. */
   ownSupplyAgreements?: number;
+  /** Whether your own attack is on an asked-for town (client-diplomacy-trade-deps.ts). */
+  attackingTown?: ((town: DiplomacyTownRef) => boolean) | undefined;
   /** The fealty offer's side: Swear or Demand fealty (client-fealty.ts); else the selection's. */
   fealty?: FealtyStanding;
 }): TradeVerdict => {
@@ -269,6 +271,9 @@ export const tradeVerdict = (input: {
   // An AI counts Coin per day only up to your spare income (shared pledgeAsCounted); say so when the pledge is above it.
   const pledged = selection.terms.give.coinPerHour ?? 0, spare = reply.pricing.requesterSpareCoinPerHour ?? 0;
   const tribute = allianceTributeNote(reply, selection) + (pledged > spare ? ` It counts Coin per day only up to your spare income (${spare * 24}/day).` : "");
+  // Accepted on paper, then refused twice: your own attack was on the town asked for (fast playtest run 14, pt-grandparent).
+  if (verdict.accepts && selection.terms.ask.towns?.some((town) => input.attackingTown?.(town)))
+    return { tone: "bad", text: `${targetName} would accept, but your attack on the town has to end first.`, canSend: true, sendLabel };
   if (verdict.accepts) return { tone: "good", text: `${targetName} would accept ${offerLabel(selection, fealty)} on these terms.${tribute}${binds}`, canSend: true, sendLabel };
   if (verdict.reason === "refuses") {
     const refusal = kind === "alliance" ? fealtyRefusal(reply, { ...selection, fealty }) : reply.truceRefusal;

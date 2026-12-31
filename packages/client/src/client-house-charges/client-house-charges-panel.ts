@@ -15,6 +15,7 @@ import { foldHouseChargeCards } from "./client-house-charges-fold.js";
 import { houseChargePickAfterTap, houseChargesDealing } from "./client-house-charges-pick.js";
 import { houseChargeGuideCentre } from "./client-house-charges-search-guide.js";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
+import { charterRoadGapHint } from "./client-house-charges-road-gap.js";
 import { correctionFramePoints, correctionGarrisonHint } from "./client-house-charges-correction-afcs.js";
 import {
   dismissHouseChargesProfileTip,
@@ -111,7 +112,7 @@ export const houseChargeFocusPoint = (charge: HouseChargeView, isExplored?: (x: 
 /** Why "Keep these" is (or is not) ready, so a greyed button never goes unexplained. */
 const choiceHintHtml = (ticked: number, wanted: number): string => {
   const text = ticked > wanted
-    ? `You have ${ticked} cards kept. Tap one to set it aside: you can keep only ${wanted}.`
+    ? `Keep only ${wanted}. Tap one to drop it.`
     : ticked < wanted
       ? `Tap ${wanted - ticked} more ${wanted - ticked === 1 ? "card" : "cards"} to keep ${wanted}.`
       : `Press Keep these ${wanted} to confirm your new choice.`;
@@ -122,10 +123,10 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
   // A rival House under the name the player knows it by now (client-house-charges-live-names.ts).
   const payload = houseChargesWithLiveNames(state.houseCharges, state.playerNames);
   if (!payload) {
-    return `<section class="card house-charges-card"><p class="house-charges-intro">Your House's sealed charges arrive once your AFC has landed.</p></section>`;
+    return `<section class="card house-charges-card"><p class="house-charges-intro">Your charges arrive when your AFC lands.</p></section>`;
   }
   if (payload.charges.length === 0) {
-    return `<section class="card house-charges-card"><p class="house-charges-intro">Your House sent no charges for this world: nothing near your landing site qualified.</p></section>`;
+    return `<section class="card house-charges-card"><p class="house-charges-intro">No charges for this world.</p></section>`;
   }
   const wanted = Math.min(HOUSE_CHARGES_KEPT, payload.charges.length);
   const choosing = nowMs < payload.choiceClosesAt && payload.charges.length > wanted;
@@ -152,6 +153,7 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
   const scoutHintFor = (charge: HouseChargeView): string | undefined =>
     !charge.held && tiles
       ? (me ? correctionGarrisonHint(charge, { tiles, me, ...(revision !== undefined ? { tilesRevision: revision } : {}) }) : undefined) ??
+        (me ? charterRoadGapHint(charge, { tiles, me, ...(revision !== undefined ? { tilesRevision: revision } : {}) }) : undefined) ??
         houseChargeUnscoutedHint(charge, (x, y) => tiles.has(`${x},${y}`), WORLD_WIDTH, WORLD_HEIGHT)
       : undefined;
   // While choosing, the cards stay in dealt order so a card does not jump when it is kept or set aside.
@@ -235,6 +237,11 @@ export const renderHouseChargesPanel = (
       const wanted = Math.min(HOUSE_CHARGES_KEPT, payload.charges.length);
       state.houseChargesDraftKeep = houseChargePickAfterTap(payload.charges, state.houseChargesDraftKeep, card.dataset.houseChargePick ?? "", wanted);
       deps.rerender();
+    };
+    // The whole card keeps it too: on a small phone the button is below the screen (fast playtest run 12, pt-oldphone).
+    const face = card.closest<HTMLElement>(".hcd-card");
+    if (face) face.onclick = (event) => {
+      if (!(event.target as Element).closest("button")) card.click();
     };
   });
   const save = deps.panelEl.querySelector<HTMLButtonElement>("[data-house-charges-save]");

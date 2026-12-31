@@ -12,8 +12,10 @@
 // restart naturally means "no history yet" rather than corrupted history).
 //
 // Two independent bounds:
-//   1. Rolling 24h prune -- entries older than TERRITORY_FLIP_WINDOW_MS are
-//      dropped, since nothing downstream reads past that window.
+//   1. Rolling prune -- entries older than TERRITORY_FLIP_WINDOW_MS are
+//      dropped, since nothing downstream reads past that window. It is longer
+//      than a day for the personal Chronicle; readers that want a trailing 24h
+//      use lastDayEntries (../activity-dashboard/last-day-entries.ts).
 //   2. A hard entry-count cap (TERRITORY_FLIP_LOG_MAX_ENTRIES = 50,000) as a
 //      safety valve independent of the time prune: at a sustained rate far
 //      beyond anything the game produces today (~35 flips/minute for 24h
@@ -30,9 +32,9 @@
 // No flip-flop collapsing in v1 (e.g. A->B->A on the same tile within
 // minutes is logged as two separate flips) -- deliberately deferred; see
 // docs/agents/territory-flip-log-and-activity-api.md.
-import type { PersonalActivityTileFeature } from "@border-empires/game-domain";
+import { PERSONAL_ACTIVITY_WINDOW_MS, type PersonalActivityTileFeature } from "@border-empires/game-domain";
 
-export const TERRITORY_FLIP_WINDOW_MS = 24 * 60 * 60_000;
+export const TERRITORY_FLIP_WINDOW_MS = PERSONAL_ACTIVITY_WINDOW_MS;
 export const TERRITORY_FLIP_LOG_MAX_ENTRIES = 50_000;
 
 export type TerritoryFlip = {
@@ -73,7 +75,7 @@ export type TerritoryFlipLog = {
    * Reseeds the log from persisted entries on boot (see
    * activity-log-persistence.ts). Only meaningful on an empty log -- it
    * replaces rather than merges, so a stray second call cannot duplicate
-   * history -- and drops anything already outside the 24h window.
+   * history -- and drops anything already outside the window.
    */
   restore: (entries: readonly TerritoryFlip[], now: number) => void;
 };

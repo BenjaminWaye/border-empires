@@ -3,11 +3,14 @@
 // text and the diplomacy card. The pill lives on <body> and #hud is its own stacking context, so its z-index beat
 // every panel inside the HUD. It now waits while a screen, side panel or sheet is open.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setProfileEditOpen } from "../client-profile-edit-open/client-profile-edit-open.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { closeDiplomacyTradeScreen, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { screen } from "../client-hud-v2/client-hud-v2-context.js";
+import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { createHudV2Sheet } from "../client-hud-v2/client-hud-v2-sheet.js";
-import { renderScoutDroneHud } from "./client-scout-drone-hud.js";
+import { SCOUT_REPORT_READ_MS, renderScoutDroneHud } from "./client-scout-drone-hud.js";
 
 const baseState = () => {
   const state = createInitialState();
@@ -41,6 +44,61 @@ describe("Explore pill never covers an open panel", () => {
     expect(pillShown()).toBe(true);
   });
 
+  // Fast playtest run 3: the drone's report covered "This visit" on the goodbye card, its clock the Offer button.
+  it.each(["done", "deal"] as const)("hides under the %s card, and comes back when it closes", (card) => {
+    const state = baseState();
+    setOverMapCard(card, true);
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    setOverMapCard(card, false);
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+  });
+
+  // Fast playtest run 4 (pt-explorer): after one look at a House in Diplomacy, no Explore pill and no drone report
+  // for the rest of the session. Leaving the screen takes the deal's element away without closing the deal.
+  it("comes back when Diplomacy takes its deal screen off the page", () => {
+    const state = baseState();
+    openDiplomacyTradeScreen({ targetName: "Elin", targetPlayerId: "ai-2", kind: "truce", durationHours: 12 }, { send: vi.fn(() => true), ownHoldings: () => ({ gold: 100 }) });
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    document.querySelector(".diplomacy-trade-overlay")!.remove();
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+    closeDiplomacyTradeScreen();
+  });
+
+  // Fast playtest run 12 (five of six players): a report already read came back after every screen.
+  it.each([[SCOUT_REPORT_READ_MS, false], [SCOUT_REPORT_READ_MS - 1, true]])("a report on screen for %i ms: back after a screen closes: %s", (seenMs, back) => {
+    const state = baseState();
+    state.scoutDroneReport = { at: 1_000, explored: 5, targetX: 2, targetY: 2, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, resourcesSighted: [], planetaryDefenseTiles: 0, empiresSighted: [], finds: [] } as unknown as NonNullable<typeof state.scoutDroneReport>;
+    renderScoutDroneHud(state, deps());
+    const cardShown = (): boolean => document.getElementById("scout-report-card")?.style.display === "flex";
+    expect(cardShown()).toBe(true);
+    screen.id = "manifest";
+    renderScoutDroneHud(state, { ...deps(), now: () => 1_000 + seenMs });
+    expect(cardShown()).toBe(false);
+    screen.id = null;
+    renderScoutDroneHud(state, { ...deps(), now: () => 1_100 + seenMs });
+    expect(cardShown()).toBe(back);
+  });
+
+  // Fast playtest run 4 (pt-explorer): closing a tile's sheet redraws nothing, so the pill stayed away until something else did.
+  it("comes back by itself after a tile's sheet closes", () => {
+    const empty = baseState();
+    empty.tiles.clear();
+    renderScoutDroneHud(empty, deps()); // nothing to show: stops the timer an earlier test left running
+    vi.useFakeTimers();
+    const state = baseState();
+    state.tileActionMenu.visible = true;
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    state.tileActionMenu.visible = false;
+    vi.advanceTimersByTime(1_100);
+    expect(pillShown()).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("hides while Space View replaces the map, and comes back on return (player report 2026-12-11)", () => {
     const state = baseState();
     state.activeScreen = "space";
@@ -56,6 +114,19 @@ describe("Explore pill never covers an open panel", () => {
     state.activePanel = "economy";
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(false);
+  });
+
+  // Playtest 2026-12-28, 375 px: Explore covered the "Update your empire" form.
+  it("hides while the empire's name, colour and crest are being edited", () => {
+    try {
+      setProfileEditOpen(true);
+      renderScoutDroneHud(baseState(), deps());
+      expect(pillShown()).toBe(false);
+    } finally {
+      setProfileEditOpen(false);
+    }
+    renderScoutDroneHud(baseState(), deps());
+    expect(pillShown()).toBe(true);
   });
 
   it("hides while a sheet such as the Treasury is open", () => {

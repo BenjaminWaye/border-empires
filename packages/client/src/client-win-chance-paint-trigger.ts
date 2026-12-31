@@ -4,6 +4,7 @@ import { besiegedOddsSuffix, townBesiegedFromKnownTiles } from "./client-town-si
 import type { ClientState } from "./client-state/client-state.js";
 import type { MarchServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import type { Tile } from "./client-types.js";
+import type { TileCommit } from "./client-march-budget/client-march-budget.js";
 
 // Workstream F0 (docs/replenishment-update-plan.md): trigger for the
 // win-chance map paint. Originally painted the armed target tile + its 8
@@ -72,14 +73,17 @@ export const tilesAlongLine = (x0: number, y0: number, x1: number, y1: number): 
   return points;
 };
 
+/** The target's commitment, plus what the fights on the way get (client-march-budget.ts). */
+export type MarchCommit = TileCommit & { byTile?: ReadonlyMap<string, TileCommit> };
+
 /**
  * The commitment that actually scales the odds on `tile`: the chosen one only where the simulation applies it
  * (isCommitOddsEligibleTarget, the same test resolveAttackCombat uses); elsewhere commitment equals the floor,
  * so the shown odds are the rolled ones. The March sheet used to scale every target: an 81% march on a camp
  * tile whose own Launch Attack (and real roll) said 37% (playtest run 6, 2026-12-02, pt-warlord).
  */
-const effectiveCommit = (tile: Tile, commit: { committedManpower: number; baseMusterCost: number }): { committedManpower: number; baseMusterCost: number } =>
-  isCommitOddsEligibleTarget(tile, Date.now()) ? commit : { committedManpower: commit.baseMusterCost, baseMusterCost: commit.baseMusterCost };
+const effectiveCommit = (tile: Tile, commit: MarchCommit): TileCommit =>
+  commit.byTile?.get(`${tile.x},${tile.y}`) ?? (isCommitOddsEligibleTarget(tile, Date.now()) ? { committedManpower: commit.committedManpower, baseMusterCost: commit.baseMusterCost } : { committedManpower: commit.baseMusterCost, baseMusterCost: commit.baseMusterCost });
 
 /**
  * Client-side win-chance estimate for one enemy tile (the same math as the
@@ -147,7 +151,7 @@ export const winChanceEntriesAlongLine = (
   targetX: number,
   targetY: number,
   keyFor: (x: number, y: number) => string,
-  commit?: { committedManpower: number; baseMusterCost: number },
+  commit?: MarchCommit,
   serverWinChanceAt?: ServerWinChanceAt
 ): WinChanceEntry[] => {
   const entries: WinChanceEntry[] = [];
@@ -175,9 +179,9 @@ export const winChanceEntriesAlongLine = (
  * tile is never labeled). No-op when vis is "unexplored" (nothing known to
  * label) or origin===target.
  *
- * `commit`, when passed, scores every label against that chosen
- * commitManpower over the target tile's own base muster cost (the confirm
- * sheet's slider-live recompute) instead of each tile's own "just enough"
+ * `commit`, when passed, scores the target against that commitManpower over its own base
+ * muster cost and each tile on the way against its share (`byTile`), the
+ * confirm sheet's slider-live recompute, instead of each tile's own "just enough"
  * default (commit === base, i.e. no boost/penalty) used when omitted.
  */
 export const triggerWinChancePaintOnMarchArm = (
@@ -189,7 +193,7 @@ export const triggerWinChancePaintOnMarchArm = (
   vis: "visible" | "fogged" | "unexplored",
   keyFor: (x: number, y: number) => string,
   nowMs: number,
-  commit?: { committedManpower: number; baseMusterCost: number },
+  commit?: MarchCommit,
   serverWinChanceAt?: ServerWinChanceAt
 ): void => {
   if (vis === "unexplored" || (targetX === originX && targetY === originY)) return;
@@ -200,8 +204,8 @@ export const triggerWinChancePaintOnMarchArm = (
 /**
  * The March To sheet's live info line: the win chance at the march target at
  * the chosen commitment. Only the target is scored -- the route the march
- * actually walks isn't known here, and tiles on the way get the flag's
- * commitment scaled to their own floors, so the arrow's labels cover those.
+ * actually walks isn't known here, and tiles on the way get their own share
+ * (client-march-budget.ts), so the arrow's labels cover those.
  * `serverOdds` is the cached march ATTACK_PREVIEW (marchPreviewServerOdds).
  */
 export const describeMarchWinChance = (
@@ -218,7 +222,7 @@ export const describeMarchWinChance = (
   // when its odds are used, else the shared rule over the known tiles.
   const besieged = serverOdds ? combatSideIsBesieged(serverOdds.defender) : townBesiegedFromKnownTiles(tile, state);
   const effort = isCommitOddsEligibleTarget(tile, Date.now())
-    ? `commits ${commit.committedManpower} manpower`
+    ? `${commit.committedManpower} manpower spent, win or lose`
     : "extra manpower doesn't change the odds here";
   return `Win chance ${winChance}%${besiegedOddsSuffix(besieged)} at (${target.x}, ${target.y}) · ${effort}`;
 };

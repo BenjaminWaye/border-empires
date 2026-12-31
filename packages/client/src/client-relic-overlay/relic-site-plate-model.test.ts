@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRelicState, type RelicMapHint } from "@border-empires/shared";
-import { edgeTabPoint, relicSitePlateFor, tilesFromCamera } from "./relic-site-plate-model.js";
+import { edgeTabPoint, relicCardTop, relicSitePlateFor, tilesFromCamera } from "./relic-site-plate-model.js";
 
 const wake: RelicMapHint = { x: 440, y: 165, kind: "WAKE", ownerId: "rival" };
 const names = (id: string): string | undefined => (id === "rival" ? "Velvet Crown" : undefined);
@@ -36,5 +36,17 @@ describe("edge tab", () => {
   });
   it("counts tiles across the world's wrap", () => {
     expect(tilesFromCamera(5, 10, 635, 10)).toBe(10);
+  });
+});
+
+describe("relic card placement on a phone", () => {
+  const insets = { top: 96, right: 12, bottom: 150, left: 12 };
+  it("opens an upper edge tab's card downwards, clear of the top bar and the Victory race", () => {
+    expect(relicCardTop({ top: 130, bottom: 158, edge: true }, 120, 667, insets)).toBe(166);
+    expect(relicCardTop({ top: 240, bottom: 268, edge: true }, 120, 667, insets)).toBe(276);
+  });
+  it("opens above where there is room, and never under the buttons at the foot", () => {
+    expect(relicCardTop({ top: 450, bottom: 478, edge: true }, 120, 667, insets)).toBe(322);
+    expect(relicCardTop({ top: 200, bottom: 390, edge: false }, 120, 667, insets)).toBe(397);
   });
 });

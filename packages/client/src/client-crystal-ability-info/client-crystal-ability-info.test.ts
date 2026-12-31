@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { abilityGainLine } from "../client-hud-v2/client-hud-v2-manifest-where.js";
+import { manifestGainRows } from "../client-manifest-detail/client-manifest-gains.js";
 import type { TechInfo } from "../client-types.js";
 import { relatedCrystalAbilitiesForTech, renderCrystalAbilityInfoOverlay } from "./client-crystal-ability-info.js";
 
@@ -33,10 +36,15 @@ describe("crystal ability tech previews", () => {
     expect(html).toContain("Aether Bridge");
     expect(html).not.toContain(">Cost<");
     expect(html).toContain("8m");
-    expect(html).toContain("Target coastal land");
-    expect(html).toContain("across up to 10 sea tiles");
-    // Regression (fix check 2026-12-24): a player bought the tech for landings an enemy tower then blocked.
-    expect(html).toMatch(/can.{1,6}t land on a rival.{1,6}s land covered by their active Aether Tower/);
+    expect(html).toContain("A coast not shielded by an enemy Aether Tower.");
+    expect(html).toContain("up to 10 sea tiles");
+    // The shield line above: regression (fix check 2026-12-24): a player bought the tech for landings an enemy tower then blocked.
+  });
+
+  it("aims each monument's ability at its own monument", () => {
+    const deps = { formatCooldownShort: (ms: number) => `${ms}` };
+    expect(renderCrystalAbilityInfoOverlay("aegis_lock", deps)).toContain("25 tiles around your Aegis Dome.");
+    expect(renderCrystalAbilityInfoOverlay("astral_dock_launch", deps)).toContain("Your powered Astral Dock.");
   });
 
   it("maps Signal Fires to the Aether Purge preview", () => {
@@ -75,6 +83,20 @@ describe("crystal ability tech previews", () => {
     };
 
     expect(relatedCrystalAbilitiesForTech(tech)).toEqual(["siphon", "stormfront", "aegis_lock"]);
+  });
+
+  // Regression (fast playtest run 10, pt-techtree): "Unlocks Siphon" said neither what it takes nor how far it reaches.
+  it("says what Siphon takes and how far it reaches in its first sentence, on the Manifest row too", () => {
+    const first = abilityGainLine("siphon");
+    expect(first).toContain("within 20 tiles");
+    expect(first).toContain("farther with range upgrades");
+    // Godot reads its copy of this line from an exported file.
+    const exported = readFileSync(new URL("../../../../apps/godot-client/data/manifest.json", import.meta.url), "utf8");
+    expect(exported).toContain(JSON.stringify(first));
+    expect(first).toContain("8 tiles around it");
+    expect(first).toContain("towns produce nothing");
+    const tech = { id: "logistics", name: "", description: "", tier: 2, effects: { unlockSabotage: true } } as unknown as TechInfo;
+    expect(manifestGainRows(tech, { structureInfoButtonHtml: (type) => type })[0]?.detail).toContain("within 20 tiles");
   });
 
   it("maps Grand Synthesis to the Retort Transmutation preview", () => {

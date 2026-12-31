@@ -116,13 +116,14 @@ func set_active(on: bool) -> void:
 		_style()
 
 
-## Count badge; `info` is Chronicle's quiet chip style instead of red.
-func set_badge(count: int, info := false) -> void:
-	_badge.visible = count > 0
-	if count <= 0 or (_badge_text.text == str(count) and info == _info):
+## A count, or a short text such as a gained rank; "" and "0" hide it. `info` is
+## the quiet chip style of Chronicle and Ranks instead of red.
+func set_badge(what: String, info := false) -> void:
+	_badge.visible = what != "" and what != "0"
+	if not _badge.visible or (_badge_text.text == what and info == _info):
 		return
 	_info = info
-	_badge_text.text = str(count)
+	_badge_text.text = what
 	var style := HudKit.box(HudKit.CHIP if info else HudKit.RED, HudKit.EDGE if info else HudKit.RED, 0, 9)
 	style.set_border_width_all(1 if info else 0)
 	style.content_margin_left = 4
@@ -152,7 +153,14 @@ func _process(_delta: float) -> void:
 	if _badge.visible:
 		# Badge sits over the top-right corner (top: -3px; right: 6px, 1px on a phone).
 		_badge.reset_size()
-		_badge.position = Vector2(size.x - _badge.size.x - (1.0 if _compact else 6.0), -3.0) - _overlay.position
+		# A text is about as wide as the bubble, so it is centred.
+		var is_text := not _badge_text.text.is_valid_int()
+		var x := (size.x - _badge.size.x) * 0.5 if is_text else size.x - _badge.size.x - (1.0 if _compact else 6.0)
+		# On a phone it is wider: above the bar, clear of the Diplomacy count and the Chronicle button.
+		if is_text and _compact:
+			x = -_badge.size.x  # and left of its bubble, where the manpower orb ends
+		_badge.position = Vector2(x, -_badge.size.y - 4.0 if is_text and _compact else -3.0) - _overlay.position
+		_badge.z_index = 1 if is_text else 0
 
 
 func _style() -> void:

@@ -1,6 +1,7 @@
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, wrappedChebyshevDistance } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
+import { fillDurationText } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
 
 export type ManpowerPanelMusterFlag = {
@@ -19,6 +20,8 @@ export type ManpowerPanelMusterFlag = {
   drawnRecently?: number | undefined;
   /** Manpower/min this flag is drawing from the pool right now; 0 when full or the pool is empty. */
   refillPerMin?: number | undefined;
+  /** MARCH: time until its strike, as far as this map shows (client-march-eta.ts). */
+  strikeInMs?: number | undefined;
   mode: "HOLD" | "ADVANCE" | "MARCH";
   targetX?: number | undefined;
   targetY?: number | undefined;
@@ -64,11 +67,11 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "strikeInMs"
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = musterBaseStatusText(flag, nowMs);
+  const status = `${musterBaseStatusText(flag, nowMs)}${marchTilesToGo(flag)}${flag.strikeInMs === undefined ? "" : ` Strikes in ~${fillDurationText(flag.strikeInMs)}.`}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -97,15 +100,22 @@ export const musterFightIsClaim = (
   return tile.ownerId === undefined ? tile.fogged !== true : tile.ownerId === me;
 };
 
+/** " 4 tiles to go." while a march claims or fights its way: its figures moved with nothing to say how far it had got (run 12, pt-warlord). */
+const marchTilesToGo = (flag: Pick<ManpowerPanelMusterFlag, "mode" | "inFlight" | "fightX" | "fightY" | "targetX" | "targetY">): string => {
+  if (flag.mode !== "MARCH" || !flag.inFlight || flag.fightX === undefined || flag.fightY === undefined || flag.targetX === undefined || flag.targetY === undefined) return "";
+  const left = wrappedChebyshevDistance(flag.fightX, flag.fightY, flag.targetX, flag.targetY);
+  return left > 0 ? ` ${left} ${left === 1 ? "tile" : "tiles"} to go.` : "";
+};
+
 const musterBaseStatusText = (
   flag: Parameters<typeof musterStatusText>[0],
   nowMs: number
 ): string => {
   if (flag.mode === "HOLD" && flag.marchStopped) {
-    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+    return `Holding ${Math.floor(flag.amount)} manpower. No route to (${flag.marchStopped.x}, ${flag.marchStopped.y}).`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower; Clear returns it.`;
+    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower.`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
@@ -114,15 +124,21 @@ const musterBaseStatusText = (
     if (flag.fightClaim && flag.fightX !== undefined && flag.fightY !== undefined) return `Claiming (${flag.fightX}, ${flag.fightY})${countSuffix}.`;
     return flag.fightX !== undefined && flag.fightY !== undefined
       ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
+      // A march between two known steps is on its way: it read "Fighting nearby" for minutes over empty land (fast playtest run 15, pt-predator).
+      : flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined ? `Marching toward (${flag.targetX}, ${flag.targetY})${countSuffix}.`
       : `Fighting nearby${countSuffix}.`;
   }
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
-    if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
+    if (flag.routeBlockedBy) return `Blocked by another House at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}). Pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
+    // A march keeps the reason its last search left until its first step is planned: "No target within range" read as a
+    // failed order seconds after giving it (fast playtest run 15, pt-warlord).
+    if (flag.noTargetInRange && flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `Planning the march to (${flag.targetX}, ${flag.targetY}) — ${remainingS}s.`;
+    if (flag.noTargetInRange && flag.focus === "TOWNS") return `No enemy town in range — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;
   }
@@ -187,9 +203,10 @@ export const manpowerFullStatusText = (
   manpowerRegenPerMinute: number,
   formatDuration: (ms: number) => string,
   nextRefillAtMs: number = Date.now() + MANPOWER_REFILL_WINDOW_MS,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  nextBatchAmount?: number
 ): string => {
-  const msUntilFull = msUntilManpowerFull(manpower, manpowerCap, manpowerRegenPerMinute, nextRefillAtMs, nowMs);
+  const msUntilFull = msUntilManpowerFull(manpower, manpowerCap, manpowerRegenPerMinute, nextRefillAtMs, nowMs, nextBatchAmount);
   if (msUntilFull === 0) return "Manpower full.";
   if (msUntilFull === undefined) return "Regen paused.";
   return `Manpower full in ${formatDuration(msUntilFull)}.`;
@@ -219,7 +236,7 @@ export const renderManpowerPanelHtml = (args: {
   // Skipped until the refill schedule is known, like the callout, rather than guessing a full window away.
   const fullEtaText =
     args.nextRefillAtMs !== undefined && args.manpower < args.manpowerCap && regen > 0
-      ? manpowerFullStatusText(args.manpower, args.manpowerCap, regen, formatHoursMinutes, args.nextRefillAtMs)
+      ? manpowerFullStatusText(args.manpower, args.manpowerCap, regen, formatHoursMinutes, args.nextRefillAtMs, Date.now(), args.nextBatchAmount)
       : "";
   const sectionHtml = (
     title: string,
@@ -248,6 +265,7 @@ export const renderManpowerPanelHtml = (args: {
         ${manpowerNextBatchHtml({ manpower: args.manpower, manpowerCap: args.manpowerCap, manpowerRegenPerMinute: regen, nextBatchAmount: args.nextBatchAmount, nextRefillAtMs: args.nextRefillAtMs })}
         ${fullEtaText ? `<div class="economy-footnote manpower-full-eta">${fullEtaText}</div>` : ""}
         ${manpowerInfoHtml(args.nextRefillAtMs)}
+        <button type="button" class="manpower-done-btn" data-hud-v2-done="press">I'm done</button>
       </section>
       ${sectionHtml("Cap modifiers", args.manpowerBreakdown.cap)}
       ${sectionHtml("Regen modifiers (per batch)", args.manpowerBreakdown.regen.map((line) => ({ ...line, amount: line.amount * (MANPOWER_REFILL_WINDOW_MS / 60_000) })))}

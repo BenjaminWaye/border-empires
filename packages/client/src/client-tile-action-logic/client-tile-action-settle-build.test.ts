@@ -105,7 +105,8 @@ describe("settle + build — resource-gated building (HYDROGARDEN)", () => {
     expect(action?.disabled).not.toBe(true);
     expect(action?.detail).toBe("");
     expect(action?.cost).not.toContain("garrison");
-    expect(action?.cost).toContain("FOOD slot");
+    // The row's chip and text say what it gives; the cost line is only the cost (owner, 2026-12-29).
+    expect(action?.cost).not.toContain("FOOD slot");
   });
 
   it("shows the build time shortened by the player's economic build-speed effect", () => {
@@ -116,8 +117,8 @@ describe("settle + build — resource-gated building (HYDROGARDEN)", () => {
     state.tiles.set(keyFor(3, 3), garrisoned);
 
     const action = findAction(menuActionsForSingleTile(state, garrisoned, baseDeps as never), "build_hydrogarden");
-    expect(action?.cost).toContain(` • ${buildTimeLabel(Math.round(structureBuildDurationMs("HYDROGARDEN") / 1.25))} • `);
-    expect(action?.cost).not.toContain(` • ${buildTimeLabel(structureBuildDurationMs("HYDROGARDEN"))} • `);
+    expect(action?.cost).toContain(` • ${buildTimeLabel(Math.round(structureBuildDurationMs("HYDROGARDEN") / 1.25))}`);
+    expect(action?.cost).not.toContain(` • ${buildTimeLabel(structureBuildDurationMs("HYDROGARDEN"))}`);
   });
 
   it("shows build_hydrogarden on a FRONTIER owned FARM tile with a garrison + build total and suffix", () => {
@@ -362,6 +363,16 @@ describe("Fortify row: Palisade always sits beside the Fort tiers", () => {
     expect(tierOption(row, "Palisade")?.disabled).toBe(false);
     expect(tierOption(row, "Fort")?.disabled).toBe(false);
     expect(tierOption(row, "Titanium Bastion")?.disabled).toBe(true);
+  });
+
+  // Regression (fast playtest run 6, pt-techtree): the card promises no Titanium slot, the row said "Upkeep: 1 TITANIUM slot".
+  it("lists no Titanium upkeep on a Fort whose slot Fortification Patterns waives", () => {
+    const row = fortifyRow(undefined, (state) => {
+      state.domainIds = ["afc-bastion-2"];
+      state.domainCatalog = [{ id: "afc-bastion-2", effects: { fortTitaniumSlotWaiverCount: 3 } }] as unknown as typeof state.domainCatalog;
+    });
+    expect(tierOption(row, "Fort")?.cost).toContain("free (Fortification Patterns)");
+    expect(tierOption(row, "Fort")?.cost).not.toContain("TITANIUM");
   });
 
   it("reports a missing TITANIUM slot on the Fort tier only", () => {

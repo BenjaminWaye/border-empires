@@ -10,6 +10,8 @@ var _batch_at := -1.0
 var _listening := false
 ## The Chronicle bubble's count, kept for the whole session.
 var chronicle := HudChronicleBadge.new()
+## The Ranks bubble's "#36 → #33", kept for the whole session.
+var rank := HudRankNotice.new()
 ## The Integrity "Why it fell" notice, kept for the whole session.
 var integrity_drop := HudIntegrityDrop.new()
 

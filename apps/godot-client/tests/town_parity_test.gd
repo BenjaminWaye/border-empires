@@ -15,6 +15,7 @@ static func run(check: Callable) -> void:
 	_town_return(check)
 	_empty_towns(check)
 	_empty_costs(check)
+	_found_towns(check)
 	_biota(check)
 	_upgrade_price(check)
 	_upgrade_confirm(check)
@@ -23,7 +24,9 @@ static func run(check: Callable) -> void:
 	_queued_slots(check)
 	_queue_order(check)
 	_farm_plots(check)
+	_food_garden(check)
 	_slot_target(check)
+	_slot_supplier(check)
 	_agenda(check)
 
 
@@ -144,6 +147,38 @@ static func _empty_costs(check: Callable) -> void:
 	check.call(HudScreenTownsEmpty.cost_text(25, 20, 0, 0, 500.0, 0.0) == "Expand To 25 MP, then Garrison 20 MP", "no range and no shortage")
 
 
+## Ahead lists unclaimed towns we found, also after a restart, when only the server remembers them.
+static func _found_towns(check: Callable) -> void:
+	var session := LiveSession.new()
+	session.self_id = ME
+	session.init = {"player": {"rememberedTiles": [
+		{"x": 5, "y": 8, "terrain": "LAND", "townType": "MARKET", "townName": "Farhold", "visibilityState": "FOG"},
+		{"x": 6, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Rival", "ownerId": "foe", "ownershipState": "SETTLED", "visibilityState": "FOG"},
+		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Stale", "visibilityState": "FOG"},
+		{"x": 5, "y": 6, "terrain": "LAND", "waystationJson": "{\"activated\":false}", "visibilityState": "FOG"}]}, "initialState": {"tiles": [_mine({"x": 5, "y": 5}), {"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Near"}]}}
+	var world := _world()
+	var territory := Territory.new()
+	territory.setup_live(world, [], ME)
+	session.bind(world, territory)
+	var found := HudScreenChronicleFound.towns(session)
+	check.call(found == {"towns": [{"index": _at(7, 5), "name": "Near", "fogged": false}, {"index": _at(5, 8), "name": "Farhold", "fogged": true}], "more": 0}, "found towns: nearest first, held ones left out, what we see now wins")
+	# A town the world has but we never saw is not hinted at.
+	world.town_set[_at(9, 9)] = true
+	check.call(HudScreenChronicleFound.towns(session) == found, "an undiscovered town is never listed")
+	check.call(found["towns"].size() == 2 and HudScreenChronicleFound.line(found["towns"][1]) == "Farhold · last seen unclaimed" and HudScreenChronicleFound.line(found["towns"][0]) == "Near", "a town out of sight says so")
+	# Remembered sites are fogged to every screen that asks: the tracker sends nobody to one last seen days ago.
+	check.call(session.waystation_tiles.has(_at(5, 6)) and session.tile(_at(5, 6)).get("fogged") == true and not session.tile(_at(7, 5)).has("fogged"), "remembered tiles are marked fogged, tiles in sight are not")
+	# The connection dropped: Near left our sight meanwhile, and a drone found Newtown.
+	LiveFogMemory.take_login(session, {"player": {"rememberedTiles": [
+		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Older copy", "visibilityState": "FOG"},
+		{"x": 5, "y": 2, "terrain": "LAND", "townType": "MARKET", "townName": "Newtown", "visibilityState": "FOG"}]},
+		"initialState": {"tiles": [_mine({"x": 5, "y": 5})]}})
+	var lines: Array = HudScreenChronicleFound.towns(session)["towns"].map(HudScreenChronicleFound.line)
+	check.call(lines == ["Near · last seen unclaimed", "Newtown · last seen unclaimed", "Farhold · last seen unclaimed"], "after a reconnect: what left our sight is fogged, what the server remembers is added")
+	check.call(not session.tile(_at(5, 5)).has("fogged"), "land in sight stays in sight")
+	session.free()
+
+
 # ---- 3356: tier upgrades ----
 
 static func _status(key: String, received := 1, needed := 1, local := 0) -> Dictionary:
@@ -201,7 +236,7 @@ static func _upgrade_confirm(check: Callable) -> void:
 	var send := func() -> void: sent.append(true)
 	HudScreenTownUpgradeConfirm.ask(session, TOWN, show, send)
 	check.call(shown[0]["title"] == "Upgrade Aelwatch to Great City?" and shown[0]["subtitle"] == "At (10, 10)." and shown[0]["label"] == "Upgrade", "the sheet names the upgrade")
-	check.call(shown[0]["lines"] == ["80 coin", "1 more FOOD slot, for good"] and sent.is_empty(), "it lists what it takes and sends nothing yet")
+	check.call(shown[0]["lines"] == ["80 coin", "Upkeep 6 → 18 coin a day", "1 more FOOD slot, for good"] and sent.is_empty(), "it lists what it takes and sends nothing yet")
 	session.tiles[_at(11, 10)] = _mine(_works("CENSUS_HALL"))
 	shown[0]["go"].call()
 	check.call(sent.is_empty() and shown.size() == 2 and shown[1]["lines"][0] == "40 coin (Census Hall −50%)", "a price that changed is asked again")
@@ -256,7 +291,13 @@ static func _plot_reasons(check: Callable) -> void:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	rows = BuildCatalog.rows_for_town(session, TOWN)
 	for id: String in ["build_manufactory", "build_vivarium", "build_ancillary_depot"]:
-		check.call(_row(rows, id).get("reason", "") == BuildCatalogTown.PLOTS_TAKEN, "%s says the plots are taken" % id)
+		check.call(_row(rows, id).get("reason", "") == "Plots full. Remove a building first", "%s says to remove a building" % id)
+	# Not while a removal is queued or running: a plot is already on its way.
+	session.player["devQueue"] = [_build(9, 9, "REMOVE_STRUCTURE")]
+	check.call(BuildCatalogTown.open_plot_reason(BuildCatalogState.new(session), TOWN) == BuildCatalogTown.PLOTS_TAKEN, "a queued removal is not asked for again")
+	session.player["devQueue"] = []
+	session.tiles[_at(9, 9)]["economicStructure"]["status"] = "removing"
+	check.call(BuildCatalogTown.open_plot_reason(BuildCatalogState.new(session), TOWN) == BuildCatalogTown.PLOTS_TAKEN, "a running removal is not asked for again")
 	# An AFC's footprint holds no plots.
 	session.tiles[_at(9, 8)] = _mine({"afc": {"status": "active", "ownerId": ME}})
 	session.tiles[_at(9, 9)] = _mine()
@@ -280,6 +321,18 @@ static func _queue_order(check: Callable) -> void:
 	var session := _session()
 	session.player["resourceSlots"] = {"supply": {"CRYSTAL": 20}, "demand": {}}
 	session.tiles[_at(20, 20)] = _mine({"observatory": {"ownerId": ME, "status": "active"}})
+	session.observatory_tiles[_at(20, 20)] = true
+	check.call(AetherShots.left_text(session, _at(22, 20)) == "3 of 3 shots", "the Aether list counts the tower's shots")
+	session.tiles[_at(20, 20)]["observatory"]["shotsUsedAt"] = [session.now_ms() - 1000.0]
+	session.player["domainIds"] = ["afc-oracle-2"]
+	check.call(AetherShots.left_text(session, _at(22, 20)) == "5 of 6 shots", "a doubling upgrade and a spent shot count")
+	session.world.height = 80  # tall enough that 23 tiles away is not nearer round the edge
+	check.call(AetherShots.left_text(session, _at(20, 43)) == "", "a tower out of range counts no shots")
+	session.domain_catalog = [{"id": "afc-oracle-2", "effects": {"observatoryRangeBonus": 5}}]
+	check.call(AetherShots.left_text(session, _at(20, 43)) == "5 of 6 shots", "and counts them once a range bonus reaches")
+	session.domain_catalog = []
+	session.world.height = _world().height
+	session.player["domainIds"] = []
 	session.player["devQueue"] = [_build(21, 20, "OBSERVATORY"), _build(22, 20, "OBSERVATORY")]
 	check.call(BuildCatalogSlots.pending(BuildCatalogState.new(session))["used"] == {"CRYSTAL": 5}, "queued Aether Towers cost 2 then 3")
 	session.tiles[_at(21, 20)] = _mine({"fort": {"ownerId": ME, "status": "active", "variant": "FORT"}})
@@ -293,7 +346,15 @@ static func _farm_plots(check: Callable) -> void:
 	session.tiles[_at(9, 9)] = _mine(_works("FARM_PLOT"))
 	session.tiles[_at(10, 9)] = _mine(_works("FARM_PLOT"))
 	session.tiles[_at(11, 9)] = _mine(_works("FARM_PLOT", "under_construction"))
-	check.call(HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN) == [["3 Farm Plots", "FOOD slots +2 · 1 building"]], "Farm Plots are listed with their FOOD")
+	check.call(HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN) == [["3 Farm Plots", "FOOD slots +2.5 · 1 building"]], "Farm Plots are listed with their FOOD")
+	session.player["manpower"] = 2000
+	LiveTileBooks.take(session, _at(11, 9), session.tiles[_at(11, 9)], true)
+	var fix := HudScreenTownFoodPlots.fix(session, 3)
+	check.call(int(fix.get("count", 0)) == 2 and String(fix.get("label", "")).begins_with("Build 2 Farm Plots · ") and String(fix["label"]).ends_with(" MP"), "the FOOD fix shows its price and leaves out the plot going up (%s)" % fix.get("label", ""))
+	check.call(HudScreenTownFoodPlots.fix(session, 1).is_empty(), "a shortage the plot going up covers offers no more plots")
+	check.call(String(HudScreenTownFoodPlots.step(session, false, 3).get("title", "")).begins_with("Build 2 Farm Plots"), "the FOOD row leaves out the plot going up")
+	var covered := HudScreenTownFoodPlots.step(session, false, 1)
+	check.call(covered.get("title", "") == "1 Farm Plot on the way" and not covered.has("run"), "a covered shortage sells no more plots (%s)" % covered)
 	for x in [9, 10, 11]:
 		session.tiles[_at(x, 9)] = _mine()
 	session.tiles[_at(9, 9)] = _mine(_works("HYDROGARDEN_PLOT"))
@@ -305,18 +366,39 @@ static func _farm_plots(check: Callable) -> void:
 	session.free()
 
 
+## Fast playtest run 10 (pt-oldphone): Farm Plots (+1) were offered while grain they held took a cheaper Hydrogarden (+2).
+static func _food_garden(check: Callable) -> void:
+	var session := _session()
+	session.player["manpower"] = 2000
+	var grain := _at(14, 10)
+	session.tiles[grain] = _mine({"resource": "FARM"})
+	LiveTileBooks.take(session, grain, session.tiles[grain], true)
+	check.call(HudScreenTownFoodGarden.new(session, 3).fix().is_empty(), "no Hydrogarden offered before Hyperfeed Seedstock")
+	session.player["techIds"] = (session.player.get("techIds", []) as Array) + ["agriculture"]
+	var garden := HudScreenTownFoodGarden.new(session, 3)
+	check.call(int(garden.fix().get("index", -1)) == grain and String(garden.fix()["label"]).begins_with("Build Hydrogarden · ") and garden.left == 3, "grain you garrison takes a Hydrogarden (%s)" % garden.fix())
+	check.call(garden.steps()[0]["title"] == "Build a Hydrogarden" and garden.steps()[0]["index"] == grain, "and the FOOD list says so")
+	session.player["manpower"] = 1
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.fix().is_empty() and garden.steps()[0]["index"] == -1, "no button and nothing to tap without the manpower")
+	session.tiles[grain]["economicStructure"] = {"type": "HYDROGARDEN", "status": "under_construction", "ownerId": ME}
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.left == 1 and garden.fix().is_empty() and garden.steps()[0]["title"] == "1 Hydrogarden on the way", "one going up covers 2 FOOD")
+	session.free()
+
+
 static func _slot_target(check: Callable) -> void:
 	var session := _session()
 	var rows := [{"index": TOWN, "name": "Aelwatch"}]
 	var yes := func(_town: int) -> bool: return true
 	var no := func(_town: int) -> bool: return false
-	check.call(BuildCatalogSlotTarget.find(session, rows, yes) == {"sub": "Aelwatch has an open build plot", "focus": TOWN}, "idle slots point at the town with an open plot")
+	check.call(BuildCatalogSlotTarget.find(session, rows, yes) == {"kind": "build", "town": "Aelwatch", "sub": "Aelwatch has an open build plot", "focus": TOWN}, "idle slots point at the town with an open plot")
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "nothing to build there: no target")
 	var plot := _at(11, 10)
 	session.tiles[plot]["ownershipState"] = "FRONTIER"
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "a plot out of reach is no target")
 	session.reach["11,10"] = true
-	check.call(BuildCatalogSlotTarget.find(session, rows, no) == {"sub": "Garrison a plot by Aelwatch", "focus": plot}, "else at a plot to garrison")
+	check.call(BuildCatalogSlotTarget.find(session, rows, no) == {"kind": "garrison", "town": "Aelwatch", "sub": "Garrison a plot by Aelwatch", "focus": plot}, "else at a plot to garrison")
 	session.player["pendingSettlements"] = [{"x": 11, "y": 10}]
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "not one already being garrisoned")
 	session.free()
@@ -331,4 +413,87 @@ static func _agenda(check: Callable) -> void:
 		if index != TOWN:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
+	# Regression (fast playtest run 11): the agenda recommended an upgrade its own card warned against.
+	session.tiles[TOWN]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
+	# Regression (run 12, pt-grandparent): the need first showed once the wait for the City was over.
+	var note := func(population: float) -> String: return HudScreenTownUpgradeRules.growth_note(BuildCatalogState.new(session), TOWN, population, 100000.0, "City")
+	check.call(note.call(20000.0) == "City needs sedative biota: 0 of 1" and note.call(100000.0) == "", "a growing town says what its next tier will be short of (%s)" % note.call(20000.0))
+	# Regression (run 15, pt-grandparent): the line did nothing when tapped, and "these" named no land.
+	var fold := VBoxContainer.new()
+	var acts: Array[Control] = [Control.new()]
+	HudScreenTownLeft._fold(fold, "need", "what", acts)
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	(fold.get_child(0) as Control).gui_input.emit(tap)
+	check.call((fold.get_child(1) as Control).visible and acts[0].visible, "tapping the biota need says what biota is and offers the first step")
+	fold.free()
+	check.call(HudScreenTownBar.short_label("FISH") == "Garrison fish tiles automatically" and HudScreenTownBar.short_label("towns") == "Garrison towns and docks automatically", "the town bar names the land it garrisons")
+	var upgrade := func() -> Dictionary: return HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return String(item["kind"]).begins_with("town_upgrade"))[0]
+	check.call(upgrade.call()["kind"] == "town_upgrade_saving" and upgrade.call()["sub"] == "Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly is not worth doing now (%s)" % upgrade.call())
+	session.player["resourceSlots"]["bonusSupply"] = {"supply": {"LUXURY_BIOTA": 1}}
+	check.call(upgrade.call()["kind"] == "town_upgrade" and upgrade.call()["sub"] == "500 Coin · you have 1,000", "and says nothing of it once supplied")
+	session.tiles[_at(25, 25)] = _town("TOWN", "Bray")
+	session.tiles[_at(25, 25)]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
+	session.own_towns[_at(25, 25)] = true
+	session.player["resourceSlots"].erase("bonusSupply")
+	check.call(String(upgrade.call()["title"]).ends_with(" once they have biota"), "nor is it lost when several can upgrade (%s)" % upgrade.call())
+	# Regression (run 13, pt-techtree): the captured town's card left out what Founding Concession saves.
+	var domains: Variant = session.player.get("domainIds")
+	session.player["domainIds"] = []
+	var full := TownCaptureWatch.core_discount(session)
+	session.player["domainIds"] = ["afc-exchequer-1"]
+	check.call(full == 0 and TownCaptureWatch.core_discount(session) == 2, "Founding Concession saves a new town 2 FOOD slots")
+	session.player["domainIds"] = domains if domains != null else []
+	# Regression (run 12, pt-oldphone): "Research Census Office" opened a locked page needing two more Manifests.
+	session.tech_catalog = [{"id": "c", "name": "Census", "tier": 3, "prereqIds": ["b"]}, {"id": "b", "name": "Corps", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
+	check.call(HudScreenTownExtras.first_open_tech(session, "c") == {"tech": "a", "name": "Reserve", "of": 3}, "the first Manifest on the way to a locked one")
+	# Regression (same run, pt-explorer): "Need 10000 manpower" for a town just across a channel.
+	session.player["manpowerCap"] = 1410
+	var route := PackedInt32Array([_at(1, 1), _at(2, 1), _at(3, 1)])
+	check.call(TileActionCosts.route_short(session, route, 10000) == "3 tiles by land · needs 10,000 manpower", "a route dearer than the pool says how long it is")
+	check.call(TileActionCosts.route_short(session, PackedInt32Array([_at(1, 1), _at(9, 1)]), 2000) == "2 tiles · needs 2,000 manpower" and TileActionCosts.route_short(session, route, 2000, true) == "3 tiles · needs 2,000 manpower" and TileActionCosts.route_short(session, route, 400) == "Need 400 manpower", "by sea it isn't called land, and one a refill covers keeps the need")
+	session.free()
+
+
+## client-hud-v2-slot-supplier-pointer.test.ts: fast playtest run 9, pt-techtree.
+static func _slot_supplier(check: Callable) -> void:
+	var session := _session()
+	var tower := {"id": "build_observatory", "disabled": true, "reason": "Need a free CRYSTAL slot"}
+	var link := func(row: Dictionary) -> Dictionary: return HudScreenTownPointers.new(session, TOWN).slot_supplier(row)
+	check.call(link.call(tower).is_empty(), "no link to a Condenser that isn't researched")
+	# Regression (run 12, pt-predator): "Need a free UMBRITE slot" said nothing of where a slot comes from.
+	var catalog := session.tech_catalog
+	var goal := String(BuildCatalogState.action("build_aether_condenser").get("tech", ""))
+	session.tech_catalog = [{"id": goal, "name": "Lattices", "tier": 2, "prereqIds": ["a"]}, {"id": "a", "name": "Reserve", "tier": 1}]
+	check.call(HudScreenTownPointers.new(session, TOWN).slot_manifest(tower) == {"text": "Aether Condenser: Reserve (1 of 2)", "tech": "a"}, "but one to the Manifest that leads to it")
+	session.tech_catalog = catalog
+	session.player["techIds"].append("crystal-lattices")
+	session.player["manpower"] = 0
+	check.call(link.call(tower) == {"text": "Build Aether Condenser in Aelwatch", "town": TOWN, "action": "build_aether_condenser"}, "a build short of Crystal names the Condenser (%s)" % link.call(tower))
+	check.call(link.call(tower.merged({"reason": "Need a free FOOD slot"}, true)).is_empty(), "a FOOD slot keeps the Farm Plot's link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER"))
+	check.call(not link.call(tower).is_empty(), "Condensers stack: one standing keeps the link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER", "under_construction"))
+	check.call(link.call(tower).is_empty(), "one on its way does not")
+	session.free()
+
+
+## A link's building sits far down the list: its row is scrolled to.
+static func run_live(tree: SceneTree, check: Callable) -> void:
+	var session := _session()
+	session.player["techIds"].append("crystal-lattices")
+	tree.root.add_child(session)
+	var screens := HudScreens.new()
+	tree.root.add_child(screens)
+	screens.setup(session, null)
+	HudScreenTown.pending_pick = "build_aether_condenser"
+	HudScreenTown.show_town(screens, TOWN)
+	for i in 5:
+		await tree.process_frame
+	var row := screens.find_child(HudScreenTownBuild.PICKED_ROW, true, false) as Control
+	var list: Node = row
+	while list != null and not list is ScrollContainer:
+		list = list.get_parent()
+	check.call(row != null and list != null and (list as ScrollContainer).scroll_vertical > 0 and row.global_position.y < (list as Control).get_global_rect().end.y, "a link's picked building is in view")
+	screens.free()
 	session.free()

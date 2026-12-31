@@ -85,9 +85,29 @@ describe("Launch Attack effort sheet", () => {
     const tile = state.tiles.get("1,0")!;
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
     const notes = (): string[] => (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
-    expect(notes().slice(0, 3)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "May pause growth 1h in 1 of your towns", "If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    expect(notes().slice(0, 2)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "⚠ If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    expect(notes().at(-1)).toMatch(/May pause growth 1h in 1 of your towns$/);
+    expect(Array.from(document.querySelectorAll(".effort-confirm-warning")).map((el) => el.textContent)).toEqual([notes()[1]]);
     click('[data-effort-preset="double"]');
     expect(notes()[0]).toBe(`Spends ${floorOf(tile) * 2} MP win or lose`);
+  });
+
+  // Fast playtest runs 9 and 10: the sheet never named the marching flag it would drain, nor the launch land lost under it.
+  it("warns in the open sheet about a marching flag and lost launch land, for one tile and for several", () => {
+    for (const keys of [["1,0"], ["1,0", "1,1"]]) {
+      const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }, { x: 1, y: 1, ownershipState: "SETTLED" }]);
+      Object.assign(state.tiles.get("0,1")!.muster!, { mode: "MARCH", commitManpower: 594, amount: 480, targetX: 30, targetY: 10 });
+      let origin = state.tiles.get("0,0");
+      launchAttacksWithEffort(state, { targetKeys: keys, scope: keys.length > 1 ? "bulk" : "single", selected: state.tiles.get("1,0") }, { ...deps, pickOriginForTarget: () => origin });
+      const notes = (): string => document.querySelector("[data-effort-fill]")?.textContent ?? "";
+      expect(notes()).toContain("⚠ May draw on your flag marching to (30, 10)");
+      expect(notes()).not.toContain("Out of reach");
+      origin = undefined;
+      click('[data-effort-preset="double"]');
+      expect(notes()).toContain("⚠ Out of reach");
+      expect(notes()).not.toContain("If beaten back");
+      hideEffortConfirmSheet();
+    }
   });
 
   it("records nothing extra when the player keeps Normal", () => {
@@ -135,12 +155,12 @@ describe("region attack effort sheet odds", () => {
     (state as { attackPreview?: unknown }).attackPreview = { fromKey: "0,0", toKey: "1,0", valid: true, winChance: 0.22, receivedAt: Date.now() };
     launchAttacksWithEffort(state, { targetKeys: ["1,0", "2,0"], scope: "region", selected: state.tiles.get("1,0") }, deps);
     const info = (): string => document.querySelector("[data-effort-info]")?.textContent ?? "";
-    expect(info()).toContain("Lowest win 22% at (1, 0)");
+    expect(info()).toContain("owest win so far 22% at (1, 0)");
     // No explanatory paragraph: each preset shows its own cost instead.
     expect(document.querySelector(".effort-confirm-subtitle")).toBeNull();
     expect(document.querySelector('[data-effort-preset="extra"] small')?.textContent).toMatch(/^\d+ MP$/);
     click('[data-effort-preset="double"]');
-    expect(info()).toContain("Lowest win 36% at (1, 0)");
+    expect(info()).toContain("owest win so far 36% at (1, 0)");
   });
 });
 

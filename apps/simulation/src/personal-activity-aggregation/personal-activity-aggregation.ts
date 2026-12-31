@@ -11,7 +11,7 @@ import { personalImpactCardsForPlayer } from "./personal-activity-impact-cards.j
 import { viewerFeatureCounts } from "./personal-activity-features.js";
 import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact-log.js";
 
-// Pure aggregation over the existing bounded 24h logs (territory-flip-log,
+// Pure aggregation over the existing bounded logs (territory-flip-log,
 // combat-manpower-log) into one player's timeline -- see
 // docs/activity-dashboard-plan.md 4.1. Phase 0: no personal-impact-log yet
 // (Phase 2), so waystation/town/building counts are always 0. Gold plunder
@@ -57,7 +57,7 @@ export const aggregatePersonalActivity = (
   const territoryCards = groupTerritoryFlipsForPlayer(playerId, unclaimedFlips.filter((flip) => !sieges.consumedFlips.has(flip)));
   const combatCards = combatCardsWithGroups(playerId, relevantCombat.filter((loss) => !sieges.consumed.has(loss)), matches.originSeized, matches.tileFeatures);
   const impactCards = personalImpactCardsForPlayer(playerId, relevantImpacts);
-  const allCards: PersonalActivityCard[] = [...territoryCards, ...combatCards, ...sieges.cards, ...impactCards.waystations, ...impactCards.towns, ...impactCards.townUpgrades, ...impactCards.docks, ...impactCards.musters, ...impactCards.buildings, ...impactCards.scouting, ...impactCards.supplies];
+  const allCards: PersonalActivityCard[] = [...territoryCards, ...impactCards.land, ...combatCards, ...sieges.cards, ...impactCards.waystations, ...impactCards.towns, ...impactCards.townUpgrades, ...impactCards.docks, ...impactCards.musters, ...impactCards.buildings, ...impactCards.scouting, ...impactCards.supplies];
   const cards = capPersonalActivityCards(allCards, PERSONAL_ACTIVITY_TIMELINE_CARD_CAP);
 
   const claimedFlips = relevantFlips.filter((flip) => flip.toOwner === playerId && flip.fromOwner !== playerId);
@@ -85,7 +85,7 @@ export const aggregatePersonalActivity = (
     from,
     to,
     summary: {
-      tilesClaimed: uniqueTileCount(claimedFlips),
+      tilesClaimed: uniqueTileCount(claimedFlips) + impactCards.land.reduce((sum, card) => sum + card.tileCount, 0),
       tilesLost: uniqueTileCount(lostFlips),
       waystationsActivated: impactCards.waystations.length,
       townsCaptured: impactCards.towns.filter((card) => card.kind === "TOWN_CAPTURED").length,

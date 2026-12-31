@@ -2,7 +2,7 @@
 // pulling it frames more of the town's open plots on the map, spreading out from the chosen one
 // (townPlotPickSelection), and the bar shows what that many cost together before anything is built.
 import type { BuildableStructureType } from "@border-empires/shared";
-import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { setTownPlotPlacement, townPlotPickSelection, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import type { TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -52,7 +52,8 @@ export const pickCount = (pick: TownPlotPlacement, max: number): number => Math.
 export const pickTotalText = (count: number, name: string, total: { gold: number; manpower: number }): string =>
   [`${count} × ${name}`, ...(total.manpower > 0 ? [`${fmt(total.manpower)} manpower`] : []), ...(total.gold > 0 ? [`${fmt(total.gold)} coin`] : [])].join(" · ");
 
-export const pickConfirmLabel = (count: number): string => (count > 1 ? `Build ${count}` : "Build here");
+/** After the first one it says "another": the bar looked unchanged and two players nearly paid twice (fast playtest run 15). */
+export const pickConfirmLabel = (count: number, placed = 0): string => (count > 1 ? `Build ${count}${placed > 0 ? " more" : ""}` : placed > 0 ? "Build another" : "Build here");
 
 /** The bar's hint. Names plots by what the player sees (their frames), never by world coordinates. `note`: pickLimitNote. */
 export const pickHintText = (pick: TownPlotPlacement, count: number, note = ""): string => {
@@ -75,7 +76,7 @@ const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: num
 export const pickEffectText = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): string => {
   const town = state.tiles.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
-  return town && type ? plotBuildEffectText(state, town, type, count) : "";
+  return town && type ? plotBuildEffectText({ ...state, ordered: pick.ordered }, town, type, count, townPlotPickSelection({ ...pick, count })) : "";
 };
 
 const esc = (text: string): string =>

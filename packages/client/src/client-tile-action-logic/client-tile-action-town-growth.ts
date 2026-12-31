@@ -60,7 +60,7 @@ export const townGrowthActionForUpgrade = (
   // Shown before paying, enabled or not: a City upgraded without the biota for its next tier turned Unruly (Playtest Run 6).
   // A Town becoming a City is forecast too, though the biota list doesn't hold it yet (Playtest Run 7 review).
   const warning = town ? nextTierUnrulyWarning(townNextTierBiotaShortfall(state, town, upgrade.targetTier)) : undefined;
-  const missingReason = !hasGold ? `Need ${upgrade.goldCost} coin` : resourceSlotReasonText("FOOD", 1, freeFood);
+  const missingReason = [...(hasGold ? [] : [`Need ${upgrade.goldCost} coin`]), ...(hasFoodSlot ? [] : [resourceSlotReasonText("FOOD", 1, freeFood)])].join(" · ");
   return {
     id,
     label,

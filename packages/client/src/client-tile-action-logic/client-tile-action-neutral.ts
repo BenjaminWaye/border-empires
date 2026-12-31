@@ -17,6 +17,7 @@ import { authoritativeIsInReach } from "../client-reach-authoritative/client-rea
 import { relayBeaconTowardAction } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { formatWaypointSummary } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
+import type { WaypointPlan } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import {
@@ -49,6 +50,20 @@ import {
 // ~30-field TileActionLogicDeps) so callers with a much smaller deps object
 // -- e.g. openUnexploredTileActionMenu's UnexploredTileMenuDeps -- can call
 // this directly without fabricating the rest of that interface.
+export const NO_WAY_BY_LAND = "No way there by land";
+/** The route search gave up before it reached the tile (far off, or walled in): no row at all left the player guessing (fast playtest run 12, pt-warlord). */
+export const NO_WAY_FOUND = "No way found from your land";
+
+/**
+ * Why a route can't be paid. One that costs more than the pool can ever hold says how long the way is: a town just
+ * across a channel read "Need 10000 manpower", with nothing about the walk around it (fast playtest run 11, pt-explorer).
+ */
+export const routeManpowerReason = (plan: Pick<WaypointPlan, "steps" | "totalManpower">, manpowerCap: number): string => {
+  if (manpowerCap <= 0 || plan.totalManpower <= manpowerCap) return `Need ${plan.totalManpower} manpower`;
+  const way = plan.steps.some((step) => step.viaDock) ? "" : " by land";
+  return `${plan.steps.length} tiles${way} · needs ${plan.totalManpower.toLocaleString("en-US")} manpower`;
+};
+
 export const expandToAction = (
   state: ClientState,
   tile: Tile,
@@ -86,13 +101,16 @@ export const expandToAction = (
     };
   }
   const plan = planWaypoint({ x: tile.x, y: tile.y }, { state, keyFor: deps.keyFor, isInReach });
+  // Nothing leads there: say so, instead of a price for a road over water that isn't there (fast playtest run 6, pt-explorer).
+  if (plan.blockReason === "NO_PATH" && !plan.searchCapped) return { id, label: "Expand To", disabled: true, disabledReason: NO_WAY_BY_LAND };
+  if (plan.searchCapped) return { id, label: "Expand To", disabled: true, disabledReason: NO_WAY_FOUND };
   if (!plan.reachable) return undefined;
   return {
     id,
     label: "Expand To",
     ...tileActionAvailability(
       canAffordCost(state.gold, plan.totalGold) && state.manpower >= plan.totalManpower,
-      state.manpower < plan.totalManpower ? `Need ${plan.totalManpower} manpower` : `Need ${plan.totalGold} coin`,
+      state.manpower < plan.totalManpower ? routeManpowerReason(plan, state.manpowerCap) : `Need ${plan.totalGold} coin`,
       formatWaypointSummary(plan)
     )
   };
@@ -113,7 +131,7 @@ export const foggedTileActions = (state: ClientState, tile: Tile, deps: TileActi
   if (tile.terrain !== "LAND" || tile.ownerId) return [];
   const action = expandToAction(state, tile, deps);
   // Only beside Expand To: a fogged tile with no path from your land offers nothing.
-  const toward = action ? relayBeaconTowardAction(state, tile) : undefined;
+  const toward = action && action.disabledReason !== NO_WAY_BY_LAND ? relayBeaconTowardAction(state, tile) : undefined;
   const callDown = callDownAfcActionForTile(state, tile);
   return [...(action ? [action] : []), ...(toward ? [toward] : []), ...(callDown ? [callDown] : [])];
 };

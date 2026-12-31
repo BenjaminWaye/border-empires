@@ -14,6 +14,7 @@ import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.
 import { screenClick } from "./client-hud-v2-screens.js";
 import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import { townBuildTarget } from "./client-hud-v2-town-build-target.js";
+import { shortfallReason } from "./client-hud-v2-town-plot-pick.js";
 import { onTownKey } from "./client-hud-v2-town-keys.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
 
@@ -104,7 +105,10 @@ describe("building many plot buildings in a town", () => {
   it("phone: Build here stays on the map with the next plot framed, one tap per building", () => {
     const { sent, click } = setup(true);
     click(ROW);
+    const label = (): string | undefined => document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent ?? undefined;
+    expect(label()).toBe("Build here");
     click('[data-v2-plot-pick="confirm"]');
+    expect(label()).toBe("Build another");
     click('[data-v2-plot-pick="confirm"]');
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(3);
@@ -135,7 +139,7 @@ describe("building many plot buildings in a town", () => {
     expect(siteKeys()).toContain(townPlotPlacement()!.chosenKey);
     expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 1,800 manpower");
     // What the three do to the town moves with the slider too (2026-12-25 playtest).
-    expect(document.querySelector(".v2t-pick-effect")?.textContent).toBe("Town coin 0 → 24/day (+24)");
+    expect(document.querySelector(".v2t-pick-effect")?.textContent).toBe("Town coin 0 → 7/day (+7)");
     expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 3");
     const framed = siteKeys();
     click('[data-v2-plot-pick="confirm"]');
@@ -178,6 +182,8 @@ describe("building many plot buildings in a town", () => {
     const { sent, opened, click } = setup(false);
     click(ROW);
     click('#v2t-build [data-hud-v2-action="build_manufactory"]');
+    click('[data-v2-plot-pick="confirm"]');
+    click('[data-v2-plot-pick="cancel"]');
     expect(sent).toHaveLength(1);
     // Only the town's menu is reopened for the next press; the plot's menu is never opened or drawn.
     expect(opened).toEqual(["5,5"]);
@@ -218,6 +224,13 @@ describe("building many plot buildings in a town", () => {
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(2);
     expect(JSON.stringify(state.feed)).toContain("Queued 2 of 4");
+  });
+
+  // Review of #3433: "Queued 3 of 5: Plots full. Remove a building first." broke the sentence in two.
+  it("ends the sentence with a full town's reason", () => {
+    const { state } = setup(true);
+    for (const tile of PLOTS) state.tiles.set(`${tile.x},${tile.y}`, { ...tile, economicStructure: { type: "MANUFACTORY", ownerId: "me", status: "active" } } as Tile);
+    expect(shortfallReason({ state } as HudV2Deps, hub, "build_manufactory")).toBe("plots full, remove a building first");
   });
 
   // Review of #3343: the handle stayed past the most the player could still afford.

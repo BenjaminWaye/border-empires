@@ -227,7 +227,7 @@ func build_ms(type: String, base := -1.0) -> float:
 	if base < 0.0:
 		base = float(structure(type).get("buildMs", 0))
 		if type == "RELAY_BEACON":
-			base = 0.0 if owned(type) < int(data().get("constants", {}).get("relayBeaconFirstTierCount", 5)) else float(data().get("constants", {}).get("structureBuildMs", 60000))
+			base = 0.0 if owned(type) < int(data().get("constants", {}).get("relayBeaconFirstTierCount", 5)) else float(data().get("constants", {}).get("relayBeaconBuildMs", 30000))
 	if base <= 0.0:
 		return base
 	if _instant(type):
@@ -259,7 +259,8 @@ func upkeep_suffix(type: String) -> String:
 	var bits := PackedStringArray()
 	if type == "OBSERVATORY":
 		var count := owned("OBSERVATORY_LIVE") + 1
-		bits.append("%d CRYSTAL slot%s" % [count, "" if count == 1 else "s"])
+		if count > int(afc_effect("observatoryCrystalSlotWaiverCount")):  # the Starter Resonance Cell powers the first
+			bits.append("%d CRYSTAL slot%s" % [count, "" if count == 1 else "s"])
 	elif type == "RELAY_BEACON":
 		if owned(type) >= relay_free_food():
 			bits.append_array(PackedStringArray(structure(type).get("upkeep", [])))

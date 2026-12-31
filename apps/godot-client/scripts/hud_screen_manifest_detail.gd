@@ -42,7 +42,7 @@ static func line(text: String, font: Font, color: Color) -> Label:
 	return label
 
 
-static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: Array, choices: Array, gold: float, net_per_minute: float, pending: String, phone: bool, commission: Callable, go := Callable(), town := -1) -> PanelContainer:
+static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: Array, choices: Array, gold: float, net_per_minute: float, pending: String, phone: bool, commission: Callable, go := Callable(), town := -1, sweep := Callable()) -> PanelContainer:
 	var data := HudScreenManifestData
 	var id := String(tech.get("id", ""))
 	var state := data.state_of(tech, owned, choices)
@@ -81,6 +81,9 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 		if slot_needs.has(unlock["key"]):
 			mid.add_child(line(slot_needs[unlock["key"]], HudKit.mono_font, HudKit.AMBER))
 	for unlock: Dictionary in unlocks:
+		if unlock.get("gain") is String and unlock["gain"] != "":
+			mid.add_child(line(unlock["gain"], HudKit.body_regular_font, HudKit.TEXT))
+	for unlock: Dictionary in unlocks:
 		if unlock.get("where") is String and unlock["where"] != "":
 			mid.add_child(line(unlock["where"], HudKit.body_regular_font, HudKit.TAN))
 	var parents := data.prereqs(tech)
@@ -105,17 +108,20 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 		var discount := data.discount_note(tech)
 		if discount != "":
 			mid.add_child(line("Price %s Coin (%s)" % [price, discount], HudKit.mono_font, HudKit.TAN))
-		var short := data.coin_short(gold, cost, net_per_minute)
+		var short := data.coin_short(gold, cost, net_per_minute, session.now_ms())
 		if short != "":
 			mid.add_child(line(short, HudKit.mono_font, HudKit.TAN))
 			if town >= 0 and go.is_valid():
 				mid.add_child(_pointer(town, go))
 		var fraction: Variant = data.needs(tech).get("goldDiscountFraction")
-		var after := data.gold_cost(owned.size() + 1, float(fraction) if (fraction is float or fraction is int) else 0.0)
+		var after := data.gold_cost(HudScreenManifestData.priced_count(data.needs(tech)) + HudScreenManifestData.count_after(owned, String(tech.get("id", ""))) - owned.size(), float(fraction) if (fraction is float or fraction is int) else 0.0)
 		mid.add_child(line("Next after this: %s Coin" % HudScreenBase.num(after), HudKit.mono_font, HudKit.TAN))
 
 	var button: Button
-	if state == "owned":
+	if state == "owned" and sweep.is_valid() and unlocks.any(func(unlock: Dictionary) -> bool: return unlock["key"] == "survey_sweep"):
+		button = _button("Survey Sweep ›", true, false)
+		button.pressed.connect(sweep)
+	elif state == "owned":
 		button = _button("Commissioned", false, true)
 	elif pending == id:
 		button = _button("Commissioning…", true, true)

@@ -56,7 +56,7 @@ describe("Remove structure", () => {
     const fort = tileWith({ fort: palisade });
     expect(removalConsequences(fort, removalTarget(fort, "me")!).join(" ")).toMatch(/waits in the queue/);
     const stripped = tileWith({ economicStructure: economic("RECLAMATION_WORKS", { salvageLoadsShipped: 2 }) });
-    expect(removalConsequences(stripped, removalTarget(stripped, "me")!).join(" ")).toMatch(/ruins the field/);
+    expect(removalConsequences(stripped, removalTarget(stripped, "me")!).join(" ")).toMatch(/ruins the salvage field/);
     const fresh = tileWith({ economicStructure: economic("RECLAMATION_WORKS") });
     expect(removalConsequences(fresh, removalTarget(fresh, "me")!).join(" ")).not.toMatch(/ruins/);
     const beacon = tileWith({ economicStructure: economic("RELAY_BEACON") });

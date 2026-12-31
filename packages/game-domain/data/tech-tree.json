@@ -251,7 +251,7 @@
       "tier": 2,
       "branch": "war",
       "name": "Hive Mind Module I",
-      "description": "AFC module: the first offworld half-mind, extending House command over another muster. Adds one Muster tile.",
+      "description": "AFC module: the first offworld half-mind, extending House command over another muster. Adds one Muster flag.",
       "prereqIds": [
         "leatherworking"
       ],
@@ -361,7 +361,7 @@
       "tier": 4,
       "branch": "war",
       "name": "Hive Mind Module II",
-      "description": "AFC module: another offworld half-mind, slaved to the Thunderplate induction grid and the Dread Tower command net. Adds one Muster tile, so an army can gather while another marches.",
+      "description": "AFC module: another offworld half-mind, slaved to the Thunderplate induction grid and the Dread Tower command net. Adds one Muster flag, so an army can gather while another marches.",
       "prereqIds": [
         "standing-army",
         "steelworking"

@@ -9,10 +9,10 @@ const AETHER := Color(0.498, 0.769, 0.839)
 const MEET_THEM_HOW := "Find their land to meet them"
 ## The Insurgents' explainer (SECTIONS), verbatim.
 const INSURGENT_SECTIONS := [
-	["Who they are", "The planet's own defense forces, the soldiers who survived the Court's purge of this world. They answer to no House and take no deals: there is no diplomacy with them."],
-	["Camps and their land", "Each band holds out in a fortified camp, where its soldiers patrol. The land around a camp carries their raised-fist mark. Every tile must stay joined to its own camp: cut a tile off, or take the camp itself, and that land falls away to neutral."],
-	["How they fight", "A camp acts one move at a time. Its soldiers march out from the camp to the front before every attack or claim, so you can see them coming, and after each move the camp holds its ground for a minute before it strikes again. Each camp raids a House's garrisoned land only a few times per manpower window."],
-	["Beating them", "Take their camp and the land around it falls away. They cannot raise new garrisons, so every camp you take is gone for good, and with Pacification Routines each one pays a Coin bounty. Guard your towns and harbours: one they seize becomes a new camp."],
+	["Who they are", "The planet's own defenders. They make no deals."],
+	["Camps and their land", "Their land depends on the camp. Cut a tile off and it goes neutral."],
+	["How they fight", "One move at a time. You see them march before they strike."],
+	["Beating them", "Each camp taken pays 10 coin or more, and its land falls. A town or harbour they seize becomes a new camp."],
 ]
 
 
@@ -164,7 +164,8 @@ static func hero(s: HudScreenPlayer) -> Control:
 		column.add_child(badges)
 	var actions := HudKit.column(8)
 	actions.add_child(_not_met() if not s.met() else HudScreenProfileHero.action("Diplomacy ▸", "", false, s.open_diplomacy))
-	_map_button(s, actions, "Land not on your map yet")
+	var way := SocialEnvoyCard.direction_text({"targetPlayerId": s.target}, s.session.houses_saw_us)
+	_map_button(s, actions, way if way != "" else "Land not on your map yet")
 	column.add_child(HudScreenProfileHero.inset(actions, 14))
 	return made[0]
 

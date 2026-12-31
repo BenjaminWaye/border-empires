@@ -23,6 +23,11 @@ import type { createClientActionFlow } from "../client-action-flow.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import { installTownCaptureGarrison } from "../client-town-capture/client-town-capture-garrison.js";
 import { installRelicCaptureGarrison } from "../client-relic-dialog/relic-capture-garrison.js";
+import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
+import { createBriefingPendingCheck } from "../client-map-unobstructed/client-popup-gate.js";
+import { installCosmeticWear } from "../client-waystation-activation/client-waystation-cosmetic-found.js";
+import { setProfileEditOpen } from "../client-hud/client-hud-profile-edit-overlay.js";
+import { scoutReportCardVisible } from "../client-scout-drone/client-scout-drone-hud.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
 import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
@@ -37,7 +42,10 @@ type PostBootstrapDeps = {
 export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, setActivePanel, actionFlow, wrapX, wrapY, requestViewRefresh }: PostBootstrapDeps): void => {
   installDiscoveryTipCenterBinding({ state, wrapX, wrapY, requestViewRefresh, renderHud });
   // Town Captured and the other full-screen cards wait while a sheet or modal is open or the player is mid-tap.
-  installNoticeGate();
+  // The return briefing comes first: "Swear fealty" used to greet a player whose town had fallen overnight (2026-12-28).
+  const briefing = createBriefingPendingCheck();
+  // A flight report is read first too: an envoy opened over it in the first seconds of a visit (fast playtest run 13, pt-explorer).
+  installNoticeGate(() => isAfcModuleLandingPlaying(state.afcModuleLandings) || state.activityDashboard.open || briefing.isPending(state.activityDashboard) || scoutReportCardVisible(state, Date.now()));
   installDebugSeasonEndOverlay(state, renderHud);
   installHudV2({ state, renderHud, requestViewRefresh, wrapX, wrapY, setActivePanel, sendGameMessage, actionFlow, ownerColor: createIdentityOwnerColor(state) }); // the HUD, desktop and phone layouts; crests keep identity colours under the Diplomacy lens
   // Incoming truce/alliance offers, answered in place -- held while the map loads and while the return
@@ -56,6 +64,10 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   installAutoSettleSettingsBinding((payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installAutoSettleTileOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installTownCaptureGarrison(state, actionFlow.settleSelected); // the capture card's Garrison now
+  installCosmeticWear({ // the Waystation card's Wear
+    openCrests: (crest) => { setProfileEditOpen(true, crest); renderHud(); },
+    send: (payload) => { sendGameMessage(payload, "Finish sign-in before changing a cosmetic."); }
+  });
   installRelicCaptureGarrison(state, actionFlow.settleSelected, requestViewRefresh); // the relic card's Garrison now
   installAutoImproveOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-improve."));
   // One-time "name this landmass" prompt once the player garrisons a whole landmass (throttled inside).

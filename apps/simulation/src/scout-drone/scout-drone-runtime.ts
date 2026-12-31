@@ -25,6 +25,7 @@ import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from ".
 import { campHasKnownLandRoute } from "./scout-drone-camp-land-route.js";
 import { holdScoutReport, markScoutReportSeen, unseenScoutReport } from "./scout-drone-held-report.js";
 import { createScoutChargeLedger } from "./scout-drone-charge-ledger.js";
+import { paySurveyBounty } from "./scout-drone-survey-bounty.js";
 import { createScoutTownRefill, type ScoutTownRefill } from "./scout-drone-town-refill.js";
 import { createScoutDockedRefundGate } from "./scout-drone-docked-refund.js";
 import { parseScoutDroneExploreStops } from "./scout-drone-explore-payload.js";
@@ -137,20 +138,7 @@ export type ScoutDroneRuntime = {
   readonly onTileSighted: ScoutTownRefill["onTileSighted"];
 };
 
-/** The runtime's EXPLORE, RECALL_SCOUT, SCOUT_REPORT_SEEN and SCOUT_CAMP_LEAD_DONE dispatch entries (runtime-command-dispatch.ts). A getter: the runtime's drones are a class field. */
-export const scoutDroneCommandDispatchHandlers = (
-  drones: () => Pick<ScoutDroneRuntime, "handleExplore" | "handleRecall" | "handleReportSeen" | "handleCampLeadDone">
-): {
-  handleExploreCommand: (command: CommandEnvelope) => void;
-  handleRecallScoutCommand: (command: CommandEnvelope) => void;
-  handleScoutReportSeenCommand: (command: CommandEnvelope) => void;
-  handleScoutCampLeadDoneCommand: (command: CommandEnvelope) => void;
-} => ({
-  handleExploreCommand: (command) => drones().handleExplore(command),
-  handleRecallScoutCommand: (command) => drones().handleRecall(command),
-  handleScoutReportSeenCommand: (command) => drones().handleReportSeen(command),
-  handleScoutCampLeadDoneCommand: (command) => drones().handleCampLeadDone(command)
-});
+export { scoutDroneCommandDispatchHandlers } from "./scout-drone-dispatch.js";
 
 const wrap = (v: number, size: number): number => ((v % size) + size) % size;
 const keyOf = (x: number, y: number): string => `${x},${y}`;
@@ -220,6 +208,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       deps.visibilityCoverage().addTemporaryReveal(active.playerId, to.x, to.y, SCOUT_DRONE_VISION_RADIUS, deps.visionTransitionCallbacks());
       revealing = undefined;
     }
+    // Nobody is watching (an AI House, or a player offline): a batch per step would only fill the event store.
+    if (deps.isPlayerSubscribed?.(active.playerId) === false) return;
     // The fanout only drains vision edges on a TILE_DELTA_BATCH. Without one
     // here the revealed tiles waited for an unrelated batch, and the next
     // move's leave edges cancelled the unsent enter edges, so land under the
@@ -256,7 +246,10 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     if (active.campLead) campLeads.landedShort();
     flights.delete(active.playerId);
     charges.flightLanded(active.playerId);
-    const report = scoutFindingsReport(active.findings);
+    const found = scoutFindingsReport(active.findings);
+    // Only with explored memory: without it the report can't tell new ground from known.
+    const survey = deps.isExplored ? paySurveyBounty(deps.players().get(active.playerId), found) : undefined;
+    const report: ScoutReportFindings = survey ? { ...found, surveyBounty: survey.bounty } : found;
     const { targetX, targetY, blockedByPlayerId } = active.flight;
     const foundSomething = report.towns + report.docks + report.waystations + report.resourceTiles + report.planetaryDefenseTiles + report.empiresSighted.length > 0;
     const lastLogged = lastReportActivityAt.get(active.playerId);
@@ -272,7 +265,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     }
     const landed = { ...report, targetX, targetY, ...(blockedByPlayerId ? { blockedByPlayerId } : {}), id: active.commandId, landedAt: nowMs };
     holdScoutReport(deps.players().get(active.playerId), landed);
-    send(active.playerId, `scout-drone-landed:${active.commandId}`, { type: SCOUT_DRONE_MESSAGE_TYPE, flight: null, report: landed });
+    send(active.playerId, `scout-drone-landed:${active.commandId}`, { type: SCOUT_DRONE_MESSAGE_TYPE, flight: null, report: landed, ...(survey ? { surveyPaid: survey.paid } : {}) });
     if (deps.isPlayerSubscribed?.(active.playerId) !== false) deps.emitPlayerStateUpdate?.({ commandId: `scout-drone-landed:${active.commandId}`, playerId: active.playerId });
   };
 

@@ -72,3 +72,19 @@ describe("showEffortConfirmSheet Go gate", () => {
     expect(onConfirm).toHaveBeenCalledWith(60, "normal");
   });
 });
+
+// Regression (fast playtest run 10, pt-grandparent): what an order does sat in a tooltip, which a phone doesn't have.
+describe("flag order hint", () => {
+  afterEach(() => hideEffortConfirmSheet());
+
+  it("says under the row what the picked order does", () => {
+    showEffortConfirmSheet({
+      title: "Attack", floor: 60, cap: 660, mode: "slider", onConfirm: vi.fn(),
+      flagOrders: { choices: [{ id: "stay", label: "Stay", hint: "Waits." }, { id: "hold", label: "Hold border", hint: "Retakes." }], selected: 0, onSelect: vi.fn() }
+    });
+    const hint = (): string | null | undefined => document.querySelector("[data-flag-order-hint]")?.textContent;
+    expect(hint()).toBe("Waits.");
+    document.querySelector<HTMLButtonElement>('[data-flag-order="1"]')!.click();
+    expect(hint()).toBe("Retakes.");
+  });
+});

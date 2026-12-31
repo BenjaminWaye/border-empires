@@ -74,7 +74,7 @@ function makeContext(overrides: { manpower: number; hasSlot?: boolean }) {
       }
       return { ok: true, manpowerCost: SETTLE_TEST_MANPOWER_COST, slotRequirements: [] };
     },
-    applyManpowerReservation: (_playerId, amount) => { manpower = Math.max(0, manpower - amount); },
+    applyManpowerReservation: (_playerId, amount) => { manpower = Math.max(0, manpower - amount); return 0; },
     refundManpowerReservation: (_playerId, amount) => { manpower = Math.min(manpowerCap, manpower + amount); },
     releaseManpowerReservationForCharge: (_playerId, amount) => { manpower += amount; }
   };
@@ -176,7 +176,7 @@ describe("handleDevQueueEnqueueCommand -- MP/slot reservation", () => {
     handleDevQueueEnqueueCommand(context, enqueueCommand(2, 2, "FORT"));
     expect(summary.devQueue).toHaveLength(1);
     expect(getManpower()).toBe(700);
-    expect(rejections).toEqual([{ code: "INSUFFICIENT_SLOT", message: "no free TITANIUM slot" }]);
+    expect(rejections).toEqual([{ code: "DEV_QUEUE_NO_SLOT_YET", message: "no free TITANIUM slot" }]);
   });
 
   it("refunds the reservation if anything throws between taking it and the entry owning it", () => {

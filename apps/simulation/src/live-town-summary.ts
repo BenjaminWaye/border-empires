@@ -3,8 +3,10 @@ import {
   CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES,
   LONG_PEACE_GROWTH_MULT,
   LONG_PEACE_MS,
-  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
+  townFlatCoinPerMinute,
   converterExchangeGoldPerMinute,
   PASSIVE_INCOME_MULT,
   POPULATION_GROWTH_BASE_RATE,
@@ -12,10 +14,12 @@ import {
   SETTLEMENT_BASE_GOLD_PER_MIN,
   townSizeGrowthRateMult,
   TOWN_BASE_GOLD_PER_MIN,
+  townEarnsCoin,
   TOWN_MODIFIER_AGGREGATE_TYPES,
-  townModifierTotalsFromCounts
+  townModifierTotalsFromCounts,
+  UPKEEP_MINUTES_PER_DAY
 } from "@border-empires/game-domain";
-import { arsenalMultiplierForFactoryCount, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinMultiplier, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
+import { arsenalMultiplierForFactoryCount, townSiteTotals, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinRatios, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
 import {
   buildConnectedTownNetworkForPlayer,
   enrichTownWithConnectedNetwork,
@@ -36,6 +40,7 @@ import {
   townFoodUpkeepPerMinute,
   townPopulationMultiplier
 } from "./snapshot-economy-helpers.js";
+import { wireTownCoinSites } from "./building-site/town-building-sites.js";
 import { censusHallDiscountFor, supportTileBelongsToTown } from "./live-support-tile-assignment.js";
 
 export { supportTileBelongsToTown };
@@ -246,7 +251,8 @@ const townModifierTotalsForTown = (
   // REFINE-mode copies too, which earn no gold and shouldn't show a "Sell Off
   // gold" line.
   converterCountsByType: Partial<Record<string, number>> = {},
-  clearingHouseUpliftMult = 1
+  clearingHouseUpliftMult = 1,
+  manufactoryStrength?: number
 ): NonNullable<Tile["town"]>["townModifierTotals"] => {
   const countsByType: Partial<Record<(typeof TOWN_MODIFIER_AGGREGATE_TYPES)[number], number>> = {};
   for (const type of TOWN_MODIFIER_AGGREGATE_TYPES) {
@@ -254,7 +260,7 @@ const townModifierTotalsForTown = (
       ? converterCountsByType[type] ?? 0
       : countSupportedStructures(tileKey, ownerId, type, tilesByKey, dormantEconomicStructureKeys);
   }
-  return townModifierTotalsFromCounts(countsByType, { clearingHouseActive, clearingHouseUpliftMult });
+  return townModifierTotalsFromCounts(countsByType, { clearingHouseActive, clearingHouseUpliftMult, ...(manufactoryStrength === undefined ? {} : { manufactoryStrength }) });
 };
 
 export const buildTownSummary = (
@@ -295,7 +301,8 @@ export const buildTownSummary = (
     ? supportSummaryForTown(tileKey, tile.ownerId, tilesByKey)
     : { supportCurrent: 0, supportMax: 0, innerCurrent: 0, innerMax: 0 };
   const isFed = tile.ownerId ? fedTownKeys.has(tileKey) : false;
-  const manufactoryCount = tile.ownerId ? countSupportedStructures(tileKey, tile.ownerId, "MANUFACTORY", tilesByKey, dormantEconomicStructureKeys) : 0;
+  const sites = tile.ownerId ? wireTownCoinSites(tile.ownerId, tile, tilesByKey, dormantEconomicStructureKeys) : townSiteTotals([], () => undefined);
+  const manufactoryCount = sites.manufactories;
   const hasManufactory = manufactoryCount > 0;
   const hasIncubationEngine = Boolean(tile.ownerId && hasSupportedStructure(tileKey, tile.ownerId, "INCUBATION_ENGINE", tilesByKey, dormantEconomicStructureKeys));
   // Incubation Engine grants an instant one-time population burst
@@ -330,24 +337,23 @@ export const buildTownSummary = (
       : { total: 0, countsByType: {} };
   // Town focus (docs/town-focus-plan.md) scales the town's whole Coin, as townGoldPerMinuteForPlayer does.
   const focus = townFocusMultipliers(townPartial);
+  const coinRatios = townSupportCoinRatios(support);
   const goldPerMinute = focus.coin * (
     !tile.ownerId || tile.ownershipState !== "SETTLED"
       ? 0
       : isSettlement
         ? baseGoldPerMinute * incomeMultiplier * PASSIVE_INCOME_MULT
-        : !isFed
+        : !isFed || !townEarnsCoin({ manufactories: manufactoryCount, hasTradeNexus: sites.hasTradeNexus, converterCoin: converterSupport.total })
           ? 0
-          : (
-              TOWN_BASE_GOLD_PER_MIN * terrain.goldMultiplier *
-              // Base from the inner ring, tier bonus from the outer (town-support-coin.ts); a short City+ earns part of
-              // its tier's coin (biota-town-output.ts), as the live path does.
-              townSupportCoinMultiplier(support, townPopulationMultiplier("TOWN"), biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(populationTier), biotaShareMet(player?.manpowerBreakdown?.biotaTowns?.find((entry) => entry.tileKey === tileKey)))) *
-              (1 + (townPartial.connectedTownBonus ?? 0)) *
-              manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1) *
-              firstThreeTownMult *
-              incomeMultiplier *
-              PASSIVE_INCOME_MULT
-            ) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * manufactoryCount + converterSupport.total);
+          : // Base from the inner ring, tier bonus from the outer (town-support-coin.ts); a short City+ earns part of
+            // its tier's coin (biota-town-output.ts). Bonuses add up (town-coin.ts), as in townGoldPerMinuteForPlayer.
+            plainTownCoinPerMinute(terrain.goldMultiplier, coinRatios.inner) * incomeMultiplier * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
+              tierMultiplier: biotaBlend(townPopulationMultiplier("TOWN"), townPopulationMultiplier(populationTier), biotaShareMet(player?.manpowerBreakdown?.biotaTowns?.find((entry) => entry.tileKey === tileKey))),
+              outerRatio: coinRatios.outer,
+              connectedTownBonus: townPartial.connectedTownBonus ?? 0,
+              manufactoryMultiplier: manufactoryGoldProductionMultiplier(sites.manufactoryStrength, clearingHouseActive, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1),
+              firstThreeTownMultiplier: firstThreeTownMult
+            }) + townFlatCoinPerMinute(sites.manufactoryStrength, converterSupport.total + sites.tradeNexusCoinPerDay / UPKEEP_MINUTES_PER_DAY));
   const populationView = resolvedTownPopulation(townPartial, tile.x, tile.y, populationTier);
   if (!populationView && !hasCompleteAuthoritativeTown) return undefined;
   const population = populationView?.population ?? townPartial.population!;
@@ -402,7 +408,7 @@ export const buildTownSummary = (
     : undefined;
   const townModifierTotals =
     tile.ownerId && tile.ownershipState === "SETTLED" && !isSettlement
-      ? townModifierTotalsForTown(tileKey, tile.ownerId, tilesByKey, dormantEconomicStructureKeys, clearingHouseActive, converterSupport.countsByType, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1)
+      ? townModifierTotalsForTown(tileKey, tile.ownerId, tilesByKey, dormantEconomicStructureKeys, clearingHouseActive, converterSupport.countsByType, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1, sites.manufactoryStrength)
       : undefined;
   const titaniumFactoryCount = tile.ownerId ? countSupportedStructures(tileKey, tile.ownerId, "TITANIUM_WEAPONS_FACTORY", tilesByKey, dormantEconomicStructureKeys) : 0;
   const umbriteFactoryCount = tile.ownerId ? countSupportedStructures(tileKey, tile.ownerId, "UMBRITE_WEAPONS_FACTORY", tilesByKey, dormantEconomicStructureKeys) : 0;
@@ -446,6 +452,8 @@ export const buildTownSummary = (
     hasManufactory,
     manufactoryActive: hasManufactory && isFed,
     manufactoryCount,
+    ...(sites.manufactoryStrength !== manufactoryCount ? { manufactoryStrength: sites.manufactoryStrength } : {}),
+    ...(sites.tradeNexusCoinPerDay > 0 ? { tradeNexusCoinPerDay: sites.tradeNexusCoinPerDay } : {}),
     hasIncubationEngine,
     incubationEngineActive: hasIncubationEngine,
     ...(clearingHouseActive ? { hasClearingHouse: true, clearingHouseActive: true, clearingHouseTownNames } : {}),

@@ -4,6 +4,7 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 import type { DiplomacyStancePayload } from "../ai-diplomacy-stance/diplomacy-stance-query.js";
 import { InMemoryGatewayPlayerProfileStore } from "../player-profile-store/player-profile-store.js";
+import { createAiEnvoyQuotes } from "./ai-envoy-quotes.js";
 import { aiEnvoyPayload, createAiEnvoyCounters, createAiEnvoyService, type AiEnvoyServiceDeps } from "./ai-envoy-service.js";
 
 const socket = {} as WebSocket;
@@ -57,6 +58,31 @@ const setup = (overrides: Partial<AiEnvoyServiceDeps> = {}) => {
 };
 
 describe("AI envoy service", () => {
+  it("answers for a House that saw the player first with no place and no look at its border", async () => {
+    const { service, sent, commands, counters } = setup();
+    for (const targetPlayerId of ["ai-3", "human-2"]) await service.handle({ type: "AI_ENVOY_REQUEST", targetPlayerId }, "human-1", socket);
+    expect(sent.map((card) => card.kind)).toEqual(["AI", "HOUSE"]);
+    for (const card of sent) expect(card).not.toHaveProperty("anchor");
+    expect(commands).toEqual([]);
+    expect(counters.snapshot()).toMatchObject({ saw_you_first: 2, shown: 1, shown_house: 1 });
+  });
+
+  it("keeps the price only of a card that offers a truce, until the player refuses it", async () => {
+    const held = (quotes: ReturnType<typeof createAiEnvoyQuotes>) => quotes.honours({ playerId: "human-1", aiPlayerId: "ai-3", terms: { give: { gold: 14 }, ask: { gold: 0 } }, now: 2_000 });
+    const quotes = createAiEnvoyQuotes();
+    const truce = async () => aiStance({ allianceRefusal: "No." });
+    await setup({ quotes, answerStance: truce }).request("ai-3");
+    expect(held(quotes)).toBe(true);
+    // ai-3 demands fealty: its card never shows the truce price, so nothing is promised (review of #3432).
+    await setup({ quotes }).request("ai-3");
+    await setup({ quotes, answerStance: async () => aiStance({ allianceRefusal: "No.", truceRefusal: "No." }) }).request("ai-3");
+    expect(quotes.size()).toBe(0);
+    const refused = setup({ quotes, answerStance: truce });
+    await refused.request("ai-3");
+    await refused.answer("ai-3", "REFUSED");
+    expect(held(quotes)).toBe(false);
+  });
+
   it("sends one envoy per AI House per player per Sector Contest, and records it on the profile", async () => {
     const { sent, commands, profiles, counters, request, setSeason } = setup();
     await request("ai-3");
@@ -162,16 +188,18 @@ describe("AI envoy service", () => {
   });
 
   it("refusing a Warlike or Vengeful demand lowers that AI's attitude once; refusing a truce or trade offer is free", async () => {
-    const { request, answer, counters, refusals } = setup();
+    const { service, request, answer, counters, refusals } = setup();
     for (const id of ["ai-3", "ai-1", "ai-2", "human-2"]) await request(id); // Warlike, Measured, Merchant, human
     await answer("ai-1", "REFUSED");
     await answer("ai-2", "REFUSED");
     await answer("human-2", "REFUSED");
+    // Warlike too, but its card only offered a truce.
+    await service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "REFUSED", demanded: false }, "human-1", socket);
     expect(refusals).toEqual([]);
     await answer("ai-3", "REFUSED");
     await answer("ai-3", "REFUSED");
     expect(refusals).toEqual(["ai-3:human-1"]);
-    expect(counters.snapshot()).toMatchObject({ refused: 5, demand_refusal_penalty: 1 });
+    expect(counters.snapshot()).toMatchObject({ refused: 6, demand_refusal_penalty: 1 });
   });
 
   it("leaves other messages alone", async () => {
@@ -184,6 +212,8 @@ describe("aiEnvoyPayload", () => {
   it("speaks by temperament and carries the AI's refusals", () => {
     const anchor = { x: 1, y: 2 };
     expect(aiEnvoyPayload({ targetPlayerId: "ai-2", houseName: "House Cinderfell", anchor, stance: aiStance() }).voice).toBe("TRADE"); // Merchant
+    // Fast playtest run 7, pt-grandparent: "Open trade" from a House that can't take another supply agreement.
+    expect(aiEnvoyPayload({ targetPlayerId: "ai-2", houseName: "House Cinderfell", anchor, stance: aiStance({ supplyAgreementsFull: true }) }).voice).toBe("TRUCE");
     expect(aiEnvoyPayload({ targetPlayerId: "ai-1", houseName: "House Brassmoor", anchor, stance: aiStance() }).voice).toBe("TRUCE"); // Measured
     expect(aiEnvoyPayload({ targetPlayerId: "ai-4", houseName: "House Emberwick", anchor, stance: aiStance() }).voice).toBe("TRUCE"); // Conciliatory
     expect(aiEnvoyPayload({ targetPlayerId: "ai-5", houseName: "House Galewright", anchor, stance: aiStance() }).voice).toBe("DEMAND"); // Vengeful

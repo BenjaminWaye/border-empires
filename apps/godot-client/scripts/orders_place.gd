@@ -58,13 +58,19 @@ func begin(kind: String, index: int) -> void:
 	active = true
 	structure = kind
 	tile = index
-	if kind == "RELAY_BEACON" and beacon == null:
-		beacon = BeaconPlace.new()
-		beacon.setup(select.orders.game.actions, select.orders.game.host)
+	if kind == "RELAY_BEACON":
+		beacon_rules()
 	_replacement = select.rows.owned_afcs() == 0
 	_recovery = false
 	select.hud.hide_tile()
 	_render()
+
+
+func beacon_rules() -> BeaconPlace:
+	if beacon == null:
+		beacon = BeaconPlace.new()
+		beacon.setup(select.orders.game.actions, select.orders.game.host)
+	return beacon
 
 
 ## The AFC recovery card's "Choose landing site" (client-afc-recovery.ts):
@@ -72,16 +78,24 @@ func begin(kind: String, index: int) -> void:
 ## card then says "No clear landing site is visible. Scout or clear owned
 ## land, or withdraw and redeploy."
 func begin_recovery() -> bool:
+	var site := recovery_site()
+	if site < 0:
+		return false
+	begin("AFC", site)
+	_recovery = true
+	_render()
+	select.orders.fly_to(site)
+	return true
+
+
+## The first clear site of ours, or -1.
+func recovery_site() -> int:
 	var sites: Array = session.tiles.keys()
 	sites.sort()
 	for index: int in sites:
 		if select.rows.afc_site_valid(index, true):
-			begin("AFC", index)
-			_recovery = true
-			_render()
-			select.orders.fly_to(index)
-			return true
-	return false
+			return index
+	return -1
 
 
 func move(index: int) -> void:
@@ -188,18 +202,26 @@ func marks() -> Array:
 	return [[tile, VALID if valid() else BLOCKED, 0.12, 0.65, 3.0]]
 
 
+## Without the pill (phones) the bar says why this tile can't take it.
+static func bar_text(text: String, offer: Dictionary, phone: bool) -> String:
+	return String(offer["label"]) if phone and bool(offer.get("disabled", false)) else text
+
+
 func _render() -> void:
 	if structure == "AFC_CALL_DOWN":
-		_label.text = "Placing free AFC — tap explored land, then confirm"
-		select.pill.offer_fixed(tile, call_down_offer(), confirm)
+		_label.text = bar_text("Placing free AFC — tap explored land, then confirm", call_down_offer(), select.phone())
+		if not select.phone():
+			select.pill.offer_fixed(tile, call_down_offer(), confirm)
 	elif structure == "RELAY_BEACON":
 		_label.text = beacon.label(tile)
 		beacon.show(tile)
-		select.pill.offer_fixed(tile, beacon.offer(tile), confirm)
+		# On phones the bar has the same words and its own Confirm; the pill lay over the land being judged.
+		if not select.phone():
+			select.pill.offer_fixed(tile, beacon.offer(tile), confirm)
 	elif structure == "HYDROWORKS":
 		_label.text = "Placing Hydroworks — click a tile to move, then confirm"
 	elif _recovery:
-		_label.text = "Call down AFC · %d gold · choose a tile, then confirm" % OrdersSelectRows.AFC_REPLACEMENT_COST
+		_label.text = "Call down AFC · %d coin · choose a tile, then confirm" % OrdersSelectRows.AFC_REPLACEMENT_COST
 	else:
 		_label.text = "Placing Automated Fabrication Complex — click a tile to move, then confirm"
 	_bar.visible = true

@@ -138,6 +138,8 @@ export const scoutPlanCapacity = (state: ScoutPlanState, nowMs: number): number 
 export type ScoutPlanPreview = {
   /** Where the planned legs start: the AFC, or where the flying drone will take them on. */
   readonly launch: Point;
+  /** True when `launch` is an AFC, not a drone already in the air. */
+  readonly fromAfc: boolean;
   readonly route: ScoutDroneRoutePlan;
   /** The whole flight as the server would plan it now (launch, stops, home), for the route home and the time on Go. */
   readonly flight: ScoutDroneFlight | undefined;
@@ -166,7 +168,7 @@ export const scoutPlanPreview = (state: ScoutPlanState, stops: readonly Point[],
   const flying = flyingScoutDrone(state, nowMs);
   // The new stops join the flying drone's route (shared extendScoutDroneFlight).
   const flight = flying ? extendScoutDroneFlight(flying, nowMs, stops, world)?.flight : planScoutDroneWaypointFlight(launch, stops, nowMs, world);
-  return { launch, route: planScoutDroneRoute(launch, stops, world), flight };
+  return { launch, fromAfc: !flying, route: planScoutDroneRoute(launch, stops, world), flight };
 };
 
 /** True when a rival border right past the player's land blocks the plan before any open tile: Go stays off (Playtest Run 5). */
@@ -211,6 +213,9 @@ const isPlanFog = (state: ScoutPlanState, wx: number, wy: number): boolean => {
  * Returns true when the tap was consumed.
  */
 
+/** A finger that lands this close to the guide's camp mark means the mark. */
+const CAMP_MARK_TAP_TILES = 1;
+
 export const handleScoutPlanTap = (
   state: ScoutPlanState,
   wx: number,
@@ -241,7 +246,7 @@ export const handleScoutPlanTap = (
   // The guide's flight to its camp lead is free (simulation scout-drone-camp-lead.ts), so it is laid even with
   // no charge left: by then the first-15 playtesters had spent every charge (owner decision 2026-11-28).
   const camp = state.guideCampLead;
-  const campLaunch = plan.stops.length === 0 && camp && camp.x === wx && camp.y === wy && !flyingScoutDrone(state, nowMs) ? scoutLaunchAfc(state, camp) : undefined;
+  const campLaunch = plan.stops.length === 0 && camp && distance(camp, { x: wx, y: wy }) <= CAMP_MARK_TAP_TILES && !flyingScoutDrone(state, nowMs) ? scoutLaunchAfc(state, camp) : undefined;
   if (campLaunch) {
     plan.stops = leadRouteStops(campLaunch, camp!, SCOUT_DRONE_MAX_STOPS);
     plan.bumpAt = nowMs;

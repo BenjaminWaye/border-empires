@@ -495,7 +495,7 @@ export const buildGatewayInitPayload = (
       }
     },
     techChoices,
-    techCatalog: buildInitTechCatalog(techTree.techs, { researchedCount: techIds.length, techChoices, availableGold, availableStrategic, manifestGoldDiscount: liveSnapshotPlayer?.manifestGoldDiscount ?? 0 }),
+    techCatalog: buildInitTechCatalog(techTree.techs, { researchedCount: techIds.length, manifestsGifted: liveSnapshotPlayer?.manifestsGifted, techChoices, availableGold, availableStrategic, manifestGoldDiscount: liveSnapshotPlayer?.manifestGoldDiscount ?? 0 }),
     domainChoices,
     domainCatalog: buildInitDomainCatalog(domains, { reachableDomainChoiceSet, availableGold, availableStrategic }),
     leaderboard: {

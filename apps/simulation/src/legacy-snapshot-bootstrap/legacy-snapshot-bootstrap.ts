@@ -15,6 +15,8 @@ import type {
 } from "@border-empires/game-domain";
 import {
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
   PASSIVE_INCOME_MULT,
   POPULATION_GROWTH_BASE_RATE,
   townSizeGrowthRateMult,
@@ -260,17 +262,14 @@ export const loadLegacySnapshotBootstrap = (snapshotDir: string): LegacySnapshot
         ? 0
         : tier === "SETTLEMENT"
           ? baseGoldPerMinute * incomeMod * PASSIVE_INCOME_MULT
-          : !isFed
+          : !isFed || manufactoryCount === 0
             ? 0
-            : (
-                TOWN_BASE_GOLD_PER_MIN *
-                  supportRatio *
-                  townPopulationMultiplier(town) *
-                  (1 + town.connectedTownBonus) *
-                  manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive) *
-                  incomeMod *
-                  PASSIVE_INCOME_MULT
-              );
+            : plainTownCoinPerMinute(1, supportRatio) * incomeMod * PASSIVE_INCOME_MULT * townCoinBonusMultiplier({
+                tierMultiplier: townPopulationMultiplier(town),
+                outerRatio: 1,
+                connectedTownBonus: town.connectedTownBonus,
+                manufactoryMultiplier: manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive)
+              });
     const populationGrowthPerMinute =
       !ownerId || !isSettled || !isFed
         ? 0

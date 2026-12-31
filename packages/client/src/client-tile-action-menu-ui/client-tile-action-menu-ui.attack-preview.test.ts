@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { openSingleTileActionMenu } from "./client-tile-action-menu-ui.js";
 import { requestAttackPreviewForTarget } from "../client-queue-logic/client-queue-logic.js";
+import { hideBreakPactSheet, showBreakPactSheet } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import type { Tile, TileMenuView } from "../client-types.js";
 
 const makeMenuEl = (): HTMLDivElement =>
@@ -97,5 +98,24 @@ describe("openSingleTileActionMenu attack preview request", () => {
     expect(state.tileActionMenu.mode).toBe("single");
     expect(state.tileActionMenu.currentTileKey).toBe("5,7");
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+// Regression (fast playtest run 13, pt-oldphone): "Ends outside your reach" stayed up over the next tile's menu.
+describe("openSingleTileActionMenu with a confirm sheet open", () => {
+  it("backs out of the sheet when another tile is opened, and keeps it when the same tile redraws", () => {
+    const state = createInitialState();
+    state.me = "me";
+    const onConfirm = vi.fn(), onCancel = vi.fn();
+    const open = (x: number): void => openSingleTileActionMenu(state, { ...enemyTile(), x }, 100, 120, deps(vi.fn()));
+    open(5);
+    showBreakPactSheet({ title: "Ends outside your reach", subtitle: "", consequences: [], confirmLabel: "Expand anyway", onConfirm, onCancel });
+    open(5);
+    expect(document.querySelector(".break-pact-overlay")).not.toBeNull();
+    open(6);
+    expect(document.querySelector(".break-pact-overlay")).toBeNull();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    hideBreakPactSheet();
   });
 });

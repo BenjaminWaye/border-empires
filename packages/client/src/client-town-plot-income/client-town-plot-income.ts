@@ -4,6 +4,7 @@
 // garrisoned earns nothing. The town screen said only "Fed" next to +0/day,
 // and the blocker sat in a build-plots card cut off on a phone (2026-11-14
 // playtest), so the coin line and the Towns list now name it.
+import { townUpkeepPerDay } from "@border-empires/game-domain";
 import type { Tile } from "../client-types.js";
 
 type TownSupport = Partial<Pick<NonNullable<Tile["town"]>, "isFed" | "supportCurrent" | "supportMax" | "supportInnerCurrent" | "populationTier">>;
@@ -44,5 +45,5 @@ export const townZeroCoinReason = (tile: ZeroCoinTile, nowMs: number = Date.now(
   // Base coin comes from the inner ring (town-support-coin.ts): none garrisoned there earns nothing.
   if (plots && (town.supportInnerCurrent ?? town.supportCurrent) === 0) return plots;
   if (tile.sabotage && tile.sabotage.endsAt > nowMs && tile.sabotage.outputMultiplier <= 0) return "Sabotaged";
-  return undefined;
+  return `No coin building yet · upkeep ${townUpkeepPerDay(town.populationTier)}/day`;
 };

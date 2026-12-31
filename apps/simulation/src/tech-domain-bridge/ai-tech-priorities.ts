@@ -16,6 +16,8 @@ export function currentAiTechPriority(id: string, access: {
   hasCrystalSite: boolean; hasTitaniumSite: boolean; hasUmbriteSite?: boolean;
 }): number {
   let score = AI_TECH_PRIORITIES[id] ?? 0;
+  // No town pays before its first Manufactory, so it comes before food.
+  if (id === "trade") score += 80;
   if ((id === "agriculture" || id === "irrigation") && access.hasFoodSite) score += 45;
   if ((id === "trade" || id === "coinage" || id === "pottery") && access.hasTown) score += 30;
   if ((id === "harborcraft" || id === "navigation") && access.hasDock) score += 35;

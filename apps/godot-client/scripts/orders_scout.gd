@@ -9,6 +9,7 @@ extends Node
 ## session's server clock.
 
 const CARD_MS := 90_000.0
+const READ_MS := 5_000.0  # SCOUT_REPORT_READ_MS
 const OFFER_WINDOW_MS := 3 * 24 * 3_600_000.0
 const OFFER_FILE := "user://explore_offer_since.cfg"
 
@@ -21,6 +22,7 @@ var dock := OrdersScoutDock.new()
 var hud_parts := OrdersScoutHud.new()
 var map := OrdersScoutMap.new()
 var _covered_since := -1.0
+var _screen_was_over := false
 var _clock := 0.0
 var _chip_steps := {}
 var _card_up := false
@@ -80,7 +82,8 @@ func card_up() -> bool:
 ## panel, sheet, full-screen card or blocking overlay over the map.
 func _covered() -> bool:
 	var hud := select.hud
-	if hud._screen != "" or FullscreenCards.showing():
+	var goodbye := hud.get_node_or_null("HudDone") as HudDone
+	if hud._screen != "" or FullscreenCards.showing() or (goodbye != null and goodbye.showing != ""):
 		return true
 	for child in hud.get_children():
 		if child is HudScreens and (child as Control).visible:
@@ -149,8 +152,22 @@ func pill_pressed() -> void:
 	if not air.is_empty() and map.drone.pose_at(air, now):
 		select.orders.fly_to(select.world.index_of(posmod(roundi(map.drone.pose["x"]), select.world.width), posmod(roundi(map.drone.pose["y"]), select.world.height)))
 		return
-	plan.active = true
-	plan.stops.clear()
+	open_plan()
+
+
+## One map pick at a time: a building being placed would take the next tap.
+func _end_other_picks() -> void:
+	select.place.escape()
+	select.many.escape()
+	select.orders.targeting.clear()
+
+
+## A flight plan with no stops yet. One already open keeps its stops.
+func open_plan() -> void:
+	if not plan.active:
+		_end_other_picks()
+		plan.active = true
+		plan.stops.clear()
 	_refresh()
 
 
@@ -239,10 +256,21 @@ func _release_camp_look() -> void:
 	_released_after = landing
 
 
+static func read_already(report: Dictionary, now: float) -> bool:
+	return not report.is_empty() and report.get("viewed") != false and now - float(report.get("at", now)) >= READ_MS
+
+
+## On a phone the report waits for an open tile sheet: it lay over the sheet's
+## title and its ✕ (fast playtest run 16, pt-techtree).
+static func report_waits(covered: bool, phone: bool, sheet_open: bool) -> bool:
+	return covered or (phone and sheet_open)
+
+
 func _refresh() -> void:
 	var now := session.now_ms()
 	var air := plan.flying(flight, now)
 	var covered := _covered()
+	var held := report_waits(covered, select.phone(), tile_sheet_open())
 	var report := state.report
 	if plan.active and not plan.can_plan():
 		plan.cancel()
@@ -250,7 +278,12 @@ func _refresh() -> void:
 		dock.render(now)
 	else:
 		dock.hide()
-	if covered:
+	# One read already goes when the player opens a screen: it came back after every one of them.
+	if covered and not _screen_was_over and read_already(report, _covered_since if _covered_since >= 0.0 else now) and not FullscreenCards.showing():
+		state.report = {}
+		report = {}
+	_screen_was_over = covered
+	if held:
 		if _covered_since < 0.0:
 			_covered_since = now
 	elif _covered_since >= 0.0:
@@ -258,13 +291,13 @@ func _refresh() -> void:
 			report["at"] = float(report["at"]) + now - _covered_since
 		_covered_since = -1.0
 	var card_can_show := not plan.active and air.is_empty()
-	if not report.is_empty() and report.get("viewed") == false and not covered and card_can_show:
+	if not report.is_empty() and report.get("viewed") == false and not held and card_can_show:
 		state.mark_viewed(now)
 	if state.unacked != "" and _live():
 		session.send("SCOUT_REPORT_SEEN", {"id": state.unacked})
 		state.unacked = ""
 	_release_camp_look()
-	_card_up = not covered and card_can_show and not report.is_empty() and now - float(report["at"]) < CARD_MS
+	_card_up = not held and card_can_show and not report.is_empty() and now - float(report["at"]) < CARD_MS
 	if _card_up:
 		hud_parts.show_card(report, chips())
 	else:
@@ -309,10 +342,10 @@ func test_message(step: String, index: int) -> void:
 			var ago := 0.0 if step == "sel_scout_launch" else 9000.0
 			var steps: Array = []
 			for i in 12:
-				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + i * 3000.0})
+				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + i * OrdersScoutPlan.STEP_MS})
 			for i in range(10, -1, -1):
-				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + (22 - i) * 3000.0})
-			body["flight"] = {"launchedAt": now - ago, "landsAt": now - ago + 22 * 3000.0, "targetX": float(x - 11), "targetY": float(y - 5), "turnIndex": 11, "steps": steps, "waypoints": [{"x": float(x - 6), "y": float(y - 3)}, {"x": float(x - 11), "y": float(y - 5)}]}
+				steps.append({"x": float(x - i), "y": float(y - i / 2), "at": now - ago + (22 - i) * OrdersScoutPlan.STEP_MS})
+			body["flight"] = {"launchedAt": now - ago, "landsAt": now - ago + 22 * OrdersScoutPlan.STEP_MS, "targetX": float(x - 11), "targetY": float(y - 5), "turnIndex": 11, "steps": steps, "waypoints": [{"x": float(x - 6), "y": float(y - 3)}, {"x": float(x - 11), "y": float(y - 5)}]}
 			_on_raw("SCOUT_DRONE", body)
 			_on_raw("SCOUT_FINDS", {"launchedAt": now - ago, "finds": [{"kind": "town", "x": float(x - 3), "y": float(y - 1)}, {"kind": "resource", "resource": "FISH", "x": float(x - 4), "y": float(y - 2)}]})
 			# A moment later, so a snapshot 1.5 s on still catches the pill's "+1".

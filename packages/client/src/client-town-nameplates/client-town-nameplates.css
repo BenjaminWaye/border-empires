@@ -150,3 +150,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-town-plate-capture] { animation: none; }
 }
+/* Lying over a tile the guide marks: the mark shows through, and a tap means the ground. */
+.town-plate-aside { opacity: 0.22; }
+.town-plate-aside button { pointer-events: none !important; }

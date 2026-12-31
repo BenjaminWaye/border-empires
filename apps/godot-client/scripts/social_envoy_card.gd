@@ -8,11 +8,29 @@ extends Control
 
 const CREAM := Color("fbf3e6")
 const AMBER := Color("ffd68f")
+## ENVOY_TRUCE_HOURS.
+const TRUCE_HOURS := 12
+## AI_ENVOY_FEALTY_NOTE.
+const FEALTY_NOTE := "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it."
 
 var state: SocialState
 var _card := PanelContainer.new()
 var _box := HudKit.column(10)
 var _shown := ""
+var _accept_label: Label
+## A tap in the card's first moment was meant for what it covered (AI_ENVOY_SETTLE_MS).
+const SETTLE_MS := 700
+var _opened_ms := -SETTLE_MS
+## AI_ENVOY_OATH_CONFIRM: the oath button after its first tap.
+const OATH_CONFIRM := "Swear the oath?"
+var _oath_asked := false
+
+
+## whereHtml (client-ai-envoy-card.ts): roughly which way a House that saw us first lies, or "" (it was seen: Show on map).
+static func direction_text(card: Dictionary, saw_us: Dictionary) -> String:
+	var directions: Variant = saw_us.get("directions")
+	var way: Variant = directions.get(String(card.get("targetPlayerId", ""))) if directions is Dictionary and not (card.get("anchor") is Dictionary) else null
+	return "Somewhere to the %s" % way if way is String and way in ChargeGuide.COMPASS else ""
 
 
 func setup(social: SocialState) -> void:
@@ -41,15 +59,24 @@ func _process(_delta: float) -> void:
 	var id := String(card.get("targetPlayerId", ""))
 	if id == _shown:
 		return
+	# What was lost overnight comes before any demand (the web's notice gate): wait for the report, and while a screen is open.
+	if id != "" and (HudChronicleBadge.briefing_due() or (state.screens != null and bool(state.screens.call("is_open")))):
+		return
 	_shown = id
 	visible = id != ""
 	for child in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
 	if visible:
+		_opened_ms = Time.get_ticks_msec()
+		_oath_asked = false
 		_build(card)
 		_place.call_deferred()
 		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT | CONNECT_DEFERRED)  # again once the wrapped lines have their width
+
+
+func settled() -> bool:
+	return Time.get_ticks_msec() - _opened_ms >= SETTLE_MS
 
 
 func _place() -> void:
@@ -100,12 +127,16 @@ func _action(label: String, cost: String, primary: bool, on_press: Callable, dis
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(name_label)
+	if primary:
+		_accept_label = name_label
 	if cost != "":
 		var cost_label := HudKit.label(cost, HudKit.body_font, 12, Color(ink, 0.85))
 		cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cost_label)
 	button.add_child(row)
-	button.pressed.connect(on_press)
+	button.pressed.connect(func() -> void:
+		if settled():
+			on_press.call())
 	return button
 
 
@@ -139,13 +170,22 @@ func proposal(card: Dictionary) -> Dictionary:
 	if pick == "fealty":
 		fields["fealtyStanding"] = "SWEAR"
 	else:
-		fields["durationHours"] = 12
+		fields["durationHours"] = TRUCE_HOURS
 	var gold := int(floor(float(state.session.player.get("gold", 0))))
-	var out := {"kind": pick, "label": "Swear fealty" if pick == "fealty" else "Accept truce", "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
+	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept %dh truce" % TRUCE_HOURS, "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields, "price": price,
 		"cost": "Free" if price == 0 else ("They pay %s coin" % HudScreenBase.num(-price) if price < 0 else "%s coin" % HudScreenBase.num(price))}
 	if price > gold:
 		out["blocked"] = "Needs %s coin · you have %s coin" % [HudScreenBase.num(price), HudScreenBase.num(gold)]
 	return out
+
+
+## envoyPriceNote (client-ai-envoy-proposal.ts): the coin left, once the price takes the next Manifest out of reach.
+static func price_note(offer: Dictionary, gold: float, manifest_cost: float) -> String:
+	var price := int(offer.get("price", 0))
+	var have := int(floor(gold))
+	if price <= 0 or manifest_cost < 0.0 or have < manifest_cost or have - price >= manifest_cost:
+		return ""
+	return "Leaves %s coin · next Manifest %s coin" % [HudScreenBase.num(have - price), HudScreenBase.num(int(manifest_cost))]
 
 
 func _build(card: Dictionary) -> void:
@@ -166,6 +206,9 @@ func _build(card: Dictionary) -> void:
 	who.add_child(_text(house, 20, CREAM, HudKit.title_font))
 	var noble: Dictionary = card.get("noble", {}) if card.get("noble") is Dictionary else {}
 	who.add_child(_text("%s · %s" % [noble.get("name", ""), noble.get("title", "")] if ai else String(card.get("title", "")), 12, Color(0.94, 0.88, 0.78, 0.78)))
+	var where := direction_text(card, session.houses_saw_us)
+	if where != "":
+		who.add_child(_text(where, 13, AMBER))
 	head.add_child(who)
 	_box.add_child(head)
 	var offer := {}
@@ -181,33 +224,41 @@ func _build(card: Dictionary) -> void:
 				chip.add_child(HudKit.label(String(trait_name), HudKit.body_font, 11, AMBER))
 				traits.add_child(chip)
 		_box.add_child(traits)
+		offer = proposal(card)
 		var speech := PanelContainer.new()
 		var speech_style := HudKit.box(Color(1, 0.84, 0.58, 0.06), Color("c98a2c"), 10, 4)
 		speech_style.set_border_width_all(0)
 		speech_style.border_width_left = 3
 		speech_style.content_margin_left = 12
 		speech.add_theme_stylebox_override("panel", speech_style)
-		speech.add_child(_text("“%s”" % line_for(String(card.get("voice", "TRUCE")), id), 14, CREAM))
-		_box.add_child(speech)
-		offer = proposal(card)
-		var note := String(offer.get("reason", offer.get("blocked", "")))
+		speech.add_child(_text("“%s”" % line_for("TRUCE" if offer["kind"] == "truce" else String(card.get("voice", "TRUCE")), id), 14, CREAM))
+		if asks_nothing(card, offer) and offer["kind"] == "none":
+			speech.queue_free()
+		else:
+			_box.add_child(speech)
+		if offer["kind"] == "fealty":
+			_box.add_child(_text(FEALTY_NOTE, 12, Color(0.94, 0.88, 0.78, 0.86)))
+		var note := String(offer.get("reason", offer.get("blocked", price_note(offer, float(session.player.get("gold", 0)), HudScreenChronicleAway._next_manifest_cost(session)))))
 		if note != "":
 			_box.add_child(_text(note, 12, Color("f2b38a")))
 	var actions := HudKit.column(8)
 	if ai:
 		if String(offer.get("kind", "none")) != "none":
 			actions.add_child(_action(String(offer["label"]), String(offer["cost"]), true, _accept.bind(card, offer), offer.has("blocked")))
-		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED")))
+		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED", not asks_nothing(card, offer))))
 	else:
 		actions.add_child(_action("Write to them", "", true, func() -> void:
 			state.envoy.answer("ACCEPTED")
 			_open(id, "Messages")))
 	actions.add_child(_action("Decide later", "Diplomacy", false, func() -> void: state.envoy.answer("LATER")))
 	_box.add_child(actions)
+	if not (card.get("anchor") is Dictionary):
+		return  # a House that saw us first only gives a direction
 	var map := SocialKit.link("Show on map", func() -> void:
 		var anchor: Dictionary = card.get("anchor", {}) if card.get("anchor") is Dictionary else {}
 		state.envoy.answer("LATER")
 		if session.world != null and anchor.has("x") and state.screens != null and state.screens.get("game") != null:
+			state.screens.get("game").host.hud.hide_tile()  # the open tile sheet covered the place this shows
 			state.screens.get("game").call("fly_to", session.world.index_of(int(anchor["x"]), int(anchor["y"]))))
 	map.add_theme_font_override("font", HudKit.body_font)
 	map.add_theme_font_size_override("font_size", 13)
@@ -216,16 +267,47 @@ func _build(card: Dictionary) -> void:
 	_box.add_child(map)
 
 
+## asksNothing (client-ai-envoy-card.ts): a demanding House that falls back to a truce, or takes no deal.
+static func asks_nothing(card: Dictionary, offer: Dictionary) -> bool:
+	return String(card.get("voice", "")) == "DEMAND" and String(offer.get("kind", "none")) in ["truce", "none"]
+
+
+## An oath binds for a day, so it takes a second tap, with its own settling time (fast playtest run 9, pt-explorer).
+func needs_oath_confirm(offer: Dictionary) -> bool:
+	if String(offer.get("kind", "")) != "fealty" or _oath_asked:
+		return false
+	_oath_asked = true
+	_opened_ms = Time.get_ticks_msec()
+	return true
+
+
 func _accept(card: Dictionary, offer: Dictionary) -> void:
+	if needs_oath_confirm(offer):
+		if _accept_label != null:
+			_accept_label.text = OATH_CONFIRM
+		return
 	var id := String(card.get("targetPlayerId", ""))
 	match String(offer["kind"]):
 		"truce", "fealty":
-			state.session.send(String(offer["type"]), offer["send"])
+			state.note_envoy_accepted(String(offer["kind"]), id)
+			state.session.send(String(offer["type"]), with_counter(offer, id))
 			state.envoy.answer("ACCEPTED")
 		_:
 			state.envoy.answer("ACCEPTED")
 			state.draft = {"treaty": "truce", "hours": 12} if offer["kind"] == "talks" else {"treaty": ""}
 			_open(id, "Deal")
+
+
+## envoyCounters (client-ai-envoy-proposal.ts): the House's own offer still waiting is replaced by these terms;
+## without it the server refuses with "a truce offer is already pending".
+func with_counter(offer: Dictionary, id: String) -> Dictionary:
+	var fields: Dictionary = offer["send"].duplicate(true)
+	var kind := "truce" if offer["kind"] == "truce" else "alliance"
+	var waiting: Variant = state.session.social.get("%sRequests" % kind, [])
+	for request: Variant in waiting if waiting is Array else []:
+		if request is Dictionary and String(request.get("fromPlayerId", "")) == id:
+			fields["counters"] = {"kind": kind, "requestId": String(request.get("id", ""))}
+	return fields
 
 
 func _open(id: String, screen: String) -> void:

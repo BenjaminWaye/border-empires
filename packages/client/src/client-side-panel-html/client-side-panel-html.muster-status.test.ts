@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { trackerNeeds } from "../client-hud-v2/client-hud-v2-tracker.js";
 import { musterFightIsClaim, musterStatusText } from "./client-side-panel-html.js";
 
 const flag = { mode: "ADVANCE" as const, amount: 30, x: 5, y: 6 };
@@ -33,6 +34,12 @@ describe("musterStatusText unfundable target", () => {
 
 // First-15 round 2 (Priya): a march whose next step was being fought over read "No target within range".
 describe("march waiting on a fight", () => {
+  // Fast playtest run 15 (pt-warlord): "No target within range" seconds after a march order.
+  it("says a march is being planned, never that it has no target", () => {
+    const now = Date.now();
+    expect(musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 2_000, noTargetInRange: true }, now)).toBe("Planning the march to (570, 288) — 2s.");
+  });
+
   it("names the fight it is waiting for", () => {
     const now = Date.now();
     const text = musterStatusText({ ...flag, mode: "MARCH", targetX: 570, targetY: 288, nextActionAt: now + 12_000, blockedByFight: { x: 557, y: 301 } }, now);
@@ -40,10 +47,24 @@ describe("march waiting on a fight", () => {
   });
 });
 
+// Fast playtest run 15: a march said "stalled, no target in range" between steps and "Fighting nearby" over empty land.
+describe("march between steps", () => {
+  const march = { ...flag, mode: "MARCH" as const, targetX: 42, targetY: 264, noTargetInRange: true };
+  it("is on its way, not stalled or fighting", () => {
+    const now = Date.now();
+    expect(musterStatusText({ ...march, nextActionAt: now + 5_000 }, now)).toBe("Planning the march to (42, 264) — 5s.");
+    expect(musterStatusText({ ...march, inFlight: true })).toBe("Marching toward (42, 264).");
+    expect(trackerNeeds({ afcReady: 0, manpowerCap: 1200, flags: [march] })).toEqual([]);
+  });
+  it("still lists an idle Take towns flag, and says what it lacks", () => {
+    expect(trackerNeeds({ afcReady: 0, manpowerCap: 1200, flags: [{ ...flag, focus: "TOWNS", noTargetInRange: true }] })).toMatchObject([{ sub: "No enemy town in range" }]);
+  });
+});
+
 describe("march that stopped for want of a route", () => {
   it("says why the flag is back on Hold", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", amount: 519, marchStopped: { x: 410, y: 300, at: 0 } })).toBe(
-      "Holding 519 manpower. The march on (410, 300) stopped: no land route from here. Clear returns the manpower."
+      "Holding 519 manpower. No route to (410, 300)."
     );
   });
 });
@@ -51,7 +72,7 @@ describe("march that stopped for want of a route", () => {
 describe("flag awaiting orders", () => {
   it("says the flag is waiting and still holding manpower", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", amount: 80.6, awaitingOrders: { at: 0, x: 7, y: 6 } })).toBe(
-      "Awaiting orders. Holding 80 manpower; Clear returns it."
+      "Awaiting orders. Holding 80 manpower."
     );
   });
 });

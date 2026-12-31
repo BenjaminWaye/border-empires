@@ -3,14 +3,14 @@
 // 640x320 world at ~3 tiles per pixel, and the minimap then crops it to the explored area (50+ tiles
 // across), so early on a few dozen base pixels were blown up into blobs and territory was 1px specks.
 //
-// With fog on, every non-black pixel on the minimap is a tile in state.tiles, which carries its terrain:
-// no worldgen is needed, so the cost is one pass over known tiles. Each tile is a crisp square; owned
+// With fog on, a non-black pixel is a tile in state.tiles, which carries its terrain, or explored ground this
+// session holds no tile for (rememberedTerrainAt): one pass over known tiles and one over the frame. Each tile is a crisp square; owned
 // tiles get their owner's tint and a solid edge where the owner changes; fogged tiles are dimmed and
 // unexplored ground stays black. With fog off (map reveal) the caller keeps the whole-world base.
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { unwrapIntoBox } from "./client-minimap-view-box.js";
-import { isMiniMapAlliedTile, miniMapTintsOwner } from "./client-minimap-known-territory.js";
+import { isMiniMapAlliedTile, isMiniMapRememberedRival, miniMapTintsOwner } from "./client-minimap-known-territory.js";
 import type { Tile } from "../client-types.js";
 
 export type MiniMapBox = { x0: number; y0: number; w: number; h: number };
@@ -22,11 +22,15 @@ export type MiniMapTileLayerDeps = {
   overlayColor: (ownerId: string) => string;
   tileVisibilityStateAt: (x: number, y: number, tile?: Tile) => "visible" | "fogged" | "unexplored";
   withAlpha: (hex: string, alpha: number) => string;
+  /** Terrain of explored ground with no tile in `tiles` (client-remembered-terrain.ts); drawn dimmed, like fog. */
+  rememberedTerrainAt?: (x: number, y: number) => Tile["terrain"] | undefined;
   /** The Resources lens (client-resource-lens.ts): undefined while off, else a resource colour or null for no paint. */
   lensTileColor?: (tile: Tile) => string | null | undefined;
   /** The viewer's allies: their known land is tinted even under fog (client-minimap-known-territory.ts). */
-  alliedOwnerIds?: ReadonlySet<string>;
+  alliedOwnerIds?: ReadonlySet<string> | undefined;
 };
+
+const FOGGED_SHADE = "rgba(0,0,0,0.62)";
 
 export type TileRect = { x: number; y: number; w: number; h: number };
 
@@ -58,6 +62,22 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
     if (at) shown.push({ tile, r: miniMapTileRect(at.x, at.y, box, w, h) });
   }
 
+  if (deps.rememberedTerrainAt) {
+    // Yesterday's charting: missing from the map after a reload until each tile came back in sight (run 5, pt-explorer).
+    for (let by = Math.floor(box.y0); by < box.y0 + box.h; by += 1) {
+      for (let bx = Math.floor(box.x0); bx < box.x0 + box.w; bx += 1) {
+        const x = unwrapIntoBox(bx, 0, WORLD_WIDTH);
+        const y = unwrapIntoBox(by, 0, WORLD_HEIGHT);
+        const terrain = deps.rememberedTerrainAt(x, y);
+        if (!terrain) continue;
+        const r = miniMapTileRect(bx, by, box, w, h);
+        cctx.fillStyle = deps.terrainColorAt(x, y, terrain);
+        cctx.fillRect(r.x, r.y, r.w, r.h);
+        cctx.fillStyle = FOGGED_SHADE;
+        cctx.fillRect(r.x, r.y, r.w, r.h);
+      }
+    }
+  }
   for (const { tile, r } of shown) {
     cctx.fillStyle = deps.terrainColorAt(tile.x, tile.y, tile.terrain);
     cctx.fillRect(r.x, r.y, r.w, r.h);
@@ -68,7 +88,6 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
     const lensColor = deps.lensTileColor?.(tile);
     if (lensColor === null) continue;
     if (lensColor) {
-      if (tile.fogged) continue;
       cctx.fillStyle = lensColor;
       cctx.fillRect(r.x, r.y, r.w, r.h);
       continue;
@@ -92,8 +111,36 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
   for (const { tile, r } of shown) {
     const vis = deps.tileVisibilityStateAt(tile.x, tile.y, tile);
     if (vis === "visible" || isMiniMapAlliedTile(tile, deps.alliedOwnerIds)) continue;
-    cctx.fillStyle = vis === "unexplored" ? "#000000" : "rgba(0,0,0,0.62)";
+    cctx.fillStyle = vis === "unexplored" ? "#000000" : FOGGED_SHADE;
     cctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+};
+
+/**
+ * Another House's garrisoned land out of sight, in its colour with an outline, over the dimmed ground: the overview
+ * showed only the player's own land once the drone was gone (fast playtest run 15, pt-oldphone).
+ */
+export const drawMiniMapRememberedRivals = (
+  cctx: CanvasRenderingContext2D, box: MiniMapBox, w: number, h: number,
+  deps: Pick<MiniMapTileLayerDeps, "tiles" | "keyFor" | "overlayColor" | "withAlpha" | "alliedOwnerIds"> & { me: string | undefined }
+): void => {
+  const border = miniMapBorderPx(w / box.w);
+  for (const tile of deps.tiles.values()) {
+    if (!isMiniMapRememberedRival(tile, deps.me, deps.alliedOwnerIds)) continue;
+    const at = miniMapBoxPoint(tile.x, tile.y, box);
+    if (!at) continue;
+    const r = miniMapTileRect(at.x, at.y, box, w, h);
+    const color = deps.overlayColor(tile.ownerId!);
+    cctx.fillStyle = deps.withAlpha(color, border === 0 ? 0.7 : 0.4);
+    cctx.fillRect(r.x, r.y, r.w, r.h);
+    if (border === 0) continue;
+    const other = (dx: number, dy: number): boolean =>
+      deps.tiles.get(deps.keyFor(unwrapIntoBox(tile.x + dx, 0, WORLD_WIDTH), unwrapIntoBox(tile.y + dy, 0, WORLD_HEIGHT)))?.ownerId !== tile.ownerId;
+    cctx.fillStyle = color;
+    if (other(0, -1)) cctx.fillRect(r.x, r.y, r.w, border);
+    if (other(0, 1)) cctx.fillRect(r.x, r.y + r.h - border, r.w, border);
+    if (other(-1, 0)) cctx.fillRect(r.x, r.y, border, r.h);
+    if (other(1, 0)) cctx.fillRect(r.x + r.w - border, r.y, border, r.h);
   }
 };
 

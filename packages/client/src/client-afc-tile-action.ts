@@ -1,5 +1,5 @@
 import type { Tile } from "./client-types.js";
-export { afcArmTapMenuOptions, ownAfcFootprintTapTarget } from "./client-afc-footprint-tap/client-afc-footprint-tap.js";
+export { afcArmTapMenuOptions, landmarkFootprintTapTarget } from "./client-afc-footprint-tap/client-afc-footprint-tap.js";
 
 type AfcClientCommand =
   | { type: "REDEPLOY_AFC_MODULE"; x: number; y: number; techId: string }

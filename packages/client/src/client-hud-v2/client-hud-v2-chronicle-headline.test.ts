@@ -3,6 +3,8 @@
 import type { PersonalActivityCard, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import { chronicleHeadlineHtml, chronicleHeadlineLines, chronicleHeadlineTally, type ChronicleHeadlineInput } from "./client-hud-v2-chronicle-headline.js";
+import type { Tile } from "../client-types.js";
+import { openMarches } from "./client-hud-v2-chronicle-open-marches.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
 
 const timeline = (cards: PersonalActivityCard[], extra: Partial<PersonalActivityTimeline> = {}, summary: Partial<PersonalActivityTimeline["summary"]> = {}): PersonalActivityTimeline => ({
@@ -87,6 +89,99 @@ describe("Chronicle headline", () => {
     expect(html).not.toContain("Since you left");
   });
 
+  // docs/activity-dashboard-plan.md §4.2: a truncated report must not read as the whole absence.
+  it("says it covers the last 36 hours, and how long the player was away, after a longer absence", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const card: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "t", occurredAt: now - hour, direction: "GAINED", counterpartyPlayerId: undefined, tileCount: 3, x: 1, y: 1 };
+    const t = timeline([card], { from: now - 36 * hour, to: now }, { tilesClaimed: 3 });
+    const back = { elapsedMs: 75 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const heading = (extra: Partial<ChronicleHeadlineInput>): string => /v2c-headline-h">([^<]*)</.exec(chronicleHeadlineHtml(input(t, extra)))![1]!;
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: back })).toBe("You were away 3d 3h");
+    const land = { tilesBefore: 140, tilesNow: 96, townsBefore: 5, townsNow: 5, takenBy: [] };
+    const long = chronicleHeadlineHtml(input(t, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }));
+    expect([...long.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""))).toEqual(["Since you left: land 140 → 96 tiles.", "Last 36 hours:", "Gained 3 tiles."]);
+    const quiet = timeline([], { from: now - 36 * hour, to: now });
+    expect(chronicleHeadlineHtml(input(quiet, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }))).toContain("v2c-headline-loss");
+    // Kept playing without opening the Chronicle: not away, but the report is still cut short.
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 36 hours only · last looked 3d 4h ago");
+    expect(heading({ awaySince: 0 })).toBe("Last 36 hours only");
+    expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 5 * hour } })).toBe("Since you last looked");
+  });
+
+  // Fast playtest run 9, pt-explorer: "+439 tiles" was the evening's own work, over a night that had lost 115.
+  it("counts from when the player left after a night away, not from their last look", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const flip = (id: string, at: number, direction: "GAINED" | "LOST", tileCount: number): PersonalActivityCard => ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt: at, direction, counterpartyPlayerId: undefined, tileCount, x: 1, y: 1 });
+    const t = timeline([flip("evening", now - 23 * hour, "GAINED", 439), flip("night", now - 5 * hour, "LOST", 115)], { from: now - 36 * hour, to: now });
+    const said = (elapsedMs: number): string => chronicleHeadlineHtml(input(t, { awaySince: now - 24 * hour, welcomeBack: { elapsedMs, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now } })).replace(/<[^>]*>/g, "");
+    expect(said(22 * hour)).toBe("While you were awayLost 115 tiles.");
+    // A short break is not a night: everything since the last look still counts.
+    expect(said(hour)).toBe("Since you last lookedGained 439 tiles.Lost 115 tiles.");
+  });
+
+  // PR 3424 review: "Last 36 hours only … Nobody attacked you." over 115 tiles lost 30 hours ago.
+  it("says it covers the night away, however long ago the player last looked", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const lost: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "l", occurredAt: now - 30 * hour, direction: "LOST", counterpartyPlayerId: undefined, tileCount: 115, x: 1, y: 1 };
+    const t = timeline([lost], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 10, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    for (const awaySince of [now - 40 * hour, 0]) {
+      const html = chronicleHeadlineHtml(input(t, { awaySince, welcomeBack: back }));
+      expect(html).toContain(">While you were away<");
+      expect(html).not.toContain("hours only");
+    }
+  });
+
+  it("leaves out what the player did after coming back, in the headline and the lifted rows", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const at = now - hour / 2;
+    const flip = (id: string, occurredAt: number, tileCount: number): PersonalActivityCard => ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt, direction: "GAINED", counterpartyPlayerId: undefined, tileCount, x: 1, y: 1 });
+    const t = timeline([flip("evening", now - 24 * hour, 439), flip("night", now - 5 * hour, 7), flip("back", now - hour / 4, 50)], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at };
+    expect(chronicleHeadlineHtml(input(t, { awaySince: now - 25 * hour, welcomeBack: back })).replace(/<[^>]*>/g, "")).toBe("While you were awayGained 7 tiles.");
+    const html = chronicleHtml({
+      me: "me", timeline: t, loading: false, error: undefined, rivalFilter: "", selectedId: undefined,
+      nameOf: names, colorOf: () => undefined, techName: () => undefined, nowMs: now, awaySince: now - 25 * hour, awayUntil: at, welcomeBack: back
+    });
+    const lifted = html.slice(html.indexOf("YOUR RESULTS WHILE YOU WERE AWAY")).split('class="v2c-day')[0]!;
+    expect(html).toContain("YOUR RESULTS WHILE YOU WERE AWAY");
+    expect(lifted).toContain("7 tiles");
+    expect(lifted).not.toContain("50 tiles");
+    expect(lifted).not.toContain("439 tiles");
+  });
+
+  // Fast playtest run 9, pt-techtree: could now afford the Manifest they came back for, and nothing said so.
+  it("says when the coin earned while away reached the next Manifest", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const back = { elapsedMs: 22 * hour, goldEarned: 95, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const said = (gold: number, cost: number | undefined): string =>
+      chronicleHeadlineHtml(input(timeline([], { from: now - 36 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: back, manifest: { gold, cost } }));
+    expect(said(185, 170)).toContain("Coin now covers the next Manifest.");
+    expect(said(185, 80)).not.toContain("Coin now covers");
+    expect(said(150, 170)).not.toContain("Coin now covers");
+    expect(said(185, undefined)).not.toContain("Coin now covers");
+  });
+
+  // Fast playtest run 6, pt-grandparent: nothing said that a quiet night had been quiet.
+  it("says nobody attacked after a quiet night away, never after a fight or a loss", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const back = { elapsedMs: 22 * hour, goldEarned: 92, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const said = (cards: PersonalActivityCard[], elapsedMs = back.elapsedMs): string =>
+      chronicleHeadlineHtml(input(timeline(cards, { from: now - 36 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: { ...back, elapsedMs } }));
+    expect(said([])).toContain("Away 22h: +92 coin.");
+    expect(said([])).toContain("Nobody attacked you.");
+    expect(said([townLost("t", now - hour)])).not.toContain("Nobody attacked");
+    expect(said([{ kind: "COMBAT", id: "c", occurredAt: now - hour, attackerId: "konrad", defenderId: "me", attackerWon: false, manpowerLoss: 5, x: 6, y: 6, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: true }])).not.toContain("Nobody attacked");
+    expect(said([], 2 * hour)).not.toContain("Nobody attacked");
+    expect(said([], 40 * hour)).not.toContain("Nobody attacked");
+  });
+
   // Truce endings moved to the "While you were away" block (client-hud-v2-chronicle-away-diplomacy.ts).
   it("leaves truce news to the away block, and says gains alone", () => {
     const t = timeline([
@@ -115,5 +210,46 @@ describe("Chronicle headline", () => {
     expect(html.indexOf("v2c-list")).toBeGreaterThan(-1);
     expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-headline"));
     expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-summary"));
+  });
+
+  // Fast playtest run 9: a taken camp was "1 tile" (pt-oldphone), and a march that stalled overnight was not mentioned (pt-predator).
+  it("leads with a camp taken, names the one town gained, and says which march fell short and what the attacks cost", () => {
+    const fight = { attackerId: "me", attackerWon: true, x: 6, y: 6, pillagedGold: 10, defenderGoldLoss: 0 };
+    const t = timeline([
+      { kind: "COMBAT", id: "camp", occurredAt: 600, defenderId: "barbarian-1", manpowerLoss: 240, targetWasSettled: true, ...fight },
+      { kind: "COMBAT", id: "camp-land", occurredAt: 590, defenderId: "barbarian-1", manpowerLoss: 20, targetWasSettled: false, ...fight },
+      { kind: "COMBAT_GROUP", id: "push", occurredAt: 620, role: "ATTACKER", counterpartyPlayerId: "konrad", attempts: 9, captures: 8, originsSeized: 0, manpowerLoss: 1_265, pillagedGold: 0, defenderGoldLoss: 0, x: 5, y: 5 },
+      { ...townLost("town", 640), kind: "TOWN_CAPTURED", townName: "Aelmere Rise" } as PersonalActivityCard,
+      { kind: "TERRITORY_FLIP_GROUP", id: "l", occurredAt: 630, direction: "LOST", counterpartyPlayerId: "konrad", tileCount: 2, x: 5, y: 5 }
+    ]);
+    const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 354, y: 230, name: "Thalanrielglen", tilesShort: 3 }] }));
+    expect([...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""))).toEqual([
+      "Took an Insurgent camp · gained 10 tiles and Aelmere Rise.",
+      "March on Thalanrielglen: 3 tiles short · 1,525 manpower spent on all attacks.",
+      "Lost 2 tiles."
+    ]);
+    expect(html).toContain("data-v2-headline-cards=\"[&quot;camp&quot;]\"");
+    expect(html).toContain('data-v2-headline-at data-x="354" data-y="230"');
+  });
+
+  it("lists only marches ordered before this visit whose target is not taken", () => {
+    const tile = (x: number, extra: Partial<Tile> = {}): Tile => ({ x, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", ...extra });
+    const march = (targetX: number, setAt: number, ownerId = "me"): NonNullable<Tile["muster"]> => ({ ownerId, amount: 0, mode: "MARCH", targetX, targetY: 5, setAt, updatedAt: setAt });
+    const map = (...tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((at) => [`${at.x},${at.y}`, at]));
+    const town = tile(20, { ownerId: "konrad", town: { name: "Aelmere Rise" } as NonNullable<Tile["town"]> });
+    const camp = tile(14, { ownerId: "barbarian-1" });
+    const found = openMarches(map(tile(10, { muster: march(20, 100) }), tile(11, { muster: march(14, 100) }), tile(12, { muster: march(40, 900) }), tile(9, { muster: march(12, 100) }), tile(30, { ownerId: "maren", muster: march(50, 100, "maren") }), town, camp), "me", 500, 200);
+    expect(found).toEqual([{ x: 14, y: 5, name: "the Insurgent camp", tilesShort: 2 }, { x: 20, y: 5, name: "Aelmere Rise", tilesShort: 8 }]);
+    // The simulation puts a march with no route left back on Hold: it is the one that did fall short.
+    const stopped = (at: number): Tile => tile(10, { muster: { ownerId: "me", amount: 0, mode: "HOLD", marchStopped: { x: 20, y: 5, at }, setAt: 100, updatedAt: at } });
+    expect(openMarches(map(stopped(300), town), "me", 500, 200)).toEqual([{ x: 20, y: 5, name: "Aelmere Rise", tilesShort: 10 }]);
+    expect(openMarches(map(stopped(150), town), "me", 500, 200)).toEqual([]);
+  });
+
+  it("keeps the alarm colour when a march is under way and the rest is loss", () => {
+    const t = timeline([townLost("a", 700)], {}, { tilesLost: 3, townsLost: 1 });
+    const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 1, y: 1, name: "Thalanrielglen", tilesShort: 3 }] }));
+    expect(html).toContain("March on");
+    expect(html).toContain("v2c-headline-loss");
   });
 });

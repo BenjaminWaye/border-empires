@@ -23,7 +23,7 @@ export const RELIC_SIGNAL_TITLE = "Relic signal";
 
 /** Behind the card's "?": what a relic is (docs/lore/galactic-lore.md, Surviving relic installations). */
 export const RELIC_EXPLAINER =
-  "An old Concordance installation, dormant until a House garrisons it. Running, it gives its holder a lasting bonus. Capture and garrison it to take it over.";
+  "Garrison it for a lasting bonus.";
 
 /** The plate for one hint, or none: survey signatures keep their own marks, and a transponder already on the map needs none. */
 export const relicSitePlateFor = (
@@ -72,6 +72,23 @@ export const edgeTabPoint = (
   const scaleY = dy !== 0 ? (bottom - top) / 2 / Math.abs(dy) : Infinity;
   const scale = Math.min(scaleX, scaleY, 1);
   return { x: cx + dx * scale, y: cy + dy * scale, angle: Math.atan2(dy, dx) };
+};
+
+/**
+ * Top of a site's card (CSS px): above its plate where that clears the resource bar, else below it, and never
+ * under the buttons and nav bar at the foot. It opened under the top bar and the Victory race, unreadable and
+ * with nothing to close it by (fast playtest run 5, pt-warlord).
+ */
+export const relicCardTop = (
+  plate: { top: number; bottom: number; edge: boolean },
+  cardHeight: number,
+  height: number,
+  insets: ScreenInsets
+): number => {
+  const above = plate.top - cardHeight - 8;
+  // An edge tab in the upper half opens downwards: the Next strip and the Victory race sit below the resource bar.
+  const roomAbove = above >= insets.top && !(plate.edge && plate.top < height / 2);
+  return roomAbove ? above : Math.max(insets.top, Math.min(height - insets.bottom - cardHeight, plate.bottom + 8));
 };
 
 /**

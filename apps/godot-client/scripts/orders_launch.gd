@@ -13,7 +13,6 @@ const CERTAIN_WIN_CHANCE := 0.9995
 const PREVIEW_KEEPALIVE_S := 2.5
 ## NEARBY_WAR_RADIUS / NEARBY_WAR_PAUSE_MS (1 h).
 const NEARBY_WAR_RADIUS := 10
-const MUSTER_BASE_RATE_PER_MIN := 180.0
 const FILL_WHILE_ATTACKABLE := "can be attacked while filling"
 
 var orders: Orders
@@ -24,6 +23,8 @@ var gate: OrdersAttackGate
 var previews := {}
 ## The targets of the open sheet, kept fresh while it is up.
 var _watched: Array = []
+## Targets that had a launch tile when the sheet opened (launchLandWatch).
+var _reachable: Array = []
 ## target index -> when its last preview was asked for (ms).
 var _asked := {}
 var _clock := 0.0
@@ -102,7 +103,8 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 	for target: int in enemy:
 		_request(target)
 	_watched = enemy
-	var launch := func() -> void: _queue_and_report(enemy)
+	_reachable = enemy.filter(func(target: int) -> bool: return origin_for(target) >= 0)
+	var launch := func(effort := 1.0) -> void: _queue_and_report(enemy, effort)
 	if eligible.is_empty():
 		for target: int in enemy:
 			gate.commits.erase(target)
@@ -137,7 +139,7 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 			var chosen: Dictionary = at_preset.call(p)
 			for tile: int in chosen:
 				gate.set_commit(tile, int(chosen[tile]))
-			launch.call(),
+			launch.call(float(mults.get(p, 1.0))),
 	})
 
 
@@ -156,6 +158,9 @@ func single_options(tile: int, launch: Callable) -> Dictionary:
 
 
 func _open_sheet(battle: bool, focus: int, options: Dictionary) -> void:
+	var offer := SocialTruceOffers.attack_ends(session, _watched)
+	if offer != "":
+		options["subtitle"] = offer
 	orders.effort.open(options)
 	if battle:
 		orders.battle_screen.open_preview(focus)
@@ -166,17 +171,18 @@ func _launch_title(scope: String, count: int) -> String:
 
 
 ## queueAndReport: every target goes through the muster gate.
-func _queue_and_report(enemy: Array) -> void:
-	var queued := 0
+func _queue_and_report(enemy: Array, effort := 1.0) -> void:
+	var sent: Array = []
 	for target: int in enemy:
 		var from := origin_for(target)
 		if from < 0:
 			continue
 		gate.launch(from, target)
-		queued += 1
-	if queued > 0:
-		var skipped := enemy.size() - queued
-		gate._feed("Queued %d attacks%s." % [queued, " (%d unreachable)" % skipped if skipped > 0 else ""], enemy[0])  # info: feed only
+		sent.append(target)
+	if not sent.is_empty():
+		orders.region.follow(enemy, sent, effort)
+		var skipped := enemy.size() - sent.size()
+		gate._feed("Queued %d attacks%s." % [sent.size(), " (%d more once you reach them)" % skipped if skipped > 0 else ""], enemy[0])  # info: feed only
 	else:
 		session._note("Attack failed · No bordering origin tile or linked dock", "combat", enemy[0])
 
@@ -243,8 +249,11 @@ func _weakest_text(targets: Array, commits: Dictionary) -> String:
 	var weakest := _weakest(targets, commits)
 	if weakest.is_empty():
 		return "Calculating win chance..." if _pending(targets) > 0 else ""
-	var loading := " · %d more loading" % _pending(targets) if _pending(targets) > 0 else ""
-	return "Lowest win %d%% at %s%s" % [int(round(float(weakest["chance"]) * 100.0)), orders.state.at(int(weakest["tile"])), loading]
+	var at := "%d%% at %s" % [int(round(float(weakest["chance"]) * 100.0)), orders.state.at(int(weakest["tile"]))]
+	var unknown := _pending(targets)
+	if unknown > 0:
+		return "%d %s not known yet · lowest win so far %s" % [unknown, "tile" if unknown == 1 else "tiles", at]
+	return "Lowest win %s" % at
 
 
 func _weakest(targets: Array, commits: Dictionary) -> Dictionary:
@@ -265,17 +274,38 @@ func _integrity_line(target: int) -> String:
 	return MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), [Vector2i(target % world.width, target / world.width)])
 
 
-## sheetNoteLines: spend, nearby-war growth, launch-tile risk, flag fill, what the flag holds, Integrity.
+## attackSheetNotes: the price and whose reach the land is in, then warnings, then flag fill, what it holds and town growth.
 func _notes(targets: Array, commits: Dictionary, integrity := "") -> String:
-	var lines: Array = [_spend_line(targets, commits), _growth_line(targets)]
 	var weakest := _weakest(targets, commits)
 	var risky: int = int(weakest.get("tile", targets[0]))
-	lines.append(_risk_line(risky, float(weakest.get("chance", -1.0))))
 	var commit := int(commits.get(risky, gate.floor_for(risky)))
-	lines.append(_fill_line(risky, commit))
-	lines.append(_holds_line(risky, commit))
-	lines.append(integrity)
-	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+	var strikes := targets.map(func(target: int) -> Dictionary: return {"target": target, "from": origin_for(target), "commit": int(commits.get(target, gate.floor_for(target)))})
+	var lost := _lost_land_line()
+	return AttackSheetNotes.compose(
+		[_spend_line(targets, commits), AttackSheetNotes.reach_line(session, targets.map(session.tile))],
+		[lost, _shortfall_line(targets, commits) if targets.size() > 1 else "", _risk_line(risky, float(weakest.get("chance", -1.0))) if lost == "" else "", AttackSheetNotes.drain_line(gate, session, world.width, strikes), integrity],
+		[_fill_line(risky, commit), _holds_line(risky, commit), AttackSheetNotes.camp_line(session, targets), _growth_line(targets)])
+
+
+## launchLandWatch: a counter-attack took the last tile this attack could start from.
+func _lost_land_line() -> String:
+	if _reachable.is_empty() or _reachable.any(func(target: int) -> bool: return origin_for(target) >= 0):
+		return ""
+	return "Out of reach: no land of yours left to attack from"
+
+
+## attackShortfallLine: more than the pool and the flags hold together.
+func _shortfall_line(targets: Array, commits: Dictionary) -> String:
+	var need := 0
+	for target: int in targets:
+		need += maxi(0, int(commits.get(target, gate.floor_for(target))))
+	var held := 0.0
+	for flag: int in orders.state.own_flags():
+		held += float(session.tile(flag).get("muster", {}).get("amount", 0))
+	var on_hand := int(float(session.player.get("manpower", 0))) + int(held)
+	if need <= on_hand:
+		return ""
+	return "%s %d MP · may stop short" % ["Pool and flags hold" if held >= 1.0 else "Pool holds", on_hand]
 
 
 ## attackSpendLine.
@@ -331,10 +361,7 @@ func _risk_line(target: int, chance: float) -> String:
 		return ""
 	var from := origin_for(target)
 	if from >= 0:
-		var fort: Variant = session.tile(from).get("fort")
-		if fort is Dictionary and String(fort.get("status", "")) == "active" and float(fort.get("disabledUntil", 0)) <= session.now_ms():
-			return ""
-		return "If beaten back, you lose %s · a fort there prevents it" % orders.state.at(from)
+		return MarchStakes.attack_line(session.self_id, session.tile(from), orders.state.at(from), orders.select.confirm.building_name, session.now_ms())
 	return "If beaten back, you lose the launch tile · a fort there prevents it"
 
 
@@ -346,10 +373,11 @@ func _fill_line(target: int, commit: int) -> String:
 	var flags := orders.state.own_flags().size()
 	var reused := gate.owned_near(from, target)
 	var shortfall := commit
-	var rate := MUSTER_BASE_RATE_PER_MIN / float(flags + 1)
+	var base := MarchNotes.base_rate(float(session.player.get("manpowerCap", 0)), float(session.player.get("manpower", 0)))
+	var rate := base / float(flags + 1)
 	if not reused.is_empty():
 		var muster: Dictionary = session.tile(int(reused["flag"])).get("muster", {})
-		rate = MusterFill.attack_rate(muster, flags)
+		rate = MusterFill.attack_rate(muster, flags, base)
 		shortfall = commit - gate.available_at(int(reused["flag"]))
 	if shortfall <= 0:
 		return ""

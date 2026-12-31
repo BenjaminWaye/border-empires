@@ -5,9 +5,10 @@
 //   2. expand to the nearest known grain or fish inside your reach (where you can garrison it);
 //   3. outside your reach, a Relay Beacon toward it (owner call 2026-11-20), placement starting nearest it;
 //   4. with no food known nearby, send the scout drone from your AFC;
-//   5. queue Farm Plots in the closest town with free plots (300 MP, +1 FOOD each).
+//   5. a Hydrogarden on grain you already garrison (160 MP, +2 FOOD), once Hyperfeed Seedstock is commissioned;
+//   6. queue Farm Plots in the closest town with free plots (300 MP, +1 FOOD each).
 // Guidance only: rows 1, 2 and 4 focus a tile whose own menu has the action; row 3 opens the normal beacon
-// placement; row 5 queues through the normal build path (client-hud-v2-food-plots.ts), which waits for a
+// placement; rows 5 and 6 queue through the normal build path (client-hud-v2-food-plots.ts), which waits for a
 // Dev slot and is checked again by the server.
 import {
   AGRICULTURE_FISH_FOOD_SLOT_BONUS,
@@ -15,7 +16,8 @@ import {
   FARM_PLOT_FOOD_SLOT_SUPPLY,
   FARM_PLOT_UPGRADE_TECH_ID,
   garrisonBlockedByReach,
-  structureCostDefinition
+  structureCostDefinition,
+  TILE_SLOT_BOOST_STRUCTURES
 } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -46,6 +48,12 @@ export type FoodScan = {
   afc?: Site;
   /** Closest town of yours with free plots a Farm Plot can take. */
   plotTown?: Site & { name?: string; free: number };
+  /** Nearest garrisoned grain of yours with nothing built on it. */
+  gardenSite?: Site;
+  /** Your Hydrogardens under construction. */
+  gardensBuilding?: number;
+  /** Your Farm Plots under construction. */
+  plotsBuilding?: number;
 };
 
 export type FoodShortage = FoodScan & {
@@ -58,6 +66,14 @@ export type FoodShortage = FoodScan & {
    * the tile action is disabled below its manpower cost, so nothing could be queued.
    */
   plotsToQueue: number;
+  /** Farm Plots queued or building: each covers one FOOD of the shortage once it stands. */
+  plotsComing: number;
+  /** Hydrogardens queued or building: each covers HYDROGARDEN_BOOST FOOD of the shortage once it stands. */
+  gardensComing: number;
+  /** Manpower for one Hydrogarden for this player. */
+  gardenCost: number;
+  /** The manpower for a Hydrogarden is in hand. */
+  gardenReady: boolean;
   /** Hyperfeed Seedstock commissioned: a Farm Plot upgrades to a Hydrogarden Plot, and grain takes a Hydrogarden. */
   hyperfeed: boolean;
   /** A Relay Beacon can be placed now: its MP in hand, a tile passes the build rule and a FOOD slot is free when it needs one. */
@@ -92,6 +108,9 @@ export const nearestFarmPlotTown = (
   return undefined;
 };
 
+/** Anything already standing or going up on the tile keeps a Hydrogarden off it. */
+const tileHasBuilding = (t: Tile): boolean => Boolean(t.economicStructure || t.fort || t.observatory || t.siegeBattery || t.town || t.dockId || t.afc);
+
 /** One pass over the known tiles; the candidate nearest home wins. */
 export const scanFoodSources = (state: ClientState): FoodScan => {
   const me = state.me;
@@ -102,6 +121,9 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
   const busy = inProgressKeys(state);
   let garrison: Tile | undefined;
   let garrisonCount = 0;
+  let plotsBuilding = 0;
+  let gardenSite: Tile | undefined;
+  let gardensBuilding = 0;
   let expand: Tile | undefined;
   let outside: Tile | undefined;
   const reach = resolveMyReachCached(state);
@@ -117,6 +139,9 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
           garrisonCount += 1;
           garrison = nearer(garrison, tile);
         }
+      } else if (tile.resource === "FARM" && tile.ownerId === me && tile.ownershipState === "SETTLED") {
+        if (tile.economicStructure?.type === "HYDROGARDEN" && tile.economicStructure.status === "under_construction") gardensBuilding += 1;
+        else if (!tileHasBuilding(tile) && !tile.optimisticPending && !busy.has(`${tile.x},${tile.y}`)) gardenSite = nearer(gardenSite, tile);
       } else if (!tile.ownerId && distance(tile) <= FOOD_NEARBY_TILES) {
         if (reach.has(`${tile.x},${tile.y}`)) expand = nearer(expand, tile);
         else outside = nearer(outside, tile);
@@ -124,6 +149,8 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
     }
     if (tile.afc?.ownerId === me && tile.afc.status === "active") afc = nearer(afc, tile);
     if (isFarmPlotTown(tile, me)) towns.push(tile);
+    const plot = tile.economicStructure;
+    if (plot?.type === "FARM_PLOT" && plot.ownerId === me && plot.status === "under_construction") plotsBuilding += 1;
   }
   const plotTown = nearestFarmPlotTown(state, towns, distance);
   const food = (t: Tile): FoodSite => ({ x: t.x, y: t.y, resource: t.resource as FoodSite["resource"] });
@@ -132,18 +159,27 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
     ...(expand ? { expand: { ...food(expand), distance: distance(expand) } } : {}),
     ...(outside ? { outside: { ...food(outside), distance: distance(outside) } } : {}),
     ...(afc ? { afc: { x: afc.x, y: afc.y } } : {}),
-    ...(plotTown ? { plotTown } : {})
+    ...(plotTown ? { plotTown } : {}),
+    ...(gardenSite ? { gardenSite: { x: gardenSite.x, y: gardenSite.y } } : {}),
+    ...(gardensBuilding > 0 ? { gardensBuilding } : {}),
+    ...(plotsBuilding > 0 ? { plotsBuilding } : {})
   };
 };
 
 /** FOOD demand minus supply; 0 or less when nothing is short. */
 export const foodShortBy = (state: Pick<ClientState, "resourceSlots">): number => -freeSlotsOf(state.resourceSlots, "FOOD");
 
+const queuedOf = (state: Pick<ClientState, "developmentQueue">, type: "FARM_PLOT" | "HYDROGARDEN"): number =>
+  state.developmentQueue.filter((entry) => entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE" && entry.payload.structureType === type).length;
+/** Farm Plots waiting in the build queue. */
+export const queuedFarmPlots = (state: Pick<ClientState, "developmentQueue">): number => queuedOf(state, "FARM_PLOT");
+
 /** The shortage with its fixes, or undefined when FOOD supply covers demand. `scan` is the cached tile scan. */
 export const foodShortageForState = (state: ClientState, scan: FoodScan | undefined): FoodShortage | undefined => {
   const short = foodShortBy(state);
   if (short <= 0) return undefined;
   const plotCost = Math.ceil(structureManpowerCostForState(state, "FARM_PLOT", structureCostDefinition("FARM_PLOT").manpowerCost ?? 0));
+  const gardenCost = Math.ceil(structureManpowerCostForState(state, "HYDROGARDEN", structureCostDefinition("HYDROGARDEN").manpowerCost ?? 0));
   const free = scan?.plotTown?.free ?? 0;
   const affordable = plotCost > 0 ? Math.floor(Math.max(0, state.manpower) / plotCost) : free;
   return {
@@ -151,6 +187,10 @@ export const foodShortageForState = (state: ClientState, scan: FoodScan | undefi
     short,
     plotCost,
     plotsToQueue: Math.min(free, affordable),
+    plotsComing: queuedFarmPlots(state) + (scan?.plotsBuilding ?? 0),
+    gardensComing: queuedOf(state, "HYDROGARDEN") + (scan?.gardensBuilding ?? 0),
+    gardenCost,
+    gardenReady: state.manpower >= gardenCost,
     hyperfeed: state.techIds.includes(FARM_PLOT_UPGRADE_TECH_ID),
     // Only checked when a beacon row could show (the build-tile check walks every tile).
     beaconReady: Boolean(scan?.outside) && state.manpower >= relayBeaconManpowerCostForState(state) &&
@@ -179,6 +219,12 @@ const HYDROGARDEN_YIELD = FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT ?? 0;
 const yieldText = (resource: FoodSite["resource"], hyperfeed: boolean): string =>
   `+${foodYield(resource, hyperfeed)} FOOD${resource === "FARM" && hyperfeed ? ` · ${HYDROGARDEN_YIELD} with Hydrogarden` : ""}`;
 
+/** FOOD a Hydrogarden adds to grain you already garrison. */
+const HYDROGARDEN_BOOST = TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN ?? 0;
+/** What the shortage still needs once everything queued or going up stands. */
+const stillShort = (food: FoodShortage): number => Math.max(0, food.short - food.plotsComing - food.gardensComing * HYDROGARDEN_BOOST);
+const gardenOffered = (food: FoodShortage): food is FoodShortage & { gardenSite: Site } => food.hyperfeed && Boolean(food.gardenSite) && stillShort(food) > 0;
+
 /** The fixes, cheapest first. */
 export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
   const steps: FoodStep[] = [];
@@ -190,6 +236,14 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
   if (expand) {
     steps.push({ title: `Expand to ${FOOD_NAME[expand.resource]}`, sub: `${yieldText(expand.resource, food.hyperfeed)} · then garrison`, focus: { x: expand.x, y: expand.y } });
   }
+  // Before a beacon or a drone, as in primaryFoodFix: the phone's "Next ›" runs the first step that can be tapped.
+  if (food.gardensComing > 0) steps.push({ title: `${plural(food.gardensComing, "Hydrogarden")} on the way`, sub: `+${HYDROGARDEN_BOOST} FOOD each` });
+  if (gardenOffered(food)) {
+    // Short of its manpower: say what it costs, with nothing to tap.
+    steps.push(food.gardenReady
+      ? { title: "Build a Hydrogarden", sub: `${food.gardenCost} MP · +${HYDROGARDEN_BOOST} FOOD on your grain`, focus: { x: food.gardenSite.x, y: food.gardenSite.y } }
+      : { title: "Build a Hydrogarden", sub: `Need ${food.gardenCost} MP · +${HYDROGARDEN_BOOST} FOOD on your grain` });
+  }
   if (outside && !expand) {
     const out = `${yieldText(outside.resource, food.hyperfeed)} · ${plural(outside.distance, "tile")} out`;
     // No beacon can go down (short of its MP, no build tile, or no FOOD slot for it): show where the food is, with nothing to start.
@@ -199,8 +253,13 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
   }
   if (!garrison && !expand && !outside && afc) steps.push({ title: "Scout for food", sub: "No grain or fish nearby · drone from AFC", focus: afc });
   if (plotTown) {
-    const n = food.plotsToQueue;
+    // Only what the shortage still needs: plots queued or going up already count toward it.
+    const n = Math.min(food.plotsToQueue, stillShort(food));
     const each = food.hyperfeed ? `+1 FOOD each, ${HYDROGARDEN_YIELD} upgraded` : "+1 FOOD each";
+    if (stillShort(food) === 0) {
+      if (food.plotsComing > 0) steps.push({ title: `${plural(food.plotsComing, "Farm Plot")} on the way`, sub: each });
+      return steps;
+    }
     // Not even one plot's manpower: say what it costs, with nothing to tap (the build would be refused).
     if (n <= 0) {
       steps.push({ title: `Farm Plots (${plural(plotTown.free, "plot")} free)`, sub: `Need ${food.plotCost} MP · ${each}` });
@@ -208,7 +267,7 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
     }
     steps.push({
       title: `Build ${plural(n, "Farm Plot")} (${plural(plotTown.free, "plot")} free)`,
-      sub: `${food.plotCost} MP · ${each}${plotTown.name ? ` · ${plotTown.name}` : ""}`,
+      sub: `${n * food.plotCost} MP · ${each}${plotTown.name ? ` · ${plotTown.name}` : ""}`,
       plots: { x: plotTown.x, y: plotTown.y, count: n }
     });
   }
@@ -234,17 +293,19 @@ const stepHtml = (step: FoodStep): string => {
 
 /**
  * The one-tap fix a red FOOD warning offers (owner, first-15 playtest 2026-11-28: "Garrison a farm" or "Build a
- * farm plot"): grain or fish you hold but haven't garrisoned, else unclaimed grain or fish in reach, else Farm
- * Plots you can afford now (as many as the shortage, at most). Beacons and scouting stay in the unfolded list.
+ * farm plot"): grain or fish you hold but haven't garrisoned, else unclaimed grain or fish in reach, else a
+ * Hydrogarden on grain you garrison (160 MP for +2 beats a Farm Plot's 300 for +1), else Farm Plots you can afford now (as many as the shortage, at most). Beacons and scouting stay in the unfolded list.
  */
-export type FoodFix = { kind: "garrison" | "expand" | "plots"; x: number; y: number; count: number; label: string };
+export type FoodFix = { kind: "garrison" | "expand" | "garden" | "plots"; x: number; y: number; count: number; label: string };
 
 export const primaryFoodFix = (food: FoodShortage | undefined): FoodFix | undefined => {
   if (!food) return undefined;
   if (food.garrison) return { kind: "garrison", x: food.garrison.x, y: food.garrison.y, count: 1, label: `Garrison ${FOOD_NAME[food.garrison.resource]}` };
   if (food.expand) return { kind: "expand", x: food.expand.x, y: food.expand.y, count: 1, label: `Expand to ${FOOD_NAME[food.expand.resource]}` };
-  const count = Math.min(food.short, food.plotsToQueue);
-  if (food.plotTown && count > 0) return { kind: "plots", x: food.plotTown.x, y: food.plotTown.y, count, label: `Build ${plural(count, "Farm Plot")}` };
+  // What is on its way covers its share: a tap must not pay again for a shortage already being fixed.
+  if (gardenOffered(food) && food.gardenReady) return { kind: "garden", x: food.gardenSite.x, y: food.gardenSite.y, count: 1, label: `Build Hydrogarden · ${food.gardenCost} MP` };
+  const count = Math.min(stillShort(food), food.plotsToQueue);
+  if (food.plotTown && count > 0) return { kind: "plots", x: food.plotTown.x, y: food.plotTown.y, count, label: `Build ${plural(count, "Farm Plot")} · ${count * food.plotCost} MP` };
   return undefined;
 };
 

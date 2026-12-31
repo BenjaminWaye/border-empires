@@ -15,6 +15,8 @@ import {
 } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
 import { buildCoinShortPointerText, manufactoryPointer, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
+import { buildEffectsHtml, type BuildEffectContext } from "./client-hud-v2-build-effects.js";
+import { slotSupplierPointerAttrs, slotSupplierPointerFor, slotSupplierManifestFor } from "./client-hud-v2-slot-supplier-pointer.js";
 import { FARM_PLOT_POINTER_ACTION, farmPlotPointerAttrs, farmPlotPointerFor, farmPlotPointerTitle } from "./client-hud-v2-farm-plot-pointer.js";
 
 export type BuildListInput = {
@@ -32,6 +34,10 @@ export type BuildListInput = {
   title?: string;
   /** Shown between the title and the tabs (the town screen's work cards); the list then gets its own Build heading, and no empty text. */
   leadHtml?: string;
+  /** One card per goal, naming the building for it (client-hud-v2-build-goals.ts); above the tabs. */
+  goalsHtml?: string;
+  /** What the town's effect chips depend on. */
+  effects?: BuildEffectContext;
   /** The map's Build ▸ sheet: adds a ✕ that shuts that bar panel (phones have no Esc, and the sheet fills the screen). */
   closePanel?: "build" | "aether";
 };
@@ -60,16 +66,25 @@ export const defaultBuildCategory = (buildings: readonly TileActionDef[]): Build
 
 const RECOMMENDED_BADGE = `<span class="v2t-build-rec-badge">★ Recommended</span>`;
 
+/** A row short of a slot says its price too: "Need a free CRYSTAL slot" hid the manpower to save for (fast playtest run 15, pt-techtree). */
+const disabledNote = (b: TileActionDef): string => {
+  const reason = b.disabledReason ?? "Unavailable";
+  return b.cost && /^Need (?:a|\d+) free [A-Z]+ slots?\b/.test(reason) ? `${reason} · ${b.cost}` : reason;
+};
+
 /**
  * One building row. A row locked by research is greyed and its requirement is a link to that research in the
  * Manifest (data-view-tech), a sibling of the row so the row stays one button (owner, First-15 round 1).
  */
-const buildRowHtml = (b: TileActionDef, on: boolean): string => {
+const buildRowHtml = (b: TileActionDef, on: boolean, effects: BuildEffectContext | undefined): string => {
+  // Chips say what it gives; a line of text only stands in for a building without any (owner, 2026-12-29).
+  const chips = buildEffectsHtml(b, effects);
+  const detail = b.detail && !chips ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : "";
   const locked = Boolean(b.disabled && b.techLinkId);
-  const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? b.disabledReason ?? "Unavailable" : b.cost ?? "")}</span>`;
+  const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? disabledNote(b) : b.cost ?? "")}</span>`;
   const row = `<button type="button" class="v2t-build${on ? " v2t-build-on" : ""}${b.recommended ? " v2t-build-rec" : ""}${b.disabled ? " v2t-build-off" : ""}${locked ? " v2t-build-locked" : ""}" data-v2-build-pick="${esc(b.id)}" aria-pressed="${on}">
       <span class="v2t-build-ico">${buildActionIconHtml(b.id) ?? ""}</span>
-      <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${b.detail ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : ""}${note}</span>
+      <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${chips}${detail}${note}</span>
     </button>`;
   // Greyed for coin, with a Manufactory buildable: "Short 30 · Manufactory +10 each", tapping to that town (owner 2026-11-30).
   const short = !locked && b.disabled ? buildCoinShortPointerText(b.disabledReason) : undefined;
@@ -78,6 +93,10 @@ const buildRowHtml = (b: TileActionDef, on: boolean): string => {
   // Greyed for a FOOD slot, with a town that can take a Farm Plot: tapping opens it with Farm Plot picked.
   const farm = !locked && b.disabled && b.id !== FARM_PLOT_POINTER_ACTION ? farmPlotPointerFor(b.disabledReason) : undefined;
   if (farm) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-farm"${farmPlotPointerAttrs(farm)}>${esc(farmPlotPointerTitle(farm))} →</button></div>`;
+  const supplier = !locked && b.disabled ? slotSupplierPointerFor(b.disabledReason) : undefined;
+  if (supplier) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech v2t-build-farm"${slotSupplierPointerAttrs(supplier)}>${esc(`Build ${supplier.label}`)} →</button></div>`;
+  const manifest = !locked && b.disabled ? slotSupplierManifestFor(b.disabledReason) : undefined;
+  if (manifest) return `<div class="v2t-build-item">${row}<button type="button" class="v2t-build-tech" data-view-tech="${esc(manifest.techId)}" title="Open in the Manifest">${esc(manifest.label)} →</button></div>`;
   if (!locked) return row;
   const why = b.disabledReason ?? "Requires research";
   return `<div class="v2t-build-item v2t-build-item-locked">${row}<button type="button" class="v2t-build-tech" data-view-tech="${esc(b.techLinkId!)}" title="Open in the Manifest">${esc(why)} →</button></div>`;
@@ -90,11 +109,12 @@ export const buildListHtml = (input: BuildListInput): string => {
   const tabs = cats.map((c) => `<button type="button" role="tab" class="v2t-tab${c.category === category ? " v2t-tab-on" : ""}" aria-selected="${c.category === category}" data-v2-build-category="${c.category}">${recommendedIn.has(c.category) ? "★ " : ""}${esc(BUILDING_CATEGORY_LABELS[c.category].replace(/­/g, ""))} · ${c.count}</button>`).join("");
   // A recommended building leads its tab, marked like the tile menu's "★ Recommended".
   const inTab = input.buildings.filter((b) => buildingActionCategory(b) === category);
-  const rows = [...inTab.filter((b) => b.recommended), ...inTab.filter((b) => !b.recommended)].map((b) => buildRowHtml(b, b.id === input.selection)).join("");
+  const rows = [...inTab.filter((b) => b.recommended), ...inTab.filter((b) => !b.recommended)].map((b) => buildRowHtml(b, b.id === input.selection, input.effects)).join("");
   const empty = input.buildings.length === 0 && !input.leadHtml ? `<div class="v2s-empty">${esc(input.emptyText)}</div>` : "";
   const lead = input.leadHtml ? `${input.leadHtml}${input.buildings.length > 0 ? `<div class="v2t-h">Build</div>` : ""}` : "";
   return `<div class="v2t-build-head"><span class="v2t-build-title">${esc(input.title ?? "Build")}</span><span class="v2t-focus${input.focusHighlighted ? " v2t-focus-on" : ""}">${esc(input.focusLabel)}</span>${input.closePanel ? buildPanelCloseHtml(input.closePanel) : ""}</div>
     ${lead}
+    ${input.goalsHtml ?? ""}
     ${tabs ? `<div class="v2t-tabs" role="tablist" aria-label="Building categories">${tabs}</div>` : ""}
     <div class="v2t-build-list" data-v2-scroll="build-list">${rows}${empty}</div>`;
 };
@@ -116,5 +136,5 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   const target = ` data-target-key="${esc(sel.targetKey ?? input.targetKey)}"${sel.originKey ? ` data-origin-key="${esc(sel.originKey)}"` : ""}`;
   const fill = input.placeMany?.(sel.id) ? `<button type="button" class="v2s-btn v2t-place-all" data-v2-place-many="${esc(sel.id)}">Place several…</button>` : "";
   const bulk = (input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "") + fill;
-  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : input.placeLabel)}</button>${bulk}</div>`;
+  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : input.placeLabel)}</button>${bulk}</div>`;
 };

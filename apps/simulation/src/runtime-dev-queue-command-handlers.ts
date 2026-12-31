@@ -6,6 +6,7 @@
 // runtime-dev-queue-build-reservation.ts for the MP/slot reservation logic
 // a BUILD entry now holds while queued (§ queued-buildings-mp-reimbursement).
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
+import { DEV_QUEUE_NO_SLOT_YET } from "@border-empires/shared";
 import {
   devQueueCancel,
   devQueueEnqueue,
@@ -68,7 +69,7 @@ function isReservableBuildEntry(kind: ServerDevQueueEntry["kind"], structureType
 }
 
 function refundEntryReservation(context: Pick<RuntimeDevQueueCommandContext, "refundManpowerReservation">, playerId: string, entry: ServerDevQueueEntry | undefined): void {
-  if (entry?.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower);
+  if (entry?.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower, entry.reservedOverflow);
 }
 
 export const handleDevQueueEnqueueCommand = (context: RuntimeDevQueueCommandContext, command: CommandEnvelope): void => {
@@ -81,19 +82,21 @@ export const handleDevQueueEnqueueCommand = (context: RuntimeDevQueueCommandCont
   }
 
   let reservedManpower: number | undefined;
+  let reservedOverflow = 0;
   let reservedSlotRequirements: ServerDevQueueEntry["reservedSlotRequirements"];
   let awaitingManpower = false;
   if (isReservableBuildEntry(payload.kind, payload.structureType)) {
     const extraSlotDemand = reservedSlotDemandForQueue(summary.devQueue);
     const reservation = context.estimateBuildReservation(command.playerId, payload.structureType, payload.x, payload.y, extraSlotDemand, payload.tier);
-    if (!reservation.ok) { context.rejectCommand(command, reservation.code, reservation.message); return; }
-    context.applyManpowerReservation(command.playerId, reservation.manpowerCost);
+    // Its own code: an online client keeps the entry and sends the build when a slot frees, so nothing has failed yet.
+    if (!reservation.ok) { context.rejectCommand(command, reservation.code === "INSUFFICIENT_SLOT" ? DEV_QUEUE_NO_SLOT_YET : reservation.code, reservation.message); return; }
+    reservedOverflow = context.applyManpowerReservation(command.playerId, reservation.manpowerCost);
     reservedManpower = reservation.manpowerCost;
     reservedSlotRequirements = reservation.slotRequirements;
   } else if (payload.kind === "SETTLE") {
     const reservation = context.estimateSettleReservation(command.playerId);
     if (reservation.ok) {
-      context.applyManpowerReservation(command.playerId, reservation.manpowerCost);
+      reservedOverflow = context.applyManpowerReservation(command.playerId, reservation.manpowerCost);
       reservedManpower = reservation.manpowerCost;
     } else if (reservation.code === "INSUFFICIENT_MANPOWER") {
       // Queued anyway: it waits for a refill batch (runtime-dev-queue-settle-manpower-wait.ts).
@@ -110,7 +113,7 @@ export const handleDevQueueEnqueueCommand = (context: RuntimeDevQueueCommandCont
   try {
     const { queue, accepted } = devQueueEnqueue(
       summary.devQueue,
-      { ...payload, ...(reservedManpower ? { reservedManpower } : {}), ...(reservedSlotRequirements ? { reservedSlotRequirements } : {}), ...(awaitingManpower ? { awaitingManpower: true as const } : {}) },
+      { ...payload, ...(reservedManpower ? { reservedManpower } : {}), ...(reservedOverflow ? { reservedOverflow } : {}), ...(reservedSlotRequirements ? { reservedSlotRequirements } : {}), ...(awaitingManpower ? { awaitingManpower: true as const } : {}) },
       context.now()
     );
     if (!accepted) {
@@ -122,7 +125,7 @@ export const handleDevQueueEnqueueCommand = (context: RuntimeDevQueueCommandCont
     context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
     context.emitPlayerStateUpdate(command);
   } finally {
-    if (unownedReservation) context.refundManpowerReservation(command.playerId, unownedReservation);
+    if (unownedReservation) context.refundManpowerReservation(command.playerId, unownedReservation, reservedOverflow);
   }
   // Drained outside the try: by here the reservation is owned by the queue
   // entry, and tryDrainDevQueue does its own refund-before-dispatch.
@@ -199,7 +202,7 @@ export const tryDrainDevQueue = (context: RuntimeDevQueueCommandContext, playerI
   // straight away with no manpower settle in between (see
   // releaseManpowerReservationForCharge). BUILD_STRUCTURE re-settles first,
   // so builds keep the clamped refund.
-  if (entry.kind === "SETTLE" && entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower);
+  if (entry.kind === "SETTLE" && entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower, entry.reservedOverflow);
   else refundEntryReservation(context, playerId, entry);
   const nowMs = context.now();
   const isRemoval = entry.kind === "BUILD" && entry.structureType === "REMOVE_STRUCTURE";
@@ -259,6 +262,6 @@ export const releaseQueuedSettleReservation = (
   const summary = context.summaryForPlayer(playerId);
   const entry = devQueueEntryForTileKey(summary.devQueue, tileKey);
   if (entry?.kind !== "SETTLE" || (!entry.reservedManpower && !entry.awaitingManpower)) return;
-  if (entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower);
+  if (entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower, entry.reservedOverflow);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };

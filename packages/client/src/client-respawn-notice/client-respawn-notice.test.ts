@@ -57,6 +57,17 @@ describe("client respawn notice", () => {
     expect(pushFeedEntry).toHaveBeenCalledTimes(1);
   });
 
+  it("does not cover a redeploy's landing with the notice, then or at the next sign-in", () => {
+    const state = createInitialState();
+    const pushFeedEntry = vi.fn();
+    const notice = eliminatedNotice({ id: "landing-7", spawnTileKey: "4,5" });
+    applyRespawnNoticeToState(state, notice, pushFeedEntry, true);
+    expect(state.respawnOverlayOpen).toBe(false);
+    expect(pushFeedEntry).toHaveBeenCalledTimes(1);
+    applyRespawnNoticeToState(state, notice, pushFeedEntry);
+    expect(state.respawnOverlayOpen).toBe(false);
+  });
+
   const eliminatedNotice = (overrides: Record<string, unknown> = {}) =>
     normalizeRespawnNotice({
       id: "eliminated-1", at: 200, reasonCode: "eliminated", title: "t", summary: "s", detail: "d",

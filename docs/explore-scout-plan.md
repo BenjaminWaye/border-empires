@@ -74,7 +74,7 @@ a time.
    shortest way round a rival border in the way), still revealing. It is available
    again on landing.
 
-A 15-tile trip past the border takes roughly 2 minutes out and 2 minutes
+A 15-tile trip past the border takes roughly 25 seconds out and 25 seconds
 back, plus the time to cross the player's own land.
 
 ### 3.2 Blocking at rival borders
@@ -165,6 +165,11 @@ reaches the first town can open with a drone launch, so a new player sees the
 verb in their first minutes.
 
 ### 6.4 AI
+
+**Built 2026-12-27:** each AI House flies one drone per turn, at its own
+manpower refill, through the ordinary `EXPLORE` with its own charges
+(`apps/simulation/src/scout-drone/ai-scout-flights.ts`). It does not yet
+replace reveal-only Expand To:
 
 AI empires should use Explore in place of any Expand To they make only to
 reveal land (see `apps/simulation/src/ai/direct-frontier-planner.ts`). This is
@@ -263,16 +268,16 @@ What shipped, and where it differs from the sections above:
   constants, the flight planner (`planScoutDroneFlight`) and the payloads, so
   the client draws exactly the flight the server runs.
 - **Server**: `apps/simulation/src/scout-drone/`. The drone launches from the
-  AFC **nearest the target**. Own and allied land is crossed at 1s per tile
+  AFC **nearest the target**. Own and allied land is crossed at 0.5s per tile
   so a large empire's drone doesn't spend minutes reaching its border; tiles
-  past that land take 3s (§13 table; Expand To's 7.5s until 2026-11-20). Since 2026-11-20 there is no range
+  past that land take 1.5s (§13 table; Expand To's 7.5s until 2026-11-20). Since 2026-11-20 there is no range
   or home-tile limit: the flight goes all the way to the target unless a
   rival border turns it back. Its vision is a temporary reveal moved tile by tile,
   so fog and Planetary Defense wake-up needed no new rule.
 - **Restarts dock the drone.** Flights live only in simulation memory, not in
   snapshots (§10 had planned a saved mission record). A flight costs nothing,
   so a restart loses at most one trip. Without a range limit a flight to the
-  far side of the default 640×320 map takes about 40 minutes each way. On
+  far side of the default 640×320 map takes about 8 minutes each way. On
   resubscribe the server sends a docked drone as `flight: null`, so a restart
   never leaves the client showing a drone that is no longer flying. Its report is lost
   with it; reports already filed are kept with the Activity log.
@@ -293,7 +298,7 @@ What shipped, and where it differs from the sections above:
   (`client-map-3d-scout-drone/`, `client-map-render-2d-scout-drone/`) and the
   report and rival alert reach the feed and the Activity dashboard. Storybook:
   `packages/storybook/src/map/overlays/ScoutDrone*.stories.ts`.
-- **Not built yet**: AI empires don't launch drones (§6.4), there is no
+- **Not built yet**: AI empires don't use Explore in place of Expand To (§6.4), there is no
   queueing (§9), and allied vision sharing of the drone was not added. The
   client doesn't check for an AFC before offering Explore; the server answers
   `SCOUT_NO_AFC`. The old unexplored-tile March To pick-origin code
@@ -311,8 +316,8 @@ unlimited range and Expand To pace.
 | Stops | Each tap adds one; tapping a stop removes it and the later ones; up to 8. With the drone out and no plan open, a tap on or beside one of its numbered stops (true-3D) does nothing (2026-11-22) |
 | Range | 20 open tiles per leg; a farther tap is pulled back along the leg to its limit (never refused) |
 | Charges | 1 per stop; 8 held; each back 4h after it was spent; saved on the player record with snapshots |
-| Pace | 3s per open tile, 1s over home ground (2026-11-21; 1s / 0.5s explored too fast) |
-| Route | AFC → each stop → straight home; when a rival border lies across the line home (or ended the route) it takes the way round with fewest tiles (`scoutDroneHomePath`, 2026-11-23), retracing when that is no faster than the route back (open ground is 3s a tile, home 1s) or no way round is found; a border met mid-flight or a recall turns it home the same way |
+| Pace | 1.5s per open tile, 0.5s over home ground (halved 2026-12-29, owner: turns should finish sooner; was 3s / 1s since 2026-11-21, after 1s / 0.5s explored too fast) |
+| Route | AFC → each stop → straight home; when a rival border lies across the line home (or ended the route) it takes the way round with fewest tiles (`scoutDroneHomePath`, 2026-11-23), retracing when that is no faster than the route back (open ground is 1.5s a tile, home 0.5s) or no way round is found; a border met mid-flight or a recall turns it home the same way |
 | Hidden borders | Routes are planned on what the player can see: rival land in fog (unexplored or remembered) is open ground, so the plan sent on Go never gives a border away. The drone meets it in flight: on the way out it turns home and the stops past the border are refunded; on the way home it goes round, and when it cannot it flies on over that land and the rival is alerted (2026-11-24) |
 | Drones | One in the air per player; planning while it flies adds stops to its route (up to 16 in all). No Recall button |
 
@@ -342,7 +347,7 @@ row in §3, and the border rows in §13.
 
 | Rule | Value |
 |---|---|
-| Rival land | Open ground: flown at 3s a tile and revealed like any other ground. Own and allied land stays home ground (1s) |
+| Rival land | Open ground: flown at 1.5s a tile and revealed like any other ground. Own and allied land stays home ground (0.5s) |
 | Alert | The first time a flight crosses a House's land, that House gets *"Foreign scouts sighted"* at that tile; once per flight per House, and the hourly cooldown per scouting House (§5) still applies |
 | Planning | Client preview and server plan class rival land as open, so a plan never stops at a border and nothing about fogged land leaks |
 | Alert scope | Only the tile under the drone counts: its radius-3 vision can show the edge of a House's land from outside it without an alert |

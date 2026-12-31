@@ -1,9 +1,12 @@
+import { stopRegionAttacks } from "../client-region-attack/client-region-attack.js";
 import { clearOwnAttackTracking } from "../client-detached-attacks/client-detached-attacks.js";
 import { createInitialLastContestRecapState } from "../client-last-contest-recap/client-last-contest-recap.js";
+import { createInitialHouseChargesState } from "../client-house-charges/client-house-charges-state.js";
 import { createInitialAfcState } from "../client-afc-upgrades/client-afc-state.js";
 import { clearInsurgentMarches } from "../client-insurgent-march/client-insurgent-march.js";
 import { resetMarchTracking } from "../client-march-summary/client-march-tally.js";
 import { resetVictoryHoldAlertForNewSeason } from "../client-alerts/client-alerts.js";
+import { resetRankNotice } from "../client-rank-notice/client-rank-notice.js";
 import { resetMetPlayers } from "../client-alliance/client-met-players.js";
 import { clearStoredDiscoveredTiles } from "../client-state/client-discovered-tiles-storage.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -22,6 +25,9 @@ type RolloverState = Pick<
   | "outgoingMusterAttacksByTile"
   | "musterTransitByCommand"
   | "deferredAttackByCommand"
+  | "houseCharges"
+  | "houseChargesDraftKeep"
+  | "houseChargeFocusId"
   | "tiles"
   | "discoveredTiles"
   | "metPlayerIds"
@@ -69,6 +75,7 @@ type RolloverState = Pick<
 // a list it never mentions.
 export const resetClientForNewSeason = (state: RolloverState): void => {
   Object.assign(state, createInitialAfcState());
+  Object.assign(state, createInitialHouseChargesState()); // the old deal's choice is closed: it would tick the new guide's charges step
   state.tiles.clear(); // callers re-derive render caches from state.tiles afterwards, so clear it first
   resetFortPerimeterCoverage(); // the old season's forts did not fall
   state.discoveredTiles.clear();
@@ -89,6 +96,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.seasonStartError = undefined;
   state.seasonStartVoteCount = 0;
   state.seasonStartVoted = false;
+  stopRegionAttacks(state);
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
   state.musterFlagPlanByTargetKey.clear();
@@ -106,6 +114,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.buildingPlacement.active = false;
   state.crystalTargeting.active = false;
   state.eventLog = [];
+  resetRankNotice(state);
   state.eventLogFeedSeenIds = undefined; // so the new season's log seeds the Activity Feed again instead of being treated as already seen
   // The dashboard refetches on open, so an undefined timeline never shows last season's cards in the meantime.
   state.activityDashboard.timeline = undefined;

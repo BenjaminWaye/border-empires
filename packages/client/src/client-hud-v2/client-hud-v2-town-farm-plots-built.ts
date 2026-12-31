@@ -10,6 +10,7 @@
 // and named, with no FOOD.
 import { HYDROWORKS_RADIUS } from "@border-empires/game-domain";
 import { FARM_PLOT_FOOD_SLOT_SUPPLY, HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { townFarmSiteBonus } from "../client-building-site/client-building-site.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { plotBelongsToTown, townRingTiles } from "../client-town-plot-targets/client-town-plot-targets.js";
 import type { Tile } from "../client-types.js";
@@ -68,6 +69,8 @@ export const townFarmPlotGroups = (state: Pick<ClientState, "tiles" | "me">, tow
     if (tile.economicStructure?.ownerId !== state.me || !plotBelongsToTown(state, town, tile)) continue;
     tally(state, tile, counts);
   }
+  // Better ground and neighbours (client-building-site.ts): shown with the plain plots, or with the Hydrogarden Plots when there are none.
+  counts[counts.FARM_PLOT.food > 0 ? "FARM_PLOT" : "HYDROGARDEN_PLOT"].food += townFarmSiteBonus(state, town);
   return (Object.keys(LABELS) as PlotType[]).flatMap((type) => {
     const row = counts[type];
     if (row.count === 0) return [];
@@ -80,7 +83,7 @@ export const townFarmPlotGroups = (state: Pick<ClientState, "tiles" | "me">, tow
     return [{
       heading: `${row.count} ${row.count === 1 ? label.singular : label.plural}`,
       modifiers: [
-        ...(row.food > 0 ? [{ statLabel: "FOOD slots", valueText: `+${row.food}`, tone: "positive" as const }] : []),
+        ...(row.food > 0 ? [{ statLabel: "FOOD slots", valueText: `+${Math.round(row.food * 100) / 100}`, tone: "positive" as const }] : []),
         ...notes.map((note) => ({ statLabel: note, valueText: "", tone: "neutral" as const }))
       ]
     }];

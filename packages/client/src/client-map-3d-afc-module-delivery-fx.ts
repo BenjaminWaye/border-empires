@@ -1,8 +1,10 @@
 // One-shot "a Module arrives at your AFC" sequence (docs/manifest-afc-module-delivery-animation-plan.md,
-// prototype/demo build): a streak burns through atmosphere on the way down,
-// sheds a few embers as it cools, then lands in a flash/shockwave/dust
-// cloud with a lingering warm glow standing in for "the module powering
-// on". Built entirely from techniques already used elsewhere in this
+// "Update 2026-12-27"): the module's own model falls wrapped in a re-entry
+// streak, brakes on its thrusters to a near-hover over its socket, drops the
+// last stretch, then lands in a flash/shockwave/dust cloud with a lingering
+// warm glow standing in for "the module powering on". Timing comes from
+// client-afc-module-landing-timeline.ts; the permanent model takes over at
+// touchdown (AfcOverlayGroup.settleLanded). Built entirely from techniques already used elsewhere in this
 // codebase -- no custom shaders, no new geometry types:
 //   - the concentric tapered-cylinder "beam that grows as it descends"
 //     trick from popup-marine-strike-fx.ts
@@ -24,28 +26,33 @@ import {
   MeshBasicMaterial,
   NormalBlending,
   RingGeometry,
-  SphereGeometry,
+  Scene,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
-  type Object3D
+  type Object3D,
+  type Texture
 } from "three";
+import { AFC_MODULE_DESCENT_MS, AFC_MODULE_LEAD_MS, AFC_MODULE_TOUCHDOWN_MS, afcModuleBrakeIntensity, afcModuleHeight, afcModuleStreakAlpha, isAfcModuleFalling } from "./client-afc-module-delivery/client-afc-module-landing-timeline.js";
+import { createAfcModuleModel } from "./client-map-3d-afc-module-family.js";
 
-const DROP_HEIGHT = 2.7;
-const DESCEND_MS = 700;
+const DROP_HEIGHT = 3.2;
+const STREAK_LENGTH = 1.8;
+/** The streak and its glow start inside the hull, above its base. */
+const HULL_CENTRE = 0.15;
 const IMPACT_FLASH_MS = 160;
 const SHOCKWAVE_MS = 900;
-const SMOKE_MS = 2200;
+const SMOKE_MS = 1600;
 const REVEAL_GLOW_MS = 1400; // starts at impact, glows through the smoke as it thins
-const TOTAL_MS = DESCEND_MS + Math.max(SHOCKWAVE_MS, SMOKE_MS, REVEAL_GLOW_MS) + 50;
+const TOTAL_MS = AFC_MODULE_TOUCHDOWN_MS + Math.max(SHOCKWAVE_MS, SMOKE_MS, REVEAL_GLOW_MS) + 50;
 
 const EMBER_COUNT = 5;
-// A thick, low-hanging bank that billows out wide enough to wrap the whole
-// AFC footprint (3x3 tiles -- see the plan doc's own note on the complex's
-// radius), not just a thin column rising from the landing point.
+// A thin skirt of dust that rolls out from the socket and stays below the module: the module just landed is what
+// the player is here to see, so nothing may cover it.
 const SMOKE_PUFF_COUNT = 16;
-const SMOKE_SPREAD_RADIUS = 1.3;
-const SMOKE_DRIFT_HEIGHT = 0.7;
+const SMOKE_SPREAD_RADIUS = 0.8;
+const SMOKE_DRIFT_HEIGHT = 0.12;
+const SMOKE_PEAK_OPACITY = 0.3;
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 const easeIn = (t: number): number => t * t;
@@ -103,11 +110,39 @@ export const makeGlowTexture = (): CanvasTexture | null => {
   return texture;
 };
 
+/** Soft grey puff: opaque core fading to nothing, so overlapping puffs blend into a cloud instead of a stack of visible discs. */
+export const makeSmokeTexture = (): CanvasTexture | null => {
+  if (typeof document === "undefined") return null;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, "rgba(176,160,142,0.95)");
+  grad.addColorStop(0.5, "rgba(160,146,130,0.55)");
+  grad.addColorStop(1, "rgba(150,138,124,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+};
+
 type Ember = { readonly mesh: Mesh; readonly delayMs: number; readonly driftX: number; readonly driftZ: number };
-type SmokePuff = { readonly mesh: Mesh; readonly delayMs: number; readonly riseHeight: number; readonly driftX: number; readonly driftZ: number };
+type SmokePuff = { readonly mesh: Sprite; readonly delayMs: number; readonly riseHeight: number; readonly driftX: number; readonly driftZ: number };
+
+/** The module to show coming down: which model, turned to its socket, and the AFC tile it lands on. */
+export type LandingModule = { readonly techId: string; readonly yaw: number; readonly worldX: number; readonly worldY: number };
 
 type DeliveryEntry = {
   readonly group: Group;
+  readonly module: LandingModule;
+  readonly container: Scene;
+  readonly model: ReturnType<typeof createAfcModuleModel>;
+  readonly burn: Mesh;
   readonly streak: Mesh;
   readonly streakCore: Mesh;
   readonly headGlow: Sprite;
@@ -122,13 +157,16 @@ type DeliveryEntry = {
 
 export type AfcModuleDeliveryFxLayer = {
   readonly group: Group;
-  readonly spawn: (sceneX: number, sceneZ: number, surfaceY: number, nowMs: number) => void;
+  /** Starts a landing whose timeline began at `startedAtMs` (performance.now()); a late start plays the remainder. */
+  readonly spawn: (sceneX: number, sceneZ: number, surfaceY: number, startedAtMs: number, module: LandingModule) => void;
+  /** Whether this module is still short of its touchdown here. */
+  readonly isLanding: (worldX: number, worldY: number, techId: string, nowMs: number) => boolean;
   readonly update: (nowMs: number) => void;
   readonly clear: () => void;
   readonly dispose: () => void;
 };
 
-export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDeliveryFxLayer => {
+export const createAfcModuleDeliveryFxLayer = (scene: Object3D, buildingEnvironmentTexture?: Texture): AfcModuleDeliveryFxLayer => {
   const group = new Group();
   group.name = "afc-module-delivery-fx";
   scene.add(group);
@@ -136,13 +174,14 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
   const streakTexture = makeStreakTexture();
   const glowTexture = makeGlowTexture();
 
-  const streakGeometry = new CylinderGeometry(0.05, 0.05, 1, 8, 1, true);
-  const streakCoreGeometry = new CylinderGeometry(0.02, 0.02, 1, 8, 1, true);
+  const streakGeometry = new CylinderGeometry(0.2, 0.2, 1, 12, 1, true);
+  const streakCoreGeometry = new CylinderGeometry(0.08, 0.08, 1, 10, 1, true);
+  const burnGeometry = new CylinderGeometry(0.14, 0.03, 0.4, 12, 1, true);
   const emberGeometry = new BoxGeometry(0.03, 0.03, 0.03);
   const ringGeometry = new RingGeometry(0.08, 0.32, 24);
   const flashGeometry = new CylinderGeometry(0.38, 0.38, 0.04, 16);
   const shockwaveGeometry = new RingGeometry(0.1, 0.2, 28);
-  const smokeGeometry = new SphereGeometry(0.24, 8, 6);
+  const smokeTexture = makeSmokeTexture();
 
   const entries: DeliveryEntry[] = [];
 
@@ -154,12 +193,19 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
     new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false });
   const makeEmberMaterial = (): MeshBasicMaterial =>
     new MeshBasicMaterial({ toneMapped: false, color: "#ffcf8a", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
-  const makeSmokeMaterial = (): MeshBasicMaterial =>
-    new MeshBasicMaterial({ toneMapped: false, color: "#9a8c7c", transparent: true, opacity: 0, blending: NormalBlending, depthWrite: false });
+  const makeSmokeMaterial = (): SpriteMaterial =>
+    new SpriteMaterial({ toneMapped: false, map: smokeTexture, color: "#ffffff", transparent: true, opacity: 0, blending: NormalBlending, depthWrite: false });
 
-  const spawn = (sceneX: number, sceneZ: number, surfaceY: number, nowMs: number): void => {
+  const spawn = (sceneX: number, sceneZ: number, surfaceY: number, startedAtMs: number, module: LandingModule): void => {
     const entryGroup = new Group();
     entryGroup.position.set(sceneX, surfaceY, sceneZ);
+
+    const container = new Scene();
+    container.visible = false;
+    entryGroup.add(container);
+    const model = createAfcModuleModel(container, module.techId, module.yaw, module.worldX, module.worldY, buildingEnvironmentTexture);
+    const burn = new Mesh(burnGeometry, makeImpactMaterial("#ff9a3d", 0));
+    entryGroup.add(burn);
 
     const streak = new Mesh(streakGeometry, makeStreakMaterial(0));
     entryGroup.add(streak);
@@ -167,7 +213,7 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
     entryGroup.add(streakCore);
 
     const headGlow = new Sprite(makeGlowMaterial("#ffe0b0", 0));
-    headGlow.scale.set(0.3, 0.3, 0.3);
+    headGlow.scale.set(1.1, 1.1, 1.1);
     entryGroup.add(headGlow);
 
     const embers: Ember[] = [];
@@ -176,7 +222,7 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
       entryGroup.add(mesh);
       embers.push({
         mesh,
-        delayMs: (i / EMBER_COUNT) * DESCEND_MS * 0.75,
+        delayMs: AFC_MODULE_LEAD_MS + (i / EMBER_COUNT) * AFC_MODULE_DESCENT_MS * 0.6,
         driftX: (Math.random() - 0.5) * 0.5,
         driftZ: (Math.random() - 0.5) * 0.5
       });
@@ -198,14 +244,12 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
 
     const smoke: SmokePuff[] = [];
     for (let i = 0; i < SMOKE_PUFF_COUNT; i += 1) {
-      const mesh = new Mesh(smokeGeometry, makeSmokeMaterial());
+      const mesh = new Sprite(makeSmokeMaterial());
       mesh.position.y = 0.04;
       entryGroup.add(mesh);
-      // Evenly spaced around the AFC plus jitter, at a random radius out to
-      // SMOKE_SPREAD_RADIUS, so the bank billows out to wrap the whole
-      // complex instead of rising as a thin column over the landing point.
+      // Evenly spaced round the socket plus jitter, so the dust rolls out as a ring.
       const angle = (i / SMOKE_PUFF_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-      const radius = SMOKE_SPREAD_RADIUS * (0.35 + Math.random() * 0.65);
+      const radius = SMOKE_SPREAD_RADIUS * (0.6 + Math.random() * 0.4);
       smoke.push({
         mesh,
         delayMs: i * 22 + Math.random() * 40,
@@ -221,10 +265,12 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
     entryGroup.add(revealGlow);
 
     group.add(entryGroup);
-    entries.push({ group: entryGroup, streak, streakCore, headGlow, embers, ring, flash, shockwave, smoke, revealGlow, startedAt: nowMs });
+    entries.push({ group: entryGroup, module, container, model, burn, streak, streakCore, headGlow, embers, ring, flash, shockwave, smoke, revealGlow, startedAt: startedAtMs });
   };
 
   const disposeEntry = (entry: DeliveryEntry): void => {
+    entry.model.dispose();
+    entry.group.remove(entry.container);
     group.remove(entry.group);
     entry.group.traverse((child) => {
       const target = child as Mesh | Sprite;
@@ -245,27 +291,27 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
         continue;
       }
 
-      // Descent: the streak's bottom races down from DROP_HEIGHT, easing
-      // in so the final approach reads fast/sudden -- same shape as
-      // popup-marine-strike-fx.ts's beam, just recolored via the gradient
-      // texture instead of a flat tint.
-      const descendT = clamp01(age / DESCEND_MS);
-      const bottomY = DROP_HEIGHT * (1 - easeIn(descendT));
-      const height = Math.max(0.02, DROP_HEIGHT - bottomY);
-      const midY = (DROP_HEIGHT + bottomY) / 2;
-      const inDescent = age < DESCEND_MS;
-      entry.streak.position.y = midY;
-      entry.streak.scale.set(1, height, 1);
-      entry.streakCore.position.y = midY;
-      entry.streakCore.scale.set(1, height, 1);
-      entry.headGlow.position.y = bottomY;
+      const baseY = DROP_HEIGHT * afcModuleHeight(age);
+      const falling = isAfcModuleFalling(age);
+      entry.container.visible = falling;
+      entry.container.position.y = baseY;
+      if (falling) entry.model.update(nowMs);
+      const streakAlpha = falling ? afcModuleStreakAlpha(age) : 0;
+      const streakLength = STREAK_LENGTH * (0.3 + 0.7 * streakAlpha);
+      for (const beam of [entry.streak, entry.streakCore]) {
+        beam.position.y = baseY + HULL_CENTRE + streakLength / 2;
+        beam.scale.set(1, streakLength, 1);
+      }
+      entry.headGlow.position.y = baseY + HULL_CENTRE;
+      setOpacity(entry.streak.material, 0.45 * streakAlpha);
+      setOpacity(entry.streakCore.material, 0.7 * streakAlpha);
+      setOpacity(entry.headGlow.material, 0.6 * streakAlpha);
+      const burn = falling ? afcModuleBrakeIntensity(age) : 0;
+      entry.burn.position.y = baseY - 0.2;
+      entry.burn.scale.set(1, 0.7 + 0.3 * burn, 1);
+      setOpacity(entry.burn.material, 0.6 * burn * (0.9 + 0.1 * Math.sin(nowMs * 0.03)));
 
-      const impactAge = age - DESCEND_MS;
-      const streakFadeT = impactAge < 0 ? 0 : clamp01(impactAge / IMPACT_FLASH_MS);
-      setOpacity(entry.streak.material, inDescent || impactAge < IMPACT_FLASH_MS ? 0.6 * (1 - streakFadeT) : 0);
-      setOpacity(entry.streakCore.material, inDescent || impactAge < IMPACT_FLASH_MS ? 0.95 * (1 - streakFadeT) : 0);
-      setOpacity(entry.headGlow.material, inDescent ? 0.8 : 0.8 * (1 - streakFadeT));
-
+      const impactAge = age - AFC_MODULE_TOUCHDOWN_MS;
       for (const ember of entry.embers) {
         const emberAge = age - ember.delayMs;
         if (emberAge <= 0 || emberAge > 260) {
@@ -273,7 +319,7 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
           continue;
         }
         const t = clamp01(emberAge / 260);
-        ember.mesh.position.set(ember.driftX * t, bottomY + t * 0.15, ember.driftZ * t);
+        ember.mesh.position.set(ember.driftX * t, baseY + HULL_CENTRE + t * 0.3, ember.driftZ * t);
         setOpacity(ember.mesh.material, 0.85 * (1 - t));
       }
 
@@ -307,16 +353,15 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
         }
         const puffT = clamp01(puffAge / SMOKE_MS);
         // Fast outward billow (most of the spread happens in the first
-        // third of the puff's life) so the bank engulfs the AFC quickly,
-        // then a slow fade while it lingers and thins.
+        // third of the puff's life), then a slow fade while it lingers and thins.
         const spreadT = easeOut(clamp01(puffAge / (SMOKE_MS * 0.35)));
         puff.mesh.position.y = 0.04 + spreadT * puff.riseHeight;
         puff.mesh.position.x = spreadT * puff.driftX;
         puff.mesh.position.z = spreadT * puff.driftZ;
-        const scale = 0.7 + spreadT * 1.9;
+        const scale = 0.25 + spreadT * 0.45;
         puff.mesh.scale.set(scale, scale, scale);
         const fizzleIn = clamp01(puffAge / 150);
-        setOpacity(puff.mesh.material, 0.62 * fizzleIn * (1 - easeIn(puffT)));
+        setOpacity(puff.mesh.material, SMOKE_PEAK_OPACITY * fizzleIn * (1 - easeIn(puffT)));
       }
 
       const glowT = clamp01(impactAge / REVEAL_GLOW_MS);
@@ -334,14 +379,18 @@ export const createAfcModuleDeliveryFxLayer = (scene: Object3D): AfcModuleDelive
     scene.remove(group);
     streakGeometry.dispose();
     streakCoreGeometry.dispose();
+    burnGeometry.dispose();
     emberGeometry.dispose();
     ringGeometry.dispose();
     flashGeometry.dispose();
     shockwaveGeometry.dispose();
-    smokeGeometry.dispose();
+    smokeTexture?.dispose();
     streakTexture?.dispose();
     glowTexture?.dispose();
   };
 
-  return { group, spawn, update, clear, dispose };
+  const isLanding = (worldX: number, worldY: number, techId: string, nowMs: number): boolean =>
+    entries.some(({ module, startedAt }) => module.worldX === worldX && module.worldY === worldY && module.techId === techId && nowMs - startedAt < AFC_MODULE_TOUCHDOWN_MS);
+
+  return { group, spawn, isLanding, update, clear, dispose };
 };

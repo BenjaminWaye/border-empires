@@ -52,11 +52,11 @@ export const installNoticeGatePressTracking = (win: Window): void => {
   }
 };
 
-/** Start-up: full-screen cards (Town Captured, ...) wait for the gate. A no-op without a page (Node tests). */
-export const installNoticeGate = (): void => {
+/** Start-up: full-screen cards (Town Captured, ...) wait for the gate, and while `holdCards` (a module landing on the map). A no-op without a page (Node tests). */
+export const installNoticeGate = (holdCards: () => boolean = () => false): void => {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   installNoticeGatePressTracking(window);
-  setFullscreenCardHold(() => noticesHeld(document, Date.now()));
+  setFullscreenCardHold(() => holdCards() || noticesHeld(document, Date.now()));
 };
 
 /** Test-only: forgets presses. */

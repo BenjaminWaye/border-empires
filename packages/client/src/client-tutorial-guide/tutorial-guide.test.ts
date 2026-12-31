@@ -5,8 +5,9 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
 import { refreshOnboardingChecklistHighlight, tickOnboardingUiGateForFrame } from "../client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
-import { noteGuideMapPanned, resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
-import { resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
+import { noteGuideGaugeTapped, noteGuideMapPanned, resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
+import { markHudExplainSeen, resetHudExplainForTests } from "../client-hud-explain/client-hud-explain.js";
+import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
 import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForTests, restartGuide, setGuideStatus } from "./tutorial-guide-storage.js";
 import { GUIDE_STEPS } from "./tutorial-guide-steps.js";
 import { resetTutorialGuideForTests } from "./tutorial-guide.js";
@@ -45,6 +46,14 @@ const card = () => document.getElementById("tutorial-guide-root");
 const cardTitle = () => card()?.querySelector(".tg-title")?.textContent ?? "";
 const checklistBubble = () => document.getElementById("onboarding-checklist-bubble");
 const click = (action: string) => (card()?.querySelector(`[data-guide-action="${action}"]`) as HTMLElement | null)?.click();
+/** Both taps of Skip guide, a second apart. */
+const endGuide = (): void => {
+  click("hide");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 1_000);
+  click("hide");
+  clock.mockRestore();
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -202,6 +211,23 @@ describe("tutorial guide in the onboarding corner", () => {
     expect(css).toMatch(/#tutorial-guide-anchor-outline \{[^}]*pointer-events: none/);
   });
 
+  // Regression (fast playtest run 9, pt-warlord, pt-explorer): the first tap on the number explains it and opens no
+  // panel, so the step stayed. Above capacity the same number explains the bonus instead.
+  it("ticks the manpower step once the number has explained itself", () => {
+    const step = GUIDE_STEPS.find((one) => one.id === "manpower-open");
+    for (const key of ["manpower", "reserve"] as const) {
+      resetHudExplainForTests();
+      expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(false);
+      markHudExplainSeen(key);
+      expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(true);
+    }
+    resetHudExplainForTests();
+    // pt-oldphone's tap opened the "Before you go" sheet instead.
+    noteGuideGaugeTapped();
+    expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(true);
+    resetGuideInputSignalsForTests();
+  });
+
   it("counts the new desktop HUD's Manifest screen as opening Manifests and outlines its Manifest button", () => {
     setGuideStatus("active", EMAIL);
     const state = newPlayerState();
@@ -239,7 +265,7 @@ describe("tutorial guide in the onboarding corner", () => {
     click("skip"); // explore
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([{ x: 2, y: 0 }]);
-    click("hide");
+    endGuide();
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(state.onboardingHighlightTiles).toEqual([]);
   });
@@ -400,6 +426,15 @@ describe("tutorial guide in the onboarding corner", () => {
     expect(skipGuide?.classList.contains("tg-btn")).toBe(true); // a button, not the old faint underlined link
     expect(skipGuide?.closest(".tg-card .tg-actions")).not.toBeNull(); // in the card's own action row: no new HUD element on crowded phones
     click("hide");
+    // Fast playtest run 11: one tap beside Skip ended the guide for the season.
+    expect(card()?.querySelector('[data-guide-action="hide"]')?.textContent).toBe("End guide?");
+    expect(readGuideProgress(EMAIL).status).toBe("active");
+    click("hide");
+    expect(card()).not.toBeNull(); // a double tap is one tap
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 1_000);
+    click("hide");
+    vi.mocked(Date.now).mockRestore();
     expect(card()).toBeNull();
     expect(readGuideProgress(EMAIL).status).toBe("dismissed");
     tickOnboardingUiGateForFrame(state, vi.fn());

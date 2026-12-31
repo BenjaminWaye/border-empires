@@ -24,8 +24,8 @@ const manufactoryModifiers = (ctx: ModifierContext): StructureModifier[] => {
   const goldPerDay = Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * UPKEEP_MINUTES_PER_DAY);
   const hasLiveCount = typeof count === "number" && count > 0;
   const stackedValueText = hasLiveCount
-    ? `${percentLabel(perCopyPercent * count)} town coin production`
-    : `${percentLabel(perCopyPercent)} town coin production per Manufactory`;
+    ? `${percentLabel(perCopyPercent * count)} base town coin`
+    : `${percentLabel(perCopyPercent)} base town coin per Manufactory`;
   return [
     { statLabel: "Instant coin", valueText: `+${MANUFACTORY_INSTANT_GOLD_BONUS} (once, on completion)`, tone: "positive", isTownWide: true },
     { statLabel: "Coin", valueText: `+${goldPerDay}/day`, tone: "positive", isTownWide: true, rawValue: goldPerDay },

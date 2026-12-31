@@ -153,6 +153,8 @@ import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai
 import type { ExpansionObjective } from "../ai/ai-expansion-objective.js";
 import {
   incrementalAdd,
+  mirrorOwnedTileAdded,
+  mirrorOwnedTileRemoved,
   incrementalRemove,
   plannerPlayerTileKeys as plannerPlayerTileKeysImpl,
   type PlannerPlayerTileKeysContext,
@@ -349,7 +351,8 @@ import { handleSyncAllianceCommand as handleSyncAllianceCommandImpl } from "../r
 import { type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { buildMapCommandDispatchHandlers } from "./runtime-map-command-dispatch-handlers.js";
 import { createPlannerCandidateWiring } from "./runtime-planner-candidate-wiring.js";
-import { createScoutDroneRuntime, scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js";
+import { scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js";
+import { createHouseScoutDrones } from "../scout-drone/house-scout-drones.js";
 import { buildMapCommandContext } from "./runtime-map-command-context.js";
 import {
   handleChooseDomainCommand as handleChooseDomainCommandImpl,
@@ -399,7 +402,7 @@ import {
   applyPassiveIncomeForPlayer as applyPassiveIncomeForPlayerImpl,
   applyPassiveIncome as applyPassiveIncomeImpl,
   applyPassiveIncomeAsync as applyPassiveIncomeAsyncImpl,
-  recordPlayerActivity, restorePassiveIncomeClocks, welcomeBackSummaryForPlayer,
+  noteAwayTileFlip, recordPlayerActivity, restorePassiveIncomeClocks, welcomeBackSummaryForPlayer,
   type RuntimePassiveIncomeContext
 } from "../runtime-passive-income.js";
 import { tickTerritoryAutomation as tickTerritoryAutomationImpl } from "../runtime-territory-automation-tick/runtime-territory-automation-tick.js";
@@ -481,7 +484,7 @@ import {
   preparePlayerRespawnNotice as preparePlayerRespawnNoticeImpl,
   respawnIfEliminated as respawnIfEliminatedImpl,
   respawnPlayerOnUnownedLand as respawnPlayerOnUnownedLandImpl,
-  type RallySpawnOutcome, type RuntimeRespawnContext
+  type HouseTakenBy, type RallySpawnOutcome, type RuntimeRespawnContext
 } from "../runtime-respawn-helpers.js";
 import { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
 import { relocateSettlementForPlayer as relocateSettlementForPlayerImpl } from "../runtime-relocated-settlement-tile.js";
@@ -661,7 +664,7 @@ export class SimulationRuntime {
     isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload)
   });
   // Explore scout drones (scout-drone/scout-drone-runtime.ts): in memory only, a restart docks any drone in the air.
-  private readonly scoutDrones = createScoutDroneRuntime({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
+  private readonly scoutDrones = createHouseScoutDrones({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
     afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, reachOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y), isVisible: (playerId, x, y) => this.state.visibilityCoverage.isVisible(playerId, `${x},${y}`), visibilityCoverage: () => this.state.visibilityCoverage, visionTransitionCallbacks: () => this.visionTransitions.callbacks,
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command), liveCampKeys: () => this.planetaryDefenseCamps.liveCampIds(), isLanding: (pid) => this.pendingRespawnNoticeByPlayerId.has(pid) });
   // Change-driven REACH_UPDATE push bookkeeping — see runtime-reach-update.ts.
@@ -1019,7 +1022,7 @@ export class SimulationRuntime {
   } // docs/replenishment-update-plan.md D1/D11 "Manpower full" email (bounded O(players) sweep, not a per-spend deadline queue -- see runtime-manpower-full-alert.ts's header comment) follows on the same line below to hold this file's net line count:
   tickManpowerFullAlerts(nowMs: number = this.now()): number { return tickManpowerFullAlertsImpl({ nowMs, players: this.state.players, playerManpowerCap: (player) => this.playerManpowerCap(player), playerManpowerRegenPerMinute: (player) => this.playerManpowerRegenPerMinute(player), effectiveManpowerAt: (player, at) => this.effectiveManpowerAt(player, at), isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, emitEvent: (event) => this.emitEvent(event), alertedPlayerIds: this.alertedManpowerFullPlayerIds }); }
   updatePlayerLastActive(playerId: string, nowMs: number): void {
-    recordPlayerActivity(this.state.players.get(playerId), this.lastActiveAtMsByPlayer, this.lastIncomeTickAtMsByPlayer, playerId, nowMs);
+    recordPlayerActivity(this.state.players.get(playerId), this.lastActiveAtMsByPlayer, this.lastIncomeTickAtMsByPlayer, playerId, nowMs, this.summaryForPlayer(playerId));
   }
 
   private passiveIncomeContext(): RuntimePassiveIncomeContext {
@@ -1132,7 +1135,7 @@ export class SimulationRuntime {
   private readonly tickAfcGrants = createColonialCharterSweep(() => ({ tiles: this.state.tiles, players: this.state.players, ownedTownKeys: (id) => this.summaryForPlayer(id).ownedTownTierByTile.keys(),
     replaceTileState: (key, tile, commandId) => this.replaceTileState(key, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command) }));
   private hijackDeps(): AfcHijackDeps {
-    return { tiles: this.state.tiles, players: this.state.players, activeObservatoriesByOwner: () => this.ownerIndexes.activeObservatoriesByOwner,
+    return { tiles: this.state.tiles, players: this.state.players, onLandTaken: (flip) => noteAwayTileFlip(this.state.players, flip), activeObservatoriesByOwner: () => this.ownerIndexes.activeObservatoriesByOwner,
       isStructureDormant: (id, key, field) => this.isStructureDormant(id, key, field), isTileLocked: (key) => this.state.locksByTile.has(key) || this.pendingSettlementsByTile.has(key),
       replaceTileState: (key, tile, commandId) => this.replaceTileState(key, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
       applyEncirclement: (keys, id, commandId, options) => this.applyEncirclement(keys, id, commandId, options), emitEvent: (event) => this.emitEvent(event),
@@ -1219,7 +1222,7 @@ export class SimulationRuntime {
       nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, at: number) => this.nextTerritoryAutomationCommandId(label, playerId, tileKey, at),
       handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => this.handleFrontierCommand(command, actionType),
       isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") => this.isStructureDormant(playerId, tileKey, field),
-      isInReach: (playerId: string, x: number, y: number) => this.isPlayerTileInReach(playerId, x, y)
+      isInReach: (playerId: string, x: number, y: number) => this.isPlayerTileInReach(playerId, x, y), expandPriceAnchorsForPlayer: (playerId: string) => this.expandPriceAnchorsForPlayer(playerId)
     });
   }
 
@@ -1311,7 +1314,7 @@ export class SimulationRuntime {
       tiles: this.state.tiles,
       locksByTile: this.state.locksByTile,
       locksByCommandId: this.locksByCommandId,
-      musterReservedByKey: this.musterReservedByKey,
+      musterReservedByKey: this.musterReservedByKey, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, musterAdvanceCooldowns: this.musterAdvanceCooldowns,
       rejectCommand: (command, code, message) => this.rejectCommand(command, code, message),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
       emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -1352,9 +1355,9 @@ export class SimulationRuntime {
       tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
       emitEvent: (event) => this.emitEvent(event),
       runtimeLogInfo: (payload, message) => runtimeLogInfo(payload, message),
-      registerFrontierAutoHeal: (tileKey, deadlineAt) => this.registerFrontierAutoHeal(tileKey, deadlineAt), hasTileLock: (tileKey) => this.state.locksByTile.has(tileKey),
+      registerFrontierAutoHeal: (tileKey, deadlineAt) => this.registerFrontierAutoHeal(tileKey, deadlineAt), hasTileLock: (tileKey) => this.state.locksByTile.has(tileKey), onLandTaken: (flip) => noteAwayTileFlip(this.state.players, flip),
       // Encirclement / stranded-frontier wipe-outs get the same "empire fell" respawn as attack ones.
-      respawnIfEliminated: (playerId, commandId) => this.respawnIfEliminated(playerId, commandId)
+      respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy)
     };
   }
 
@@ -1390,7 +1393,7 @@ export class SimulationRuntime {
       relocateSettlementForPlayer: (playerId, commandId, population) => this.relocateSettlementForPlayer(playerId, commandId, population),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       respawnPlayerOnUnownedLand: (playerId, commandId) => this.respawnPlayerOnUnownedLand(playerId, commandId),
-      respawnIfEliminated: (playerId, commandId) => this.respawnIfEliminated(playerId, commandId),
+      respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy),
       ensureGrossIncomeSettlementForPlayer: (playerId, commandId) => this.ensureGrossIncomeSettlementForPlayer(playerId, commandId),
       maybeActivateWaystation: (targetKey, x, y, playerId, commandId) => this.activateWaystationAt(targetKey, x, y, playerId, commandId),
       maybeDrainClaimContinuation: (targetKey, x, y, playerId) => tryDrainClaimContinuationImpl(this.claimContinuationCommandContext(), playerId, targetKey, x, y),
@@ -1399,7 +1402,7 @@ export class SimulationRuntime {
         ? (capturedTile, attackerId) => applyBreachToNeighborsImpl({ capturedTile, attackerId, nowMs: this.now(), tiles: this.state.tiles, invalidateTileStringifyCache: (key) => this.tileDeltaStringifyCache.invalidate(key) })
         : undefined,
       tryDrainWaypointQueue: (playerId) => this.tryDrainWaypointQueue(playerId),
-      recordTileFlip: (flip) => { this.activityLogs.recordTileFlip(flip); this.onboardingMilestones.observeTileFlip(flip); }, recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event)
+      recordTileFlip: (flip) => { this.activityLogs.recordTileFlip(flip); noteAwayTileFlip(this.state.players, flip); this.onboardingMilestones.observeTileFlip(flip); }, recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event)
     };
   }
 
@@ -1455,7 +1458,7 @@ export class SimulationRuntime {
   repairZeroGrossIncomeSettlements(playerIds: Iterable<string>): GrossIncomeRepairResult {
     return repairZeroGrossIncomeSettlementsImpl(
       {
-        players: this.state.players,
+        players: this.state.players, afcUpgradeRuleset: this.afcUpgradeRuleset, techGrantContext: () => this.progressionCommandContext(),
         hasTerritory: (playerId) => (this.playerSummaries.get(playerId)?.territoryTileKeys.size ?? 0) > 0,
         ensureGrossIncomeSettlementForPlayer: (playerId, commandId) =>
           this.ensureGrossIncomeSettlementForPlayer(playerId, commandId)
@@ -1639,7 +1642,7 @@ export class SimulationRuntime {
       lastActiveAtMsByPlayer: this.lastActiveAtMsByPlayer,
       playerSummaries: this.playerSummaries,
       cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player),
-      cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player),
+      cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player), lastEconomySnapshot: (playerId) => this.economyCaches.economySnapshotCacheByPlayer.get(playerId),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       onUpkeepNettedWhileIncomePaused: this.onUpkeepNettedWhileIncomePaused,
       trackSyncMainThreadTask: this.trackSyncMainThreadTask
@@ -1654,11 +1657,7 @@ export class SimulationRuntime {
     if (!tile.ownerId) return;
     applyTileToPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
     // Mirror the summary mutation into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalAdd(cacheEntry.territory, tileKey);
-      if (tile.ownershipState === "FRONTIER") incrementalAdd(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileAdded(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey, tile.ownershipState === "FRONTIER");
     this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   }
 
@@ -1666,11 +1665,7 @@ export class SimulationRuntime {
     if (!tile.ownerId) return;
     removeTileFromPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
     // Mirror the summary mutation into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalRemove(cacheEntry.territory, tileKey);
-      incrementalRemove(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileRemoved(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey);
     this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   }
 
@@ -1699,6 +1694,7 @@ export class SimulationRuntime {
     if (!sameOwner) {
       if (previous?.ownerId) this.markPlannerPlayerTopologyTileChanged(previous.ownerId, tileKey);
       if (tile.ownerId) this.markPlannerPlayerTopologyTileChanged(tile.ownerId, tileKey);
+      if (tile.ownerId) this.scoutDrones.onTileOwned(tile.ownerId, tileKey);
     }
     // A FRONTIER tile holds no standing vision (see visibility-coverage-cache.ts's
     // tileOwnershipChanged), so the footprint must also be recomputed on a
@@ -2121,7 +2117,7 @@ export class SimulationRuntime {
   private reachBorderApplyContext(): ReachBorderApplyContext {
     return createReachBorderApplyContext({
       gatherReachAnchors: () => this.gatherReachAnchors(), playerSummaryIds: () => this.playerSummaries.keys(), getTile: (k) => this.state.tiles.get(k), hasClaimInFlight: (k) => this.state.locksByTile.targetLockAt(k) !== undefined, isLandTile: this.isLandTileQuery, contestedDirtyState: this.reachContestedDirtyState, downgradeToFrontier: (tileKey, cid0, overtakerId) => this.unsettleEncirclement.downgrade(tileKey, this.state.tiles.get(tileKey)?.ownerId, overtakerId, () => applyUnsettleDowngrade<DomainTileState, SimulationTileWireDelta>(tileKey, cid0, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e) })),
-      autoClaimFrontier: (tileKeys, ownerId, cid0) => applyReachAutoClaim<DomainTileState, SimulationTileWireDelta>(tileKeys, ownerId, cid0, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e), onTileClaimed: (k, o, cid) => this.activateReachClaimedTile(k, o, cid) })
+      autoClaimFrontier: (tileKeys, ownerId, cid0) => applyReachAutoClaim<DomainTileState, SimulationTileWireDelta>(tileKeys, ownerId, cid0, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e), onTileClaimed: (k, o, cid) => this.activateReachClaimedTile(k, o, cid), onLandClaimed: (keys, o, cid) => this.activityLogs.recordReachClaim(this.state.tiles, keys, o, cid) })
     });
   }
 
@@ -2426,10 +2422,10 @@ export class SimulationRuntime {
       players: this.state.players,
       mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y), campLeadFor: (pid) => this.scoutDrones.campLeadFor(pid) }), exploredCountForPlayer: (pid) => this.fog.exploredTiles.exploredCount(pid), now: () => this.now(),
       lastEmittedStorageCapByPlayer: this.lastEmittedStorageCapByPlayer,
-      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id),
+      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id), lastRespawnNoticeFor: (id) => this.lastRespawnNoticeByPlayerId.get(id),
       topCaptorOf: (id) => this.activityLogs.topCaptorOf(id),
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
-      applyManpowerRegen: (player) => this.applyManpowerRegen(player),
+      applyManpowerRegen: (player) => this.applyManpowerRegen(player), tiles: this.state.tiles, settledTilesForPlayer: (id) => this.settledTilesForPlayer(id),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
       cachedDefensibilityMetrics: (playerId, summary) => this.cachedDefensibilityMetrics(playerId, summary),
@@ -2731,7 +2727,7 @@ export class SimulationRuntime {
       emitPlayerStateUpdate: (command, playerId) => this.emitPlayerStateUpdate(command, playerId),
       recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event),
       tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
-      replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), autoClaimFrontier: (tileKeys, ownerId, causeCommandId) => applyReachAutoClaim<DomainTileState, SimulationTileWireDelta>(tileKeys, ownerId, causeCommandId, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e), onTileClaimed: (k, o, cid) => this.activateReachClaimedTile(k, o, cid) }),
+      replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), autoClaimFrontier: (tileKeys, ownerId, causeCommandId) => applyReachAutoClaim<DomainTileState, SimulationTileWireDelta>(tileKeys, ownerId, causeCommandId, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e), onTileClaimed: (k, o, cid) => this.activateReachClaimedTile(k, o, cid), onLandClaimed: (keys, o, cid) => this.activityLogs.recordReachClaim(this.state.tiles, keys, o, cid) }),
       snapshotTileCache: this.snapshotTileCache,
       economyCaches: this.economyCaches,
       dockLinksByDockTileKey: this.state.dockLinksByDockTileKey,
@@ -2956,7 +2952,7 @@ export class SimulationRuntime {
     changedKeys: string[],
     playerId: string,
     commandId: string,
-    options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; deferEliminationCheck?: boolean }
+    options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; takenById?: string; deferEliminationCheck?: boolean }
   ): void {
     applyEncirclementImpl(this.encirclementApplicationContext(), changedKeys, playerId, commandId, options);
   }
@@ -3022,7 +3018,7 @@ export class SimulationRuntime {
     consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount);
   }
 
-  private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }
+  private respawnIfEliminated(playerId: string, commandId: string, takenBy?: HouseTakenBy): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId, { takenBy }); }
 
   private commandDispatchHandlers(): RuntimeCommandDispatchHandlers {
     return {

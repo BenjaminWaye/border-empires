@@ -24,6 +24,34 @@ describe("the world map nudge", () => {
     expect(worldMapHintDiagnostics.shown).toBe(0);
   });
 
+  // Regression (fast playtest run 7, pt-explorer): it was gone before a slow tap landed.
+  it("waits for a slow tap, anywhere on the pill", () => {
+    vi.useFakeTimers();
+    noteZoomOutAttempt(10, true, 10, 1_000);
+    vi.advanceTimersByTime(12_000);
+    expect(hint()).not.toBeNull();
+    hint()?.querySelector("span")?.click();
+    expect(hint()).toBeNull();
+  });
+
+  // Regression (fast playtest run 13, pt-warlord and pt-oldphone): it lay over the flight report and the placement banner.
+  it("does not lie over another card, and goes when you zoom back in", () => {
+    const report = document.createElement("div");
+    report.id = "scout-report-card";
+    document.body.appendChild(report);
+    noteZoomOutAttempt(10, true, 10, 1_000);
+    expect(hint()).toBeNull();
+    expect(worldMapHintDiagnostics.coveredCard).toBe(1);
+    report.style.display = "none";
+    noteZoomOutAttempt(10, true, 10, 2_000);
+    expect(hint()).not.toBeNull();
+    noteZoomOutAttempt(10, false, 10, 3_000); // a pinch wavering at the limit
+    expect(hint()).not.toBeNull();
+    noteZoomOutAttempt(12, false, 10, 3_100);
+    expect(hint()).toBeNull();
+    report.remove();
+  });
+
   it("goes after a few seconds and does not come back straight away", () => {
     vi.useFakeTimers();
     noteZoomOutAttempt(10, true, 10, 1_000);

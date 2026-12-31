@@ -38,7 +38,7 @@ export const buildAfcActionForTile = (state: ClientState, tile: Tile, availabili
   if (owned === 0) {
     const pending = state.afcRecovery?.pending;
     const cost = afcReplacementCost();
-    return { id: "build_afc", label: pending ? "AFC inbound" : "Call down replacement AFC", ...availability(!pending && state.gold >= cost, pending ? "AFC delivery in progress" : state.gold < cost ? `Need ${cost} gold` : "", `${cost} gold · 60-second landing`) };
+    return { id: "build_afc", label: pending ? "AFC inbound" : "Call down replacement AFC", ...availability(!pending && state.gold >= cost, pending ? "AFC delivery in progress" : state.gold < cost ? `Need ${cost} coin` : "", `${cost} coin · 60-second landing`) };
   }
   // Offered on your own land, never on an AFC, town or dock, and only once one of your AFCs has
   // AFC_BUILD_MIN_MODULES docked: a new AFC is for more module space. A blocked footprint shows

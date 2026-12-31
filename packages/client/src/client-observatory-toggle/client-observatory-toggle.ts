@@ -64,10 +64,10 @@ export const structureToggleMenuEntries = (tile: Tile, deps: ConverterMenuDeps):
 
 export const observatoryToggleDetailText = (actionId: string): string | undefined => {
   if (actionId === "cancel_siphon")
-    return "End this tower's Siphon. The drained tiles go back to their owner — town output and resource slots — and this tower comes off siphon mode and starts its cast cooldown.";
+    return "The drained tiles go back to their owner.";
   if (actionId === "disable_observatory")
-    return "Switch this Aether Tower off. It stops giving vision, stops powering crystal abilities and Sky Docks, and stops occupying CRYSTAL slots until you enable it again. Nothing is lost — the tower stays built.";
+    return "No vision, casting or CRYSTAL slots until switched on.";
   if (actionId === "enable_observatory")
-    return "Switch this Aether Tower back on. It resumes its vision bonus and crystal casting, and starts occupying CRYSTAL slots again (each tower you own costs progressively more).";
+    return "Vision and casting resume. Uses CRYSTAL slots.";
   return undefined;
 };

@@ -1,0 +1,15 @@
+/* One box at a time over the phone's map. The drone report, the "1 upgrade ready" bubble, the "!" pins, the sealed
+   charges and the guide each open on their own, and four of five players in fast playtest run 16 met them in a pile
+   over the land they were told to look at. The box the player is on keeps its place; the others wait and are back
+   when it closes. The base tab keeps its count, so nothing is lost while a bubble waits. */
+
+/* A relic's card (opened by the player) comes first. */
+body.hud-v2-compact:has(.relic-card:not([hidden])) :is(#tutorial-guide-root, #scout-report-card, .afc-upgrade-ready-layer, .waystation-toast-layer, .map-tip-pin-layer, .hcb-root),
+/* The drone's report: the guide stays (it sits at the top, and vanished on every report once), the small bubbles wait. */
+body.hud-v2-compact.scout-report-up :is(.afc-upgrade-ready-layer, .map-tip-pin-layer, .hcb-root),
+/* The guide's marked tile lay under the upgrade bubble, which took the tap meant for it. */
+body.hud-v2-compact:has(#tutorial-guide-root .tg-card:not([hidden])) .afc-upgrade-ready-layer {
+  visibility: hidden !important;
+}
+body.hud-v2-compact:has(.relic-card:not([hidden])) :is(#tutorial-guide-root, #scout-report-card, .waystation-toast-layer, .hcb-root) *,
+body.hud-v2-compact.scout-report-up .hcb-root * { visibility: hidden !important; }

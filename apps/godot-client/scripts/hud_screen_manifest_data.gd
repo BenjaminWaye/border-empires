@@ -5,6 +5,8 @@ extends RefCounted
 ## the wording of the detail lines. The tables the web client reads from its
 ## own modules are in data/manifest.json (tools/export-manifest.mjs).
 
+## The one ability used from your own tile, not on its target.
+const SWEEP_WHERE := "Survey Sweep: on your Aether Tower's tile, under Aether"
 const LANES := [["economy", "Economy"], ["manpower", "Manpower"], ["war", "War"], ["aether", "Aether"]]
 const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII"]
 const CATEGORY_TAG := {"AFC_MODULE": "MOD", "CREW_OFFICE_CONSIGNMENT": "CREW", "CHARTER_WARRANT": "CHTR", "DOSSIER": "DOSS"}
@@ -80,12 +82,29 @@ static func affordable(tech: Dictionary, gold: float) -> bool:
 	return can if can is bool else gold >= float(needs(tech).get("gold", 0))
 
 
+## researchedCountAfter (tech-ambaric-transformer.ts): these bring the Ambaric Transformer along, which counts too.
+const BRINGS_TRANSFORMER := ["urban-mintworks", "grand-levy-doctrine", "world-engine", "aegis-dome", "astral-dock", "aeronautics", "radar"]
+
+
+static func count_after(owned: Variant, tech_id: String) -> int:
+	return owned.size() + 1 + (1 if BRINGS_TRANSFORMER.has(tech_id) and not owned.has("plastics") else 0)
+
+
 ## The shared price after `researched` Manifests (techGoldCostForResearchedCount).
 static func gold_cost(researched: int, discount := 0.0) -> int:
 	var cost := 10
 	for nth in range(1, researched + 1):
 		cost += 30 if nth < 5 else (40 if nth < 10 else 50)
 	return maxi(0, int(ceil(cost * (1.0 - discount) - 0.000001)))
+
+
+## pricedManifestCountForPrice (tech-economy.ts): how many Manifests the server's price counts. One a waystation gave is held but not counted.
+static func priced_count(requirements: Dictionary) -> int:
+	var base := int(requirements.get("goldBeforeDiscount", requirements.get("gold", 0)))
+	var count := 0
+	while gold_cost(count) < base:
+		count += 1
+	return count
 
 
 ## "70 − 10% Calculating Engine", or "" at full price.
@@ -120,14 +139,19 @@ static func head_note(techs: Array, owned: Array, rich := false) -> String:
 	return "%s%d / %d" % [lead, count, techs.size()]
 
 
-## "Need 30 more Coin · +24.0/day" (coinShortText), or "" when affordable.
-static func coin_short(gold: float, cost: float, net_per_minute: float) -> String:
+## "Need 30 more Coin · +24.0/day · about Sun 06:00" (coinShortText), or "" when
+## affordable. A clock time, not a countdown: coin arrives in batches, so a
+## countdown sat still for hours.
+static func coin_short(gold: float, cost: float, net_per_minute: float, now_ms: float) -> String:
 	var short := cost - floorf(gold)
 	if short <= 0.0:
 		return ""
 	var per_day := net_per_minute * 1440.0
 	var text := "Need %s more Coin · %s%.1f/day" % [HudScreenBase.num(short), "+" if per_day >= 0.0 else "−", absf(per_day)]
-	return text if net_per_minute > 0.0 else text + " · feed a town for Coin"
+	if not (net_per_minute > 0.0):
+		return text + " · feed a town for Coin"
+	var ready := HudCoinClock.ready(gold, cost, net_per_minute, now_ms)
+	return "%s · %s" % [text, ready] if ready != "" else text
 
 
 ## What a Manifest unlocks, in the web's order: buildings, abilities, then the
@@ -145,7 +169,7 @@ static func unlocks(tech: Dictionary) -> Array:
 			if seen.has(type) or row.get("monumentPart") == true:
 				continue
 			seen[type] = true
-			out.append({"kind": "structure", "key": type, "label": String(row.get("name", type)), "art": row.get("art"), "crop": row.get("crop"), "where": row.get("where"), "slots": row.get("slots", [])})
+			out.append({"kind": "structure", "key": type, "label": String(row.get("name", type)), "art": row.get("art"), "crop": row.get("crop"), "gain": row.get("gain"), "where": row.get("where"), "slots": row.get("slots", [])})
 	for key: String in effects:
 		if not (effects[key] is bool and effects[key]):
 			continue
@@ -154,13 +178,31 @@ static func unlocks(tech: Dictionary) -> Array:
 				continue
 			seen[ability] = true
 			var row: Dictionary = data["abilityInfo"].get(ability, {})
-			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null})
+			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null, "gain": row.get("gain"), "where": SWEEP_WHERE if ability == "survey_sweep" else null})
 	var revealed: Variant = effects.get("revealResource")
 	if revealed is String and data["resources"].has(revealed.to_upper()):
 		var resource: String = revealed.to_upper()
 		var word := resource.substr(0, 1) + resource.substr(1).to_lower()
 		out.append({"kind": "resource", "key": resource, "label": "Reveal " + word, "art": data["resources"][resource].get("art"), "crop": null, "where": "Reveal %s: marks deposits on tiles in sight, in the Resources lens" % word})
 	return out
+
+
+## The working Aether Tower of ours to sweep from (client-hud-v2-sweep-pointer.ts), nearest `from`; -1 without the
+## Manifest or a tower.
+static func sweep_tower(session: LiveSession, from: Vector2) -> int:
+	if not TileActionAbilities.known(session, "survey"):
+		return -1
+	var best := -1
+	var away := INF
+	for index: int in session.tiles:
+		var tower: Variant = session.tiles[index].get("observatory")
+		if not (tower is Dictionary) or String(tower.get("ownerId", "")) != session.self_id or String(tower.get("status", "")) != "active":
+			continue
+		var far := from.distance_to(Vector2(index % session.world.width, index / session.world.width))
+		if far < away:
+			away = far
+			best = index
+	return best
 
 
 ## "Fort: Need a free TITANIUM slot" for each building the Manifest unlocks

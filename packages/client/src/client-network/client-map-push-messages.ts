@@ -7,7 +7,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { celebrateNewlyHeldCharges } from "../client-unlock-celebration/client-unlock-celebration-triggers.js";
 import { applyLongestRoadMessage } from "../client-achievements/client-achievements-state.js";
-import { applyWelcomeBackMessage } from "../client-welcome-back/client-welcome-back.js";
+import { applyWelcomeBackMessage, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { applyHouseThreadMessage } from "../client-house-threads/client-house-thread-state.js";
 
 // The simulation's change-driven map pushes, each a full replacement of one
@@ -49,7 +49,7 @@ export const applyMapPushMessage = (state: ClientState, msg: Record<string, unkn
   }
   // What the empire did while the player was away (client-welcome-back/); the Chronicle's headline shows it.
   if (msg.type === "WELCOME_BACK") {
-    if (applyWelcomeBackMessage(msg)) renderHud();
+    if (applyWelcomeBackMessage(msg, Date.now(), welcomeBackKey(state))) renderHud();
     return true;
   }
   // Per-House message threads (client-house-threads/): the Diplomacy badge, cards and an open thread.

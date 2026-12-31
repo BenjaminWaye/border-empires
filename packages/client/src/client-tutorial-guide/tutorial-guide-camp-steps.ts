@@ -27,7 +27,7 @@ const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
 const campTile = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => (i.camp.target ? [i.camp.target] : []);
 
 const scoutTitle = (i: GuideInput): string =>
-  i.scout === "out" ? "When your drone is back, tap the marked Insurgent camp, then Go" : "An Insurgent camp is near: tap the mark, then Go";
+  i.scout === "out" ? "Your drone is out: the Insurgent camp is next" : "An Insurgent camp is near: tap the mark, then Go";
 
 const musterTitle = (i: GuideInput): string => {
   if (!campStands(i)) return "Raise a muster flag on a marked border tile";
@@ -51,7 +51,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     waitingNote: NO_CAMP_NOTE,
     // Added after players had raised flags under the old Contest chapter: they are past it.
     doneIfLaterStepDone: true,
-    highlight: (i) => (i.camp.inFog ? campTile(i) : [])
+    // Not while the drone is out: tapping the ring then only said "Unexplored" (fast playtest run 8, pt-warlord).
+    highlight: (i) => (i.camp.inFog && i.scout !== "out" ? campTile(i) : [])
   },
   {
     id: "contest-muster",
@@ -74,7 +75,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     path: "battle",
     title: () => "Tap the marked camp to see your odds",
     // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
-    why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
+    why: "Hills lower your odds.",
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,
@@ -88,7 +89,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     path: "battle",
     title: attackTitle,
     why: (i) => (campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours."),
-    isDone: (i) => i.attackLaunched || i.camp.won,
+    // A march to the camp is the attack ordered: without it this step kept asking for one already on its way (run 5, pt-oldphone).
+    isDone: (i) => i.attackLaunched || i.camp.marching || i.camp.won,
     // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
     // (an enemy seen only across neutral land has nothing to attack yet, and would block Finish).
     isAvailable: (i) => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0),
@@ -100,7 +102,10 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     id: "camp-win",
     chapter: "contest",
     path: "battle",
-    title: (i) => (i.attackLaunched ? "Your troops are fighting for the camp" : "Attack the marked camp again"),
+    title: (i) => {
+      if (i.attackLaunched) return "Your troops are fighting for the camp";
+      return i.camp.marching ? "Your troops are marching to the camp" : "Attack the marked camp again";
+    },
     why: "Take the camp tile and the rest of its land goes neutral.",
     isDone: (i) => i.camp.won,
     isAvailable: (i) => campStands(i) && !campCutOff(i),

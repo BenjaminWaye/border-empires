@@ -10,8 +10,23 @@ const tech = (id: string, gold: number): TechInfo => ({
 describe("Manifest price escalation is shown before you commission", () => {
   // Playtest (oldphone, optimiser): 10 → 40 → 70 → 100 with no warning that each commission raises the next price.
   it("follows the server's price table: +30 per commission at first", () => {
-    expect(manifestCostAfterCommission(new Set(["a"]))).toBe(70);
-    expect(manifestCostAfterCommission(new Set(["a", "b"]))).toBe(100);
+    expect(manifestCostAfterCommission(new Set(["a"]), "x")).toBe(70);
+    expect(manifestCostAfterCommission(new Set(["a", "b"]), "x")).toBe(100);
+  });
+
+  // Regression (fast playtest run 13, pt-techtree): Imperial Exchange said "Next after this: 130 Coin", then the price was
+  // 170: the Ambaric Transformer it brings along counts too.
+  it("counts the Ambaric Transformer some Manifests bring along", () => {
+    expect(manifestCostAfterCommission(new Set(["a", "b", "c"]), "urban-mintworks")).toBe(170);
+    expect(manifestCostAfterCommission(new Set(["a", "b", "c", "plastics"]), "radar")).toBe(170);
+  });
+
+  // Owner decision 2026-12-30: a waystation's Manifest is held but not counted in the price.
+  it("works on from the price, not from how many are held", () => {
+    const tooling = tech("tooling", 10);
+    const html = manifestDetailHtml({ techs: [tech("gift", 10), tooling], owned: new Set(["gift"]), selectedId: tooling.id, closedLanes: new Set(), gold: 50, choices: new Set([tooling.id]), afcTier: 0 });
+    expect(html).toContain("Next after this: 40 Coin");
+    expect(manifestHeadRightHtml({ techs: [tech("gift", 10), tooling, tech("next", 10)], owned: new Set(["gift", "tooling"]), pendingId: "tooling" })).toContain("Next <b>40 Coin</b>");
   });
 
   it("puts the next price beside an available Manifest's Commission button", () => {
@@ -46,5 +61,13 @@ describe("Manifest price escalation is shown before you commission", () => {
     expect(manifestDetailHtml({ ...input, netPerMinute: 24 / 1440 })).toContain("Need 30 more Coin · +24.0/day");
     expect(manifestDetailHtml({ ...input, netPerMinute: 0 })).toContain("Need 30 more Coin · +0.0/day · feed a town for Coin");
     expect(manifestDetailHtml({ ...input, gold: 50, netPerMinute: 1 })).not.toContain("v2m-coin-short");
+  });
+
+  // Fast playtest run 3, pt-oldphone: the guide named Industrial Tooling, the Commission button another Manifest.
+  it("opens on the guide's pick, else the first one open", () => {
+    const at = (ids: string[], selectedId = "") => manifestDetailHtml({ techs: ids.map((id) => tech(id, 10)), owned: new Set(), selectedId, closedLanes: new Set(), gold: 10, choices: new Set(ids), afcTier: 0 });
+    expect(at(["seed", "trade"])).toContain('data-v2-manifest-commission="trade"');
+    expect(at(["seed", "trade"], "seed")).toContain('data-v2-manifest-commission="seed"');
+    expect(at(["seed", "other"])).toContain('data-v2-manifest-commission="seed"');
   });
 });

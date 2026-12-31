@@ -1,12 +1,25 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS,
-  actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
+  actionMarkerLifeMs, ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
+  actionMarkerOpacity, FIGHT_RESULT_READ_MS, fightResultShowing, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
 } from "./client-action-markers.js";
 
 afterEach(() => resetActionMarkers());
 
 describe("action markers", () => {
+  it("keeps a long line up long enough to read", () => {
+    showActionMarker(1, 1, "March: +17 tiles, −690 MP · +17 score once garrisoned", 100);
+    liveActionMarkers(100, false);
+    expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS - 1, false)).toHaveLength(1);
+    expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS, false)).toHaveLength(0);
+  });
+
+  // Regression (fast playtest run 13, pt-oldphone): the only word of a lost battle was gone in 4 s.
+  it("keep a lost fight up as long as a win", () => {
+    expect(actionMarkerLifeMs("Beaten back · −335 MP")).toBe(LONG_ACTION_MARKER_MS);
+    expect(actionMarkerLifeMs("+1 tile")).toBe(ACTION_MARKER_MS);
+  });
+
   it("start their clock when shown and are gone once they have faded", () => {
     showActionMarker(3, 4, "+1 tile", 0);
     const [marker] = liveActionMarkers(100, false);
@@ -62,5 +75,30 @@ describe("action markers", () => {
     showActionMarker(1, 1, "Trade agreed", 0);
     for (let i = 0; i < 10; i += 1) showQueuePlaceMarker(10 + i, 0, i + 2, 1);
     expect(pendingActionMarkers().map((m) => m.label)).toEqual(["Trade agreed", "Queued #11"]);
+  });
+
+  // An AFC module's "docked" marker is raised when it sets off and must not beat it to the ground.
+  it("hold back a marker raised for a later moment", () => {
+    showActionMarker(3, 4, "Masonry docked", 0, 1_000);
+    expect(liveActionMarkers(999, false)).toHaveLength(0);
+    expect(liveActionMarkers(1_000, false)[0]?.startedAt).toBe(1_000);
+  });
+
+  it("a second landing on the tile replaces the first only once it is down itself", () => {
+    showActionMarker(3, 4, "Masonry docked", 0, 1_000);
+    showActionMarker(3, 4, "Trade docked", 500, 1_000);
+    expect(liveActionMarkers(1_000, false).map((m) => m.label)).toEqual(["Masonry docked"]);
+    expect(liveActionMarkers(1_500, false).map((m) => m.label)).toEqual(["Trade docked"]);
+    expect(pendingActionMarkers()).toHaveLength(1);
+  });
+
+  // Fast playtest run 16 (pt-predator): a House's first envoy opened over "Camp taken" the moment it came up.
+  it("says a fight's result is being read, for its first seconds only, and not for other markers", () => {
+    showActionMarker(1, 1, "Garrisoned", 100);
+    expect(fightResultShowing(200)).toBe(false);
+    showActionMarker(2, 2, "Camp taken · +35 coin", 1_000, 0, true);
+    liveActionMarkers(1_000, false);
+    expect(fightResultShowing(1_000 + FIGHT_RESULT_READ_MS - 1)).toBe(true);
+    expect(fightResultShowing(1_000 + FIGHT_RESULT_READ_MS)).toBe(false);
   });
 });

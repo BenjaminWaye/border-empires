@@ -164,12 +164,12 @@ const TWO_D_NOTICE_SEEN_KEY = "be-renderer-2d-notice-seen";
 
 // The HUD re-renders constantly and calls showTwoDimensionalModeNotice each
 // time, so once the notice has been shown (or skipped as already seen) this
-// short-circuits before touching sessionStorage again.
+// short-circuits before touching storage again.
 let twoDimensionalNoticeHandled = false;
 
 const twoDimensionalNoticeSeen = (): boolean => {
   try {
-    return window.sessionStorage.getItem(TWO_D_NOTICE_SEEN_KEY) === "1";
+    return window.localStorage.getItem(TWO_D_NOTICE_SEEN_KEY) === "1";
   } catch {
     return false;
   }
@@ -177,7 +177,7 @@ const twoDimensionalNoticeSeen = (): boolean => {
 
 const markTwoDimensionalNoticeSeen = (): void => {
   try {
-    window.sessionStorage.setItem(TWO_D_NOTICE_SEEN_KEY, "1");
+    window.localStorage.setItem(TWO_D_NOTICE_SEEN_KEY, "1");
   } catch {
     // Storage blocked — the in-memory `shown` latch still limits it to once per load.
   }
@@ -185,9 +185,9 @@ const markTwoDimensionalNoticeSeen = (): void => {
 
 /**
  * Announces that the player is on the 2D map by choice (`?renderer=2d`) and
- * how to get back to 3D. Once per tab session, so a reload doesn't nag a
- * player who picked 2D on purpose; dismissing it still leaves the Settings
- * field as the way back.
+ * how to get back to 3D. Once per device: said again on every visit it lay over
+ * the away report (fast playtest run 14, pt-oldphone). The Settings field stays
+ * the way back.
  */
 export const showTwoDimensionalModeNotice = (options: { readonly onSwitchTo3D: () => void }): void => {
   if (twoDimensionalNoticeHandled || typeof window === "undefined") return;

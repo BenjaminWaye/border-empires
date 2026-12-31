@@ -73,21 +73,29 @@ defines what these systems mean in the fiction; follow the
 - The HUD shows manpower as a gauge (spendable now, manpower staged in muster
   flags, countdown to the next refill; ember below an ordinary attack, green at
   the cap; below 1440px wide the gauge is a strip along the chip's bottom edge) and the Development chip as one gear per slot (busy slots spin).
-- Muster flags refill from the pool at `MUSTER_BASE_RATE_PER_MIN` (180/min,
-  split evenly across the player's flags) until full or the pool is empty;
-  there is no per-flag pause or auto-refill switch, only clearing the flag. The
+- Muster flags refill from the pool at `musterFillRatePerMin`: 180/min,
+  or a twentieth of the reserve (the larger of the manpower cap and the pool,
+  in whole thousands) once that is more, so any House can stage all it has in
+  about one visit (2026-12-27). It is split evenly across the flags still
+  filling, until each is full or the pool is empty; a flag that stopped or
+  awaits orders draws nothing. The
   HUD v2 orb shows "−N/min → flags" while any flag refills and an amber rim arc
   for manpower held in flags; the Manpower panel lists each flag's draw over the
   last 10 minutes (seen by this client, `client-muster-draw-log/`) and its fill
   target. The Launch Attack sheet says how long the attack's flag takes to fill
   at the current rate (`client-muster-fill-eta/`).
+- After more than 24h away, `WELCOME_BACK` also carries `land`: tiles and towns
+  at the last command and now, and the three Houses that took the most tiles
+  (`welcome-back/away-land.ts`, saved with the player; 2026-12-27).
 - On each visit the simulation sends `WELCOME_BACK`: time since the player's
   last command, coin credited, manpower paid by refills and manpower drawn into
   flags in that absence (`apps/simulation/src/welcome-back/welcome-back-ledger.ts`,
   in memory only; after a restart coin is estimated at the current rate), and
   whether coin stopped at the 24h inactivity limit. The gateway replays the
   latest one to a tab that attaches without a fresh subscribe; the Chronicle's
-  "Since you last looked" card leads with it.
+  "Since you last looked" card leads with it. The client keeps the newest one for
+  each House and contest on the device, so a reload doesn't lose the night, and a summary of a
+  few minutes' absence within 30 minutes of a night's never replaces it (2026-12-30).
 - Taking a tile that holds another player's muster flag in combat credits
   the captor with the flag's staged manpower (minus any amount reserved by the
   owner's in-flight attacks), clamped to the captor's manpower ceiling; the
@@ -116,7 +124,7 @@ player may pour everything into one city. Prices are manpower.
 | Building | Price | Yield |
 |---|---:|---|
 | Ancillary Factory (stacks, no per-town limit) | 600 | 300 manpower/day; +144 with a Neural Works in the network |
-| Manufactory (stacks) | 600 | +8 Coin/day, +10% town Coin, +40 Coin once |
+| Manufactory (stacks) | 600 | +2 Coin/day, +10% base town Coin, +20 Coin once; starts its town's own Coin |
 | Ancillary Depot (stacks) | 600 | +600 cap, +10% of the town's base cap |
 | Census Hall | 600 | see below |
 | Neural Works / Reserve Lattice | 600 | unchanged: factories +144/day each / Depot share 10% → 35% |
@@ -210,7 +218,8 @@ demand is across its consumers. Gold does not use this system.
 - **Farm Plot** ([plan](../farm-plot-plan.md)): 300 manpower, no tech, no slot
   or coin upkeep. Built on an owned, garrisoned support-ring tile of an owned
   town (never a resource tile, never around the AFC); stacks one per open plot.
-  An active plot supplies 1 FOOD slot, the same as a FARM tile, without
+  An active plot supplies 1 FOOD slot, the same as a FARM tile (more on grass
+  and side by side, see Ground and neighbours), without
   changing `tile.resource`. With Hyperfeed Seedstock (`agriculture`) a plot
   upgrades in place to a **Hydrogarden Plot** for the full 160 manpower: 3 FOOD
   slots (a FARM tile with a Hydrogarden), plus Hydroworks' +2 in range. The
@@ -281,8 +290,8 @@ slot until removal completes.
   Coin, manpower regen and population growth by 0.9 to 1.2. Balanced is ×1.
 
 - Manufactories are repeatable town-industry buildings, replacing Mintworks.
-  Each occupies 1 FOOD slot and yields +40 Coin on
-  completion, +8 Coin/day, and an additive +10% town income per copy
+  Each occupies 1 FOOD slot and yields +20 Coin on
+  completion, +2 Coin/day, and an additive +10% town income per copy
   (+35% with an active local or connected Clearing House). The Industrial
   Tooling Module occupies one AFC module slot; constructing Manufactories
   requires it installed on an active owned AFC. Existing trade unlocks receive
@@ -291,6 +300,27 @@ slot until removal completes.
 - Gold is passive per-minute income, rescaled by `GOLD_RESCALE_DIVISOR = 288`.
   Baseline town income is `2 / 288` gold/minute and a dock is `0.5 / 288`;
   other modifiers and network effects are calculated in the economy module.
+- A town's percentage bonuses add up on its plain Coin; they never multiply each
+  other (`packages/game-domain/src/town-coin/`). Focus and Empire Integrity
+  multiply the total.
+- **A town costs Coin before it earns any** (owner decision 2026-12-30): a town
+  makes no Coin of its own until it has a working coin building (Manufactory,
+  Trade Nexus, or works selling off their slot; `townEarnsCoin`). Every
+  garrisoned town costs upkeep each day: Town 2, City 6, Great City 18,
+  Monumental City 36, Settlement 0, together never more than half of the
+  House's income (`townUpkeepCoinPerMinute`,
+  `packages/game-domain/src/server-game-constants/`). Manpower comes from the
+  first day. Every House lands with the Industrial Tooling Manifest and its
+  module, which does not raise the next Manifest's price; a House already in
+  play without it gets it when the server starts.
+- **Ground and neighbours** (owner decision 2026-12-31): everything can be built
+  on every plot, but a Manufactory gives half more on hills, desert or by ore, a
+  Trade Nexus +3 Coin/day by water, a Farm Plot half a FOOD slot more on grass;
+  each gives more beside its own kind (a Trade Nexus beside Manufactories). Full
+  rule: `docs/game-mechanics.md`, `packages/shared/src/building-site/`.
+- **Town administration:** on top of upkeep, 5 garrisoned towns are free, then every town costs
+  0.2 Coin/day for each town past 5, at most 8 each
+  (`packages/shared/src/town-administration/`).
 - Gold has no storage cap. A human's passive income stops 24h after their
   last command or subscribe (`PASSIVE_INCOME_INACTIVITY_CAP_MS`, AI exempt);
   the last activity is saved on the player record (`lastActiveAt`), so a

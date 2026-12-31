@@ -2,7 +2,7 @@
 // Playtest 2026-11-28 (phone): on the right edge the guide's "?" (and card) sat on the
 // Victory Race card, because the mirrored spot started at the same height as the left one.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUIDE_SIDE_END_CLASS, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
+import { GUIDE_SIDE_END_CLASS, GUIDE_SLIM_CLASS, guideCardCovers, guideCardDodge, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
 
 const rect = (left: number, top: number, right: number, bottom: number): DOMRect =>
   ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top }) as DOMRect;
@@ -20,6 +20,45 @@ describe("end side drops below the right-hand column (Victory Race)", () => {
     const column = { left: 280, top: 60, right: 370, bottom: 140 };
     expect(guideCardOnEndSide(card, false, 375, [target, column])).toBe(false);
     expect(guideCardOnEndSide(card, false, 375, [target, column], 48)).toBe(true);
+  });
+
+  // Fast playtest 2026-12-27: the card hid the drone marker, the grain and the town it pointed at.
+  it("tells when the full card covers something on the side it goes to", () => {
+    const card = { left: 10, top: 100, right: 280, bottom: 300 };
+    const middle = { left: 160, top: 180, right: 216, bottom: 236 };
+    expect(guideCardCovers(card, false, false, 375, [middle])).toBe(true);
+    expect(guideCardCovers(card, false, true, 375, [middle])).toBe(true);
+    expect(guideCardCovers(card, false, false, 375, [{ left: 300, top: 180, right: 356, bottom: 236 }])).toBe(false);
+  });
+
+  // Regression (fast playtest run 4, pt-oldphone and pt-grandparent): even slim, the card sat on the tile to tap.
+  it("drops the card below the targets it still covers, unless the foot of the screen is in the way", () => {
+    const card = { left: 10, top: 100, right: 230, bottom: 180 };
+    const at = (y: number) => ({ left: 100, top: y, right: 156, bottom: y + 56 });
+    expect(guideCardDodge(card, [at(300)], 667)).toBe(0);
+    expect(guideCardDodge(card, [at(120)], 667)).toBe(84);
+    expect(guideCardDodge(card, [at(120), at(200)], 667)).toBe(164);
+    expect(guideCardDodge(card, [at(120), at(200), at(400)], 667)).toBe(164);
+    expect(guideCardDodge(card, [at(120), at(200), at(300)], 560)).toBe(0);
+  });
+
+  it("shrinks the card on a phone while its target is under it on both sides, and grows it back", () => {
+    document.body.className = "hud-v2-compact";
+    document.body.innerHTML = `<div id="tutorial-guide-root"><section class="tg-card"></section></div>`;
+    const root = document.getElementById("tutorial-guide-root")!;
+    vi.stubGlobal("innerWidth", 375);
+    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect(10, 100, 280, 300));
+    const sync = (y: number, nowMs: number): void => syncGuideCardPlacement([{ x: 0, y }], (_x, ty) => ({ x: 188, y: ty }), nowMs);
+    resetGuidePlacementForTests();
+    sync(200, 1_000);
+    expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(true);
+    expect(root.style.getPropertyValue("translate")).toBe("0 136px");
+    sync(450, 2_000);
+    expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(false);
+    expect(root.style.getPropertyValue("translate")).toBe("");
+    spy.mockRestore();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
   });
 
   describe("live, on the phone layout", () => {
@@ -187,5 +226,25 @@ describe("over a screen, the card keeps off the outlined control its step points
     expect(raisedGuideCardOnEndSide(leftCard, false, 1200, [leftOutline])).toBe(true);
     expect(raisedGuideCardOnEndSide(rightCard, true, 1200, [leftOutline])).toBe(true);
     expect(raisedGuideCardOnEndSide(rightCard, true, 1200, [])).toBe(false);
+  });
+});
+
+// Regression (fast playtest run 6, four testers): the card lay over a Waystation's Activate, a march's result and more.
+describe("map cards the guide keeps off", () => {
+  afterEach(() => document.body.replaceChildren());
+  it.each([
+    ["a Waystation's Activate", '<div class="waystation-toast-layer"><div data-hit></div></div>'],
+    ["the AFC upgrade bubble", '<div class="afc-upgrade-ready-layer"><button data-hit></button></div>'],
+    ["a march's result", '<div class="action-marker"><span class="action-marker-label" data-hit></span></div>'],
+    ["a relic's marker", '<div class="relic-plate-layer"><button data-hit></button></div>'],
+    ["the House Charges note", '<div id="house-charges-bubble"><div class="hcb-speech" data-hit></div></div>']
+  ])("%s", (_name, html) => {
+    resetGuidePlacementForTests();
+    document.body.innerHTML = `<div id="tutorial-guide-root"><div class="tg-card"></div></div>${html}`;
+    const box = (left: number, top: number, right: number, bottom: number): DOMRect => new DOMRect(left, top, right - left, bottom - top);
+    document.querySelector<HTMLElement>(".tg-card")!.getBoundingClientRect = () => box(16, 60, 286, 220);
+    document.querySelector<HTMLElement>("[data-hit]")!.getBoundingClientRect = () => box(40, 100, 200, 160);
+    syncGuideCardPlacement([], undefined, 1_000);
+    expect(document.getElementById("tutorial-guide-root")?.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
   });
 });

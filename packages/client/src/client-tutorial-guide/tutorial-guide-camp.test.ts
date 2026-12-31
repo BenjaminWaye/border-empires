@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
-import { guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
+import { flagMarchingOn, guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
 import { NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-contest-input.js";
@@ -75,7 +75,7 @@ describe("the First battle chapter's camp", () => {
   });
 });
 
-const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
+const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false };
 const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: { step: "DONE", townFound: true, townExpanded: true, foodFound: true, foodExpanded: true, foodSlotsFound: 4, foodSlotsClaimed: 4, foodSlotsTarget: 4, highlightTiles: [] },
   footholdTargets: { town: { outOfReach: 0, unreachable: 0, pending: [], garrison: [], expand: [] }, food: { outOfReach: 0, unreachable: 0, pending: [], garrison: [], expand: [] } },
@@ -135,6 +135,9 @@ describe("First battle: the guide's last chapter", () => {
     const scouting = evaluateGuide(stepInput({ camp: { ...noCamp, target: lead, inFog: true } }), beforeBattle());
     expect(scouting).toMatchObject({ kind: "step", step: { id: "camp-scout" }, title: "An Insurgent camp is near: tap the mark, then Go", highlightTiles: [lead], chapterTitle: "First battle" });
 
+    const away = evaluateGuide(stepInput({ scout: "out", camp: { ...noCamp, target: lead, inFog: true } }), beforeBattle());
+    expect(away).toMatchObject({ title: "Your drone is out: the Insurgent camp is next", highlightTiles: [] });
+
     const seen: GuideCamp = { ...noCamp, target: lead, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: true };
     const done = new Set([...beforeBattle(), "camp-scout"]);
     const muster = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true }), done);
@@ -152,6 +155,19 @@ describe("First battle: the guide's last chapter", () => {
     const won = evaluateGuide(stepInput({ camp: { ...seen, won: true }, musterUnlocked: true }), done);
     expect(won.kind === "step" && won.newlyCompleted).toContain("camp-win");
     expect(won.kind === "step" && won.step.id).toBe("turn-finish");
+  });
+
+  // Fast playtest run 5 (pt-oldphone): with the march already under way the guide still asked for one.
+  it("moves on once a flag is marching to the camp", () => {
+    const camp: GuideCamp = { ...noCamp, target: { x: 30, y: 10 }, sighted: true, landRoute: true, marching: true };
+    const view = evaluateGuide(stepInput({ camp, musterUnlocked: true, ownsMusterFlag: true }), new Set([...beforeBattle(), "camp-scout", "contest-muster", "camp-odds"]));
+    expect(view).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are marching to the camp" });
+  });
+
+  it("counts only the player's own flag marching on that camp", () => {
+    const flag = (ownerId: string, targetX: number, mode: "MARCH" | "HOLD" = "MARCH") => ({ x: 1, y: 1, terrain: "LAND", ownerId, muster: { ownerId, mode, targetX, targetY: 10 } }) as unknown as Tile;
+    expect(flagMarchingOn([flag("me", 30)], "me", { x: 30, y: 10 })).toBe(true);
+    expect(flagMarchingOn([flag("rival", 30), flag("me", 31), flag("me", 30, "HOLD")], "me", { x: 30, y: 10 })).toBe(false);
   });
 
   it("waits on the march steps with a clear line while the camp has no land route, instead of looping or finishing", () => {

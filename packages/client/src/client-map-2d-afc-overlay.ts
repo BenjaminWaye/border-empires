@@ -1,7 +1,8 @@
 import { AFC_DEPLOYED_POSE, type AfcDeploymentPose } from "./client-afc-join-drop/client-afc-join-drop-timeline.js";
 import type { Tile } from "./client-types.js";
 import { drawIndustrialToolingModule2D } from "./client-industrial-tooling-module/client-map-2d-industrial-tooling-module.js";
-import { AFC_DELIVERY_2D_PULSE_MS } from "./client-afc-module-delivery/client-afc-module-delivery-detect.js";
+import { AFC_DELIVERY_2D_PULSE_MS, type AfcModuleLanding2D } from "./client-afc-module-delivery/client-afc-module-delivery-detect.js";
+import { drawAfcModuleDescent2D } from "./client-afc-module-delivery/client-map-2d-afc-module-descent.js";
 
 /**
  * 2D (non-3D-renderer) Automated Fabrication Complex (AFC) overlay — the
@@ -19,12 +20,10 @@ import { AFC_DELIVERY_2D_PULSE_MS } from "./client-afc-module-delivery/client-af
  * (see the Barbarian/"the Bleed" changelog) that the 2D fallback may be
  * visually simpler than 3D as long as that's stated plainly.
  *
- * Delivery pulse: the true-3D renderer plays a full orbital-streak delivery
- * when a Module docks (client-map-3d-afc-module-delivery-fx.ts). 2D has no
- * per-module delivery animation, so `deliveryLandedAtMs` (performance.now()
- * of the landing, from state.afcModuleDeliveryLandedAt) instead briefly
- * flares the reactor core and a brass ring -- a plain "something arrived"
- * acknowledgement, not the full sequence.
+ * Module landing: `landings` (state.afcModuleLandings) is the 2D counterpart
+ * of client-map-3d-afc-module-delivery-fx.ts. Until touchdown a sealed crate
+ * comes down on the AFC and the module's own glyph stays off; then the
+ * reactor core and a brass ring flare briefly.
  */
 export const drawAfc2D = (
   ctx: CanvasRenderingContext2D,
@@ -33,7 +32,7 @@ export const drawAfc2D = (
   py: number,
   size: number,
   nowMs: number,
-  deliveryLandedAtMs?: number,
+  landings: readonly AfcModuleLanding2D[] = [],
   deployment: AfcDeploymentPose = AFC_DEPLOYED_POSE
 ): void => {
   const afc = tile.afc;
@@ -43,7 +42,8 @@ export const drawAfc2D = (
   const phase = ((tile.x * 41_777) ^ (tile.y * 29_989)) % 1000 / 1000;
   const pulsePhase = 0.5 + 0.5 * Math.sin(nowMs / 320 + phase * Math.PI * 2);
 
-  const deliveryT = deliveryLandedAtMs === undefined ? 1 : (nowMs - deliveryLandedAtMs) / AFC_DELIVERY_2D_PULSE_MS;
+  const landed = landings.filter((landing) => landing.landsAt <= nowMs).at(-1);
+  const deliveryT = landed ? (nowMs - landed.landsAt) / AFC_DELIVERY_2D_PULSE_MS : 1;
   const deliveryActive = deliveryT >= 0 && deliveryT < 1;
   const deliveryBoost = deliveryActive ? 1 - deliveryT : 0;
 
@@ -206,6 +206,8 @@ export const drawAfc2D = (
     ctx.stroke();
     ctx.restore();
   }
-  if (deployment.bays > 0.3) drawIndustrialToolingModule2D(ctx, afc, cx, cy - size * 0.15 * (1 - deployment.bays), size);
+  const toolingInAir = landings.some((landing) => landing.techId === "trade" && landing.landsAt > nowMs);
+  if (deployment.bays > 0.3 && !toolingInAir) drawIndustrialToolingModule2D(ctx, afc, cx, cy - size * 0.15 * (1 - deployment.bays), size);
+  for (const landing of landings) drawAfcModuleDescent2D(ctx, cx, cy, size, nowMs - landing.landsAt);
   ctx.restore();
 };

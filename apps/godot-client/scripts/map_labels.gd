@@ -44,6 +44,7 @@ static func attach(live_game: Node) -> MapLabels:
 	live_game.host.hud.add_child(labels)
 	live_game.host.hud.move_child(labels, 0)  # under every HUD panel, as the web's plate layer
 	labels.z_index = -1  # a plate's badge (z_index 1) stays under the HUD and Town panels too
+	live_game.host.rig.plate_at = labels.town_at
 	return labels
 
 
@@ -152,6 +153,7 @@ func _process(_delta: float) -> void:
 		var tile_px := absf(project(ground_at(tx + 1.5, ty + 0.5)).x - at.x)
 		candidates.append([index, plate, at.x, y, clampf(0.7 + tile_px / 160.0, 1.0, 1.6), "%d,%d" % [int(tx), int(ty)]])
 	var shown := {}
+	var marks := _guide_marks()
 	for entry: Array in place(candidates):
 		var index: int = entry[0]
 		shown[index] = true
@@ -170,10 +172,66 @@ func _process(_delta: float) -> void:
 		control.pivot_offset = Vector2(control.size.x * 0.5, control.size.y)
 		control.scale = Vector2(scale_by, scale_by)
 		control.position = Vector2(entry[2], entry[3]) - control.pivot_offset
+		var aside := covers_mark(entry, marks)
+		control.modulate.a = 0.22 if aside else 1.0
+		control.set_meta("aside", aside)
 	for index: int in _nodes.keys():
 		if not shown.has(index):
 			(_nodes[index][1] as Node).queue_free()
 			_nodes.erase(index)
+
+
+## townAtPlate (client-town-nameplate-tap.ts): the plate stands on the ground behind its town, so a tap on the name
+## opened that ground. While a tile is being picked for something, a tap means the ground.
+func town_at(point: Vector2) -> Vector2i:
+	if _picking():
+		return Vector2i(-1, -1)
+	for index: int in _nodes:
+		if (_nodes[index][1] as Node).get_meta("aside", false):
+			continue
+		var body: Control = (_nodes[index][1] as Node).get_meta("body")
+		if body.get_global_rect().has_point(point):
+			return Vector2i(index % world.width, index / world.width)
+	return Vector2i(-1, -1)
+
+
+## Where the tiles the guide marks are on screen, and the label of a fight's result: {tile index: point or box}.
+func _guide_marks() -> Dictionary:
+	var out := {}
+	for index: Variant in SocialGuideCard.live._marks if is_instance_valid(SocialGuideCard.live) else []:
+		var near := WorldWrap.near(Vector3(int(index) % world.width, 0.0, int(index) / world.width))
+		out[int(index)] = project(ground_at(near.x + 0.5, near.z + 0.5))
+	# What happened in a fight beside a town lay behind the town's name (fast playtest run 14, pt-warlord).
+	for marker: Dictionary in game.orders.battle._markers if game != null else []:
+		if String(marker["label"]) != "":
+			var near := WorldWrap.near(Vector3(int(marker["index"]) % world.width, 0.0, int(marker["index"]) / world.width))
+			out[int(marker["index"])] = result_box(project(ground_at(near.x + 0.5, near.z + 0.5)), String(marker["label"]))
+	return out
+
+
+## The pill OrdersBattle draws over the tile at `at` (its _draw_pill).
+static func result_box(at: Vector2, label: String) -> Rect2:
+	var prize := OrdersBattle.is_prize(label)
+	var font: Font = HudKit.title_font if prize else HudKit.body_font
+	var points := 17 if prize else 13
+	var wrap := minf(OrdersBattle.PILL_WIDTH, ceilf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x) + 1.0)
+	var size := Vector2(wrap + 18.0, font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, wrap, points).y + 6.0)
+	return Rect2(at - Vector2(size.x * 0.5, 18.0 + size.y), size)
+
+
+## coversMark (client-town-nameplates.ts): a plate over a marked tile other than its own town's steps aside.
+static func covers_mark(entry: Array, marks: Dictionary) -> bool:
+	for index: int in marks:
+		var box: Rect2 = marks[index] if marks[index] is Rect2 else Rect2(marks[index], Vector2.ZERO)
+		if index != int(entry[0]) and (absf(box.get_center().x - float(entry[2])) - box.size.x * 0.5) * 2.0 < MapLabelsPlate.footprint(entry[1]) * float(entry[4]) \
+			and box.position.y < float(entry[3]) and box.end.y > float(entry[3]) - MapLabelsPlate.PLATE_H * float(entry[4]):
+			return true
+	return false
+
+
+func _picking() -> bool:
+	var scout: Variant = game.orders.select.scout if game != null else null
+	return scout != null and (scout._modes_busy() or scout.plan.active)
 
 
 func _open_capture(index: int) -> void:

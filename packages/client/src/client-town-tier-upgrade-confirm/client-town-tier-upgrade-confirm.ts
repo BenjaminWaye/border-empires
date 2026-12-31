@@ -4,6 +4,7 @@
 // discount, one more FOOD slot for good) and, when the next tier would be short
 // of sedative biota, the Unruly penalty the town screen also shows.
 import { CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, townTierUpgradeGoldCost, type TownGrowthUpgradeTier } from "@border-empires/shared";
+import { townUpkeepPerDay } from "@border-empires/game-domain";
 import { createConfirmSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
@@ -30,6 +31,8 @@ export const townTierUpgradeConsequences = (input: {
   populationUnknown?: boolean;
 }): string[] => [
   `${input.quote.goldCost} coin${input.hasCensusHall ? ` (Census Hall −${CENSUS_HALL_DISCOUNT_PERCENT}%)` : ""}`,
+  // What the bigger town costs from then on, before the coin is spent.
+  `Upkeep ${townUpkeepPerDay(input.currentTier)} → ${townUpkeepPerDay(input.quote.targetTier)} coin a day`,
   "1 more FOOD slot, for good",
   ...(input.populationUnknown ? ["Population not loaded: the server checks it"] : []),
   ...(input.shortfall ? [upgradeBiotaWarning(input.currentTier, input.quote.targetTier, input.currentBiota, input.shortfall)] : [])
@@ -90,6 +93,20 @@ export type TownTierUpgradeConfirmInput = {
   /** Sends the upgrade for the town as it is now, with the biota forecast the player confirmed. */
   send: (town: Tile, shortfall: NextTierBiotaShortfall | undefined) => void;
   show?: (options: BreakPactSheetOptions) => boolean;
+};
+
+/** The same sheet for a town grown enough but short of coin or a FOOD slot: what is missing, then what it takes. Sends nothing. */
+export const showTownTierUpgradeBlocked = (state: ConfirmState, town: Tile, missing: string): boolean => {
+  const sheet = townTierUpgradeConfirmSheet(state, town);
+  if (!sheet) return false;
+  return upgradeSheet.show({
+    title: `${town.town?.name ?? "This town"} can't upgrade yet`,
+    subtitle: `${missing}.`,
+    consequences: sheet.consequences,
+    confirmLabel: "OK",
+    sheetId: "town-tier-upgrade-blocked",
+    onConfirm: () => undefined
+  });
 };
 
 /** Said instead of closing silently when the town is no longer the one the player asked about. */

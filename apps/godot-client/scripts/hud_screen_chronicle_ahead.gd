@@ -4,14 +4,15 @@ extends RefCounted
 ## (client-visit-agenda.ts) and what will happen while away
 ## (client-visit-forecast.ts), read from the live session.
 
-const AGENDA_ORDER := ["manpower_full", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"]
+const AGENDA_ORDER := ["manpower_full", "waystation", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"]
 const AGENDA_CAP := 5
 const TOWN_CAP := 3
 const FLAG_CAP := 3
 const MIN_RETURN_MS := 15.0 * 60000.0
+const MANIFEST_MAX_MS := 3.0 * 86400000.0
 const RETURN_REASON := {
-	"builds": "your slots are free again", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
-	"hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
+	"builds": "your slots are free again", "manpower_batch": "the next manpower batch lands", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
+	"manifest": "you can afford your next Manifest", "hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
 }
 const BUILD_KEYS := ["fort", "observatory", "siegeBattery", "economicStructure"]
 
@@ -59,11 +60,19 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 	for town: Dictionary in towns.slice(0, 3):
 		names.append(String(town["name"]))
 	var shown := ", ".join(names)
-	return {"kind": kind, "title": many, "sub": "%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown, "open": "Towns"}
+	return {"kind": kind, "title": many, "sub": ("%s and %d more" % [shown, towns.size() - 3] if towns.size() > 3 else shown), "open": "Towns"}
+
+
+## Why an upgrade is not worth doing now (it would leave the town Unruly), else `have`.
+static func upgrade_note(session: LiveSession, row: Dictionary, have: String) -> String:
+	var target := String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", ""))
+	var warning := HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(BuildCatalogState.new(session), int(row["index"]), target))
+	return warning if warning != "" else have
 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}, most urgent first.
-static func agenda(session: LiveSession, rows: Array) -> Array:
+## `slots_row`: also look for somewhere to use a free development slot (slow: it reads towns' build lists).
+static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Array:
 	var player := session.player
 	var now := session.now_ms()
 	var current := float(player.get("manpower", 0))
@@ -78,9 +87,9 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 	if current > cap:
 		items.append({"kind": "manpower_full", "title": "+%s manpower bonus" % _count(current - cap), "sub": "Refill resumes below %s" % _count(cap), "open": "manpower"})
 	elif current >= cap:
-		items.append({"kind": "manpower_full", "title": "Manpower is full", "sub": "The next batch%s adds nothing until you spend some" % when, "open": "manpower"})
+		items.append({"kind": "manpower_full", "title": "Manpower is full", "sub": "The next batch%s is wasted" % when, "open": "manpower"})
 	elif batch >= 0.0 and batch >= cap - current and full_batch - (cap - current) >= 1.0:
-		items.append({"kind": "manpower_near_full", "title": "Manpower is nearly full", "sub": "The next batch%s fills it: spend some first so none is lost" % when, "open": "manpower"})
+		items.append({"kind": "manpower_near_full", "title": "Manpower is nearly full", "sub": "The next batch%s fills it" % when, "open": "manpower"})
 	var ungarrisoned: Array = []
 	var unfed: Array = []
 	var upgradable: Array = []
@@ -103,8 +112,14 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 	var has_food := food_free >= 1.0
 	var cost_of := func(row: Dictionary) -> float: return float(row["town"]["nextPopulationTierUpgrade"].get("goldCost", 0))
 	var tier_of := func(row: Dictionary) -> String: return String(HudScreenTownsData.TIER_LABELS.get(String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", "")), "City"))
-	var affordable: Array = upgradable.filter(func(row: Dictionary) -> bool: return has_food and cost_of.call(row) <= gold)
+	# One that would turn the town Unruly pays nothing yet, so it is not worth doing now.
+	var affordable: Array = upgradable.filter(func(row: Dictionary) -> bool: return has_food and upgrade_note(session, row, "") == "" and cost_of.call(row) <= gold)
 	var waiting: Array = upgradable.filter(func(row: Dictionary) -> bool: return not affordable.has(row))
+	var unopened: Array = session.waystation_tiles.keys().filter(func(index: int) -> bool:
+		var tile: Dictionary = session.tiles[index]
+		return tile.get("waystation") is Dictionary and tile["waystation"].get("activated") != true and String(tile.get("ownerId", "")) == session.self_id and String(tile.get("visibilityState", "VISIBLE")) != "FOGGED")
+	if not unopened.is_empty():
+		items.append({"kind": "waystation", "title": "A Waystation is unopened" if unopened.size() == 1 else "%d Waystations are unopened" % unopened.size(), "sub": "Activate it for its reward", "focus": unopened[0]})
 	if not ungarrisoned.is_empty():
 		items.append(_town_item("town_ungarrisoned", ungarrisoned, "%s is not garrisoned" % ungarrisoned[0]["name"], "It earns no Coin and does not grow until you garrison it", "%d towns are not garrisoned" % ungarrisoned.size()))
 	if not unfed.is_empty():
@@ -130,7 +145,7 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 	var limit := int(player.get("developmentProcessLimit", 3))
 	var busy := mini(int(player.get("activeDevelopmentProcessCount", 0)), limit)
 	var queued := _list(player.get("devQueue")).size() + _list(player.get("autoSettlementQueue")).size()
-	if limit - busy > 0 and queued == 0 and current >= float(player.get("settleManpowerCost", 20)):
+	if slots_row and limit - busy > 0 and queued == 0 and current >= float(player.get("settleManpowerCost", 20)):
 		var free := limit - busy
 		# Only with somewhere to use a slot, and the row goes there.
 		var target := BuildCatalogSlotTarget.find(session, rows)
@@ -143,14 +158,33 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 			parts.append("%s Coin · %s" % [_count(cost_of.call(first)), have])
 		if not has_food:
 			parts.append("a free FOOD slot")
-		items.append(_town_item("town_upgrade_saving", waiting, "%s is big enough to become a %s" % [first["name"], tier_of.call(first)], "Needs %s" % " and ".join(parts),
-			"%d towns are big enough to upgrade%s" % [waiting.size(), " once you have the Coin" if has_food else " once a FOOD slot is free"]))
+		var warning := upgrade_note(session, first, "")
+		var short_of_biota := waiting.filter(func(row: Dictionary) -> bool: return upgrade_note(session, row, "") != "").size()
+		items.append(_town_item("town_upgrade_saving", waiting, "%s is big enough to become a %s" % [first["name"], tier_of.call(first)], warning if warning != "" else "Needs %s" % " and ".join(parts),
+			"%d towns are big enough to upgrade%s" % [waiting.size(), " once they have biota" if short_of_biota == waiting.size() else " once their needs are met" if short_of_biota > 0 else " once you have the Coin" if has_food else " once a FOOD slot is free"]))
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return AGENDA_ORDER.find(a["kind"]) < AGENDA_ORDER.find(b["kind"]))
 	return items.slice(0, AGENDA_CAP)
 
 
 static func _at(session: LiveSession, index: int) -> String:
 	return "(%d, %d)" % [index % session.world.width, index / session.world.width]
+
+
+## manifestAffordableInMs: time until the coin for the next open Manifest is
+## there; -1 when it already is, none is open, or it is over three days off.
+static func manifest_affordable_in(session: LiveSession) -> float:
+	if session.current_research != null:
+		return -1.0
+	var cost := INF
+	for tech: Variant in session.tech_catalog:
+		if tech is Dictionary and HudScreenManifestData.state_of(tech, _list(session.player.get("techIds")), session.tech_choices) == "available":
+			cost = minf(cost, float(HudScreenBase.as_dict(tech.get("requirements")).get("gold", 0)))
+	var short := cost - floorf(float(session.player.get("gold", 0)))
+	var net := float(session.player.get("incomePerMinute", 0)) - float(HudScreenBase.as_dict(session.player.get("upkeepPerMinute")).get("gold", 0))
+	if is_inf(cost) or short <= 0.0 or net <= 0.0:
+		return -1.0
+	var wait := ceilf(short / net) * 60000.0
+	return wait if wait <= MANIFEST_MAX_MS else -1.0
 
 
 ## {items: [{kind, text, in (ms, -1 none), focus | open}], return_in, reason}.
@@ -236,6 +270,9 @@ static func forecast(session: LiveSession, rows: Array, game: LiveGame) -> Dicti
 			items.append({"kind": "manpower_batch", "text": "Next manpower batch +%s in %s" % [_count(minf(batch, room)), format_ahead(until_batch)], "in": until_batch})
 		if full_in >= 0.0:
 			items.append({"kind": "manpower_full", "text": "Manpower full in %s" % format_ahead(full_in), "in": full_in})
+	var manifest_in := manifest_affordable_in(session)
+	if manifest_in > 0.0:
+		items.append({"kind": "manifest", "text": "Coin for your next Manifest in about %s" % format_ahead(manifest_in), "in": manifest_in, "open": "Manifest"})
 	var ready: Array = []
 	for row: Dictionary in rows:
 		var town: Dictionary = row["town"]

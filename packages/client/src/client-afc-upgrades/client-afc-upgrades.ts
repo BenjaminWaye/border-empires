@@ -71,6 +71,23 @@ function detail(state: UpgradeState, upgrade: DomainInfo, id: string): string {
   </section>`;
 }
 
+/**
+ * The tiers still ahead, to read and plan by: a pick is permanent, and choosing one without seeing what comes after
+ * was "planning blind" (fast playtest run 3, pt-techtree). Nothing here can be installed.
+ */
+function laterTiersHtml(state: UpgradeState, tiers: readonly number[], after: number): string {
+  const later = tiers.filter(tier => tier >= after);
+  if (!later.length) return "";
+  return `<section class="afc-upgrade-later" aria-label="Later upgrades">
+    <h3>Later upgrades</h3>
+    ${later.map(tier => {
+      const choices = state.domainCatalog.filter(upgrade => upgrade.tier === tier);
+      return `<details data-afc-upgrade-later="${tier}"><summary>Upgrade ${roman(tier)} · ${choices.length} choices</summary>
+        <ul>${choices.map(upgrade => `<li><strong>${escape(upgrade.name)}</strong><p>${escape(formatDomainBenefitSummary(upgrade))}</p></li>`).join("")}</ul></details>`;
+    }).join("")}
+  </section>`;
+}
+
 export function renderAfcUpgradesHtml(state: UpgradeState, view: UpgradeView, prefix: string): string {
   const tiers = upgradeTiers(state);
   const count = readyAfcUpgradeCount(state);
@@ -108,6 +125,7 @@ export function renderAfcUpgradesHtml(state: UpgradeState, view: UpgradeView, pr
         </button>${expanded ? detail(state, upgrade, detailId) : ""}
       </div>`;
     }).join("")}</div>` : ""}
+    ${tier !== undefined ? laterTiersHtml(state, tiers, options.length ? tier + 1 : tier) : ""}
   </section>`;
 }
 
@@ -168,7 +186,9 @@ export function renderAfcUpgradePanels(
       : focused?.dataset.domainUnlock ? `[data-domain-unlock="${CSS.escape(focused.dataset.domainUnlock)}"]`
       : focused?.dataset.afcUpgradeCard ? `[data-afc-upgrade-card="${CSS.escape(focused.dataset.afcUpgradeCard)}"]` : "";
     const restoreFormInputs = rememberAfcFormInputs(root);
+    const openLater = Array.from(root.querySelectorAll<HTMLDetailsElement>("[data-afc-upgrade-later][open]"), el => el.dataset.afcUpgradeLater);
     root.innerHTML = html;
+    root.querySelectorAll<HTMLDetailsElement>("[data-afc-upgrade-later]").forEach(el => { el.open = openLater.includes(el.dataset.afcUpgradeLater); });
     restoreFormInputs();
     view.html = html;
     root.scrollTop = scrollTop;

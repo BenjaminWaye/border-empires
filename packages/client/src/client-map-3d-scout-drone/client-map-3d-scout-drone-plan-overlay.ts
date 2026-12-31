@@ -19,8 +19,8 @@ import { scoutPlanRangeEdge } from "../client-scout-drone/client-scout-drone-ran
 // would put the stop, so the range is felt on the route itself -- nothing is drawn
 // on the fog. While the drone flies, the rest of its route stays drawn with a bright marker under the
 // drone, and a landing report's main find gets a short gold burst.
-// Only the true-3D map draws the route; the 2D map shows the bottom HUD and the range ring
-// (client-map-render-2d-scout-range.ts), drawn from the same tiles as the ring of beads here.
+// The 2D map draws its own route and stop numbers (client-map-render-2d-scout-plan.ts) and range ring
+// (client-map-render-2d-scout-range.ts), from the same preview and tiles as here.
 
 type Point = { x: number; y: number };
 type PlanSource = ClientState;

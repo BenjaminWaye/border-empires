@@ -11,6 +11,7 @@ import { parseAetherWallPayload, parseRevealPayload, parseTilePayload } from "./
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
+import { hasRevealedResourceForPlayer } from "./tech-domain-bridge/tech-resource-reveal.js";
 import type {
   ActiveAetherBridgeView,
   ActiveAetherWallView,
@@ -37,6 +38,8 @@ type SurveySweepPing = {
   x: number;
   y: number;
   kind: SurveySweepPingKind;
+  /** A deposit whose resource the player has no Manifest for yet. */
+  unidentified?: true;
 };
 
 export type RuntimeAbilityCommandContext = {
@@ -73,7 +76,7 @@ export type RuntimeAbilityCommandContext = {
   isStructureDormant: (playerId: string, tileKey: string, field: "observatory" | "economicStructure") => boolean;
   replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string, strikeByPlayerId?: string) => void;
   // Re-checks the owner's frontier connectivity after a tile of theirs was purged (AETHER_LANCE).
-  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number }) => void;
+  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number; takenById?: string }) => void;
   isCoastalLand: (x: number, y: number) => boolean;
   closestAetherBridgeOrigin: (playerId: string, targetX: number, targetY: number) => { x: number; y: number } | undefined;
   wallSegments: (originX: number, originY: number, direction: AetherWallDirection, length: 1 | 2 | 3) => AetherWallSegment[];
@@ -107,7 +110,7 @@ function surveySweepPingKind(tile: DomainTileState): SurveySweepPingKind | undef
 
 function buildSurveySweepPings(
   context: RuntimeAbilityCommandContext,
-  playerId: string,
+  actor: DomainPlayer,
   centerX: number,
   centerY: number
 ): SurveySweepPing[] {
@@ -129,15 +132,17 @@ function buildSurveySweepPings(
       const kind = surveySweepPingKind(tile);
       if (!kind) continue;
       candidateKindTiles += 1;
-      if (context.filterTileDeltasForPlayer([context.tileDeltaFromState(tile)], playerId).length > 0) {
+      if (context.filterTileDeltasForPlayer([context.tileDeltaFromState(tile)], actor.id).length > 0) {
         filteredAsVisible += 1;
         continue;
       }
-      pings.push({ x, y, kind });
+      // The tile itself will show plain land until its Manifest: say so, never what it is (fast playtest run 12, pt-techtree).
+      const unidentified = kind === "resource" && !hasRevealedResourceForPlayer(actor, tile.resource!);
+      pings.push({ x, y, kind, ...(unidentified ? { unidentified: true as const } : {}) });
     }
   }
   console.log(
-    `[survey-sweep-debug] server buildSurveySweepPings playerId=${playerId} center=(${centerX},${centerY}) scannedTiles=${scannedTiles} missingTiles=${missingTiles} candidateKindTiles=${candidateKindTiles} filteredAsVisible=${filteredAsVisible} finalPingCount=${pings.length}`
+    `[survey-sweep-debug] server buildSurveySweepPings playerId=${actor.id} center=(${centerX},${centerY}) scannedTiles=${scannedTiles} missingTiles=${missingTiles} candidateKindTiles=${candidateKindTiles} filteredAsVisible=${filteredAsVisible} finalPingCount=${pings.length}`
   );
   return pings.sort((left, right) => left.kind.localeCompare(right.kind) || left.y - right.y || left.x - right.x);
 }
@@ -219,7 +224,7 @@ export function handleSurveySweepCommand(context: RuntimeAbilityCommandContext, 
     rejectCommand(context, command, "SURVEY_SWEEP_INVALID", "aether tower has no free resource slot");
     return;
   }
-  const pings = buildSurveySweepPings(context, actor.id, observatoryTile.x, observatoryTile.y);
+  const pings = buildSurveySweepPings(context, actor, observatoryTile.x, observatoryTile.y);
   context.spendObservatoryShot(observatoryKey, now, command.commandId, command.playerId);
   console.log(
     `[survey-sweep-debug] server emitting SURVEY_SWEEP_RESULT commandId=${command.commandId} playerId=${command.playerId} pingCount=${pings.length}`

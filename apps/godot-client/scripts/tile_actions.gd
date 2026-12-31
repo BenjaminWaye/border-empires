@@ -34,7 +34,7 @@ const TOWER_SUPPRESSION := {
 }
 const TOWER_MESSAGES := {"suppress_tower": "SUPPRESS_AETHER_TOWER", "hijack_tower": "HIJACK_AETHER_TOWER"}
 const ABANDON_TEXT := "Give this tile up. The land goes neutral; anything built on it (fort, Aether Tower, economic structure) stays standing and is picked up by whoever claims the tile next. Siege Batteries and Relay Beacons are razed, and any mustered manpower is returned to your pool."
-const EXPLORE_TEXT := "Send your scout drone to look this way. It reveals land around it as it flies and claims nothing."
+const EXPLORE_TEXT := "Send a drone this way. It claims nothing."
 
 var session: LiveSession
 var world: WorldData
@@ -144,7 +144,7 @@ func header(index: int) -> Dictionary:
 	var owner := String(state.get("ownerId", ""))
 	var name := territory.empire_name(territory.empire_for(owner)) if owner != "" else ""
 	var kind := TileTitle.help_kind(world, state, index, session.self_id)
-	return {"title": TileTitle.title_label(world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
+	return {"title": TileTitle.place_or_label(session, world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
 
 
 func _list(index: int) -> Array:
@@ -229,11 +229,11 @@ func _expand_row(index: int) -> Dictionary:
 		return {}
 	var route: PackedInt32Array = more.orders.state._route_to(index, session.self_empire())
 	if route.is_empty():
-		return {}
+		return _row("expand_to", "Expand To", "", "act", OrdersRoute.NO_ROUTE[more.orders.state.route.last_block]) if OrdersRoute.NO_ROUTE.has(more.orders.state.route.last_block) else {}
 	var total := 0
 	for step in route:
 		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
-	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", "Need %d manpower" % total if have < total else "")
+	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", TileActionCosts.route_short(session, route, total, _own_neighbor(route[0]) < 0) if have < total else "")
 
 
 ## build_relay_beacon_frontier: claim, garrison and build a Relay Beacon in one go.
@@ -351,7 +351,7 @@ func _garrison(index: int, state: Dictionary, frontier: bool) -> Array:
 	var toward := {}
 	if not TileActionCosts.in_reach(session, world, index) and not TileActionCosts.ignores_reach(state):
 		toward = _toward(index)
-		reason = TileActionCosts.OUT_OF_REACH if not toward.is_empty() else "%s · Relay Beacon extends reach" % TileActionCosts.OUT_OF_REACH
+		reason = TileActionCosts.garrison_reach_reason(session, state, not toward.is_empty())
 	var row := _row("settle", "Garrison", "%d coin, %d manpower • %s" % [TileActionCosts.SETTLE_COST, cost, TileActionCosts.settle_time_label(session, world, index)], "act", reason)
 	if state.has("town") or state.has("townName") or state.has("dockId") or state.has("resource") or state.has("naturalWonder") or _neighbor_has(index, "town"):
 		row["recommended"] = true
@@ -380,7 +380,7 @@ func _waystation(state: Dictionary, owner: String) -> Array:
 	if not (waystation is Dictionary) or bool(waystation.get("activated", false)):
 		return []
 	var row := _row("waystation", "Activate", "", "act", "" if owner == session.self_id else "Claim this tile to activate")
-	row["description"] = "Unlock the crates and collect one random waystation reward. The cache is beamed away afterwards."
+	row["description"] = "One random reward."
 	if owner == session.self_id:
 		row["recommended"] = true
 	return [row]

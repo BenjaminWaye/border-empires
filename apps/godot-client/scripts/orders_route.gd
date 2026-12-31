@@ -37,6 +37,12 @@ var _now := 0.0
 var _allies := {}
 var _truced := {}
 var _expand_only := false
+var _target := -1
+var _sea_only := false
+## Why the last plan found no route ("" when it did); "CAPPED" when the search gave up before it could tell.
+var last_block := ""
+## What the tile panel says for each; other blocks show no row.
+const NO_ROUTE := {"NO_PATH": "No way there by land", "CAPPED": "No way found from your land"}
 var _reach_gated := false
 # Min-heap of (f-score, state).
 var _heap_score := PackedFloat64Array()
@@ -51,6 +57,19 @@ func _init(live: LiveSession, world_data: WorldData) -> void:
 ## planWaypoint: {target, steps, reachable, blockReason, expandCount,
 ## attackCount, totalManpower, totalDurationMs}.
 func plan(target: int) -> Dictionary:
+	_target = target
+	last_block = ""
+	_sea_only = false
+	var found := _plan(target)
+	# A mountain can have been cleared since the season began, so ground behind one still gets its route.
+	if last_block == "NO_PATH":
+		last_block = ""
+		_sea_only = true
+		found = _plan(target)
+	return found
+
+
+func _plan(target: int) -> Dictionary:
 	_me = session.self_id
 	_now = session.now_ms()
 	_allies = {}
@@ -141,7 +160,7 @@ func plan(target: int) -> Dictionary:
 			via_dock.erase(near_state)
 			_push(tentative + _h(near, target), near_state)
 	if goal_state < 0:
-		return _blocked(target, "NO_PATH")
+		return _blocked(target, "NO_PATH" if expanded < MAX_EXPANDED else "CAPPED")
 	var path_states: Array[int] = []
 	var cursor := goal_state
 	while true:
@@ -166,6 +185,8 @@ func plan(target: int) -> Dictionary:
 		if action == "ATTACK":
 			step["ownerId"] = String(session.tile(next).get("ownerId", ""))
 		steps.append(step)
+		if _known(next).is_empty():
+			out["unexploredCount"] = int(out.get("unexploredCount", 0)) + 1
 		out["totalManpower"] = int(out["totalManpower"]) + manpower
 		out["totalDurationMs"] = float(out["totalDurationMs"]) + float(kind[1])
 		if action == "ATTACK":
@@ -203,6 +224,8 @@ func enqueue_fields(index: int, route := {}, queued := {}) -> Dictionary:
 	# Always sent, even none: without steps the server would take a guess at the
 	# target itself, attack included.
 	fields["steps"] = wire_steps(route).slice(0, 256)
+	if bool(route.get("reachable", false)) and int(route.get("totalManpower", 0)) > 0:
+		fields["quotedManpower"] = int(route["totalManpower"])
 	return fields
 
 
@@ -238,6 +261,7 @@ func expand_cost(index: int, from := -1) -> int:
 
 
 func _blocked(target: int, reason: String) -> Dictionary:
+	last_block = reason
 	return {"target": target, "steps": [], "reachable": false, "blockReason": reason, "expandCount": 0, "attackCount": 0, "totalManpower": 0, "totalDurationMs": 0.0}
 
 
@@ -267,6 +291,10 @@ func _known_terrain(index: int) -> String:
 	return _terrain(index) if session.tiles.has(index) or session.explored.has(index) else ""
 
 
+func _unexplored_blocks(index: int) -> bool:
+	return OrdersMarchRoute._is_sea(world, index) if _sea_only else world.terrain[index] != WorldData.TERRAIN_LAND
+
+
 func _cut_off(tile: Dictionary) -> bool:
 	if String(tile.get("ownershipState", "")) != "FRONTIER" or String(tile.get("frontierDecayKind", "")) != "ENCIRCLEMENT":
 		return false
@@ -284,6 +312,10 @@ func _claim_ms(index: int) -> float:
 func _classify(index: int) -> Array:
 	var tile := _known(index)
 	if tile.is_empty():
+		# No line is planned over unexplored sea or mountains, as for marches: its price then jumps far less. The target itself
+		# is never judged, so this gives nothing away (unexploredBlockedAt, waypoint-planner-types.ts).
+		if index != _target and _unexplored_blocks(index):
+			return ["IMPASSABLE", 0.0]
 		return ["NEUTRAL", _claim_ms(index)]
 	if _terrain(index) != "LAND":
 		return ["IMPASSABLE", 0.0]

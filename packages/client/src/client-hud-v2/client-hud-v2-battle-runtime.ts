@@ -22,6 +22,7 @@ import { captureIsBattle } from "./client-hud-v2-tracker.js";
 import { breakdownMatchingOdds } from "./client-hud-v2-battle-odds.js";
 import { winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
+import { TARGET_OUT_OF_SIGHT } from "../client-queue-logic/client-queue-target-selection.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 type BattleMode = "preview" | "live" | "settling" | "result";
@@ -177,10 +178,17 @@ const sideFor = (deps: SidesDeps, id: string, role: string, sub: string, fallbac
   sub
 });
 
+/** Where this battle's attack comes from: its own capture, else the odds' launch tile. Never an expansion's (fast playtest run 14, pt-predator). */
+const battleOrigin = (state: SidesDeps["state"], tileKey: string): { x: number; y: number } | undefined => {
+  const { capture, attackPreview } = state;
+  if (capture && `${capture.target.x},${capture.target.y}` === tileKey) return capture.origin;
+  return attackPreview?.toKey === tileKey && attackPreview.fromKey !== tileKey ? state.tiles.get(attackPreview.fromKey) : undefined;
+};
+
 /** Both cards of a battle; exported for tests. */
 export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defenderId">): { you: BattleSide; them: BattleSide } => {
   const tile = deps.state.tiles.get(b.tileKey);
-  const origin = deps.state.capture?.origin;
+  const origin = battleOrigin(deps.state, b.tileKey);
   const them = sideFor(deps, b.defenderId, DEFENDER_ROLE, tile?.ownershipState === "SETTLED" ? "Garrisoned" : "Holding ground", "Defender");
   return { you: sideFor(deps, deps.state.me, "YOU · ATTACKING", origin ? `From (${origin.x}, ${origin.y})` : ""), them };
 };
@@ -295,6 +303,15 @@ const settle = (deps: HudV2Deps, b: Battle): void => {
   Object.assign(b, outcome, { mode: "result" as const, since: Date.now() });
 };
 
+/**
+ * The odds from the tile's own menu, asked for until they land: that menu closes under this screen, so odds that came
+ * after it opened never got here and both cards stayed on "Reading the odds…" (fast playtest run 10, pt-predator).
+ */
+export const previewBreakdownNow = (deps: Pick<HudV2Deps, "state" | "actionFlow">, tileKey: string): TileCombatBreakdown | undefined => {
+  const tile = deps.state.tiles.get(tileKey);
+  return tile && deps.actionFlow.tileMenuViewForTile(tile).combatBreakdown;
+};
+
 export const renderBattle = (deps: HudV2Deps): void => {
   const b = battle;
   if (!b || screen.id !== "battle") return;
@@ -316,12 +333,13 @@ export const renderBattle = (deps: HudV2Deps): void => {
     b.winPct = parseWinPct(info) ?? b.winPct;
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
     const efforts = sheetEfforts();
+    b.breakdown = previewBreakdownNow(deps, b.tileKey) ?? b.breakdown;
     b.oddsChance = previewOddsAtEffort(deps.state, deps.state.tiles.get(b.tileKey), b.breakdown, efforts);
     // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the
     // enemy's shield flag), then the chosen effort on top of them.
     const breakdown = breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
     const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes }));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, noOdds: deps.state.tiles.get(b.tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : undefined }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {

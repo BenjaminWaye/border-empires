@@ -70,3 +70,31 @@ export const matchesCurrentFrontierCommand = (
   if (!state.actionCurrent) return !requireActionInFlight;
   return !state.actionCurrent.commandId || state.actionCurrent.commandId === commandId;
 };
+
+/**
+ * Whether the expansion waiting in the dispatch slot is the one that took `targetKey`. The tile sent and the tile the
+ * server answers for (actionTargetKey, set when it accepts) differ when a relic's outer tile was claimed: the whole
+ * relic is claimed through its centre.
+ */
+export const currentExpandCovers = (
+  state: Pick<ClientState, "actionInFlight" | "actionCurrent" | "actionTargetKey">,
+  targetKey: string,
+  keyFor: (x: number, y: number) => string
+): boolean => {
+  const current = state.actionCurrent;
+  if (!state.actionInFlight || current?.actionType !== "EXPAND") return false;
+  return state.actionTargetKey === targetKey || keyFor(current.x, current.y) === targetKey;
+};
+
+/** Whether the attack in the dispatch slot was on `targetKey` and its fight is over by `nowMs`, so a tile update can settle it. */
+export const currentAttackResolvedAt = (
+  state: Pick<ClientState, "actionInFlight" | "actionCurrent" | "combatStartAck" | "capture">,
+  targetKey: string,
+  keyFor: (x: number, y: number) => string,
+  nowMs: number
+): boolean => {
+  const current = state.actionCurrent;
+  if (!state.actionInFlight || current?.actionType !== "ATTACK" || keyFor(current.x, current.y) !== targetKey || !state.combatStartAck) return false;
+  if (!state.capture || keyFor(state.capture.target.x, state.capture.target.y) !== targetKey) return false;
+  return nowMs >= state.capture.resolvesAt;
+};

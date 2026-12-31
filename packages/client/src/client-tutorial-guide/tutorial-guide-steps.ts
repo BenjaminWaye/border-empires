@@ -26,17 +26,17 @@ import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
 import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
-import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
+import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
+import { GUIDE_CHARGES_STEP } from "./tutorial-guide-charges-step.js";
 import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
-/** The Manifest the guide recommends first: Industrial Tooling Module, which unlocks the Manufactory (tech id "trade"). */
-export const RECOMMENDED_FIRST_MANIFEST_ID = "trade";
+export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
 /** The AFC upgrade the guide recommends first: Founding Concession (first three towns +50% Coin, 2 fewer FOOD slots each). */
 export const RECOMMENDED_FIRST_AFC_UPGRADE_ID = "afc-exchequer-1";
@@ -48,7 +48,7 @@ const FOOD_ICONS: ReadonlyArray<GuideLookForIcon> = ["FOOD", "FISH"];
 export type { GuideInput } from "./tutorial-guide-input-types.js";
 export type { GuidePath } from "./tutorial-guide-paths.js";
 
-export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "manifest" | "afc" | "build" | "diplomacy" | "turn" | "choice" | "contest" | "grow";
+export type GuideChapterId = "look" | "foothold" | "reach" | "manpower" | "charges" | "manifest" | "afc" | "build" | "diplomacy" | "turn" | "choice" | "contest" | "grow";
 
 export type GuideStepDef = {
   id: string;
@@ -63,7 +63,8 @@ export type GuideStepDef = {
   /** While this step waits, Finish isn't offered: the wait ends by itself (e.g. saving up Coin), unlike meeting a rival. */
   waitBlocksFinish?: boolean | ((input: GuideInput) => boolean);
   highlight?: (input: GuideInput) => ReadonlyArray<{ x: number; y: number }>;
-  anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId);
+  /** The button to outline; a function may return undefined for nothing to outline right now. */
+  anchor?: GuideAnchorId | ((input: GuideInput) => GuideAnchorId | undefined);
   /** Resource icons the card shows as "Look for", so the player knows what the target looks like on the map. */
   lookFor?: ReadonlyArray<GuideLookForIcon>;
   /** Completed by pressing the card's Finish button instead of by game state. */
@@ -87,6 +88,7 @@ export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
   foothold: "A foothold",
   reach: "Your reach",
   manpower: "Manpower",
+  charges: "House charges",
   manifest: "Manifests",
   afc: "AFC upgrade",
   build: "Build",
@@ -151,6 +153,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: footholdFoodWhy,
     // Or a Farm Plot answers it, or nothing is left to ask for: food steps never loop (tutorial-guide-food-fallback.ts).
     isDone: footholdFoodDone,
+    isAvailable: footholdFoodAvailable,
+    waitingNote: "Build the Relay Beacon first: it brings food into reach.",
     highlight: (i) => guideFoodStepHighlights(i, "foothold-take-food"),
     lookFor: FOOD_ICONS
   },
@@ -161,7 +165,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: (i) =>
       townBeforeBeacon(i)
         ? "Take this town first: once garrisoned, it widens your reach."
-        : "Your reach is the land close to your towns and beacons. You can only Garrison inside it. A beacon widens it.",
+        : "Your reach is the land close to your towns and beacons. You can only Garrison inside it.",
     isDone: (i) => i.ownsRelayBeacon,
     doneIfLaterStepDone: true,
     highlight: (i) => {
@@ -174,10 +178,13 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "manpower-open",
     chapter: "manpower",
     title: () => "Tap your manpower gauge",
-    why: "Manpower pays for taking land, garrisoning, building and attacking. It refills every 4 hours.",
-    isDone: (i) => i.openPanel === "manpower",
+    why: "It pays for claims, garrisons, builds and attacks. Refills every 4 hours.",
+    // The first tap on the number explains it instead of opening the panel, and that is what this step asks for.
+    isDone: (i) => i.openPanel === "manpower" || i.manpowerExplained === true,
     anchor: "manpower"
   },
+  // The keep choice closes a day after the deal, so it comes early (tutorial-guide-charges-step.ts).
+  GUIDE_CHARGES_STEP,
   {
     id: "manifest-open",
     chapter: "manifest",
@@ -206,7 +213,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "afc-upgrade",
     chapter: "afc",
     title: () => "Open AFC and install the Founding Concession",
-    why: "Your first three towns earn +50% coin and need 2 fewer food slots each.",
+    why: "First three towns: +50% coin, 2 fewer food slots each.",
     isDone: (i) => i.afcUpgradeInstalled,
     isAvailable: (i) => i.afcUpgradeReady,
     waitingNote: "Your Manifest is docking at your AFC: then an upgrade unlocks.",
@@ -264,7 +271,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     chapter: "diplomacy",
     title: (i) => `Tap a rival House, then ${allianceTreatyLabel(i.allianceStanding)}`,
     // Owner, 2026-11-29: every bond is fealty with one liege; the sender picks Swear (be sworn) or Demand (be liege).
-    why: "Swear fealty and they become your liege; demand it and you become theirs. Liege and sworn House can't attack each other.",
+    why: "Swear fealty and they become your liege; demand it and you become theirs. Neither can attack the other.",
     isDone: (i) => i.rivalHouseMet && i.allianceSeen,
     isAvailable: (i) => i.rivalHouseMet,
     waitingNote: "Explore to find a rival House: this starts when you meet one.",
@@ -376,6 +383,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const step = available ?? remaining[0]!;
   const waiting = !available;
   const stepIndex = GUIDE_STEPS.indexOf(step);
+  const anchor = waiting ? undefined : typeof step.anchor === "function" ? step.anchor(input) : step.anchor;
   const laterChapterTitles = [
     ...new Set(remaining.filter((s) => GUIDE_STEPS.indexOf(s) < stepIndex && !s.acknowledge).map((s) => GUIDE_CHAPTER_TITLES[s.chapter]))
   ];
@@ -393,7 +401,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     waiting,
     laterChapterTitles,
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
-    ...(step.anchor && !waiting ? { anchor: typeof step.anchor === "function" ? step.anchor(input) : step.anchor } : {}),
+    ...(anchor ? { anchor } : {}),
     ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
     ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: PATH_STEP_COUNTS } } : {})
   };

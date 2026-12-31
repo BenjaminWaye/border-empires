@@ -16,6 +16,8 @@ export const SCOUT_DRONE_ICON = svg(
 /** One icon per kind of find in a scout report (client-scout-drone-hud.ts). */
 export const SCOUT_FIND_ICONS = {
   explored: svg(`<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>`),
+  // The Court's survey bounty (scout-survey-bounty.ts): a coin.
+  coin: svg(`<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>`),
   town: svg(`<path d="M4 20V10l4-3 4 3v10M12 20v-7l4-3 4 3v7M3 20h18"/><path d="M8 20v-3M16 20v-3"/>`),
   dock: svg(`<circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 11h8M5 14a7 7 0 0 0 14 0"/>`),
   waystation: svg(`<path d="M9 21V8M15 21V8M7 8h10M8 5h8M6 21h12"/>`),

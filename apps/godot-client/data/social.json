@@ -153,22 +153,22 @@
  ],
  "envoyLines": {
   "DEMAND": [
-   "Only one House leaves this world with a dukedom. Swear fealty, pay our price, and keep your foothold.",
-   "We did not cross the dark to share a Sector. Kneel and pay tribute, or we take what you hold.",
-   "The Court rewards dominance, not neighbours. Swear to us and pay, or watch your borders burn.",
-   "Your banners are close enough to count. Swear fealty and pay, and you live. Refuse, and we come for your towns."
+   "Support our claim to this planet and send us a gift, and we shall leave your pitiful domain be. For now.",
+   "What a charming little domain. Support our claim, send a gift, and it may still be yours tomorrow.",
+   "This planet is ours. You are merely standing on it. Support our claim, bring a gift, and you may go on standing.",
+   "We counted your soldiers. It did not take long. Support our claim, send a gift, and we shall look elsewhere. For now."
   ],
   "TRUCE": [
-   "Every House here wants the dukedom, ours too. Not yet. A truce while we both grow, and we settle it later.",
-   "War this early only feeds the strongest. Buy us a truce, and we both come to the fight stronger.",
-   "We will not bleed for a border this young. A truce, for a price, and we each build in peace for now.",
-   "The Court watches who wastes their strength early. Let us not be the fools. A truce, while we both grow."
+   "We could fight today, but neither of us has finished unpacking. A truce for now. We can quarrel properly later.",
+   "A war this early only helps whoever is watching. Shall we agree a truce and disappoint them?",
+   "We could spend tonight fighting, or we could both sleep. Truce for twelve hours?",
+   "Our generals want a war. Our accountants want a truce. Today we listen to the accountants."
   ],
   "TRADE": [
-   "Conquest is one road to the dukedom. Ours is Coin. Trade with us and grow rich while the others bleed.",
-   "Let the warlords fight over mud. Coin buys this world in the end. Trade with us and share the profit.",
-   "A rich House needs no army to win. Trade us your surplus, and we will see whom the Court names Duke.",
-   "We came to buy this world, not burn it. Our markets for your goods, and both our coffers fill."
+   "The others came to conquer this planet. We came to buy it. Trade with us, and we both get rich.",
+   "War is terribly expensive. Sell us what you have too much of, and buy what you lack.",
+   "You have goods. We have Coin. This need not be complicated. Let us trade.",
+   "Let the others fight over mud. Trade with us, and we can both pay someone else to clean it up."
   ]
  },
  "tips": {
@@ -220,117 +220,117 @@
   "DEPLETED_RELIC": {
    "id": "DEPLETED_RELIC",
    "title": "Depleted Relic Discovered",
-   "body": "This Concordance installation has exhausted its surviving reserve. The ruin can still be claimed, but capture cannot replenish it."
+   "body": "Its reserve is used up."
   },
   "TOWN": {
    "id": "TOWN",
-   "title": "First Town Discovered!",
-   "body": "Towns generate Coin, increase your Manpower cap and regeneration, and require Food to remain productive. Keep your towns fed to sustain your economy. Capture and garrison towns to expand your empire."
+   "title": "First town",
+   "body": "Towns give Coin and Manpower. They need Food."
   },
   "TOWN_TERRAIN_PROFILE": {
    "id": "TOWN_TERRAIN_PROFILE",
-   "title": "Every Town Has a Civic Character",
-   "body": "Terrain shapes a town's coin, manpower capacity, and regeneration at every population tier. Trade Towns excel at coin, Standard Towns take no bonus or penalty, and Tundra Towns favor industry. Coastal Town adds extra coin and manpower on top of any terrain. Check the town's Coin and Manpower cards to plan its role."
+   "title": "Town character",
+   "body": "Terrain changes what a town gives. See its Coin and Manpower."
   },
   "DOCK": {
    "id": "DOCK",
    "title": "Dock Discovered!",
-   "body": "Docks generate Coin and connect to other docks across the sea, allowing your armies to attack and expand onto distant shores. Capture a dock to unlock maritime routes."
+   "body": "Docks give Coin and let your troops cross the sea."
   },
   "BARBARIAN": {
    "id": "BARBARIAN",
    "title": "Insurgents Discovered!",
-   "body": "Insurgents are the planet's own defense forces that survived the Court's purge of this world. They hold out in fortified camps, picket the land around them (marked with a raised fist) and raid your empire. Attack and clear their tiles to earn Coin. They cannot raise new troops, so every camp you take is gone for good, but a town or harbour they seize becomes a new camp."
+   "body": "They hold camps and raid you. Clear their tiles for Coin."
   },
   "FOOD": {
    "id": "FOOD",
    "title": "Food Resource Discovered",
-   "body": "Grain and fishing tiles produce Food, which keeps your towns productive. Capture food to feed your towns and sustain supporting infrastructure."
+   "body": "Food keeps your towns working."
   },
   "TITANIUM": {
    "id": "TITANIUM",
    "title": "Titanium Resource Discovered",
-   "body": "Titanium deposits provide Titanium, a strategic resource used to build defensive structures. Capture Titanium to strengthen your defenses."
+   "body": "Used for defenses."
   },
   "CRYSTAL": {
    "id": "CRYSTAL",
    "title": "Crystal Resource Discovered",
-   "body": "Crystal deposits provide Crystal, a rare strategic resource used to power Aether abilities. Capture Crystal to secure this valuable resource."
+   "body": "Powers Aether abilities."
   },
   "UMBRITE": {
    "id": "UMBRITE",
    "title": "Umbrite Resource Discovered",
-   "body": "Umbrite deposits provide Umbrite, a strategic resource used for offensive military structures and coordinating attacks with multiple Mustering Flags."
+   "body": "Used for attack buildings."
   },
   "FIRST_MUSTER": {
    "id": "FIRST_MUSTER",
    "title": "First Muster Flag Placed!",
-   "body": "Muster Flags gather manpower to attack from. Distance to your target sets how long the strike takes. Cracking a garrisoned tile takes 60 manpower; a fort takes far more."
+   "body": "It gathers manpower to attack. A garrisoned tile takes 60; a fort far more."
   },
   "ENEMY_EMPIRE": {
    "id": "ENEMY_EMPIRE",
    "title": "First Contact!",
-   "body": "You've spotted land held by another power. Rival Houses can be offered a truce, or fealty, in Diplomacy. Mustering is now unlocked too: a Muster Flag on your border gathers manpower to attack."
+   "body": "Offer a truce or fealty in Diplomacy, or place a Muster Flag to attack."
   },
   "OUT_OF_REACH_EXPAND": {
    "id": "OUT_OF_REACH_EXPAND",
    "title": "Beyond Your Reach",
-   "body": "Frontier outside your reach is lost if its supply route is cut. Only Towns, Docks, AFCs and relics can still be garrisoned here. Garrison a Town or Dock, or build a Relay Beacon, to extend your reach."
+   "body": "Land out here is lost if cut off. A garrisoned Town, Dock or Relay Beacon extends your reach."
   },
   "FIRST_DOCK": {
    "id": "FIRST_DOCK",
    "title": "Your First Dock",
-   "body": "This dock has sea lanes to docks on other islands. From here you can expand or attack across to those docks and the beaches around them. Select the dock to see its lanes."
+   "body": "Cross from here to other islands. Select it to see its lanes."
   },
   "WAYSTATION": {
    "id": "WAYSTATION",
    "title": "Waystation Discovered!",
-   "body": "Claim a Waystation tile, then press Activate on its hovering prompt to collect one random reward: a map reveal, population, a Manifest, a resource site, Coin, or manpower. The survey rig disappears once collected."
+   "body": "Claim it, then Activate for one random reward."
   },
   "FOUNDRY_HEART": {
    "id": "FOUNDRY_HEART",
    "title": "Natural Wonder Discovered: The Foundry Heart!",
-   "body": "A pulsing crystal geode cracks the earth open, aether light bleeding through fresh fissures. Claim the Foundry Heart for: +1 slot for FOOD, TITANIUM, CRYSTAL, and UMBRITE."
+   "body": "Claim it for: +1 slot for FOOD, TITANIUM, CRYSTAL, and UMBRITE."
   },
   "DEEPWATER_ENGINE": {
    "id": "DEEPWATER_ENGINE",
    "title": "Natural Wonder Discovered: The Deepwater Engine!",
-   "body": "Gear-driven pumps and copper piping hum to life, drawing the tide itself into your economy. Claim the Deepwater Engine for: dock coin income doubled; dock-launched attacks +15% ATK."
+   "body": "Claim it for: dock coin income doubled; dock-launched attacks +15% ATK."
   },
   "CONSCRIPTION_ENGINE": {
    "id": "CONSCRIPTION_ENGINE",
    "title": "Natural Wonder Discovered: The Conscription Engine!",
-   "body": "Smoke rises from the barracks compound's towers as fresh recruits fall into formation. Claim the Conscription Engine for: +2,000 manpower cap, plus an instant +2,000 manpower on first claim."
+   "body": "Claim it for: +2,000 manpower cap, plus an instant +2,000 manpower on first claim."
   },
   "WARPRESS": {
    "id": "WARPRESS",
    "title": "Natural Wonder Discovered: The Warpress!",
-   "body": "A colossal stamping hammer strikes the anvil, sparks scattering across the forge floor. Claim the Warpress for: mustering flags fill 2x faster, with one extra flag (6 max instead of 5)."
+   "body": "Claim it for: mustering flags fill 2x faster, with one extra flag (6 max instead of 5)."
   },
   "BASTION_FRAME": {
    "id": "BASTION_FRAME",
    "title": "Natural Wonder Discovered: The Bastion Frame!",
-   "body": "Aether energy threads through a copper pipe lattice buried in the landscape. Claim the Bastion Frame for: +0.5x additive defense multiplier on every fort you control."
+   "body": "Claim it for: +0.5x additive defense multiplier on every fort you control."
   },
   "CALCULATING_ENGINE": {
    "id": "CALCULATING_ENGINE",
    "title": "Natural Wonder Discovered: The Calculating Engine!",
-   "body": "Brass rings turn in silence, scrolling data across glass panels lit from within. Claim the Calculating Engine for: Manifest commission coin costs -10%."
+   "body": "Claim it for: Manifest commission coin costs -10%."
   },
   "QUICKFORGE": {
    "id": "QUICKFORGE",
    "title": "Natural Wonder Discovered: The Quickforge!",
-   "body": "Pneumatic pistons hiss and slam in rapid rhythm, forge-glow washing over red-hot steel. Claim the Quickforge for: once per day (UTC midnight), rush-buy one in-progress build for 40 coin cheaper."
+   "body": "Claim it for: once per day (UTC midnight), rush-buy one in-progress build for 40 coin cheaper."
   },
   "WATCHTOWER_ENGINE": {
    "id": "WATCHTOWER_ENGINE",
    "title": "Natural Wonder Discovered: The Watchtower Engine!",
-   "body": "A brass telescope sweeps a cyan aether beam slowly across the night sky. Claim the Watchtower Engine for: acts as a free Aether Tower with +10 cast radius, no CRYSTAL upkeep."
+   "body": "Claim it for: acts as a free Aether Tower with +10 cast radius, no CRYSTAL upkeep."
   },
   "CARTOGRAPHERS_LENS": {
    "id": "CARTOGRAPHERS_LENS",
    "title": "Natural Wonder Discovered: The Cartographer's Lens!",
-   "body": "Concentric rings spin around a prismatic lens, casting rainbow light in every direction. Claim the Cartographer's Lens for: +1 vision range on every tile you own."
+   "body": "Claim it for: +1 vision range on every tile you own."
   }
  }
 }

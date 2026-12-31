@@ -48,7 +48,7 @@ describe("queuedSettlementProgressForTile: queue state", () => {
       devQueueStateForTile: () => "planned"
     });
     expect(planned?.secondaryLabel).toBe("Jump to front of queue");
-    expect(planned?.note).toContain("moves the last queued tile back to Planned");
+    expect(planned?.note).toContain("Lost if you close the game");
   });
 
   it("returns undefined for a non-SETTLE entry", () => {

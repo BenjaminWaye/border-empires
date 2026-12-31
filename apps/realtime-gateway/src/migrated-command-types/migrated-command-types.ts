@@ -38,6 +38,7 @@ const migratedDurableCommandTypesList: readonly SupportedClientMessageType[] = [
   "SET_OBSERVATORY_ENABLED",
   "REVEAL_EMPIRE",
   "REVEAL_EMPIRE_STATS",
+  "SURVEY_SWEEP",
   "AETHER_LANCE",
   "AETHER_EMP",
   "SUPPRESS_AETHER_TOWER",

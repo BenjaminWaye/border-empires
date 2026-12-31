@@ -48,6 +48,24 @@ export const STARTING_GOLD = 10;
 export const MIN_ACTIVE_BARBARIAN_AGENTS = 80;
 export const BARBARIAN_MAINTENANCE_MAX_SPAWNS_PER_PASS = 6;
 export const TOWN_BASE_GOLD_PER_MIN = 2 / GOLD_RESCALE_DIVISOR;
+/** What each garrisoned town costs a day, by size (owner rule 2026-12-30); a settlement costs nothing. */
+export const TOWN_UPKEEP_PER_DAY: Readonly<Record<string, number>> = { TOWN: 2, CITY: 6, GREAT_CITY: 18, METROPOLIS: 36 };
+export const townUpkeepPerDay = (tier: string | undefined): number => TOWN_UPKEEP_PER_DAY[tier ?? ""] ?? 0;
+/** All such upkeep together never takes more than this share of the House's income. */
+export const TOWN_UPKEEP_MAX_INCOME_SHARE = 0.5;
+/** The upkeep row's label, on every surface that itemises coin. */
+export const TOWN_UPKEEP_LABEL = "Town upkeep";
+/** Coin a minute a House pays for all its garrisoned towns, given their sizes and what the House makes a minute. */
+export const townUpkeepCoinPerMinute = (tiers: Iterable<string | undefined>, grossCoinPerMinute: number): number => {
+  let perDay = 0;
+  for (const tier of tiers) perDay += townUpkeepPerDay(tier);
+  return Math.min(perDay / (24 * 60), Math.max(0, grossCoinPerMinute) * TOWN_UPKEEP_MAX_INCOME_SHARE);
+};
+/** A town makes no coin of its own before its first working coin building (owner rule 2026-12-30). */
+export const townEarnsCoin = (town: { manufactories: number; hasTradeNexus: boolean; converterCoin: number }): boolean =>
+  town.manufactories > 0 || town.hasTradeNexus || town.converterCoin > 0;
+/** Every House lands with the Industrial Tooling Module docked, so anyone can build a Manufactory at once. */
+export const STARTING_MODULE_TECH_ID = "trade";
 export const DOCK_INCOME_PER_MIN = 0.5 / GOLD_RESCALE_DIVISOR;
 // Additive gold/min granted per connected owned dock when a dock is
 // "supported" by an adjacent (8-neighbor) owned, active HARBOR_EXCHANGE
@@ -154,8 +172,9 @@ export const HIGH_YIELD_AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY = 60;
 // manufactoryGoldProductionMultiplier() pure function below — every call site now
 // computes a real manufactory COUNT (economy-network.ts's countSupportedStructures)
 // and calls this one function, so the four formulas can no longer drift.
-export const MANUFACTORY_INSTANT_GOLD_BONUS = 40;
-export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 8 / UPKEEP_MINUTES_PER_DAY;
+export const MANUFACTORY_INSTANT_GOLD_BONUS = 20;
+// Owner 2026-12-28: 4 a day, down from 8, so rows of Manufactories no longer carry a large empire's income.
+export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 2 / UPKEEP_MINUTES_PER_DAY;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS = 0.10;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE = 0.35;
 

@@ -7,6 +7,8 @@ extends RefCounted
 
 const CERTAIN_WIN_CHANCE := 0.9995
 const MUSTER_BASE_RATE_PER_MIN := 180.0
+const MUSTER_FULL_RESERVE_MINUTES := 20.0
+const MUSTER_RESERVE_STEP := 1000.0
 const FILL_WHILE_ATTACKABLE := "can be attacked while filling"
 const NEARBY_WAR_RADIUS := 10
 const NEARBY_WAR_PAUSE_HOURS := 1
@@ -94,7 +96,13 @@ static func overfill_line(manpower_cap: float, cap_level: float, commit: float) 
 	if manpower_cap <= 0.0:
 		return ""
 	var fill := flag_fill(manpower_cap, cap_level, commit)
-	return "The flag fills to %d and keeps what the strike doesn't use for fights on the way." % fill if float(fill) > commit else ""
+	return "The flag fills to %d and keeps what the strike doesn't use for fights and claims on the way." % fill if float(fill) > commit else ""
+
+
+## musterFillRatePerMin: what all of a House's flags draw together, from its manpower cap or pool, whichever is larger.
+static func base_rate(manpower_cap: float, pool: float) -> float:
+	var reserve := floorf(maxf(maxf(manpower_cap, pool), 0.0) / MUSTER_RESERVE_STEP) * MUSTER_RESERVE_STEP
+	return maxf(MUSTER_BASE_RATE_PER_MIN, reserve / MUSTER_FULL_RESERVE_MINUTES)
 
 
 ## fillDurationText.
@@ -115,17 +123,61 @@ static func fill_line(shortfall: float, rate_per_min: float, pool: float) -> Str
 	return "Flag fills in ~%s · %s" % [duration_text(int(ceil(shortfall / rate_per_min))), FILL_WHILE_ATTACKABLE]
 
 
+## marchTravel (client-march-time.ts): [kind, seconds sailed from the flag] for each tile of the march's route, the target last.
+## `owner_at` (x, y) gives a tile's owner id.
+static func travel(origin: Vector2i, way: Array, me: String, owner_at: Callable, size: Vector2i) -> Array:
+	var from := origin
+	var sailed := 0.0
+	var out: Array = []
+	for at: Vector2i in way:
+		var step := maxi(absi(_delta(from.x, at.x, size.x)), absi(_delta(from.y, at.y, size.y)))
+		if step > 1:  # a dock lane or an Aether Bridge
+			sailed += clampf(step * 0.75, 4.0, 30.0)  # MUSTER_SAIL_MS_PER_TILE, MUSTER_SAIL_MIN_MS, MUSTER_SAIL_MAX_MS
+		from = at
+		var owner := String(owner_at.call(at.x, at.y))
+		out.append(["CLAIM" if owner == "" else "OWN" if owner == me else "FIGHT", minf(sailed, 30.0)])
+	return out
+
+
+## marchTravelMs, in minutes.
+static func travel_minutes(route: Array) -> float:
+	var seconds := 0.0
+	for n in route.size():
+		var there := minf(n + 1, 15) * 2.0 + float(route[n][1])  # MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE
+		if route[n][0] == "FIGHT":
+			seconds += 15.0 + there  # COMBAT_LOCK_MS
+		elif route[n][0] == "CLAIM":
+			seconds += maxf(23.0, 7.5 + there)  # CLAIM_PACE_MS, FRONTIER_CLAIM_MS
+	return seconds / 60.0
+
+
+## marchStrikeMs, in minutes.
+static func strike_minutes(fill_minutes: float, route: Array) -> float:
+	var crossing := travel_minutes(route)
+	var fights := route.filter(func(step: Array) -> bool: return step[0] == "FIGHT").size()
+	return crossing + fill_minutes if fights > 1 else maxf(crossing, fill_minutes)
+
+
+## marchStrikeNote.
+static func strike_line(fill_minutes: float, route: Array) -> String:
+	var total := strike_minutes(fill_minutes, route)
+	return "Strikes in ~%s, %d %s away%s" % [duration_text(int(ceil(total))), route.size(), "tile" if route.size() == 1 else "tiles", " · " + FILL_WHILE_ATTACKABLE if fill_minutes > 0.0 else ""]
+
+
 ## marchSheetNote. `origin_muster`: the flag tile's muster dictionary ({} when none).
 ## `server_chance`: the march preview's base odds, or -1 while they load.
-static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "", fights_on_the_way := false) -> String:
+static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "", fights_on_the_way := false, route := []) -> String:
 	var mine := String(origin_muster.get("ownerId", "")) == me
 	var held := float(origin_muster.get("amount", 0)) if mine else 0.0
-	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", MUSTER_BASE_RATE_PER_MIN)), pool)
+	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", base_rate(manpower_cap, pool))), pool)
+	var rate := float(origin_muster.get("ratePerMin", base_rate(manpower_cap, pool)))
+	var when := fill
+	if not route.is_empty() and (commit <= held or (rate > 0.0 and (pool < 0.0 or pool >= commit - held))):
+		when = strike_line(maxf(0.0, commit - held) / maxf(rate, 0.001), route)
 	# An empty target can still have rival land in front of it.
 	var risky := fights_on_the_way or (target_owner != "" and target_owner != me and (server_chance < 0.0 or server_chance < CERTAIN_WIN_CHANCE))
 	var overfill := overfill_line(manpower_cap, float(origin_muster.get("capLevel", 0)) if mine else 0.0, commit) if fill != "" else ""
-	var joined := " · ".join([fill, overfill].filter(func(line: String) -> bool: return line != ""))
-	return "\n".join([growth, MARCH_LAUNCH_TILE_RISK + stakes if risky else "", joined].filter(func(line: String) -> bool: return line != ""))
+	return AttackSheetNotes.compose([], [MARCH_LAUNCH_TILE_RISK + stakes if risky else ""], [when, overfill, growth])
 
 
 ## marchClaimCostNote: " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)".
@@ -144,23 +196,22 @@ static func claim_line(prices: Array, no_claim_price: float) -> String:
 	return " · about %d %s to claim on the way: ~%d more manpower (%s)" % [prices.size(), "tile" if prices.size() == 1 else "tiles", total, each_text]
 
 
-## marchClaimTilesOnLine (JS Math.round: halves go up): unowned land strictly between flag and target on the straight line.
-## Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there: the march walks round it.
-static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile_at_xy: Callable, sea_at := Callable()) -> Array:
-	var dx := _delta(origin.x, target.x, size.x)
-	var dy := _delta(origin.y, target.y, size.y)
-	var steps := maxi(absi(dx), absi(dy))
-	var claims: Array = []
-	for i in range(1, steps):
-		var x := posmod(origin.x + int(floor(float(dx * i) / steps + 0.5)), size.x)
-		var y := posmod(origin.y + int(floor(float(dy * i) / steps + 0.5)), size.y)
-		var tile: Dictionary = tile_at_xy.call(x, y)
-		if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
-			continue
-		if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
-			continue
-		claims.append(Vector2i(x, y))
-	return claims
+## straightLine (JS Math.round: halves go up): the ruler line to a target no known land route reaches, the target included.
+static func straight_line(origin: Vector2i, target: Vector2i, size: Vector2i) -> Array:
+	var way := Vector2i(_delta(origin.x, target.x, size.x), _delta(origin.y, target.y, size.y))
+	var steps := maxi(absi(way.x), absi(way.y))
+	return range(1, steps + 1).map(func(i: int) -> Vector2i:
+		return Vector2i(posmod(origin.x + int(floor(float(way.x * i) / steps + 0.5)), size.x), posmod(origin.y + int(floor(float(way.y * i) / steps + 0.5)), size.y)))
+
+
+## marchClaimTilesOnRoute: the unowned land of `way`, a march's route (an unowned target included), one tile a step.
+## Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there.
+static func claim_tiles(way: Array, tile_at_xy: Callable, sea_at := Callable()) -> Array:
+	return way.filter(func(at: Vector2i) -> bool:
+		var tile: Dictionary = tile_at_xy.call(at.x, at.y)
+		if tile.is_empty():
+			return not (sea_at.is_valid() and bool(sea_at.call(at.x, at.y)))
+		return String(tile.get("ownerId", "")) == "" and String(tile.get("terrain", "LAND")) == "LAND")
 
 
 static func _delta(from: int, to: int, size: int) -> int:

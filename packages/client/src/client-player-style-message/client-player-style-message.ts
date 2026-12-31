@@ -83,7 +83,7 @@ export const applyPlayerAppearanceMessage = (msg: Record<string, unknown>, deps:
   }
   if (msg.type === "COSMETIC_FOUND") {
     // A waystation also gave this account a cosmetic (COSMETICS_STATE with it arrives just before).
-    handleCosmeticFoundMessage(msg, { isGuest: deps.state.authIsGuest === true });
+    handleCosmeticFoundMessage(msg, { isGuest: deps.state.authIsGuest === true, color: deps.state.playerColors?.get(deps.state.me) });
     return true;
   }
   if (msg.type !== "COSMETICS_STATE") return false;

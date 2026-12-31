@@ -1,3 +1,4 @@
+import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { refreshTownEconomyFields, townGoldPerMinuteForPlayer } from "./player-update-economy.js";
@@ -13,6 +14,11 @@ const player: DomainPlayer = {
   strategicResources: { FOOD: 10 }
 };
 
+/** A town makes coin once it has a working coin building. */
+const manufactory = (x: number): DomainTileState => ({
+  x, y: 10, terrain: "LAND", ownerId: player.id, ownershipState: "SETTLED", economicStructure: { ownerId: player.id, type: "MANUFACTORY", status: "active" }
+});
+
 describe("townGoldPerMinuteForPlayer — legacy terrain profiles", () => {
   it("restores a pre-profile coastal desert town from its mechanical biome", () => {
     const town: DomainTileState = {
@@ -25,9 +31,9 @@ describe("townGoldPerMinuteForPlayer — legacy terrain profiles", () => {
       town: { type: "MARKET", populationTier: "TOWN", name: "Brasshaven" }
     };
 
-    const income = townGoldPerMinuteForPlayer(player, town, town.town!, new Map([["10,10", town]]), new Set(["10,10"]));
+    const income = townGoldPerMinuteForPlayer(player, town, town.town!, new Map([["10,10", town], ["11,10", manufactory(11)]]), new Set(["10,10"]));
 
-    expect(income).toBeCloseTo((2 / 288) * 1.92, 6);
+    expect(income).toBeCloseTo((2 / 288) * 1.92 * 1.1 + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, 6);
   });
 
   it("stacks the coastal bonus on tundra manpower and gold", () => {
@@ -41,9 +47,9 @@ describe("townGoldPerMinuteForPlayer — legacy terrain profiles", () => {
       town: { type: "MARKET", populationTier: "TOWN", terrainProfile: "TUNDRA", coastal: true }
     };
 
-    const income = townGoldPerMinuteForPlayer(player, town, town.town!, new Map([["14,10", town]]), new Set(["14,10"]));
+    const income = townGoldPerMinuteForPlayer(player, town, town.town!, new Map([["14,10", town], ["15,10", manufactory(15)]]), new Set(["14,10"]));
 
-    expect(income).toBeCloseTo((2 / 288) * 0.72, 6);
+    expect(income).toBeCloseTo((2 / 288) * 0.72 * 1.1 + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, 6);
   });
 
   it("persists the recovered profile and multiplier for a legacy settlement", () => {

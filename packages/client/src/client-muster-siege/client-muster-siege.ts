@@ -1,4 +1,4 @@
-import { COMBAT_LOCK_ORIGIN_UNDER_ATTACK_MESSAGE, MUSTER_UNDER_SIEGE_MESSAGE } from "@border-empires/shared";
+import { COMBAT_LOCK_ORIGIN_UNDER_ATTACK_MESSAGE, MUSTER_UNDER_SIEGE_MESSAGE, wrappedChebyshevDistance } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 type SiegeState = Pick<ClientState, "incomingAttacksByTile" | "tiles" | "me">;
@@ -63,6 +63,19 @@ export const besiegedOwnNeighborOf = (
   return best;
 };
 
+/** The besieged own flag nearest (targetX, targetY): the one an attack there would have been paid from. */
+const besiegedOwnFlagNear = (state: SiegeState, targetX: number, targetY: number, nowMs: number): OwnTileSiege | undefined => {
+  let best: { siege: OwnTileSiege; distance: number } | undefined;
+  for (const key of state.incomingAttacksByTile.keys()) {
+    const tile = state.tiles.get(key);
+    if (!tile || tile.muster?.ownerId !== state.me) continue;
+    const siege = ownTileSiegeAt(state, tile.x, tile.y, nowMs);
+    const distance = wrappedChebyshevDistance(tile.x, tile.y, targetX, targetY);
+    if (siege && (!best || distance < best.distance)) best = { siege, distance };
+  }
+  return best?.siege;
+};
+
 /**
  * Player-facing text for a LOCKED / MUSTER_UNDER_SIEGE rejection, or
  * undefined for any other error. Says which tile is blocked (the target, or
@@ -82,7 +95,7 @@ export const explainCombatLockRejection = (
     const siege =
       targetX !== undefined && targetY !== undefined
         ? code === "MUSTER_UNDER_SIEGE"
-          ? ownTileSiegeAt(state, targetX, targetY, nowMs)
+          ? ownTileSiegeAt(state, targetX, targetY, nowMs) ?? besiegedOwnFlagNear(state, targetX, targetY, nowMs)
           : besiegedOwnNeighborOf(state, targetX, targetY, nowMs, wrap)
         : undefined;
     const isMuster =

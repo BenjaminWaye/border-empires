@@ -1,6 +1,9 @@
 import { TILE_SLOT_BOOST_STRUCTURES, HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS, AGRICULTURE_FISH_FOOD_SLOT_BONUS } from "@border-empires/shared";
 import { economicStructureName } from "../client-map-display.js";
 
+/** Powers that do nothing without an active Aether Tower: said before the coin is spent (fast playtest run 9, pt-techtree). */
+const FROM_TOWER = " · cast from an Aether Tower";
+
 export const effectSummaryLabel = (key: string, value: unknown): string | null => {
   if (key === "unlockHydrogarden" && value === true) return `Unlocks Hydrogardens (+${TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} FOOD slot), and adds +${AGRICULTURE_FISH_FOOD_SLOT_BONUS} FOOD slot on every owned fish tile`;
   if (key === "unlockTitaniumRefinery" && value === true) return `Unlocks the ${economicStructureName("TITANIUM_REFINERY")}`;
@@ -8,7 +11,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockCrystalRefinery" && value === true) return `Unlocks the ${economicStructureName("CRYSTAL_REFINERY")}`;
   if (key === "unlockCultivationEstate" && value === true) return "Unlocks Cultivation Estate";
   if (key === "unlockReclamationWorks" && value === true) return "Unlocks Reclamation Works";
-  if (key === "unlockManufactory" && value === true) return "Unlocks Manufactories";
+  if (key === "unlockManufactory" && value === true) return "Unlocks Manufactories: a town earns coin once it has one";
   if (key === "unlockForts" && value === true) return "Unlocks forts";
   if (key === "unlockObservatory" && value === true) return "Unlocks Aether Towers";
   if (key === "unlockSiegeBatteries" && value === true) return "Unlocks Siege Batteries";
@@ -36,17 +39,17 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockSovereignSiegeEngine" && value === true) return "Unlocks Sovereign Siege Engine";
   if (key === "unlockAegisDome" && value === true) return "Unlocks Aegis Dome";
   if (key === "unlockRevealEmpire" && value === true) return "Unlocks empire reveal";
-  if (key === "unlockRevealEmpireStats" && value === true) return "Unlocks Reveal Empire Stats";
-  if (key === "unlockAetherWall" && value === true) return "Unlocks Aether Wall";
-  if (key === "unlockAetherLance" && value === true) return "Unlocks Aether Purge";
-  if (key === "unlockRetortRecasting" && value === true) return "Unlocks Retort Transmutation";
-  if (key === "unlockSurveySweep" && value === true) return "Unlocks Survey Sweep";
-  if (key === "unlockAetherEmp" && value === true) return "Unlocks Aether EMP";
+  if (key === "unlockRevealEmpireStats" && value === true) return `Unlocks Reveal Empire Stats${FROM_TOWER}`;
+  if (key === "unlockAetherWall" && value === true) return `Unlocks Aether Wall${FROM_TOWER}`;
+  if (key === "unlockAetherLance" && value === true) return `Unlocks Aether Purge${FROM_TOWER}`;
+  if (key === "unlockRetortRecasting" && value === true) return `Unlocks Retort Transmutation${FROM_TOWER}`;
+  if (key === "unlockSurveySweep" && value === true) return `Unlocks Survey Sweep${FROM_TOWER}`;
+  if (key === "unlockAetherEmp" && value === true) return `Unlocks Aether EMP${FROM_TOWER}`;
   if (key === "unlockCityOverclock" && value === true) return "Unlocks City Overclock";
   if (key === "unlockAstralDockLaunch" && value === true) return "Unlocks Launch Satellite";
   if (key === "unlockDeepStrike" && value === true) return "Unlocks deep strike";
-  if (key === "unlockNavalInfiltration" && value === true) return "Unlocks Aether Bridge";
-  if (key === "unlockSabotage" && value === true) return "Unlocks Siphon";
+  if (key === "unlockNavalInfiltration" && value === true) return `Unlocks Aether Bridge${FROM_TOWER}`;
+  if (key === "unlockSabotage" && value === true) return `Unlocks Siphon${FROM_TOWER}`;
   if (key === "unlockImperialExchangeLevy" && value === true) return "Unlocks Exchange Levy";
   if (key === "unlockSovereignSiegeEngineStrike" && value === true) return "Unlocks Worldbreaker Shot";
   if (key === "unlockStormfront" && value === true) return "Unlocks Stormfront";
@@ -57,7 +60,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockDreadTower" && value === true) return "Unlocks Dread Tower";
   if (key === "unlockHydroworksUpgrade" && value === true) return `Unlocks Hydroworks (every Hydrogarden within 10 tiles gains +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots)`;
   if (key === "unlockNeuralWorks" && value === true) return "Unlocks Neural Works";
-  if (key === "unlockTerrainShaping" && value === true) return "Unlocks terrain works";
+  if (key === "unlockTerrainShaping" && value === true) return `Unlocks terrain works${FROM_TOWER}`;
   if (key === "unlockAncillaryFactory" && value === true) return "Unlocks Ancillary Factory";
   if (key === "unlockReserveLattice" && value === true) return "Unlocks Reserve Lattice";
   if (key === "unlockCensusDirectorate" && value === true) return "Unlocks Census Directorate";
@@ -65,7 +68,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockTitaniumWeaponsFactory" && value === true) return "Unlocks Titanium Weapons Factory";
   if (key === "unlockUmbriteWeaponsFactory" && value === true) return "Unlocks Umbrite Weapons Factory";
   if (key === "unlockTitaniumLevy" && value === true) return "Unlocks The Titanium Levy";
-  if (key === "musterMaxTilesAdd" && typeof value === "number") return `Muster tile cap +${value}`;
+  if (key === "musterMaxTilesAdd" && typeof value === "number") return `Muster flags at once +${value}`;
   if (key === "revealResource" && typeof value === "string") return `Reveals ${value.charAt(0).toUpperCase()}${value.slice(1).toLowerCase()}`;
   if (key === "dockGoldOutputMult" && typeof value === "number") return `Dock income +${Math.round((value - 1) * 100)}%`;
   if (key === "dockConnectionBonusPerLink" && typeof value === "number") return `Connected dock income +${Math.round(value * 100)}% per link`;

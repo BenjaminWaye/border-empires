@@ -25,8 +25,8 @@ const STOP_KINDS = [
 
 type StopKind = (typeof STOP_KINDS)[number];
 
-/** The stop being shown: its kind, its key, and where it sat, for when the list has changed under it. */
-let current: { kind: StopKind; key: string; index: number } | undefined;
+/** The stop being shown: its kind, its key, where it sat, for when the list has changed under it, and the only keys to step through (a headline figure's). */
+let current: { kind: StopKind; key: string; index: number; only?: ReadonlySet<string> } | undefined;
 
 const kindOf = (el: Element): { kind: StopKind; stop: HTMLElement } | undefined => {
   for (const kind of STOP_KINDS) {
@@ -36,8 +36,8 @@ const kindOf = (el: Element): { kind: StopKind; stop: HTMLElement } | undefined 
   return undefined;
 };
 
-const stopsOf = (kind: StopKind, doc: Document): HTMLElement[] =>
-  Array.from(doc.querySelectorAll<HTMLElement>(`#v2c-drawer ${kind.selector}`));
+const stopsOf = (kind: StopKind, doc: Document, only = current?.only): HTMLElement[] =>
+  Array.from(doc.querySelectorAll<HTMLElement>(`#v2c-drawer ${kind.selector}`)).filter((stop) => !only || only.has(kind.key(stop)));
 
 /** Where the shown stop is in its run now: its index, or -1 once it has left the list. */
 const currentIndex = (stops: readonly HTMLElement[]): number => {
@@ -45,11 +45,25 @@ const currentIndex = (stops: readonly HTMLElement[]): number => {
   return shown ? stops.findIndex((stop) => shown.kind.key(stop) === shown.key) : -1;
 };
 
-/** Remembers a stop the player pressed (or a step pressed), so the arrows know where they are. */
-export const rememberChronicleStop = (target: Element, doc: Document = document): void => {
+const remember = (target: Element, doc: Document, only?: ReadonlySet<string>): void => {
   const found = kindOf(target);
   if (!found) return;
-  current = { kind: found.kind, key: found.kind.key(found.stop), index: stopsOf(found.kind, doc).indexOf(found.stop) };
+  // Cleared first: the last run's rows must not narrow this one's.
+  current = undefined;
+  current = { kind: found.kind, key: found.kind.key(found.stop), index: stopsOf(found.kind, doc, only).indexOf(found.stop), ...(only ? { only } : {}) };
+};
+
+/** Remembers a stop the player pressed, so the arrows know where they are. */
+export const rememberChronicleStop = (target: Element, doc: Document = document): void => remember(target, doc);
+
+/** Starts a run through these rows only and gives the one to show: the row after `after`, or the first. */
+export const startChronicleRun = (only: ReadonlySet<string>, after: string | undefined, doc: Document = document): HTMLElement | undefined => {
+  const kind = STOP_KINDS[0];
+  const stops = stopsOf(kind, doc, only);
+  const index = (stops.findIndex((stop) => kind.key(stop) === after) + 1) % Math.max(1, stops.length);
+  const stop = stops[index];
+  if (stop) current = { kind, key: kind.key(stop), index, only };
+  return stop;
 };
 
 /** Forgets the shown stop (back to the list, Chronicle closed). */
@@ -113,8 +127,11 @@ export const chronicleViewerClick = (
   if (step) {
     const stop = neighbourChronicleStop(step.dataset.v2ChronicleStep === "-1" ? -1 : 1, doc);
     if (stop) {
-      rememberChronicleStop(stop, doc);
+      const run = current?.only;
+      remember(stop, doc, run);
       actions.press(stop);
+      // The press comes back here as a tap on the row (screenClick), which forgets the run: take it up again.
+      if (run && current) current = { ...current, only: run, index: currentIndex(stopsOf(current.kind, doc, run)) };
     }
     syncChronicleViewer(doc);
     // Showing moves focus to List; a step keeps it on the arrows, so pressing again steps again.

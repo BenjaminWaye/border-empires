@@ -4,6 +4,7 @@ import {
   MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   MANUFACTORY_GOLD_PRODUCTION_BONUS,
   percentLabel,
+  plainTownCoinPerMinute,
   TOWN_BASE_GOLD_PER_MIN
 } from "@border-empires/game-domain";
 import { TITANIUM_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING, WEAPONS_WORKSHOP_ATTACK_MULT_PER_BUILDING } from "@border-empires/shared";
@@ -96,7 +97,8 @@ describe("buildTownSummary — townModifierTotals (unified building modifier dis
     ];
     const tilesByKey = new Map(tiles.map((t) => [keyFor(t.x, t.y), t as never]));
     const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true);
-    const expectedPercent = MANUFACTORY_GOLD_PRODUCTION_BONUS * 100 * 3;
+    // Two of the three touch the one below the town: 1.25 + 1.25 + 1.5 plain copies (building-site/).
+    const expectedPercent = MANUFACTORY_GOLD_PRODUCTION_BONUS * 100 * 4;
     expect(summary?.townModifierTotals).toContainEqual({
       heading: "3 Manufactories",
       modifiers: expect.arrayContaining([{ statLabel: "Coin production", valueText: percentLabel(expectedPercent), tone: "positive" }])
@@ -124,9 +126,8 @@ describe("buildTownSummary — converter town-support attribution", () => {
     const tiles: FixtureTile[] = [town, converterSupportTile(11, 10, ownerId, "AETHER_CONDENSER", "EXCHANGE")];
     const tilesByKey = new Map(tiles.map((t) => [keyFor(t.x, t.y), t as never]));
     const fedTownKeys = new Set([keyFor(10, 10)]);
-    const withoutConverter = buildTownSummary(town as never, undefined, new Map([[keyFor(10, 10), town as never]]), fedTownKeys, true);
     const withConverter = buildTownSummary(town as never, undefined, tilesByKey, fedTownKeys, true);
-    expect(withConverter?.goldPerMinute).toBeCloseTo((withoutConverter?.goldPerMinute ?? 0) + 10 / 1440, 3);
+    expect(withConverter?.goldPerMinute).toBeCloseTo(plainTownCoinPerMinute(1, 1) + 10 / 1440, 5) // selling off its slot also starts the town's own coin;
   });
 
   it("surfaces a 'Sell Off gold' modifier under a '1 Aether Condenser' heading", () => {

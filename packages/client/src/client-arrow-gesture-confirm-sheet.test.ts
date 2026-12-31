@@ -55,8 +55,8 @@ describe("March To sheet claim cost", () => {
     state.me = "me";
     state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 9, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
-    // No home anchors: every claim is the base price.
-    expect(sheets[0]!.describe!(60, "normal")).toContain("about 7 tiles to claim on the way: ~70 more manpower (10 each)");
+    // One a step, the empty target included, as the march claims them. No home anchors: every claim is the base price.
+    expect(sheets[0]!.describe!(60, "normal")).toContain("about 8 tiles to claim on the way: ~80 more manpower (10 each)");
   });
 
   // Regression (first-15 r4, pt-predator): manpower fell by ~850 after a 438 commit. The claims on the way and the
@@ -70,8 +70,8 @@ describe("March To sheet claim cost", () => {
     state.tiles.set("2,1", { x: 2, y: 1, terrain: "LAND", ownerId: "me" });
     state.tiles.set("3,1", { x: 3, y: 1, terrain: "SEA" });
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 9, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
-    // (2..8, 1) between them: one owned, one sea, five to claim.
-    expect(sheets[0]!.describe!(438, "normal")).toContain("about 5 tiles to claim on the way: ~50 more manpower (10 each)");
+    // Eight steps, round the sea tile: one owned, seven to claim.
+    expect(sheets[0]!.describe!(438, "normal")).toContain("about 7 tiles to claim on the way: ~70 more manpower (10 each)");
     expect(sheets[0]!.note!(438, undefined)).toContain("The flag fills to 600");
   });
 
@@ -82,8 +82,8 @@ describe("March To sheet claim cost", () => {
     state.expandPriceAnchors = [{ x: 1, y: 1 }];
     state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 8, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
-    // (2..7, 1): distances 1..6 cost 10, 10, 10, 15, 20, 25.
-    expect(sheets[0]!.describe!(60, "normal")).toContain("about 6 tiles to claim on the way: ~90 more manpower (10–25 each)");
+    // Distances 1..7 cost 10, 10, 10, 15, 20, 25, 30.
+    expect(sheets[0]!.describe!(60, "normal")).toContain("about 7 tiles to claim on the way: ~120 more manpower (10–30 each)");
   });
 
   it("adds nothing when the cost is unknown", () => {

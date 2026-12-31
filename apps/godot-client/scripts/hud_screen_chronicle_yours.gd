@@ -1,6 +1,6 @@
 class_name HudScreenChronicleYours
 extends RefCounted
-## The Chronicle's Yours tab: the 24h summary, rival filters and the dated
+## The Chronicle's Yours tab: the summary, rival filters and the dated
 ## rows of the personal activity timeline (client-hud-v2-chronicle.ts).
 
 var s: HudScreenChronicle
@@ -24,6 +24,9 @@ func fill(list: VBoxContainer, phone: bool, now: float) -> void:
 	var headline := HudScreenChronicleAway.headline(s, s.timeline)
 	if headline != null:
 		list.add_child(headline)
+	var ranked: Control = HudScreenChronicleAway.rank_row(s) if s.rival == "" else null
+	if ranked != null:
+		list.add_child(ranked)
 	var lapsed := HudScreenChronicleLapsed.block(s, s.timeline)
 	if lapsed != null:
 		list.add_child(lapsed)
@@ -37,6 +40,8 @@ func fill(list: VBoxContainer, phone: bool, now: float) -> void:
 	var cards: Array = HudScreenBase.as_array(s.timeline.get("cards")).filter(func(card: Variant) -> bool:
 		return card is Dictionary and (s.rival == "" or _counterparties(card).has(s.rival)))
 	cards.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("occurredAt", 0)) > float(b.get("occurredAt", 0)))
+	var since := s.news_since()
+	var results_until := HudScreenChronicleAway.news_until(s.away_since, s.session.welcome_back)
 	var results: Array = []
 	var losses: Array = []
 	var rest: Array = []
@@ -45,20 +50,20 @@ func fill(list: VBoxContainer, phone: bool, now: float) -> void:
 		var kind := String(card.get("kind", ""))
 		var tone := s.teller.tone(card)
 		var own_attack := (kind == "COMBAT" and String(card.get("attackerId", "")) == s.session.self_id) or (kind == "COMBAT_GROUP" and String(card.get("role", "")) == "ATTACKER")
-		if at > s.away_since and (tone == "gain" or kind in ["BUILDING_COMPLETED", "WAYSTATION_ACTIVATED"]):
+		if at > since and at <= results_until and (tone == "gain" or kind in ["BUILDING_COMPLETED", "WAYSTATION_ACTIVATED"]):
 			results.append(card)
-		elif at > s.away_since and at <= s.started_at and tone == "loss" and not own_attack:
+		elif at > since and at <= s.started_at and tone == "loss" and not own_attack:
 			losses.append(card)
 		else:
 			rest.append(card)
 	# Progress is about the player's own standing: a rival filter hides it.
 	var moved: Control = HudScreenChronicleAway.progress(s) if s.rival == "" else null
 	if cards.is_empty() and moved == null:
-		list.add_child(s.none("No activity in the last 24 hours"))
+		list.add_child(s.none("No activity in the last %s" % HudScreenChronicleAway.span_text(s.timeline)))
 		return
 	for group: Array in [[HudScreenChronicle.AWAY_RESULTS, results, HudKit.GREEN_HI], [HudScreenChronicle.AWAY_LOSSES, losses, HudKit.RED_HI]]:
 		if not group[1].is_empty():
-			list.add_child(s.day(group[0], group[2]))
+			list.add_child(s.day(HudScreenChronicle.NIGHT_RESULTS if group[0] == HudScreenChronicle.AWAY_RESULTS and since != s.away_since else group[0], group[2]))
 			for card: Dictionary in group[1]:
 				list.add_child(_row(card, phone, now, true))
 	if moved != null:
@@ -84,11 +89,11 @@ func _counterparties(card: Dictionary) -> Array:
 	return []
 
 
-## .v2c-summary: "Last 24 hours", the tallies, then up to two rivals.
+## .v2c-summary: "Last 36 hours", the tallies, then up to two rivals.
 func _summary() -> Control:
 	var totals: Dictionary = HudScreenBase.as_dict(s.timeline.get("summary"))
 	var column := HudKit.column(8)
-	var head := s.text("Last 24 hours", HudKit.title_font, 13, HudKit.TEXT, false, 1.3, 0.78)
+	var head := s.text("Last %s" % HudScreenChronicleAway.span_text(s.timeline), HudKit.title_font, 13, HudKit.TEXT, false, 1.3, 0.78)
 	column.add_child(head)
 	var chips := HudKit.row(5)
 	var claimed := int(totals.get("tilesClaimed", 0))

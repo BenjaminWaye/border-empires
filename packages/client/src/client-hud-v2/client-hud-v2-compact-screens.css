@@ -29,6 +29,15 @@ body.hud-v2-compact.hud-v2-screen-afc #side-panel {
   background: rgb(15, 13, 10);
 }
 
+/* Manifest: the price and count sit under the title, beside Map, instead of on a row of their own. The tree showed about
+   two Manifests at a time on a 667px phone (fast playtest run 6, three testers). */
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "title hint back" "meta meta back"; gap: 2px 10px; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-title { grid-area: title; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-hint { grid-area: hint; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-back { grid-area: back; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-head-right { grid-area: meta; }
+body.hud-v2-compact.hud-v2-screen-manifest:has(.v2s-head-right:not(:empty)) .v2s-body { top: calc(var(--v2c-top) + 52px); }
+body.hud-v2-compact .v2m-legend { padding: 4px; }
 /* Manifest: the tree scrolls both ways under a finger; the selected node's detail stacks. */
 body.hud-v2-compact .v2m-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 body.hud-v2-compact .v2m-detail { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; max-height: 42dvh; overflow-y: auto; }
@@ -176,7 +185,8 @@ body.hud-v2-compact .v2t-grow-wrap {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px 6px;
 }
 body.hud-v2-compact .v2t-grow-wrap:empty { display: none; }
-body.hud-v2-compact .v2t-grow { flex: none; height: var(--v2c-touch, 44px); padding: 0 14px; font-size: 14px; }
+/* Shrinks and wraps: a long tier name ran off the right edge at 390px. */
+body.hud-v2-compact .v2t-grow { flex: 0 1 auto; min-width: 0; height: auto; min-height: var(--v2c-touch, 44px); padding: 6px 14px; font-size: 14px; line-height: 1.2; }
 body.hud-v2-compact .v2t-grow-cost, body.hud-v2-compact .v2t-grow-why, body.hud-v2-compact .v2t-grow-warn { min-width: 0; text-align: right; font-size: 12px; }
 /* A blocked upgrade keeps its cost (coin + 1 FOOD slot) beside the button and says why on the line below:
    hiding the cost left phones with only "Need 160 coin", never the FOOD slot (Playtest Run 7). */
@@ -241,6 +251,7 @@ body.hud-v2-compact .v2b-panel { left: 0; right: 0; bottom: 0; transform: none; 
 body.hud-v2-compact .v2b-panel-top { gap: 12px; padding: 10px 12px 8px; }
 /* The Attack scope and Flag distance rows sit under the panel top: same side padding, not edge to edge. */
 body.hud-v2-compact .v2b-flag { padding: 10px 12px 0; }
+body.hud-v2-compact .v2b-notes { padding: 0 12px 8px; }
 body.hud-v2-compact .v2b-ring, body.hud-v2-compact .v2b-result-ico { width: 78px; height: 78px; }
 body.hud-v2-compact .v2b-ring-in { inset: 7px; }
 body.hud-v2-compact .v2b-ring-in b { font-size: 22px; }

@@ -19,11 +19,15 @@ const AUTO_FLAG_THRESHOLD := 20
 ## shared config MUSTER_TRANSIT_MS_PER_TILE.
 const TRANSIT_MS_PER_TILE := 2000.0
 ## MUSTER_FLAG_REQUEST_TIMEOUT_MS.
-const FLAG_REQUEST_TIMEOUT_MS := 5000.0
+const FLAG_REQUEST_TIMEOUT_MS := 30000.0
 ## A parked attack whose flag stops filling is dropped after this long.
 const STALL_MS := 5.0 * 60.0 * 1000.0
 ## FRONTIER_ATTACK_MUSTER_COST.
 const FRONTIER_ATTACK_COST := 15
+## client-attack-requeue.ts.
+const BUSY_MAX_MS := 60000.0
+const MAX_REQUEUES := 3
+const REQUEUE_WINDOW_MS := 5.0 * 60.0 * 1000.0
 const ATTACK_COMMIT_TTL_MS := 10.0 * 60.0 * 1000.0
 
 var orders: Orders
@@ -43,6 +47,11 @@ var _announced := {}
 ## commandId -> target of the attacks sent, and the last refusal: {code, target}.
 var _sent := {}
 var _refused := {}
+## commandId -> launch tile of the attacks sent; target -> {count, at} of refusals put back in line.
+var _sent_from := {}
+var _requeues := {}
+## client-flag-busy.ts: {flag: {needed, fights, at}}, what a refusal said is not free yet.
+var _busy := {}
 var _clock := 0.0
 
 
@@ -57,14 +66,57 @@ func setup(hub: Orders) -> void:
 func _on_raw(type: String, body: Dictionary) -> void:
 	var id := String(body.get("commandId", ""))
 	if type == "ERROR":
-		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1))}
+		_expire_refused_flags(String(body.get("code", "")))
+		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1)), "requeued": _requeue(String(body.get("code", "")), id)}
 	if type in ["ERROR", "ACTION_ACCEPTED", "COMBAT_START"]:
 		_sent.erase(id)
+		_sent_from.erase(id)
+
+
+## expireRefusedMusterFlags: MUSTER_LIMIT answers only a request for a new flag, so an attack still waiting on
+## one waits no longer, and that flag stops counting as one being placed.
+func _expire_refused_flags(code: String) -> void:
+	if code != "MUSTER_LIMIT":
+		return
+	for entry: Dictionary in pending:
+		if float(entry["requestedAt"]) >= 0.0 and not _ours(int(entry["flag"])):
+			entry["requestedAt"] = 0.0
+
+
+## requeueUnfundedAttack: a flag's own orders spent its manpower while the
+## company walked to the front, so the attack waits on the flag again. After
+## MAX_REQUEUES in a row the refusal is shown.
+func _requeue(code: String, id: String) -> bool:
+	if code != "INSUFFICIENT_MUSTER" or not _sent.has(id) or not _sent_from.has(id):
+		return false
+	var target := int(_sent[id])
+	var from := int(_sent_from[id])
+	if owned_near(from, target).is_empty():
+		return false
+	var now := session.now_ms()
+	for key: int in _requeues.keys():
+		if now - float(_requeues[key]["at"]) > REQUEUE_WINDOW_MS:
+			_requeues.erase(key)
+	var count := int(_requeues.get(target, {}).get("count", 0)) + 1
+	if count > MAX_REQUEUES:
+		_requeues.erase(target)
+		return false
+	_requeues[target] = {"count": count, "at": now}
+	_note_busy(funded_near(from, required_for(target)), required_for(target), now)
+	_park(from, target, {})
+	return true
+
+
+## True when the last refusal put its attack back in line: nothing failed, so no card.
+func requeued_last() -> bool:
+	return bool(_refused.get("requeued", false))
 
 
 ## The server's refusal in the web's words (explainActionFailureFromServer):
 ## an attack its flag can't pay says when the flag will have enough.
 func explain(message: String) -> String:
+	if String(_refused.get("code", "")) == "MUSTER_UNDER_SIEGE":
+		return "Your muster is under attack, so its troops can't move until that battle ends."
 	if String(_refused.get("code", "")) != "INSUFFICIENT_MUSTER":
 		return message
 	var target := int(_refused["target"])
@@ -73,7 +125,9 @@ func explain(message: String) -> String:
 	if near.is_empty():
 		return MusterFill.blocked_text(needed, "")
 	var flag := int(near["flag"])
-	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0))))
+	if _busy_limit(flag, session.tile(flag).get("muster", {})) < needed:
+		return MusterFill.blocked_text(needed, "Flag waits for its own fight to end")
+	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0)), MarchNotes.base_rate(float(session.player.get("manpowerCap", 0)), float(session.player.get("manpower", 0)))))
 
 
 ## attackFloorForPlayer: a frontier tile costs FRONTIER_ATTACK_MUSTER_COST,
@@ -127,11 +181,46 @@ func available_at(flag: int) -> int:
 	for transit: Dictionary in transits:
 		if int(transit["flag"]) == flag:
 			reserved += int(transit["commit"])
-	return maxi(0, int(float(muster.get("amount", 0))) - reserved)
+	return mini(_busy_limit(flag, muster), maxi(0, int(float(muster.get("amount", 0))) - reserved))
+
+
+## noteFlagBusy: the strikes of a flag's own march hold part of its manpower, and only the server knows how much.
+func _note_busy(funded: Dictionary, needed: int, now: float) -> void:
+	if funded.is_empty():
+		return
+	var flag := int(funded["flag"])
+	var fights := int(session.tile(flag).get("muster", {}).get("inFlightCount", 0))
+	if fights > 0 and needed > 0:
+		_busy[flag] = {"needed": needed, "fights": fights, "at": now}
+
+
+## busyFlagLimit: until one of the flag's fights ends, it can't give what was just refused.
+func _busy_limit(flag: int, muster: Dictionary) -> int:
+	if not _busy.has(flag):
+		return 1 << 30
+	var busy: Dictionary = _busy[flag]
+	if int(muster.get("inFlightCount", 0)) >= int(busy["fights"]) and session.now_ms() - float(busy["at"]) < BUSY_MAX_MS:
+		return int(busy["needed"]) - 1
+	_busy.erase(flag)
+	return 1 << 30
 
 
 func distance(a: int, b: int) -> int:
 	return orders.state.march_distance(a, b)
+
+
+## The nearer flag pays, but one saving for its own march only when no other can (flagPaysBefore).
+func _pays_before(flag: int, gap: int, best: Dictionary) -> bool:
+	if best.is_empty():
+		return true
+	var saves := _saves(flag)
+	return gap < int(best["dist"]) if saves == _saves(int(best["flag"])) else not saves
+
+
+## flagSavesForStrike: marching with manpower set aside for its target.
+func _saves(flag: int) -> bool:
+	var muster: Variant = session.tile(flag).get("muster")
+	return muster is Dictionary and String(muster.get("mode", "")) == "MARCH" and float(muster.get("commitManpower", 0)) > 0.0
 
 
 ## findClosestMuster: the own flag nearest the target that already holds the
@@ -142,7 +231,7 @@ func closest_funded(target: int, required: int) -> Dictionary:
 		if available_at(flag) < required:
 			continue
 		var gap := distance(flag, target)
-		if best.is_empty() or gap < int(best["dist"]):
+		if _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 
@@ -154,7 +243,7 @@ func funded_near(from: int, required: int) -> Dictionary:
 		if available_at(flag) < required:
 			continue
 		var gap := distance(flag, from)
-		if gap <= FUNDING_RADIUS and (best.is_empty() or gap < int(best["dist"])):
+		if gap <= FUNDING_RADIUS and _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 
@@ -167,7 +256,7 @@ func owned_near(from: int, target: int) -> Dictionary:
 		if distance(flag, target) > 1 and distance(flag, from) > FUNDING_RADIUS:
 			continue
 		var gap := distance(flag, target)
-		if best.is_empty() or gap < int(best["dist"]):
+		if _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 
@@ -199,14 +288,20 @@ func launch(from: int, target: int) -> void:
 	_feed("Company marching from flag %d tile%s away — attack will fire on arrival" % [dist, "" if dist == 1 else "s"], target)
 
 
+## ownTileSiegeAt: an enemy fight on this tile of ours, which locks it and its flag.
+func under_siege(index: int) -> bool:
+	var hit: Variant = orders.state.incoming.get(index)
+	return hit is Dictionary and float(hit["resolvesAt"]) > session.now_ms() and String(session.tile(index).get("ownerId", "")) == session.self_id
+
+
 ## holdAttackForSiege: an enemy fight on the flag or launch tile would get
 ## the ATTACK refused LOCKED, so hold it and retry once that fight resolves.
 func _held_for_siege(target: int, tiles: Array) -> bool:
 	var now := session.now_ms()
 	for index: int in tiles:
-		var hit: Variant = orders.state.incoming.get(index)
-		if not hit is Dictionary or float(hit["resolvesAt"]) <= now or String(session.tile(index).get("ownerId", "")) != session.self_id:
+		if not under_siege(index):
 			continue
+		var hit: Dictionary = orders.state.incoming[index]
 		var until := float(hit["resolvesAt"])
 		held = held.filter(func(entry: Dictionary) -> bool: return int(entry["target"]) != target)
 		held.append({"target": target, "until": until + 250.0})
@@ -274,6 +369,7 @@ func parked_on(flag: int) -> Array:
 ## muster_cancel_queued_attack.
 func cancel_parked(flag: int) -> void:
 	var before := pending.size()
+	orders.region.stop()
 	for entry: Dictionary in parked_on(flag):
 		commits.erase(int(entry["target"]))
 	pending = pending.filter(func(entry: Dictionary) -> bool: return int(entry["flag"]) != flag)
@@ -321,7 +417,9 @@ func _fire(from: int, target: int) -> void:
 	var commit := commit_for(target)
 	if commit > 0:
 		extra["commitManpower"] = commit
-	_sent[session.advance("ATTACK", from, target, extra)] = target
+	var id: String = session.advance("ATTACK", from, target, extra)
+	_sent[id] = target
+	_sent_from[id] = from
 
 
 ## processPendingMusterAttacks.

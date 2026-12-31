@@ -1,4 +1,4 @@
-import { manifestGoldRequirement, type AfcSpecializationRuleset } from "@border-empires/shared";
+import { manifestGoldRequirement, pricedManifestCount, type AfcSpecializationRuleset } from "@border-empires/shared";
 import { domainCatalogForPlayer, openDomainChoices, reachableDomainChoices } from "../../../simulation/src/tech-domain-bridge/tech-domain-catalogs.js";
 import type { DomainCatalogEntry, TechCatalogEntry } from "../../../simulation/src/tech-domain-bridge/tech-domain-bridge.js";
 
@@ -52,11 +52,11 @@ const hasResources = (required: StrategicAmounts, available: StrategicAmounts): 
 
 export const buildInitTechCatalog = (
   techs: readonly TechCatalogEntry[],
-  input: CatalogAffordability & { researchedCount: number; techChoices: readonly string[]; manifestGoldDiscount?: number }
+  input: CatalogAffordability & { researchedCount: number; manifestsGifted?: number | undefined; techChoices: readonly string[]; manifestGoldDiscount?: number }
 ): InitTechCatalogEntry[] =>
   techs.map((tech) => {
     const resources = toResources(tech.cost);
-    const goldRequirement = manifestGoldRequirement(input.researchedCount, input.manifestGoldDiscount ?? 0);
+    const goldRequirement = manifestGoldRequirement(pricedManifestCount(input.researchedCount, input.manifestsGifted), input.manifestGoldDiscount ?? 0);
     return {
       id: tech.id,
       tier: tech.tier,

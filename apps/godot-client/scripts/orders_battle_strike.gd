@@ -1,13 +1,16 @@
 class_name OrdersBattleStrike
 extends Control
-## The card every player gets when a Sovereign Siege Engine fires
+## The card every player gets when a Worldbreaker Shot lands
 ## (SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT), as the web client draws it:
 ## client-sovereign-siege-engine-strike-announcement.ts (markup, inline
 ## styles and the inline SVG art, copied below) and
 ## client-sovereign-siege-engine-strike-network.ts (the chronicle line, the
-## once-per-strike rule, "Jump to Target").
+## once-per-strike rule, "Jump to Target"). The announcement comes as the
+## engine starts charging; the card and the feed line wait until the shell has
+## landed and the dust settled a moment (WorldbreakerTimeline).
 
 const TIERS := {"METROPOLIS": "Monumental City", "GREAT_CITY": "Great City", "SETTLEMENT": "Settlement", "TOWN": "Town"}
+const STRONG := "[color=#ff9e82][b]%s[/b][/color]"
 const INK := Color("fbe6e0")
 const ART := """<svg viewBox="0 0 520 168" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -105,6 +108,40 @@ static func _grouped(value: int) -> String:
 	return ("-" if value < 0 else "") + digits + out
 
 
+## worldbreakerFeedText: what the shot destroyed, or that it hit open ground.
+static func feed_text(caster: String, owner: String, town: String, lost: int, destroyed: bool) -> String:
+	var place := "%s's %s" % [owner, town if town != "" else "land"] if owner != "" else (town if town != "" else "open ground")
+	if destroyed:
+		return "%s's Worldbreaker Shot wiped %s off the map — %s lives lost." % [caster, place, _grouped(lost)]
+	if lost > 0:
+		return "%s's Worldbreaker Shot cratered %s — %s lives lost." % [caster, place, _grouped(lost)]
+	return "%s's Worldbreaker Shot cratered %s." % [caster, place]
+
+
+## The card's words for an announcement: {title, meta, line (BBCode), lives, feed}.
+static func news(body: Dictionary) -> Dictionary:
+	var x := int(body.get("targetX", -1))
+	var y := int(body.get("targetY", -1))
+	var caster := String(body.get("casterName", ""))
+	caster = caster if caster != "" else "Unknown Empire"
+	# Empty when the shot hit unclaimed ground.
+	var owner := String(body.get("targetOwnerName", "")) if body.get("targetOwnerName") is String else ""
+	var town := String(body.get("townName", ""))
+	var tier := String(TIERS.get(String(body.get("populationTier", "TOWN")), "City"))
+	var lost := int(round(float(body.get("populationLost", 0))))
+	var destroyed: bool = body.get("townDestroyed") == true
+	var hit_town := town != "" or lost > 0
+	var whose := (STRONG % owner.replace("[", "[lb]")) + "'s" if owner != "" else "unclaimed"
+	var verdict := "%s %s was wiped off the map" % [whose, tier.to_lower()] if destroyed else ("%s %s was torn open" % [whose, tier.to_lower()] if hit_town else "%s land was torn open" % whose)
+	return {
+		"title": (town if town != "" else tier) if hit_town else "Cratered Ground",
+		"meta": "%s · (%d, %d)" % ["Destroyed" if destroyed else (tier if hit_town else "3x3 crater"), x, y],
+		"line": (STRONG % caster.replace("[", "[lb]")) + " fired the Worldbreaker Shot: " + verdict,
+		"lives": _grouped(lost),
+		"feed": feed_text(caster, owner, town, lost, destroyed),
+	}
+
+
 func announce(body: Dictionary) -> void:
 	var id := String(body.get("strikeId", ""))
 	if id == "" or _seen.has(id):
@@ -112,17 +149,12 @@ func announce(body: Dictionary) -> void:
 	_seen[id] = true
 	var x := int(body.get("targetX", -1))
 	var y := int(body.get("targetY", -1))
-	var caster := String(body.get("casterName", ""))
-	var owner := String(body.get("targetOwnerName", ""))
-	caster = caster if caster != "" else "Unknown Empire"
-	owner = owner if owner != "" else "Unknown Empire"
-	var town := String(body.get("townName", ""))
-	var tier_id := String(body.get("populationTier", "TOWN"))
-	var tier := String(TIERS.get(tier_id, "City"))
-	var lost := float(body.get("populationLost", 0))
-	_target = orders.world.index_of(x, y) if orders.world.in_bounds(x, y) else -1
-	session._note("%s struck %s's %s with the Sovereign Siege Engine — %s lives lost." % [caster, owner, town if town != "" else "city", _grouped(int(lost))], "combat", _target)
-	_show(town if town != "" else tier, "%s · (%d, %d)" % [tier, x, y], caster, owner, _grouped(int(round(lost))))
+	var target := orders.world.index_of(x, y) if orders.world.in_bounds(x, y) else -1
+	var words := news(body)
+	get_tree().create_timer((WorldbreakerTimeline.IMPACT_MS + WorldbreakerTimeline.NEWS_AFTER_IMPACT_MS) / 1000.0).timeout.connect(func() -> void:
+		_target = target
+		session._note(String(words["feed"]), "combat", target)
+		_show(words))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -162,7 +194,10 @@ func _label(text: String, font: Font, size: int, color: Color) -> Label:
 	return label
 
 
-func _show(name: String, meta: String, caster: String, owner: String, lives: String) -> void:
+func _show(words: Dictionary) -> void:
+	var name := String(words["title"])
+	var meta := String(words["meta"])
+	var lives := String(words["lives"])
 	if _modal.get_parent() != null:
 		remove_child(_modal)
 		_modal.queue_free()
@@ -201,7 +236,7 @@ func _show(name: String, meta: String, caster: String, owner: String, lives: Str
 	fade.stretch_mode = TextureRect.STRETCH_SCALE
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hero.add_child(fade)
-	var eyebrow := _label("SOVEREIGN SIEGE ENGINE STRIKE", _heavy, 11, Color(1.0, 0.62, 0.51, 0.92))
+	var eyebrow := _label("WORLDBREAKER SHOT", _heavy, 11, Color(1.0, 0.62, 0.51, 0.92))
 	HudKit.track(eyebrow, 1.98)
 	eyebrow.position = Vector2(20, 16)
 	hero.add_child(eyebrow)
@@ -247,7 +282,7 @@ func _show(name: String, meta: String, caster: String, owner: String, lives: Str
 	line.add_theme_font_size_override("normal_font_size", 14)
 	line.add_theme_font_size_override("bold_font_size", 14)
 	line.add_theme_color_override("default_color", Color(0.941, 0.824, 0.784, 0.86))
-	line.text = "[color=#ff9e82][b]%s[/b][/color] unleashed the Sovereign Siege Engine on [color=#ff9e82][b]%s[/b][/color]'s city" % [caster.replace("[", "[lb]"), owner.replace("[", "[lb]")]
+	line.text = String(words["line"])
 	body.add_child(line)
 	var stat := PanelContainer.new()
 	var well := HudKit.box(Color(1.0, 0.333, 0.2, 0.08), Color(1.0, 0.333, 0.2, 0.24), 10, 12)

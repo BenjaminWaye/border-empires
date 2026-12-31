@@ -20,7 +20,7 @@ Status: active proposal
 > hours (`MANPOWER_REFILL_WINDOW_MS`), so a day holds about four turns. Build
 > time does not follow manpower cost: it is a flat 60 s for a structure that
 > costs manpower (`STRUCTURE_BUILD_MS`), instant for 0-manpower structures and
-> the first five Relay Beacons, and shortened by build-speed effects (see
+> the first five Relay Beacons, 30 s for later Relay Beacons (2026-12-29), and shortened by build-speed effects (see
 > `docs/game-mechanics.md` §5). See `docs/core-loop.md` §1.1.
 
 ## 1. The problem
@@ -142,6 +142,43 @@ return.
   back.
 - The forecast must be computed from the same rules the simulation uses, so
   it never promises something that won't happen.
+- **Next action and "I'm done" (owner decision 2026-12-26).** The manpower
+  orb is a ring meter with a button inside. The ring and the number under it
+  open the Manpower panel. The button names the next thing to do and goes
+  there when tapped, then moves on to the next one. Tapping never gives an
+  order. It is red under attack.
+  Once it has been through them it says "I'm done", and it turns gold when
+  nothing is left at all.
+  - "I'm done" is also in the Manpower panel, for leaving early.
+  - Pressed early, it shows the manpower left and up to three things the
+    player can do now, each one tap away, with "I'm done anyway" always
+    beside them. Attacks and stopped flags come first, then a FOOD fix, the
+    agenda's actions, a building to start, a Relay Beacon that adds reach,
+    plots and held deposits or docks to garrison, open land in reach and,
+    last, scout drones left to send.
+  - It must not light up while the pool can still buy something (owner
+    2026-12-29: it said "I'm done" over 1,454 of 1,386 manpower). A beacon
+    opens the placement preview, which the player can move and must confirm.
+    Open land is only counted ("12 open tiles"): tapping shows the map at
+    home, not a tile.
+  - It only lists what the player can afford and has room for, on their own
+    land. Open land in reach and drones left are the exceptions
+    (owner 2026-12-29): the button says "Explore" while any can still be
+    sent, and opens an empty flight plan. It never says where to explore,
+    expand or attack: that is the player's to work out. A flag left on Hold
+    is a choice, not a suggestion.
+  - With nothing left, or after "I'm done anyway", it ends on a recap over
+    the whole screen (owner 2026-12-29): what came of this visit as big
+    figures, when to come back and what happens while away.
+  - The time to come back is the earliest of the forecast's items worth
+    returning for, and the next manpower batch is one (owner 2026-12-29). The
+    headline is in whole hours ("See you in 2h"), with the exact time under it.
+  - The recap can close the game: "Close tab" on the web, "Close app" on
+    Android and "Close game" in the Godot client on a computer. iOS gives an
+    app no way to close itself, so there it says to swipe up. Browsers refuse
+    to close some tabs; the recap then says so. "Keep playing" goes back.
+  - Pressing it changes nothing in the game: no reward, no streak, and orders
+    can still be given.
 
 ### 2.5 Away and call back
 
@@ -192,9 +229,16 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 4. **"End visit" summary.** Shows the forecast and the suggested return time.
    ✅ Built 2026-11-23 as the Chronicle's Ahead tab, without an End visit
    button; details in `docs/replenishment-update-plan.md` workstream G.
+   Since 2026-12-27 Ahead also lists the unclaimed towns the player has already
+   found, between the agenda and the forecast; it never points at ones they have not.
+   Since 2026-12-26 "I'm done" on the manpower orb is that button
+   (§2.4), on the web and in the Godot client.
    Since 2026-11-28 it also lists marching or advancing muster flags and the
    player's attacks under way, and the Yours tab's "Lost while you were away"
    group only holds losses from before the current play session began.
+   Since 2026-12-27 a **Your charges** block sits between the agenda and the
+   forecast: each kept House Charge with its progress (`Held · …` once met),
+   opening the Charges screen. Goal and progress only, never a how-to (owner).
 5. **Map playback since last visit.** The most expensive step (it needs a
    bounded border-change history). Must be built for both renderers.
 
@@ -209,8 +253,10 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 
 ## 6. Open questions
 
-1. Should "End visit" be an explicit button, or just a summary that appears
-   when the player backgrounds the app or goes idle?
+1. ~~Should "End visit" be an explicit button, or just a summary that appears
+   when the player backgrounds the app or goes idle?~~ *Decided 2026-12-26
+   (owner):* a button, "I'm done", on the manpower orb and in the Manpower
+   panel (§2.4).
 2. ~~Push notifications (mobile/PWA) as well as email? Manpower-full is
    time-sensitive in a way email isn't.~~ *Decided 2026-12-06 (owner):* yes,
    on the native apps (Android first, iOS with the iOS app), not web/PWA for

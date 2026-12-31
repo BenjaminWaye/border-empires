@@ -1,7 +1,7 @@
 // End-to-end trace of the build-menu Upkeep segment through the real
 // menuActionsForSingleTile pipeline, matching the exact cases called out in
 // the "show building upkeep" task's own verification steps: Hydrogarden has no
-// upkeep line, Titanium Works shows its TITANIUM slot + real gold/day drain,
+// upkeep line, Titanium Works shows only its real coin drain,
 // and a player's Nth Observatory shows its real progressive CRYSTAL cost
 // instead of a flat 1.
 import { describe, expect, it } from "vitest";
@@ -83,7 +83,7 @@ describe("build-menu Upkeep segment — end-to-end verification cases", () => {
     expect(actions.some((action) => /Mine|Umbrite Rig/.test(action.label))).toBe(false);
   });
 
-  it("Titanium Works shows both its TITANIUM slot and its real gold/day drain", () => {
+  it("Titanium Works shows only its coin drain: it supplies its TITANIUM slot", () => {
     const state = richState();
     const tile: Tile = {
       x: 3,
@@ -97,7 +97,7 @@ describe("build-menu Upkeep segment — end-to-end verification cases", () => {
 
     const actions = menuActionsForSingleTile(state, tile, baseDeps as never);
     const build = findAction(actions, "build_titanium_works");
-    expect(build?.cost).toContain("Upkeep: 1 TITANIUM slot · 30 coin/day");
+    expect(build?.cost).toContain("Upkeep: 30 coin/day");
   });
 
   it("Sky Dock shows its real 3 CRYSTAL slots as Upkeep, not a fabricated crystal/day drain", () => {

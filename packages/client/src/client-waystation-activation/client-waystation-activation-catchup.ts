@@ -1,5 +1,6 @@
+import { openTechDetailFromTileMenu } from "../client-tile-action-support/client-tech-locked-tile-action.js";
 import { storageGet, storageSet } from "../client-state/client-state.js";
-import { buildWaystationActivationInfo } from "./client-waystation-activation-detect.js";
+import { buildWaystationActivationInfo, type WaystationTech } from "./client-waystation-activation-detect.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
 import { showWaystationActivationOverlayWhenClear, type WaystationPopupGateState } from "./client-waystation-activation-gate.js";
@@ -120,7 +121,7 @@ export const notifyWaystationActivationEventLogEntry = (
   entry: ClientEventLogEntry,
   state: CatchupState & DiscoveryTipState,
   deps: {
-    techCatalog: ReadonlyArray<{ id: string; name: string }>;
+    techCatalog: ReadonlyArray<WaystationTech>;
     onJumpToLocation: (x: number, y: number) => void;
     onViewTech?: (techId: string) => void;
     showOverlay?: (info: WaystationActivationInfo) => void;
@@ -163,7 +164,7 @@ export const notifyWaystationActivationsFromEventLog = (
   entries: ReadonlyArray<ClientEventLogEntry>,
   state: CatchupState & DiscoveryTipState,
   deps: {
-    techCatalog: ReadonlyArray<{ id: string; name: string }>;
+    techCatalog: ReadonlyArray<WaystationTech>;
     onJumpToLocation: (x: number, y: number) => void;
     onViewTech?: (techId: string) => void;
     showOverlay?: (info: WaystationActivationInfo) => void;
@@ -198,16 +199,13 @@ export const markWaystationActivationsSeenFromEventLog = (
 
 /** State fields the deps built by eventLogDepsFromClientState below need to read/mutate -- kept minimal (not a `ClientState` import) so this module stays cheap to test with a plain object literal. */
 export type WaystationEventLogClientState = CatchupState & {
-  techCatalog: ReadonlyArray<{ id: string; name: string }>;
+  techCatalog: ReadonlyArray<WaystationTech>;
   camX: number;
   camY: number;
   camSubX: number;
   camSubY: number;
   selected: { x: number; y: number } | undefined;
-  techUiSelectedId: string;
-  techDetailOpen: boolean;
-  domainDetailOpen: boolean;
-};
+} & Parameters<typeof openTechDetailFromTileMenu>[0];
 
 /**
  * Builds the "jump to location" / "open tech panel" deps notifyWaystationActivationsFromEventLog
@@ -222,7 +220,7 @@ export const eventLogDepsFromClientState = (
   requestViewRefresh: (radius: number, force: boolean) => void,
   renderHud: () => void
 ): {
-  techCatalog: ReadonlyArray<{ id: string; name: string }>;
+  techCatalog: ReadonlyArray<WaystationTech>;
   onJumpToLocation: (x: number, y: number) => void;
   onViewTech: (techId: string) => void;
   showOverlay: (info: WaystationActivationInfo) => void;
@@ -238,9 +236,7 @@ export const eventLogDepsFromClientState = (
     requestViewRefresh(1, true);
   },
   onViewTech: (techId) => {
-    state.techUiSelectedId = techId;
-    state.techDetailOpen = true;
-    state.domainDetailOpen = false;
+    openTechDetailFromTileMenu(state, techId);
     renderHud();
   }
 });

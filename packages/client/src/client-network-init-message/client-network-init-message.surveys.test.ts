@@ -72,7 +72,7 @@ describe("INIT event-log backfill", () => {
     expect(waystationCard()).toBeNull();
 
     ws.emit("message", init("reconnect-player", [...loginLog, activation("waystation-2", 2, 2)]));
-    expect(waystationCard()?.textContent).toContain("(2, 2)");
+    expect(waystationCard()?.getAttribute("data-waystation-tile")).toBe("2,2");
     document.querySelector<HTMLButtonElement>("#waystation-activation-close")?.click();
 
     ws.emit("message", init("reconnect-player", [...loginLog, activation("waystation-2", 2, 2), survey("reconnect-survey", "GEMS")]));

@@ -173,7 +173,7 @@ export const recordActionAdmission = (
   rejectionCode: string,
   nowMs = Date.now()
 ): void => {
-  if (["INSUFFICIENT_MANPOWER", "INSUFFICIENT_GOLD", "INSUFFICIENT_MUSTER", "ATTACK_COOLDOWN", "LOCKED"].includes(rejectionCode)) return;
+  if (["INSUFFICIENT_MANPOWER", "INSUFFICIENT_GOLD", "INSUFFICIENT_MUSTER", "MUSTER_UNDER_SIEGE", "ATTACK_COOLDOWN", "LOCKED"].includes(rejectionCode)) return;
   let admissions = state.get(playerId);
   if (!admissions) {
     admissions = new Map();

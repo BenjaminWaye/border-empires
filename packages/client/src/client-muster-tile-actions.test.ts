@@ -4,6 +4,7 @@ import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from
 import { orderMarks } from "./client-muster-orders/client-muster-order-marks.js";
 import { phonePanelShiftTiles } from "./client-muster-orders/client-muster-orders-flow.js";
 import { createInitialState } from "./client-state/client-state.js";
+import { markMusterUnlocked } from "./client-muster-unlock/client-muster-unlock-storage.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
 import type { MusterOrderChoiceMade, MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import type { Tile } from "./client-types.js";
@@ -33,6 +34,17 @@ const ownTile = (overrides: Partial<Tile> = {}): Tile => ({
 const MANPOWER_CAP = 1_000;
 
 describe("buildMusterActions", () => {
+  // Fast playtest run 3, pt-predator: the 2-flag limit was only told after the whole confirm sheet.
+  it("says the flags are full before the confirm sheet", () => {
+    stubWindowStorage();
+    const state = { ...createInitialState(), me: "me", authEmail: "a@example.com", manpowerCap: MANPOWER_CAP, bridgeDebugSeasonId: "season-1", tiles: new Map<string, Tile>([["9,9", ownTile({ x: 9, y: 9, muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } as never })]]) };
+    markMusterUnlocked("a@example.com", "season-1");
+    const row = (limit: number) => buildMusterActions(ownTile(), { ...state, musterFlagLimit: limit }).find((a) => a.id === "muster_hold");
+    if (!row(2)) throw new Error("no muster row");
+    expect(row(1)).toMatchObject({ disabled: true, disabledReason: "Muster flags full (1/1)" });
+    expect(row(2)?.disabled).toBeFalsy();
+  });
+
   it("returns nothing for a tile the player doesn't own", () => {
     stubWindowStorage();
     expect(buildMusterActions(ownTile({ ownerId: "rival" }), { me: "me", authEmail: "", manpowerCap: MANPOWER_CAP, manpower: MANPOWER_CAP, musterAmountRateByTile: new Map(), incomingAttacksByTile: new Map(), pendingMusterAttacks: [], dockPairs: [], musterTransitByCommand: new Map(), activeAetherBridges: [], tiles: new Map(), bridgeDebugSeasonId: "season-1" })).toEqual([]);

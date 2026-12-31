@@ -13,19 +13,19 @@ export const isInsurgentsProfileId = (playerId: string | undefined): boolean => 
 const SECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   {
     title: "Who they are",
-    body: "The planet's own defense forces, the soldiers who survived the Court's purge of this world. They answer to no House and take no deals: there is no diplomacy with them."
+    body: "The planet's own defenders. They make no deals."
   },
   {
     title: "Camps and their land",
-    body: "Each band holds out in a fortified camp, where its soldiers patrol. The land around a camp carries their raised-fist mark. Every tile must stay joined to its own camp: cut a tile off, or take the camp itself, and that land falls away to neutral."
+    body: "Their land depends on the camp. Cut a tile off and it goes neutral."
   },
   {
     title: "How they fight",
-    body: "A camp acts one move at a time. Its soldiers march out from the camp to the front before every attack or claim, so you can see them coming, and after each move the camp holds its ground for a minute before it strikes again. Each camp raids a House's garrisoned land only a few times per manpower window."
+    body: "One move at a time. You see them march before they strike."
   },
   {
     title: "Beating them",
-    body: "Take their camp and the land around it falls away. They cannot raise new garrisons, so every camp you take is gone for good, and with Pacification Routines each one pays a Coin bounty. Guard your towns and harbours: one they seize becomes a new camp."
+    body: "Each camp taken pays 10 coin or more, and its land falls. A town or harbour they seize becomes a new camp."
   }
 ];
 

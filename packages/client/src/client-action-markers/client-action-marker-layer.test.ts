@@ -4,7 +4,7 @@ import { setTrue3DRendererActive } from "../client-renderer-mode.js";
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { setDiscoveryTipCenterHandler } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { resetNoticeGateForTests } from "../client-notice-gate/client-notice-gate.js";
-import { EDGE_ARROW_INSET_PX, createActionMarkerLayer, edgeArrowPlacement } from "./client-action-marker-layer.js";
+import { EDGE_ARROW_INSET_PX, createActionMarkerLayer, edgeArrowPlacement, labelShift } from "./client-action-marker-layer.js";
 import { ACTION_MARKER_MS, resetActionMarkers, showActionMarker } from "./client-action-markers.js";
 
 const mountCanvas = (): HTMLCanvasElement => {
@@ -53,6 +53,14 @@ describe("action marker layer", () => {
     }
   });
 
+  // Regression (fast playtest run 7, pt-warlord): "+17 score once gar…" ran off the right edge of the phone.
+  it("moves a label near the edge back inside the map", () => {
+    expect(labelShift(200, 100, 400)).toBe(0);
+    expect(labelShift(380, 200, 400)).toBe(-86);
+    expect(labelShift(10, 200, 400)).toBe(96);
+    expect(labelShift(10, 500, 400)).toBe(190);
+  });
+
   it("shows an edge arrow toward an off-screen tile, and a tap pans the camera there", () => {
     const center = vi.fn();
     setDiscoveryTipCenterHandler(center);
@@ -63,6 +71,16 @@ describe("action marker layer", () => {
     expect(arrow?.style.left).toBe(`${400 - EDGE_ARROW_INSET_PX}px`);
     arrow?.click();
     expect(center).toHaveBeenCalledWith({ x: 100, y: 15 });
+  });
+
+  // Fast playtest run 15 (pt-warlord, pt-predator): the camp fell out of view, and only an unlabelled arrow said so.
+  it("announces a prize won out of view mid-screen, with the arrow", () => {
+    showActionMarker(500, 5, "Camp taken · +35 coin", Date.now(), 0, true);
+    createActionMarkerLayer(mountCanvas()).render(projection);
+    const [marker] = visible(".action-marker-away");
+    expect(marker?.textContent).toBe("Camp taken · +35 coin");
+    expect(marker?.style.left).toBe("200px");
+    expect(visible(".action-marker-arrow")).toHaveLength(1);
   });
 
   it("fades the marker out and removes it when its time is up", () => {

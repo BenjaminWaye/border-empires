@@ -602,3 +602,10 @@ consolidation, planning cadence), not deletion.
   It never overrides a real objective, and AIs keep non-Survey charges first
   (they never send NAME_ISLAND). Regression coverage:
   `house-charge-ai-objective.test.ts`.
+
+- **Scout drones are flown outside the planner** (2026-12-27). The simulation
+  launches one `EXPLORE` per AI House per refill window from the scout drone
+  tick (`scout-drone/ai-scout-flights.ts`): at most one House per tick, about a
+  thousand explored-memory lookups, no worker involvement, no manpower. The
+  route is picked only from what that House has explored. Regression coverage:
+  `house-scout-drones.runtime.test.ts`, `house-sightings.test.ts`.

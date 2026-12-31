@@ -1,7 +1,6 @@
 // Manpower-branch support-tile build rows (Ancillary Depot, Vivarium) --
 // extracted from client-tile-action-logic.ts (over the 500-line file-size
 // limit) so adding a row there does not grow that file.
-import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, VIVARIUM_BIOTA_SLOTS } from "@border-empires/shared";
 import { economicBuildMsForState } from "../client-build-speed/client-build-speed.js";
 import { buildTimeLabel } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structure-upkeep-text.js";
@@ -13,21 +12,20 @@ import { tileActionAvailability } from "./client-tile-action-availability.js";
 import type { TileActionLogicDeps } from "./client-tile-action-logic.js";
 import { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
+export const GARRISONS_FIRST_NOTE = "garrisons this tile first";
 export const frontierBuildDetailSuffix = (tile: Tile): string =>
-  tile.ownershipState === "FRONTIER" ? " • garrisons this tile first" : "";
+  tile.ownershipState === "FRONTIER" ? ` • ${GARRISONS_FIRST_NOTE}` : "";
 
 type ManpowerSupportType = "ANCILLARY_DEPOT" | "VIVARIUM";
 /** The tile-action file's chainedBuildAvailability closure (settle-first cost, reach and manpower gates). */
 export type ChainedBuildAvailability = (structureType: ManpowerSupportType, eligible: boolean, ineligible: string, cost: string) => [boolean, string, string];
 
-const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | "build_vivarium"; label: string; techId: string; techName: string; effect: string }[] = [
+const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | "build_vivarium"; label: string; techId: string; techName: string }[] = [
   {
-    type: "ANCILLARY_DEPOT", id: "build_ancillary_depot", label: "Build Ancillary Depot", techId: "organized-supply", techName: "Reserve Custody Cadre",
-    effect: `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap plus +10% of this town's terrain-adjusted base capacity • +${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% instead when covered by a Reserve Lattice network`
+    type: "ANCILLARY_DEPOT", id: "build_ancillary_depot", label: "Build Ancillary Depot", techId: "organized-supply", techName: "Reserve Custody Cadre"
   },
   {
-    type: "VIVARIUM", id: "build_vivarium", label: "Build Vivarium", techId: "census-records", techName: "Census Office",
-    effect: `covers ${VIVARIUM_BIOTA_SLOTS} of this town's sedative biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so it needs one less from biota sites`
+    type: "VIVARIUM", id: "build_vivarium", label: "Build Vivarium", techId: "census-records", techName: "Census Office"
   }
 ];
 
@@ -60,7 +58,7 @@ export const manpowerSupportBuildActions = (
             : !researched
               ? `Requires ${row.techName}`
               : missingResourceSlotReason(state, row.type) ?? "Unavailable",
-          `${deps.structureCostText(row.type)} • ${buildTimeLabel(economicBuildMsForState(state, row.type))} • ${row.effect}${upkeepSuffixFor(row.type)}`
+          `${deps.structureCostText(row.type)} • ${buildTimeLabel(economicBuildMsForState(state, row.type))}${upkeepSuffixFor(row.type)}`
         )
       )
     });

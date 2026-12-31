@@ -137,6 +137,10 @@ func _route_summary(index: int) -> String:
 	if manpower > 0:
 		costs.append("%d manpower (%d per tile)" % [manpower, prices.keys()[0]] if steps.size() > 1 and prices.size() == 1 else "%d manpower" % manpower)
 	costs.append("~%ds" % maxi(1, int(round(float(plan.get("totalDurationMs", 0.0)) / 1000.0))))
+	# A route over unexplored ground assumes land there; the price moves when it turns out to be sea.
+	var unexplored := int(plan.get("unexploredCount", 0))
+	if unexplored > 0:
+		return "%s (%d unexplored) — about %s" % [" + ".join(parts), unexplored, ", ".join(costs)]
 	return "%s — %s" % [" + ".join(parts), ", ".join(costs)]
 
 
@@ -161,7 +165,7 @@ func tapped(index: int) -> bool:
 	return false
 
 
-## The call-down placement's prompt (shown on phones too).
+## The call-down placement's prompt.
 func offer_fixed(index: int, offer: Dictionary, go: Callable) -> void:
 	_point = _screen_point(index)
 	_offer(func() -> Dictionary: return offer, go)

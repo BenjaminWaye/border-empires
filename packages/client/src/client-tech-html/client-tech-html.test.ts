@@ -70,7 +70,7 @@ describe("tech benefit summaries", () => {
       }
     };
 
-    expect(formatTechBenefitSummary(tech)).toBe("Unlocks Aether Bridge");
+    expect(formatTechBenefitSummary(tech)).toBe("Unlocks Aether Bridge · cast from an Aether Tower");
   });
 
   it("surfaces Aether Lance and Hydroworks as visible unlocks", () => {

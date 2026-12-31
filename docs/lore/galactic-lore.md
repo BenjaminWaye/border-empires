@@ -250,7 +250,9 @@ first meet on a Sector, the head of a House can send an **envoy**: a
 proud, plain message that either demands fealty and a payment for taking
 it, offers a truce while both grow, or offers trade, for Houses that mean to
 win the world with Coin rather than conquest. An envoy shows its House's
-border where the two met. Refusing one is no act of war, though a House that
+border where the two met; one sent by a House whose drones found the other
+first says who sent it and what they want, not where they hold ground
+(added 2026-12-27). Refusing one is no act of war, though a House that
 made a demand remembers the refusal for a while.
 
 ### Grievances and Renown
@@ -341,6 +343,12 @@ for it. The name stands while the House holds most of the island; below a
 majority it gets a day to recover before the survey name returns. Wastes and
 ice fields are never renamed.
 
+The charts of a contested world are thin, and the Court buys what fills them
+in. For every town a House's scout drone puts on the chart, and for the first
+sight of each rival House, it pays the House a small **survey bounty** in Coin
+when the drone lands (added 2026-12-27). It pays for the House's own survey
+only: what a sworn House shows it, or an Aether Tower reveals, is not a chart.
+
 From high above, the charts also write each House's name across its heartland,
 only where held in depth. Thresholds are in the
 [gameplay reference](../game-mechanics.md).
@@ -366,6 +374,11 @@ Complex (AFC), its knowledge and standard equipment. The AFC is its opening capi
 towns and builds their output into the means to commission more. What it
 commissions stays on that world; on the next Sector it keeps its knowledge but
 commissions its equipment again.
+
+A base comes down in a column of fire that can be seen far beyond its own
+horizon. The Houses nearest the landing know that someone has come, and roughly
+where from, so their envoys often call before anyone has crossed the ground
+between. They give no position, only the quarter of the sky.
 
 ### House Charges
 
@@ -396,12 +409,26 @@ drop bow ramps and release infantry. Troops never cross open water on foot.
 **Coin is offworld purchasing credit backed by planetary output**: a claim on
 the food, freight, ore, manufacturing and tolls a House controls. It pays
 offworld for fabricated machines, transported crews, Imperial market access and
-project supply chains. It is not local wages. A House can pledge a share of new
+project supply chains. It is not local wages. The Court also pays small
+bounties in it, for charts and for Insurgent camps. A House can pledge a share of new
 Coin to another House for contracted output or a truce.
 
 Terrain shapes a town's livelihood: farmland feeds people, coasts carry trade,
 mountains yield ore, arid ground yields salvage. A **Manufactory** grows the
-local production that backs Coin; it does not mint it.
+local production that backs Coin; it does not mint it. Creditors lend against
+what a town itself produces, so its roads, works and charters are each valued on
+that output, never on one another.
+
+A town newly under a House's banner sends people, not Coin. It feeds and houses
+itself, and creditors do not lend against that. The House pays for its **upkeep**:
+order, water, freight, more for a larger town. Only when works in its plots turn
+its livelihood into something that can be sold offworld does the town back Coin.
+That is why every House lands with the tooling for a Manufactory aboard.
+
+The Mothership's AI runs a House's first few towns itself. Past those the House
+contracts **town administration** offworld: census, freight brokerage, order.
+Every further town strains the whole administration, so each new one raises what
+all of them cost.
 
 ### Frontier industry
 

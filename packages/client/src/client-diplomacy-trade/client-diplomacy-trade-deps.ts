@@ -1,10 +1,11 @@
 // What the diplomacy trade screen needs from the client, and the treaty
 // buttons it shows. Split out of client-diplomacy-trade.ts (line cap).
-import type { DiplomacyGoods, ResourceSupplyAgreementStatus, ResourceSupplyOffer, ResourceTradeOffer } from "@border-empires/shared";
+import type { DiplomacyGoods, DiplomacyTownRef, ResourceSupplyAgreementStatus, ResourceSupplyOffer, ResourceTradeOffer } from "@border-empires/shared";
 import type { ChronicleWarCounts } from "./client-diplomacy-trade-view.js";
 import type { AllianceFealty } from "@border-empires/shared";
 import { fealtyLookupFor, type FealtyLookup, type FealtyState } from "../client-fealty/client-fealty.js";
 import { recordedFealtyLookupFor, swornLiegeIds, type RecordedFealtyState } from "../client-fealty/client-fealty-recorded.js";
+import { ownAttackUnderWay, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 import { dropCounteredOffer, type CounteredOfferState } from "./client-countered-offer-drop.js";
 
 export type DiplomacyTradeDeps = {
@@ -25,11 +26,13 @@ export type DiplomacyTradeDeps = {
    * A House already sworn to another liege starts on Demand, a counter too (Run 7 Day 15).
    */
   fealtyWith?: FealtyLookup;
+  /** True while your own attack is on this town: the server refuses to hand over a town that is being fought over. */
+  attackingTown?: (town: DiplomacyTownRef) => boolean;
   /** True when you are already sworn to a liege other than this House: the deal says so beside Swear fealty. */
   swornElsewhere?: (targetPlayerId: string | undefined) => boolean;
 };
 
-type TradeDepsState = CounteredOfferState & {
+type TradeDepsState = CounteredOfferState & Partial<AttackEnRouteState> & {
   resourceTradeOffers?: readonly ResourceTradeOffer[];
   me?: string;
   resourceTradeAgreements?: readonly ResourceSupplyAgreementStatus[];
@@ -42,6 +45,9 @@ type TradeDepsState = CounteredOfferState & {
   allianceFealty?: Readonly<Record<string, AllianceFealty>>;
   outgoingAllianceRequests?: ReadonlyArray<RecordedRequest>;
 };
+
+const knowsAttacks = <T extends TradeDepsState>(state: T): state is T & AttackEnRouteState =>
+  state.outgoingMusterAttacksByTile !== undefined && state.musterTransitByCommand !== undefined && state.deferredAttackByCommand !== undefined && state.detachedAttacksByCommandId !== undefined;
 
 type RecordedRequest = { fromPlayerId: string; toPlayerId: string; fealty?: AllianceFealty };
 const isRecordedRequest = (request: { id: string }): request is { id: string } & RecordedRequest =>
@@ -76,6 +82,7 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
     const bound = otherPlayerId !== undefined && recorded.allies.includes(otherPlayerId);
     return side === "SWEAR" && !bound && swornLiegeIds(recorded, otherPlayerId).length > 0 ? "DEMAND" : side;
   },
+  attackingTown: ({ x, y }) => knowsAttacks(state) && ownAttackUnderWay(state, x, y),
   swornElsewhere: (targetPlayerId) => swornLiegeIds(bondRecords(state), targetPlayerId).length > 0,
   chronicleRival: (targetPlayerId) => state.activityDashboard?.timeline?.rivals?.find((rival) => rival.playerId === targetPlayerId),
   runningTruce: (targetPlayerId, targetName) =>

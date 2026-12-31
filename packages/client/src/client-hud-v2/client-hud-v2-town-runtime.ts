@@ -1,5 +1,8 @@
+import { townVivariaComing } from "./client-hud-v2-town-vivaria.js";
+import { freeSlotsOf } from "../client-tile-action-logic/client-resource-slot-reason.js";
 import { townBuildTarget, townPlotTakes } from "./client-hud-v2-town-build-target.js";
 import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { buildNoGainText } from "./client-hud-v2-town-plot-effect.js";
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
@@ -101,6 +104,7 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
     tiles: state.tiles.values(),
     techIds: state.techIds,
     techName: state.techCatalog.find((tech) => tech.id === techId)?.name,
+    techs: state.techCatalog,
     otherTownsSlots,
     from: town,
     plots
@@ -129,6 +133,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const upgradeShortfall = upgrade?.available
     ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier)
     : undefined;
+  const growthShortfall = upgrade && !upgrade.available ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier) : undefined;
   const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall?.kind === "town";
   const upgradeNote = townTierUpgradeNote(townKey, Date.now());
   const regions = townScreenRegions({
@@ -155,11 +160,15 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
       const type = repeatablePlotBuilding(actionId);
       return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
     },
+    buildNoGain: (actionId) => buildNoGainText(deps.state, town, actionId),
     foodFixLabel: foodFixLabel(),
+    foodShort: freeSlotsOf(deps.state.resourceSlots, "FOOD") < 0,
+    vivariaComing: biotaShort ? townVivariaComing(deps.state, town) : 0,
     biota,
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
-    ...(biotaShort ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
+    ...(biotaShort || growthShortfall?.kind === "town" ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
     ...(upgrade && upgradeShortfall ? { upgradeBiota: { target: upgrade.targetTier, shortfall: upgradeShortfall } } : {}),
+    ...(growthShortfall ? { growthBiota: growthShortfall } : {}),
     ...(upgradeNote ? { upgradeNote } : {}),
     ...placeButtonState(placeFlash, screen.townBuildSelection, Date.now())
   });
@@ -283,7 +292,17 @@ export const townOnMenuView = (deps: HudV2Deps, view: TileMenuView, tileKey: str
   }
   setScreen("town", TOWN_SCREEN_SKELETON);
   renderTownScreen(deps);
+  if (pickedBuild) scrollToPickedBuild(pickedBuild);
   return true;
+};
+
+/** A link's building may sit far down the list: bring its row to the top, or the tap looks as if it did nothing. */
+const scrollToPickedBuild = (build: TileActionDef["id"]): void => {
+  const panel = document.getElementById("v2t-build");
+  const row = panel?.querySelector<HTMLElement>(`[data-v2-build-pick="${build}"]`);
+  // The list scrolls on wide screens; on phones the whole panel does (client-hud-v2-compact-screens.css).
+  const list = [row?.closest<HTMLElement>("[data-v2-scroll]"), panel].find((el) => el && el.scrollHeight > el.clientHeight);
+  if (row && list) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
 };
 
 /** The town screen's latest Place press that went through (runTileActionOn); kept after its "✓" fades for "Place another". */

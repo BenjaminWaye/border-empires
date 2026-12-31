@@ -11,13 +11,14 @@
 // draw exactly the flight the server runs.
 
 import type { ScoutDroneCharges } from "./scout-drone-charges.js";
+import type { ScoutSurveyBounty } from "./scout-survey-bounty.js";
 
 /** Live vision radius around the drone while it flies. */
 export const SCOUT_DRONE_VISION_RADIUS = 3;
-/** Time per tile past the player's land (3s since 2026-11-21: 1s explored too fast; was Expand To's 7.5s before 2026-11-20). */
-export const SCOUT_DRONE_STEP_MS = 3_000;
+/** Time per tile past the player's land (halved from 3s 2026-12-29 so a turn finishes sooner; 1s explored too fast, 2026-11-21). */
+export const SCOUT_DRONE_STEP_MS = 1_500;
 /** Time per tile over home ground (own and allied land and reach), which the player already sees. */
-export const SCOUT_DRONE_HOME_STEP_MS = 1_000;
+export const SCOUT_DRONE_HOME_STEP_MS = 500;
 /** A player's scout reports reach the shared Activity log at most this often (the feed still gets every one). */
 export const SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS = 10 * 60_000;
 /** A rival is alerted at most once per scouting empire per this window. */
@@ -82,6 +83,8 @@ export type ScoutReportFindings = {
   /** The most notable find (first town, else dock, waystation, resource, empire, Planetary Defense); absent when nothing was found. */
   focusX?: number;
   focusY?: number;
+  /** Coin the Court paid for this flight's new finds (scout-survey-bounty.ts); absent when nothing paid. */
+  surveyBounty?: ScoutSurveyBounty;
 };
 
 /** Most tiles kept per find group; the counts above stay exact past it. */
@@ -112,6 +115,8 @@ export type ScoutDronePayload = {
    * device (SCOUT_REPORT_SEEN), for at most a day. `id` names the flight; `landedAt` is server clock.
    */
   report?: ScoutReportFindings & { targetX: number; targetY: number; blockedByPlayerId?: string; id?: string; landedAt?: number };
+  /** Only on the landing message that paid a survey bounty, for event replay: the Houses paid for and the treasury after it. */
+  surveyPaid?: { houseIds: string[]; balance: number };
 };
 
 /** A landing report as kept on the player until they have seen it (DomainPlayer.scoutLastReport). */

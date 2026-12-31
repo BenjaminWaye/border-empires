@@ -44,7 +44,7 @@ func setup(main: Node) -> void:
 		if host._args.has("snap"):  # scripted test runs log what the server refused
 			print("server refused: ", text)
 		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
-		if not session.self_id.begins_with("ai-"):
+		if not session.self_id.begins_with("ai-") and not orders.gate.requeued_last():
 			host.hud.toast(orders.gate.explain(text), "Action failed", "warn"))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
 		if host._args.has("snap"):  # scripted test runs log the chronicle
@@ -56,6 +56,9 @@ func setup(main: Node) -> void:
 	host.hud.set_storm(host.fog.texture)
 	host.hud.action_pressed.connect(_on_action)
 	host.hud.destination_pressed.connect(open_screen)
+	host.hud.briefing_ready.connect(func() -> void:
+		if screens == null or not bool(screens.call("is_open")):  # never over a screen the player opened
+			open_screen("Chronicle"))
 	host.hud._tile.owner_pressed.connect(func(id: String) -> void:  # a rival's name (Insurgents too): their profile
 		HudScreenPlayer.show(screens as HudScreens, id))
 	if ClassDB.class_exists("HudScreens") or ResourceLoader.exists("res://scripts/hud_screens.gd"):
@@ -75,6 +78,7 @@ func setup(main: Node) -> void:
 	FxCasts.attach(self)  # cast effects, survey pings, module deliveries, strike camera shake
 	FxwLayer.attach(self)  # map layer M13-M21: bombard, siege fire, scorch, unsettle, town growth, floating text, battle flash
 	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
+	HudDone.attach(self)  # the manpower orb's action button and "I'm done"
 	ChargeBubble.attach(self)  # sealed-charges bubble, docked orb, crest pointer (charge_*.gd)
 	AmbientLayers.attach(self)  # smoke, border dust, expand crews, tints, range rings, badges (ambient_*.gd)
 	WldLayers.attach(self)  # map layer M65-M79: waystations, harbours, support plots, fog wash...
@@ -289,7 +293,7 @@ func select(index: int) -> void:
 		title = "AFC"
 	elif state.has("dockId"):
 		title = "Dock"
-	title = TileTitle.title_label(world, state, index)
+	title = TileTitle.place_or_label(session, world, state, index)
 	var standing := actions.structure_on(state)
 	if not standing.is_empty():
 		var status := String(standing[2].get("status", ""))

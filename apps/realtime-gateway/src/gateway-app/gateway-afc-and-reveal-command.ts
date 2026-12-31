@@ -1,7 +1,7 @@
 import type { DurableCommandType } from "@border-empires/client-protocol";
 import { dispatchTownFocusCommand } from "./gateway-town-focus-command.js";
 
-type GatewayCommandMessage = { type: string; x?: number; y?: number; techId?: string; targetPlayerId?: string | undefined; coin?: number; tiles?: ReadonlyArray<{ x: number; y: number }>; focus?: string };
+type GatewayCommandMessage = { type: string; x?: number | undefined; y?: number | undefined; techId?: string; targetPlayerId?: string | undefined; coin?: number; tiles?: ReadonlyArray<{ x: number; y: number }>; focus?: string };
 type DispatchDurableCommand = (type: DurableCommandType, payload: Record<string, unknown>, withMetadata?: boolean) => Promise<void>;
 
 export const dispatchAfcOrRevealCommand = async (message: GatewayCommandMessage, dispatch: DispatchDurableCommand): Promise<boolean> => {
@@ -32,7 +32,7 @@ export const dispatchAfcOrRevealCommand = async (message: GatewayCommandMessage,
     await dispatch("REDEPLOY_AFC_MODULE", { x: message.x, y: message.y, techId: message.techId }, true);
     return true;
   }
-  if (message.type === "SHIP_SALVAGE_TO_COURT" || message.type === "ACTIVATE_WAYSTATION") {
+  if (message.type === "SHIP_SALVAGE_TO_COURT" || message.type === "ACTIVATE_WAYSTATION" || message.type === "SURVEY_SWEEP") {
     await dispatch(message.type, { x: message.x, y: message.y }, true);
     return true;
   }

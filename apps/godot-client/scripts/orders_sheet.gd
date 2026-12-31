@@ -17,11 +17,11 @@ const WELL := Color("16130e")
 const LINE := Color("3a3125")
 ## id, name, line, attacks, mode, focus (musterOrderChoices).
 const CHOICES := [
-	["stay", "Stay", "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.", false, "HOLD", "NONE"],
-	["hold", "Hold the border", "Stays here and retakes enemy frontier within 3 steps. Never attacks settled land.", true, "HOLD", "BORDER"],
-	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, nearest first, then holds.", true, "ADVANCE", "NONE"],
-	["towns", "Take towns", "Pushes toward the nearest enemy town you know of. With none, digs into one enemy House's land to find one.", true, "ADVANCE", "TOWNS"],
-	["losses", "Inflict losses", "Hits one House's muster flags, relay beacons and supply lines first, digging into its land to find them.", true, "ADVANCE", "LOSSES"],
+	["stay", "Stay", "Attacks nothing on its own.", false, "HOLD", "NONE"],
+	["hold", "Hold the border", "Retakes enemy frontier within 3 steps.", true, "HOLD", "BORDER"],
+	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, then holds. Works while you are away, until the flag is 2 days old.", true, "ADVANCE", "NONE"],
+	["towns", "Take towns", "Pushes on toward enemy towns.", true, "ADVANCE", "TOWNS"],
+	["losses", "Inflict losses", "Hits one House's flags, beacons and supply lines first.", true, "ADVANCE", "LOSSES"],
 ]
 const PRESETS := [["normal", "Normal", 1.0], ["extra", "Extra", 1.5], ["double", "Double", 2.0]]
 const HOUSE_REACH := 10
@@ -43,7 +43,7 @@ var _go := Callable()
 ## The server's base odds for the open march (ATTACK_PREVIEW march: true), or -1.
 var _march_odds := -1.0
 var _march_line: Label
-var _march_notes: Label
+var _march_notes: AttackSheetNotes
 ## The march preview's defender breakdown carried the siege row: 1, 0, or -1 before it lands.
 var _march_besieged := -1
 ## Worked out once as the March sheet opens: route steps (-1: none), the claims on the way with their prices, the Integrity line.
@@ -51,6 +51,7 @@ var _route_steps := 0
 var _claims: Array = []
 var _claim_prices: Array = []
 var _integrity := ""
+var _travel: Array = []
 
 
 func setup(hub: Orders) -> void:
@@ -126,16 +127,17 @@ func _refresh_march() -> void:
 	if _march_line != null and is_instance_valid(_march_line):
 		_march_line.text = _march_win_line()
 	if _march_notes != null and is_instance_valid(_march_notes):
-		_march_notes.text = _march_note()
-		_march_notes.visible = _march_notes.text != ""
+		_march_notes.show_notes(_march_note())
 
 
 ## The route, claims and Integrity change of the march (client-arrow-gesture-confirm-sheet.ts).
 func _read_march() -> void:
-	_route_steps = OrdersMarchRoute.steps_to(session, world, orders.state.bridges, _flag, _target)
+	var way := OrdersMarchRoute.path_to(session, world, orders.state.bridges, _flag, _target).map(_point)
+	_route_steps = way.size() if not way.is_empty() or _flag == _target else -1
 	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
 	var sea_at := func(x: int, y: int) -> bool: return OrdersMarchRoute.unseen_sea(session, world, y * world.width + x)
-	_claims = MarchNotes.claim_tiles(_point(_flag), _point(_target), Vector2i(world.width, world.height), tile_at, sea_at)
+	_claims = MarchNotes.claim_tiles(way if not way.is_empty() else MarchNotes.straight_line(_point(_flag), _point(_target), Vector2i(world.width, world.height)), tile_at, sea_at)
+	_travel = MarchNotes.travel(_point(_flag), way, session.self_id, func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", "")), Vector2i(world.width, world.height))
 	_claim_prices = _claims.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
 	_integrity = MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), _claims + _fights() + [_point(_target)])
 
@@ -151,6 +153,16 @@ func _march_floor() -> int:
 	if String(session.tile(_target).get("ownershipState", "")) == "SETTLED":
 		return orders.state.route.muster_for(_target)
 	return int(OrdersState.ATTACK_COST)
+
+
+## What the fights on the way take and what is left for the target (client-march-budget.ts).
+func march_budget() -> Dictionary:
+	var way := _fights().filter(func(point: Vector2i) -> bool: return point != _point(_target)).map(func(point: Vector2i) -> int: return point.y * world.width + point.x)
+	var muster: Dictionary = session.tile(_flag).get("muster", {})
+	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
+	var claims: float = _claim_prices.reduce(func(sum: float, price: float) -> float: return sum + ceilf(price), 0.0)
+	var pool := maxf(0.0, float(session.player["manpower"]) - claims) if session.player.has("manpower") else -1.0
+	return MarchBudget.plan(way, _target, float(_commit), held, pool, session.tile, orders.launch.gate.floor_for, session.now_ms())
 
 
 func _march_odds_model() -> MarchOdds:
@@ -171,9 +183,10 @@ func _march_win_line() -> String:
 	var now := session.now_ms()
 	var floor_mp := float(_march_floor())
 	var model := _march_odds_model()
-	var chance := model.chance(_target, float(_commit), floor_mp, now, _march_odds)
+	var left := float(march_budget()["left"])
+	var chance := model.chance(_target, left, floor_mp, now, _march_odds)
 	var besieged: bool = _march_besieged == 1 if _march_odds >= 0.0 and _march_besieged >= 0 else model.besieged(_target)
-	var effort := "commits %d manpower" % _commit if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
+	var effort := "%d manpower spent, win or lose" % int(left) if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
 	return "Win chance %d%%%s at %s · %s%s" % [int(floor(chance * 100.0 + 0.5)), " · Besieged" if besieged else "", orders.state.at(_target), effort, _claim_note()]
 
 
@@ -197,21 +210,22 @@ func _march_note() -> String:
 		if String(session.tile(index).get("ownershipState", "")) == "SETTLED":
 			towns.append(_point(index))
 	var grows: bool = MarchNotes.CITADEL_RESERVES in session.player.get("domainIds", [])
-	var growth := MarchNotes.growth_line(towns, points, grows)
+	var growth := "\n".join([AttackSheetNotes.camp_line(session, [_target]), MarchNotes.growth_line(towns, points, grows)])
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
-	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
-	var lines := [MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
-	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)), _travel)
+	var fought := String(session.tile(_target).get("ownerId", "")) not in ["", session.self_id]
+	var need := MarchTruth.pool_need(_commit, held, _claim_prices)
+	var draw := MarchTruth.pool_line(need, pool)
+	var short := pool >= 0.0 and need > pool
+	var head := AttackSheetNotes.compose([MarchBudget.line(march_budget(), fought), "" if short else draw, AttackSheetNotes.reach_line(session, [session.tile(_target)]) if fought else ""], [draw if short else "", _integrity], [])
+	return "\n".join([head, note].filter(func(line: String) -> bool: return line != ""))
 
 
 func _march_stakes() -> String:
 	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
-	var building_at := func(tile: Dictionary) -> String:
-		var target: Array = orders.select.confirm.removal_target(tile)
-		return "" if target.is_empty() else String(target[1])
-	return MarchStakes.line(session.self_id, _fights() + [_point(_target)], Vector2i(world.width, world.height), tile_at, building_at, session.now_ms())
+	return MarchStakes.line(session.self_id, _fights() + [_point(_target)], Vector2i(world.width, world.height), tile_at, orders.select.confirm.building_name, session.now_ms())
 
 
 ## Rival Houses with land in sight within 10 tiles of the flag
@@ -476,10 +490,9 @@ func _paint_march() -> void:
 		_refresh_march())
 	_body.add_child(_march_line)
 	# .effort-confirm-note: the fill time and risk lines under the info line.
-	_march_notes = HudKit.mono(_march_note(), Color("f0a447"), 11)
-	_march_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_march_notes = AttackSheetNotes.new()
 	_march_notes.custom_minimum_size.x = 200
-	_march_notes.visible = _march_notes.text != ""
+	_march_notes.show_notes(_march_note())
 	_body.add_child(_march_notes)
 	_actions("Go", true, func() -> void:
 		session.tile_command("SET_MUSTER", _flag, {"mode": "MARCH", "targetX": _target % world.width, "targetY": _target / world.width, "commitManpower": _commit})

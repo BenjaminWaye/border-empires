@@ -6,7 +6,6 @@ import {
   HIGH_YIELD_TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY,
   HIGH_YIELD_TITANIUM_WORKS_TITANIUM_PER_DAY,
   SKY_DOCK_CRYSTAL_UPKEEP_PER_MIN,
-  TRADE_NEXUS_FOOD_UPKEEP,
   AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY,
   AETHER_CONDENSER_CRYSTAL_PER_DAY,
   HARBOR_EXCHANGE_GOLD_UPKEEP,
@@ -21,13 +20,13 @@ import {
   INCUBATION_ENGINE_GOLD_UPKEEP,
   TITANIUM_WORKS_TITANIUM_PER_DAY,
   TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY,
-  MANUFACTORY_FOOD_UPKEEP,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
   PASSIVE_INCOME_MULT,
   RESONANCE_GRID_GOLD_UPKEEP,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   STRUCTURE_OUTPUT_MULT,
-  TOWN_BASE_GOLD_PER_MIN,
   townFoodUpkeepPerMinute as sharedTownFoodUpkeepPerMinute,
   townPopulationMultiplier as sharedTownPopulationMultiplier,
   UPKEEP_MINUTES_PER_DAY,
@@ -38,6 +37,8 @@ import {
   type DomainStrategicResourceKey,
   type TownDefinition
 } from "@border-empires/game-domain";
+import { foodUpkeepPerMinuteForStructure } from "./legacy-food-upkeep.js";
+import { townCostRows } from "../town-costs/town-costs.js";
 import { OBSERVATORY_UPKEEP_PER_MIN, isRefineryBoosterType, isRefineryType, structureDisplayName, terrainAt } from "@border-empires/shared";
 
 type EconomyResourceKey = "GOLD" | "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE";
@@ -246,16 +247,6 @@ const goldUpkeepPerMinuteForStructure = (structureType: string): number => {
     case "RESONANCE_GRID": return RESONANCE_GRID_GOLD_UPKEEP / 10;
     default: return 0;
   }
-};
-
-// §upkeep-rebalance: Relay Beacon/Palisade and the Fort/Siege ladders all carry a flat 1 FOOD (0.1/min) upkeep.
-const MILITARY_FOOD_UPKEEP_TYPES = new Set(["PALISADE", "RELAY_BEACON", "FORT", "TITANIUM_BASTION", "THUNDER_BASTION", "SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"]);
-
-const foodUpkeepPerMinuteForStructure = (structureType: string): number => {
-  if (structureType === "MANUFACTORY") return MANUFACTORY_FOOD_UPKEEP / 10;
-  if (structureType === "TRADE_NEXUS") return TRADE_NEXUS_FOOD_UPKEEP / 10;
-  if (MILITARY_FOOD_UPKEEP_TYPES.has(structureType)) return 0.1;
-  return 0;
 };
 
 // Player-facing name ("Trade Nexus"), never the title-cased internal id.
@@ -495,23 +486,19 @@ export const buildLegacySnapshotPlayerEconomies = (args: {
       const supportRatio = supportMax <= 0 ? 1 : supportCurrent / supportMax;
       if (!fedTownKeys.has(town.tileKey)) continue;
       const manufactoryCount = countedStructuresAtTown(town.tileKey, playerId, "MANUFACTORY", ownershipByTile, ownershipStateByTile, structuresByTile, args.world);
-      const hasManufactory = manufactoryCount > 0;
+      if (manufactoryCount === 0) continue;
       // No town-level Clearing House signal exists on this legacy path
       // (pre-existing gap — Clearing House was never wired into this formula
       // even before manufactory-stacking). Detected here the same way Manufactory
       // itself is, via the local support-ring scan.
       const clearingHouseActive = supportedStructureAtTown(town.tileKey, playerId, "CLEARING_HOUSE", ownershipByTile, ownershipStateByTile, structuresByTile, args.world);
       const manufactoryMult = manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive);
-      const currentTownIncome =
-        TOWN_BASE_GOLD_PER_MIN *
-        supportRatio *
-        townPopulationMultiplier(town) *
-        (1 + town.connectedTownBonus) *
-        manufactoryMult *
-        (player.mods?.income ?? 1) *
-        PASSIVE_INCOME_MULT;
+      const plainTownIncome = plainTownCoinPerMinute(1, supportRatio) * (player.mods?.income ?? 1) * PASSIVE_INCOME_MULT;
+      const currentTownIncome = plainTownIncome * townCoinBonusMultiplier({
+        tierMultiplier: townPopulationMultiplier(town), outerRatio: 1, connectedTownBonus: town.connectedTownBonus, manufactoryMultiplier: manufactoryMult
+      });
       townIncome += currentTownIncome;
-      if (hasManufactory) addBucket(sourceBuckets.GOLD, "Manufactory bonus", currentTownIncome - currentTownIncome / manufactoryMult, { count: 1 });
+      addBucket(sourceBuckets.GOLD, "Manufactory bonus", plainTownIncome * (manufactoryMult - 1), { count: 1 });
     }
 
     for (const dock of ownedDocks) {
@@ -564,6 +551,10 @@ export const buildLegacySnapshotPlayerEconomies = (args: {
       });
     }
 
+    for (const row of townCostRows(ownedTowns.map(townPopulationTier), goldIncome)) {
+      upkeep.gold += row.coinPerMinute;
+      addBucket(sinkBuckets.GOLD, row.label, row.coinPerMinute, { count: row.count });
+    }
     upkeepPerMinuteByPlayer.set(playerId, upkeep);
     goldIncomePerMinuteByPlayer.set(playerId, goldIncome);
   }

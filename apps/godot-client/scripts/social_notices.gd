@@ -37,6 +37,8 @@ static func text_for(state: SocialState, type: String, body: Dictionary) -> Stri
 	var request: Dictionary = body.get("request", {}) if body.get("request") is Dictionary else {}
 	match type:
 		"TRUCE_REQUESTED":
+			if state.envoy_accepted("truce", request):
+				return "Truce answer sent to %s." % String(body.get("targetName", "Empire"))
 			return "Truce offered to %s." % String(body.get("targetName", "Empire"))
 		"TRUCE_REQUEST_INCOMING":
 			var from := _name(state, request.get("fromPlayerId"), body.get("fromName"))
@@ -46,6 +48,8 @@ static func text_for(state: SocialState, type: String, body: Dictionary) -> Stri
 			return "%s offered a truce · %s left%s." % [from, SocialTruceOffers.left(request, state.session.now_ms()), " · " + terms if terms != "" else ""]
 		"ALLIANCE_REQUESTED":
 			var target := String(body.get("targetName", ""))
+			if state.envoy_accepted("fealty", request):
+				return "Oath sent to %s." % (target if target != "" else "them")
 			var standing := SocialFealty.standing(request.get("fealty"), me, String(request.get("toPlayerId", "")))
 			var said := SocialFealty.sent_label(standing)
 			return "%s." % said if target == "" else "%s %s %s." % [said, "of" if standing == "DEMAND" else "to", target]

@@ -9,7 +9,7 @@ import {
 } from "@border-empires/shared";
 import {
   AEGIS_DOME_PROTECTION_RADIUS,
-  AETHER_BRIDGE_MAX_SEA_TILES,
+  aetherBridgeOrigin,
   AMBARIC_TRANSFORMER_RADIUS,
   MANPOWER_BASE_CAP,
   OBSERVATORY_CAST_RADIUS,
@@ -300,43 +300,22 @@ export function isCoastalLand(tiles: ReadonlyMap<string, DomainTileState>, x: nu
   ].some((neighbor) => Boolean(neighbor?.terrain && isSeaTerrain(neighbor.terrain)));
 }
 
-export function seaTileCountBetween(
-  tiles: ReadonlyMap<string, DomainTileState>,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number
-): number | undefined {
-  const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-  if (steps <= 1) return 0;
-  let seaTiles = 0;
-  for (let index = 1; index < steps; index += 1) {
-    const x = Math.round(ax + ((bx - ax) * index) / steps);
-    const y = Math.round(ay + ((by - ay) * index) / steps);
-    const tile = tiles.get(simulationTileKey(x, y));
-    if (!tile || !isSeaTerrain(tile.terrain)) return undefined;
-    seaTiles += 1;
-  }
-  return seaTiles;
-}
-
 export function closestAetherBridgeOrigin(
   tiles: ReadonlyMap<string, DomainTileState>,
   playerId: string,
   targetX: number,
   targetY: number
 ): { x: number; y: number } | undefined {
-  let best: { x: number; y: number; seaTiles: number; distance: number } | undefined;
+  const coasts: DomainTileState[] = [];
   for (const tile of tiles.values()) {
-    if (tile.ownerId !== playerId || tile.ownershipState !== "SETTLED" || !isCoastalLand(tiles, tile.x, tile.y)) continue;
-    const seaTiles = seaTileCountBetween(tiles, tile.x, tile.y, targetX, targetY);
-    if (seaTiles === undefined || seaTiles > AETHER_BRIDGE_MAX_SEA_TILES) continue;
-    const distance = Math.max(Math.abs(tile.x - targetX), Math.abs(tile.y - targetY));
-    if (!best || seaTiles < best.seaTiles || (seaTiles === best.seaTiles && distance < best.distance)) {
-      best = { x: tile.x, y: tile.y, seaTiles, distance };
-    }
+    if (tile.ownerId === playerId && tile.ownershipState === "SETTLED" && isCoastalLand(tiles, tile.x, tile.y)) coasts.push(tile);
   }
-  return best ? { x: best.x, y: best.y } : undefined;
+  const isSea = (x: number, y: number): boolean => {
+    const terrain = tiles.get(simulationTileKey(x, y))?.terrain;
+    return terrain !== undefined && isSeaTerrain(terrain);
+  };
+  const origin = aetherBridgeOrigin(coasts, isSea, targetX, targetY);
+  return origin ? { x: origin.x, y: origin.y } : undefined;
 }
 
 export type AetherWallSegment = {

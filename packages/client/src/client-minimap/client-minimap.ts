@@ -1,10 +1,11 @@
+import { rememberedTerrainAt } from "../client-remembered-terrain/client-remembered-terrain.js";
 import { relicRemainingUses } from "@border-empires/shared";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { drawAetherBridgeLane, hexWithAlpha } from "../client-map-render/client-map-render.js";
 import { computeMiniMapViewBox, unwrapIntoBox } from "./client-minimap-view-box.js";
 import { townIdentityForTile, tileHasTownIdentity } from "../client-town-identity.js";
 import { effectiveFogDisabled } from "../client-map-reveal/client-map-reveal.js";
-import { drawMiniMapTileLayer, drawWrappedWorldImage, miniMapBoxPoint, miniMapTileRect } from "./client-minimap-tile-layer.js";
+import { drawMiniMapRememberedRivals, drawMiniMapTileLayer, drawWrappedWorldImage, miniMapBoxPoint, miniMapTileRect } from "./client-minimap-tile-layer.js";
 import type { DockPair, StrategicReplayEvent, Tile } from "../client-types.js";
 import { resourceLensTileColor } from "../client-resource-lens/client-resource-lens.js";
 import { isMiniMapAlliedTile, miniMapTintsOwner } from "./client-minimap-known-territory.js";
@@ -55,6 +56,8 @@ export const drawMiniMap = (options: {
     showResourceOverlay?: boolean;
     replayOwnershipByTile: Map<string, ReplayTileView>;
     fogDisabled: boolean;
+    /** The viewer: every other House's remembered land is outlined. */
+    me?: string;
     tiles: Map<string, Tile>;
     // Bumped on any visually relevant tile change (see tileRevisionRelevantChange
     // in client-tile-merge.ts) -- e.g. a waystation flipping
@@ -63,6 +66,7 @@ export const drawMiniMap = (options: {
     // a captured waystation's minimap dot kept showing its pre-capture bright
     // color until some unrelated tile was added or removed.
     tilesRevision: number;
+    discoveredTiles?: Set<string>;
     relicMapHints?: ReadonlyMap<string, import("@border-empires/shared").RelicMapHint>;
     dockPairs: DockPair[];
   };
@@ -142,6 +146,7 @@ export const drawMiniMap = (options: {
 
     const box = computeMiniMapViewBox({
       tiles: options.state.tiles,
+      discovered: options.state.discoveredTiles,
       fogDisabled: effectiveFogDisabled(options.state),
       canvasW: w,
       canvasH: h
@@ -171,6 +176,7 @@ export const drawMiniMap = (options: {
         overlayColor: options.effectiveOverlayColor,
         tileVisibilityStateAt: options.tileVisibilityStateAt,
         withAlpha: hexWithAlpha,
+        rememberedTerrainAt: (x, y) => rememberedTerrainAt(options.state, x, y),
         lensTileColor: (tile) => resourceLensTileColor(options.state, tile),
         ...(options.alliedOwnerIds ? { alliedOwnerIds: options.alliedOwnerIds } : {})
       });
@@ -193,7 +199,7 @@ export const drawMiniMap = (options: {
         for (const tile of options.state.tiles.values()) {
           const lensColor = resourceLensTileColor(options.state, tile); // Resources lens: resource tiles only
           if (lensColor === null || (!lensColor && !tile.ownerId)) continue;
-          if (!effectiveFogDisabled(options.state) && (lensColor ? tile.fogged : !miniMapTintsOwner(tile, options.alliedOwnerIds))) continue;
+          if (!effectiveFogDisabled(options.state) && !lensColor && !miniMapTintsOwner(tile, options.alliedOwnerIds)) continue;
           const at = miniMapBoxPoint(tile.x, tile.y, box);
           if (!at) continue;
           const r = miniMapTileRect(at.x, at.y, box, w, h);
@@ -232,6 +238,9 @@ export const drawMiniMap = (options: {
           flushRun(w);
         }
       }
+    }
+    if (perTileAllowed && !options.state.showResourceOverlay) {
+      drawMiniMapRememberedRivals(cctx, box, w, h, { me: options.state.me, tiles: options.state.tiles, keyFor: options.keyFor, overlayColor: options.effectiveOverlayColor, withAlpha: hexWithAlpha, alliedOwnerIds: options.alliedOwnerIds });
     }
 
     cctx.fillStyle = "rgba(127, 238, 255, 0.9)";

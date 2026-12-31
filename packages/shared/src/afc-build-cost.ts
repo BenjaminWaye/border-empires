@@ -16,10 +16,23 @@ export const AFC_REPLACEMENT_COST = 20;
 export const afcReplacementCost = (): number => AFC_REPLACEMENT_COST;
 export const AFC_REPLACEMENT_DELIVERY_MS = 60_000;
 
+/** Where the last AFC was lost, and to whom (absent when it was destroyed rather than captured). */
+export interface AfcLostAt { x: number; y: number; captorId?: string }
+
+/** A saved or received `lostAt`; undefined when absent (a save from before it existed) or malformed. */
+export const parseAfcLostAt = (value: unknown): AfcLostAt | undefined => {
+  if (!value || typeof value !== "object") return undefined;
+  const { x, y, captorId } = value as { x?: unknown; y?: unknown; captorId?: unknown };
+  if (typeof x !== "number" || !Number.isInteger(x) || typeof y !== "number" || !Number.isInteger(y)) return undefined;
+  return { x, y, ...(typeof captorId === "string" && captorId ? { captorId: captorId.slice(0, 200) } : {}) };
+};
+
 /** One delivery per player; no history or timer cache is persisted. */
 export interface AfcRecoveryState {
   globalLosses: number;
   requiredSince?: number;
+  /** Set with requiredSince when the last AFC is lost, and cleared with it. */
+  lostAt?: AfcLostAt;
   pending?: { x: number; y: number; arrivesAt: number; cost: number; commandId: string };
   cancellation?: string;
 }

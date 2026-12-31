@@ -58,7 +58,8 @@ describe("AFC passive effects change authoritative numbers", () => {
   });
   it("stacks both Exchequer core income upgrades to ×3 actual town output", () => {
     const tile = town(1);
-    const tiles = new Map([["1,0", tile]]);
+    // A town makes coin once it has a working coin building.
+    const tiles = new Map<string, DomainTileState>([["1,0", tile], ["1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED", economicStructure: { ownerId: "p", type: "TRADE_NEXUS", status: "active" } }]]);
     const core = new Set(["1,0"]);
     const ordinary = townGoldPerMinuteForPlayer(player("p"), tile, tile.town!, tiles, core, core);
     const boosted = townGoldPerMinuteForPlayer(player("p", ["afc-exchequer-1", "afc-exchequer-5"]), tile, tile.town!, tiles, core, core);

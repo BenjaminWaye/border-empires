@@ -18,6 +18,8 @@ export type TownPlotPlacement = {
   readonly missed?: boolean;
   /** How many this pick has built so far: after Build here the pick stays open on the next plot. */
   readonly placed?: number;
+  /** The plots it built on so far, counted as neighbours before the server shows the buildings. */
+  readonly ordered?: readonly string[];
   /** How many to build at once (the bar's slider); the chosen plot and its nearest open neighbours are framed. */
   readonly count?: number;
 };

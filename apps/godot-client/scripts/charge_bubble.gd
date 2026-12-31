@@ -47,6 +47,7 @@ func _ready() -> void:
 	_orb.gui_input.connect(_orb_input)
 	add_child(_orb)
 	_build_note()
+	_note.add_to_group(SocialGuideCard.AVOID_GROUP)
 	_build_pointer()
 	_state.changed.connect(func() -> void: _key = "")
 	visible = false
@@ -167,7 +168,7 @@ func _process(delta: float) -> void:
 	var size_px := DOCKED_ORB if docked else ORB
 	_orb.size = Vector2(size_px, size_px)
 	var phone := _phone()
-	var base := Vector2(14.0, 282.0) if phone else Vector2(312.0, 157.0)
+	var base := phone_spot(docked, get_viewport_rect().size.y) if phone else Vector2(312.0, 157.0)
 	if not phone:  # beside the tracker column, never under it (the web's is 280 wide)
 		var tracker: Variant = game.host.hud.get("_tracker")
 		if tracker is Control and tracker.visible:
@@ -190,6 +191,11 @@ func _process(delta: float) -> void:
 		_tail.position = _note.position + Vector2(-8.0, _note.size.y * 0.5 - 6.0)
 	_orb.queue_redraw()
 	_place_pointer()
+
+
+## Docked, the cards show what the map has just centred on: they stand near the bottom, off it (.is-below-map).
+static func phone_spot(docked: bool, height: float) -> Vector2:
+	return Vector2(14.0, height - 58.0 - 68.0 - DOCKED_ORB if docked else 282.0)
 
 
 func _note_text(docked: bool, focus: bool) -> String:

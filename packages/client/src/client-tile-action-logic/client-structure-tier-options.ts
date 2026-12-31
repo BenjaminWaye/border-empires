@@ -22,6 +22,7 @@ import {
   type SiegeBatteryVariant
 } from "@border-empires/shared";
 import { fortBuildMsForState, siegeBuildMsForState } from "../client-build-speed/client-build-speed.js";
+import { fortPerimeterGarrisonText } from "../client-fort-perimeter/client-fort-perimeter-garrison.js";
 import { fortPerimeterSummary } from "../client-fort-perimeter/client-fort-perimeter.js";
 import { buildTimeLabel } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { settleDurationMsForState } from "../client-queue-logic/client-queue-logic.js";
@@ -31,7 +32,7 @@ import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structur
 import { afcModuleInstalled, hasBuildTech } from "../client-afc-module-access/client-afc-module-access.js";
 import type { StructureTierOption, Tile } from "../client-types.js";
 import { FORT_MODULE_TECH_ID, fortModuleWaived, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
-import { missingResourceSlotReason } from "./client-resource-slot-gate.js";
+import { additionalResourceSlotRequirements, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
 const SIEGE_MODULE_TECH_ID = "leatherworking";
 
@@ -85,7 +86,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
         variant: "PALISADE",
         label: FORT_VARIANT_LABELS.PALISADE,
         stat: fortTierStat("PALISADE"),
-        cost: costLine([`${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, "PALISADE")), garrison], upkeepSuffixFor("PALISADE"))
+        cost: costLine([`${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, "PALISADE")), garrison, fortPerimeterGarrisonText(state, tile, "PALISADE")], upkeepSuffixFor("PALISADE"))
       },
       { disabledReason: missingResourceSlotReason(state, "PALISADE") ?? affordReason(state, manpower, palisade.gold, settlesFirst) }
     ));
@@ -112,7 +113,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
         variant,
         label: FORT_VARIANT_LABELS[variant],
         stat: fortTierStat(variant),
-        cost: costLine([free ? "free (Fortification Patterns)" : `${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, variant)), garrison], upkeepSuffixFor(variant))
+        cost: costLine([free ? "free (Fortification Patterns)" : `${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, variant)), garrison, fortPerimeterGarrisonText(state, tile, variant)], free && additionalResourceSlotRequirements(state, variant, current, tile).length === 0 ? "" : upkeepSuffixFor(variant))
       },
       blocked
     ));

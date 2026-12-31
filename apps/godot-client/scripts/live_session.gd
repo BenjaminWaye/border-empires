@@ -76,6 +76,9 @@ var chronicle: Array = []
 var actions := {}
 ## The newest WELCOME_BACK the server sent (the Chronicle's "Since you last looked").
 var welcome_back := {}
+var _welcome := WelcomeBackStore.new()
+## Houses that saw our land first (HOUSES_SAW_YOU comes right after INIT, before SocialEnvoy exists).
+var houses_saw_us := {}
 var reach := {}
 ## Kept as tiles change by LiveTileBooks, so nothing scans every tile: our
 ## AFC, town, working-structure (index -> type), any-structure (index -> type),
@@ -163,7 +166,7 @@ func bind(world_data: WorldData, territory_state: Territory) -> void:
 	var home_tile: Variant = player.get("homeTile")
 	if home_tile is Dictionary:
 		home = world.index_of(int(home_tile["x"]), int(home_tile["y"]))
-	_apply(init.get("initialState", {}).get("tiles", []), true)
+	LiveFogMemory.take_login(self, init)
 	for batch: Array in _pending:
 		_apply(batch[0], batch[1])
 	_pending.clear()
@@ -276,9 +279,9 @@ func _take_shared(key: String, value: Variant) -> void:
 
 func _on_message(type: String, body: Dictionary) -> void:
 	afc.take(type, body)
-	if type == "WELCOME_BACK" and float(body.get("at", now_ms())) > float(welcome_back.get("at", -1.0)):
-		welcome_back = body.duplicate()
-		welcome_back["at"] = float(body.get("at", now_ms()))
+	_welcome.take(self, type, body)
+	if type == "HOUSES_SAW_YOU" and body.get("houseIds") is Array:
+		houses_saw_us = body
 	raw.emit(type, body)
 	match type:
 		"LOGIN_PHASE":
@@ -443,6 +446,7 @@ func _apply(incoming: Array, full: bool) -> void:
 			continue
 		var state: Dictionary = {} if full or not tiles.has(index) else tiles[index]
 		state.erase("visibilityState")  # VISIBLE or omitted clears FOG (client-gateway-sync.ts)
+		state.erase("fogged")
 		for key: String in entry:
 			var value: Variant = entry[key]
 			var empty: bool = value == null or (value is String and value == "")
@@ -460,6 +464,8 @@ func _apply(incoming: Array, full: bool) -> void:
 				state.erase(key)
 			else:
 				state[key] = value
+		if String(state.get("visibilityState", "")) == "FOG":
+			state["fogged"] = true  # what the screens and the tracker read
 		tiles[index] = state
 		_show(index)
 		changed.append(index)

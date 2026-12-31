@@ -1,4 +1,5 @@
 import { PASSIVE_INCOME_INACTIVITY_CAP_MS } from "@border-empires/game-domain";
+import { townCostCoinPerMinute } from "./town-costs/town-costs.js";
 import { buildPlayerUpdateEconomySnapshot, type PlayerUpdateEconomySnapshot } from "./player-update-economy/player-update-economy.js";
 
 import { isPassiveIncomePaused } from "./runtime-passive-income.js";
@@ -18,6 +19,8 @@ export type RuntimeUpkeepAccrualContext = {
   playerSummaries: ReadonlyMap<string, PlayerRuntimeSummary>;
   cachedUpkeepAccrual: (player: RuntimePlayer) => UpkeepAccrualSnapshot;
   cachedEconomySnapshot: (player: RuntimePlayer) => PlayerUpdateEconomySnapshot;
+  /** The snapshot last built for the player, however old; undefined before the first. */
+  lastEconomySnapshot: (playerId: string) => PlayerUpdateEconomySnapshot | undefined;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
   onUpkeepNettedWhileIncomePaused?: ((playerId: string) => void) | undefined;
   trackSyncMainThreadTask?: TrackSync | undefined;
@@ -25,7 +28,7 @@ export type RuntimeUpkeepAccrualContext = {
 
 /**
  * Gold upkeep (converter structures — tileUpkeepContribution in
- * player-upkeep-incremental.ts) is normally paid in full from the treasury,
+ * player-upkeep-incremental.ts — and town administration) is normally paid in full from the treasury,
  * alongside the passive-income tick that credits gold straight to it. While
  * a human's passive income is paused for inactivity, their income instead
  * offsets the upkeep: the treasury only pays the shortfall, so an empire
@@ -71,7 +74,16 @@ export const applyEconomyAccrual = (ctx: RuntimeUpkeepAccrualContext, player: Ru
   const run = (): void => {
     // Incremental upkeep cache (O(1) via replaceTileState); NOT the full
     // cachedEconomySnapshot, which would rebuild O(settled-tiles) per mutation.
-    const upkeep = ctx.cachedUpkeepAccrual(player);
+    // Town costs depend on the towns' number and sizes, not on any one tile, so they are added here instead of kept in the
+    // per-tile cache.
+    const tileUpkeep = ctx.cachedUpkeepAccrual(player);
+    // The upkeep half's cap reads the last income built, never forcing a rebuild here.
+    const towns = ctx.summaryForPlayer(player.id).ownedTownTierByTile;
+    const income = towns.size > 0 ? (ctx.lastEconomySnapshot(player.id) ?? ctx.cachedEconomySnapshot(player)).incomePerMinute : 0;
+    const upkeep = {
+      ...tileUpkeep,
+      gold: tileUpkeep.gold + townCostCoinPerMinute(towns.values(), income)
+    };
     // DEV_ASSERT_ECONOMY_INCREMENTAL: on-demand cross-check against full snapshot.
     // Enable with DEV_ASSERT_ECONOMY_INCREMENTAL=1 in env; OFF by default.
     if (process.env["DEV_ASSERT_ECONOMY_INCREMENTAL"] === "1") {

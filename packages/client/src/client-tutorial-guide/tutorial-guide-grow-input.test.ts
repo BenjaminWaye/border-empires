@@ -23,12 +23,40 @@ describe("Grow your town: guide input", () => {
   it("points Expand To at neutral land three tiles out over known neutral land, not next to the border", () => {
     const tiles = mapOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([{ x: 3, y: 0 }]);
+    // Beyond reach it could be claimed but never garrisoned (fast playtest run 3, pt-grandparent).
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(1, 0)]))).toEqual([]);
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(3, 0)]))).toEqual([{ x: 3, y: 0 }]);
     // Sea on the way: no straight claim line, no target.
     tiles.set(tileKey(2, 0), tile({ x: 2, y: 0, terrain: "SEA" }));
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([]);
     // Another House's land on the way: Expand To would attack, so no target.
     tiles.set(tileKey(2, 0), tile({ x: 2, y: 0, ownerId: "rival" }));
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([]);
+  });
+
+  // Regression (fast playtest run 6, pt-grandparent): nothing was marked, so "Tap land inside your reach" had no Show me.
+  it("points two tiles out when nothing three tiles out will do", () => {
+    const tiles = mapOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0, terrain: "SEA" })]);
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([{ x: 2, y: 0 }]);
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(1, 0), tileKey(2, 0)]))).toEqual([{ x: 2, y: 0 }]);
+  });
+
+  // Regression (fast playtest runs 7 and 8, pt-grandparent): all land in reach was claimed, so the step stuck, then
+  // pointed past it into "Ends outside your reach. Can't garrison it."
+  it("is done, with nothing marked, once no land inside reach is free", () => {
+    const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [], reachClaimed: true });
+    // Review of PR 3417: a free rim one tile deep touches your land, so no line ends on it. It is still there to claim.
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], reachClaimed: false });
+  });
+
+  // Regression (fast playtest run 15, pt-grandparent): a coast landing whose reach was all claimed, with only a dock and
+  // one tile beyond it, still said "Tap land inside your reach" with nothing marked.
+  it("is done on a narrow coast too, and marks a free dock inside reach", () => {
+    const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0, dockId: "d1" }), tile({ x: 2, y: 0, terrain: "SEA" })]);
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [], reachClaimed: true });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
   });
 
   it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORLD_HEIGHT, WORLD_WIDTH, type TileKey } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, expandManpowerCostForDistance, type TileKey } from "@border-empires/shared";
 import { key, parseKey } from "@border-empires/game-domain";
 
 import {
@@ -46,8 +46,19 @@ const startSites = [
 const patrolsNear = (tiles: Set<TileKey>, site: { x: number; y: number }): Array<[number, number]> =>
   [...tiles].map((tk) => parseKey(tk)).filter(([x, y]) => wrappedChebyshev(x, y, site.x, site.y) === BARBARIAN_START_SITE_PATROL_DISTANCE);
 
+const DISTANCE = BARBARIAN_START_SITE_PATROL_DISTANCE;
+
 describe("seedBarbarianTiles start-site patrols", () => {
-  it("posts one Planetary Defense tile 20 tiles out from every start site, topped up to the seed budget at random", () => {
+  // Regression (fast playtest run 8, pt-predator): the guide's first camp wanted about 3,200 manpower, more than a
+  // new player lands with. A march claims one tile a step, each priced by its distance from home.
+  it("posts it where a new player's pool pays for the land on the way", () => {
+    let land = 0;
+    for (let step = 1; step < DISTANCE; step += 1) land += expandManpowerCostForDistance(step);
+    // An eighth or so of the 2,720 a new player lands with, leaving the rest for the fight.
+    expect(land).toBeLessThan(400);
+  });
+
+  it("posts one Planetary Defense tile a short march out from every start site, topped up to the seed budget at random", () => {
     const input = baseInput({ startSites });
     const tiles = seedBarbarianTiles(input);
 
@@ -58,13 +69,26 @@ describe("seedBarbarianTiles start-site patrols", () => {
     for (const tk of tiles) expect(input.ownership.get(tk)).toBe("barbarian-1");
   });
 
+  // Review of PR 3417: at 13 tiles, half the starting towns had a camp within 10 tiles, the nearest 4 away.
+  it("keeps clear of the towns and docks beside the start site", () => {
+    const townsByTile = new Map<TileKey, unknown>(startSites.map((site) => [key(site.x + 7, site.y), {}]));
+    const docksByTile = new Map<TileKey, unknown>(startSites.map((site) => [key(site.x, site.y - 6), {}]));
+    const tiles = [...seedBarbarianTiles(baseInput({ startSites, townsByTile, docksByTile }))].slice(0, startSites.length).map((tk) => parseKey(tk));
+    startSites.forEach((site, index) => {
+      const [x, y] = tiles[index]!;
+      expect(wrappedChebyshev(x, y, site.x, site.y)).toBe(DISTANCE);
+      expect(wrappedChebyshev(x, y, site.x + 7, site.y)).toBeGreaterThanOrEqual(10);
+      expect(wrappedChebyshev(x, y, site.x, site.y - 6)).toBeGreaterThanOrEqual(10);
+    });
+  });
+
   it("is deterministic for the same world seed", () => {
     const first = [...seedBarbarianTiles(baseInput({ startSites }))];
     const second = [...seedBarbarianTiles(baseInput({ startSites }))];
     expect(second).toEqual(first);
   });
 
-  it("falls back to a nearby ring when the 20-tile ring is all sea", () => {
+  it("falls back to a nearby ring when the usual ring is all sea", () => {
     const site = { x: 100, y: 100 };
     const terrainAt = (x: number, y: number): string =>
       wrappedChebyshev(x, y, site.x, site.y) === BARBARIAN_START_SITE_PATROL_DISTANCE ? "SEA" : "LAND";
@@ -79,10 +103,10 @@ describe("seedBarbarianTiles start-site patrols", () => {
 
   it("never posts a patrol on a town, a dock, owned land, or close to another start site", () => {
     const site = { x: 100, y: 100 };
-    // Another start site 25 tiles east: its keep-out covers part of the first site's ring.
-    const neighbour = { x: 125, y: 100 };
+    // Another start site 20 tiles east: its keep-out covers part of the first site's ring.
+    const neighbour = { x: 120, y: 100 };
     const blocked = new Map<TileKey, unknown>();
-    for (let d = -20; d <= 20; d += 1) blocked.set(key(site.x + d, site.y - 20), {});
+    for (let d = -DISTANCE; d <= DISTANCE; d += 1) blocked.set(key(site.x + d, site.y - DISTANCE), {});
     const tiles = seedBarbarianTiles(baseInput({ startSites: [site, neighbour], townsByTile: blocked }));
     const patrol = patrolsNear(tiles, site);
     expect(patrol).toHaveLength(1);
@@ -109,21 +133,20 @@ describe("seedBarbarianTiles start-site patrols", () => {
 
   it("within a ring, prefers a tile on the site's own landmass over other land", () => {
     const site = { x: 100, y: 100 };
-    // Only the site and one tile of its 20-tile ring, (80, 100), are on the
-    // site's landmass; the other 159 ring tiles are another landmass.
-    const ownLandmass = (x: number, y: number): boolean => (x === 80 && y === 100) || (x === site.x && y === site.y);
+    // Only the site and one tile of its ring are on the site's landmass; the other ring tiles are another landmass.
+    const ownLandmass = (x: number, y: number): boolean => (x === 100 - DISTANCE && y === 100) || (x === site.x && y === site.y);
     const tiles = seedBarbarianTiles(baseInput({ startSites: [site], landmassAt: (x, y) => (ownLandmass(x, y) ? 0 : 1) }));
-    expect(patrolsNear(tiles, site)).toEqual([[80, 100]]);
+    expect(patrolsNear(tiles, site)).toEqual([[100 - DISTANCE, 100]]);
   });
 
-  it("prefers the site's own landmass a ring further out over other land at exactly 20", () => {
+  it("prefers the site's own landmass a ring further out over other land at the usual distance", () => {
     const site = { x: 100, y: 100 };
-    // Ring 20 is all another landmass; the site's own land starts at ring 21.
-    const landmassAt = (x: number, y: number): number => (wrappedChebyshev(x, y, site.x, site.y) === 20 ? 1 : 0);
+    // The usual ring is all another landmass; the site's own land starts one further out.
+    const landmassAt = (x: number, y: number): number => (wrappedChebyshev(x, y, site.x, site.y) === DISTANCE ? 1 : 0);
     const tiles = seedBarbarianTiles(baseInput({ startSites: [site], landmassAt }));
     const patrol = [...tiles].map((tk) => parseKey(tk)).filter(([x, y]) => wrappedChebyshev(x, y, site.x, site.y) <= 25);
     expect(patrol).toHaveLength(1);
-    expect(wrappedChebyshev(patrol[0]![0], patrol[0]![1], site.x, site.y)).toBe(21);
+    expect(wrappedChebyshev(patrol[0]![0], patrol[0]![1], site.x, site.y)).toBe(DISTANCE + 1);
   });
 
   it("gives a site on a small island a patrol on the nearest other land, out to 60 tiles", () => {

@@ -9,6 +9,7 @@
 // never accounted for the Observatory's progressive cost.
 import {
   RELAY_BEACON_FREE_FOOD_SLOT_COUNT,
+  SYNTHESIZER_TYPE_SET,
   observatoryCrystalSlotCostForOwnedCount,
   structureSlotRequirements,
   type BuildableStructureType,
@@ -50,11 +51,15 @@ const SYNTHESIZER_GOLD_UPKEEP_PER_DAY: Partial<Record<BuildableStructureType, nu
 // Leaving it undefined for either type falls back to the flat/worst-case
 // requirement (1 CRYSTAL slot for a first Observatory, 1 FOOD slot for a
 // beyond-the-waiver Relay Beacon).
-export const upkeepDescriptorFor = (type: SlotStructureType, ownedCountOfType?: number, freeRelayBeaconCount = RELAY_BEACON_FREE_FOOD_SLOT_COUNT): string[] => {
+export const upkeepDescriptorFor = (type: SlotStructureType, ownedCountOfType?: number, freeRelayBeaconCount = RELAY_BEACON_FREE_FOOD_SLOT_COUNT, freeTowerCount = 0): string[] => {
   const bits: string[] = [];
   const relayBeaconWaived =
     type === "RELAY_BEACON" && ownedCountOfType !== undefined && ownedCountOfType < freeRelayBeaconCount;
-  if (!relayBeaconWaived) {
+  // Umbrite/Titanium Works and Aether Condensers supply the slot they list (§6.4): shown as upkeep, a Tech Tree fan
+  // couldn't tell whether a Condenser gives a crystal slot or eats one (fast playtest run 5).
+  // Starter Resonance Cell powers the first tower: the row still asked for its slot, so the pick looked broken (fast playtest run 17, pt-techtree).
+  const towerWaived = type === "OBSERVATORY" && ownedCountOfType !== undefined && ownedCountOfType < freeTowerCount;
+  if (!relayBeaconWaived && !towerWaived && !SYNTHESIZER_TYPE_SET.has(type as BuildableStructureType)) {
     const requirements: StructureSlotRequirement[] =
       type === "OBSERVATORY"
         ? [{ resource: "CRYSTAL", count: observatoryCrystalSlotCostForOwnedCount(ownedCountOfType ?? 0) }]
@@ -70,7 +75,7 @@ export const upkeepDescriptorFor = (type: SlotStructureType, ownedCountOfType?: 
 
 // Convenience wrapper for callers assembling a single "Upkeep: ..." segment
 // (the build-menu action list) rather than a modal's bulleted list.
-export const upkeepSuffixFor = (type: SlotStructureType, ownedCountOfType?: number, freeRelayBeaconCount?: number): string => {
-  const bits = upkeepDescriptorFor(type, ownedCountOfType, freeRelayBeaconCount);
+export const upkeepSuffixFor = (type: SlotStructureType, ownedCountOfType?: number, freeRelayBeaconCount?: number, freeTowerCount?: number): string => {
+  const bits = upkeepDescriptorFor(type, ownedCountOfType, freeRelayBeaconCount, freeTowerCount);
   return bits.length > 0 ? ` • Upkeep: ${bits.join(" · ")}` : "";
 };

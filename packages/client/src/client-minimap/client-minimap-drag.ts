@@ -39,6 +39,7 @@ export const bindMinimapDrag = (state: ClientState, deps: MinimapDragDeps): void
     const ny = rect.height <= 0 ? 0 : py / rect.height;
     const box = computeMiniMapViewBox({
       tiles: state.tiles,
+      discovered: state.discoveredTiles,
       fogDisabled: effectiveFogDisabled(state),
       canvasW: rect.width,
       canvasH: rect.height

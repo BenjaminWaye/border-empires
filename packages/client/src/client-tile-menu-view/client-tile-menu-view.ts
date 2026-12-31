@@ -151,7 +151,7 @@ export const menuOverviewForTile = (
   const landingLine = dockPairs && tiles ? landingGroundMenuLine({ dockPairs, tiles, me: deps.state.me }, tile.x, tile.y) : undefined;
   if (landingLine) pushLine(landingLine);
   if (tile.ownershipState === "SETTLED" && tile.town?.populationTier === "SETTLEMENT") {
-    pushLine("Settlements provide starter coin and manpower until they grow into towns.");
+    pushLine("Settlement: grows into a town.");
   }
   const isSettled = tile.ownershipState === "SETTLED";
   const supportedTowns = tile.ownerId === deps.state.me && isSettled ? deps.supportedOwnedTownsForTile(tile) : [];
@@ -175,14 +175,14 @@ export const menuOverviewForTile = (
     // fields hide private-info lines instead of rendering misleading defaults like "Town is unfed" or "Support 0/0".
     const hasOwnerEconomyData = typeof tile.town.isFed === "boolean";
     if (!hasOwnedLandState) {
-      pushLine("Neutral town. Claim and garrison this tile to start its economy.");
+      pushLine("Neutral town. Garrison to start its economy.");
     } else if (!isSettled) {
-      pushLine("Garrison this tile to activate the town's economy and start coin income.");
+      pushLine("Garrison to start its economy.");
     }
     // No prose income or Unfed line: the stat grid's Coin card says "Unfed · no coin · garrison grain or fish in
     // reach", and a separate "Add more FOOD upkeep coverage" line contradicted it at full coverage.
     if (hasOwnedLandState && isSettled && tile.town.connectedTownCount === 0 && tile.town.populationTier !== "SETTLEMENT") {
-      pushLine("Connect this town to other towns to gain bonus coin production.");
+      pushLine("Link to other towns for more coin.");
     }
     showsTownStatGrid = hasOwnedLandState && isSettled && hasOwnerEconomyData;
     if (showsTownStatGrid) {
@@ -275,7 +275,7 @@ export const menuOverviewForTile = (
     pushLine(connectedDockCount === 0
       ? "Not connected to any other docks yet."
       : `Connected to ${connectedDockCount} dock${connectedDockCount === 1 ? "" : "s"}.`);
-    if (connectedDockCount === 0) pushLine("Connect this dock to other docks to gain bonus coin production.");
+    if (connectedDockCount === 0) pushLine("Link to other docks for more coin.");
     if (tile.dock?.modifiers?.length) {
       for (const modifier of tile.dock.modifiers) {
         pushLine(`${modifier.label}: +${modifier.percent.toFixed(0)}% (+${(modifier.deltaGoldPerMinute * 1440).toFixed(1)} coin/day)`);
@@ -304,11 +304,9 @@ export const menuOverviewForTile = (
       // a Manufactory" must not read as a discouragement to build another — show
       // the current count/bonus instead.
       if (town.town?.manufactoryCount) {
-        const currentMult = manufactoryGoldProductionMultiplier(town.town.manufactoryCount, Boolean(town.town.clearingHouseActive), afcEffectMultiplier(deps.state.domainIds, "clearingHouseUpliftMult"));
-        pushLine(`Nearby town has ${town.town.manufactoryCount} active ${town.town.manufactoryCount === 1 ? "Manufactory" : "Manufactories"} (+${Math.round((currentMult - 1) * 100)}% town coin production).`);
+        const currentMult = manufactoryGoldProductionMultiplier(town.town.manufactoryStrength ?? town.town.manufactoryCount, Boolean(town.town.clearingHouseActive), afcEffectMultiplier(deps.state.domainIds, "clearingHouseUpliftMult"));
+        pushLine(`Nearby town has ${town.town.manufactoryCount} active ${town.town.manufactoryCount === 1 ? "Manufactory" : "Manufactories"} (+${Math.round((currentMult - 1) * 100)}% base town coin).`);
       }
-      if (town.town?.hasIncubationEngine) pushLine("Nearby town already has an Incubation Engine.");
-      if (!tile.economicStructure) pushLine("Town buildings like Manufactories and Incubation Engines must be built on support tiles.");
     }
   } else if (supportedTowns.length > 1) {
     pushLine("This support tile touches multiple towns.");
@@ -327,7 +325,7 @@ export const menuOverviewForTile = (
   }
   if (tile.economicStructure) {
     if (tile.economicStructure.status === "removing") {
-      pushLine("Removal is underway. Income, upkeep, and structure effects are currently disabled.");
+      pushLine("Being removed: switched off.");
     }
     if (isDepletedReclamationWorks(tile)) pushLine(depletedReclamationWorksLine(tile.ownerId === deps.state.me));
     if (isConverterStructureType(tile.economicStructure.type)) {
@@ -336,20 +334,20 @@ export const menuOverviewForTile = (
         // "selling off its slot" status line and "Mode flip available in Xm"
         // cooldown line were removed from the overview per user decision.
       } else if (structureRecentlyCaptured) {
-        pushLine("Recently captured. Structure stays offline during capture shock and contributes no output or upkeep until the timer ends.");
+        pushLine("Just captured: off until the timer ends.");
       } else if (tile.economicStructure.disabledUntil && tile.economicStructure.disabledUntil > Date.now()) {
-        pushLine("Structure is disabled while recovering from overload and currently contributes no output or upkeep.");
+        pushLine("Off: recovering from overload.");
       } else if (tile.economicStructure.inactiveReason === "upkeep") {
-        pushLine("Structure shut down after coin upkeep ran out and must be manually re-enabled before it contributes output or upkeep again.");
+        pushLine("Off: coin ran out. Switch it back on.");
       } else if (tile.economicStructure.inactiveReason === "manual") {
-        pushLine("Structure is manually disabled and currently contributes no output or upkeep until you re-enable it.");
+        pushLine("Switched off.");
       } else if (tile.economicStructure.status === "inactive") {
-        pushLine("Structure is disabled and currently contributes no output or upkeep.");
+        pushLine("Switched off.");
       }
     } else if (structureRecentlyCaptured) {
-      pushLine("Recently captured. Structure stays offline during capture shock and contributes no output or upkeep until the timer ends.");
+      pushLine("Just captured: off until the timer ends.");
     } else if (tile.economicStructure.status === "inactive") {
-      pushLine("Structure is inactive and currently contributes no output or upkeep.");
+      pushLine("Switched off.");
     }
     if (tile.economicStructure.status === "active") {
       const dormantLine = dormantStructureLineHtml(tile, "economicStructure", deps.dormantResourcesForTile?.(tile, "economicStructure"));
@@ -369,13 +367,13 @@ export const menuOverviewForTile = (
     lines.push(...modifierLines);
   }
   if (tile.fort?.status === "removing") {
-    pushLine("Fort removal is underway. Defensive fortification from this tile is currently disabled.");
+    pushLine("Fort being removed: no defense.");
   }
   if (tile.observatory?.status === "removing") {
-    pushLine("Aether Tower removal is underway. Vision, protection, and crystal-casting effects are currently disabled.");
+    pushLine("Aether Tower being removed: switched off.");
   }
   if (tile.siegeBattery?.status === "removing") {
-    pushLine("Siege Battery removal is underway. Attack bonuses from this tile are currently disabled.");
+    pushLine("Siege Battery being removed: no attack bonus.");
   }
   const construction = deps.constructionCountdownLineForTile(tile);
   if (construction) pushLine(construction);

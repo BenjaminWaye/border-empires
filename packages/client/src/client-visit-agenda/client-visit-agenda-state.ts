@@ -10,14 +10,17 @@ import { freshNextBatchAmount, nextManpowerRefillForPlayer } from "../client-man
 import type { ClientState } from "../client-state/client-state.js";
 import { displayTownPopulationTierLabel, garrisonPlannedTileKeys, isOwnTownUngarrisoned, shouldShowTownUnfedWarning, shouldShowTownUpgradeReadyBadge } from "../client-town-growth/client-town-growth.js";
 import type { Tile } from "../client-types.js";
+import { waystationActivationReason } from "../client-waystation-site/client-waystation-site.js";
 import { slotTargetForTowns, type SlotTargetState } from "./client-visit-agenda-slot-target.js";
+import { nextTierUnrulyWarning } from "../client-town-biota/client-town-biota-forecast.js";
+import { townNextTierBiotaShortfall } from "../client-town-biota/client-town-next-tier-biota.js";
 import type { AgendaInput, AgendaTown } from "./client-visit-agenda.js";
 
 type AgendaState = SlotTargetState & Omit<AfcUpgradeReadiness, "techCatalog" | "techIds" | "me" | "gold"> & Parameters<typeof garrisonPlannedTileKeys>[0] & Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "settleManpowerCost" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt"
-  | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "resourceSlots" | "autoSettleTargets"
+  | "manpowerBreakdown" | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "resourceSlots" | "autoSettleTargets"
 >;
 
 /** A town's agenda facts, or undefined when nothing about it needs a decision. */
@@ -34,6 +37,14 @@ export const agendaTown = (tile: Tile, me: string, garrisoning?: { has(key: stri
   };
 };
 
+const unopenedWaystations = (state: Pick<ClientState, "tiles" | "me">): Array<{ x: number; y: number }> => {
+  const out: Array<{ x: number; y: number }> = [];
+  for (const tile of state.tiles.values()) {
+    if (tile.waystation && !tile.waystation.activated && waystationActivationReason(state.me, tile) === "") out.push({ x: tile.x, y: tile.y });
+  }
+  return out;
+};
+
 /**
  * `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile).
  * `canBuildOnPlot`: whether a town's gated build rows offer a plot building now (asked of a few towns at most).
@@ -48,7 +59,11 @@ export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, n
   const rows: AgendaTown[] = [];
   for (const tile of townTiles) {
     const row = agendaTown(tile, state.me, garrisoning);
-    if (row) rows.push(row);
+    if (!row) continue;
+    const target = tile.town?.nextPopulationTierUpgrade?.targetTier;
+    // "Worth doing now" sent a player to an upgrade that would have turned the town Unruly (fast playtest run 11, pt-techtree).
+    const warning = row.upgrade && target ? nextTierUnrulyWarning(townNextTierBiotaShortfall(state, tile, target)) : undefined;
+    rows.push(row.upgrade && warning ? { ...row, upgrade: { ...row.upgrade, warning } } : row);
   }
   const nextRefillAt = nextManpowerRefillForPlayer(state.me, nowMs);
   // Same rule as the tracker's Coin row: every Manifest shares one price, counted only while one can be commissioned.
@@ -79,6 +94,7 @@ export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, n
     towns: rows,
     gold: spendableCoin(state.gold),
     manifestCost,
-    afcUpgradesReady: readyAfcUpgradeCount(state)
+    afcUpgradesReady: readyAfcUpgradeCount(state),
+    waystations: unopenedWaystations(state)
   };
 };

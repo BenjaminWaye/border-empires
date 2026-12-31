@@ -9,7 +9,6 @@ extends RefCounted
 
 const RING_GOLD := Color("d9b25c")
 const RING_RED := Color("d06a5a")
-const NOTE_INK := Color("e0a845")
 
 
 static func _frame(border: Color) -> PanelContainer:
@@ -104,11 +103,8 @@ static func preview(screen: OrdersBattleScreen, pct: int, efforts: Array, commit
 	top.add_child(main)
 	column.add_child(_margin(top, phone, 10 if phone else 18, 8 if phone else 14))
 	if notes != "":
-		var lines := HudKit.column(2)
-		for text in notes.split("\n"):
-			var note := HudKit.mono(text, NOTE_INK, 12)
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lines.add_child(note)
+		var lines := AttackSheetNotes.new(12)
+		lines.show_notes(notes)
 		column.add_child(_margin(lines, phone, 0, 10))
 	var go := HudKit.button("Confirm attack", true)
 	go.pressed.connect(func() -> void: screen.orders.effort.confirm())
@@ -175,6 +171,7 @@ static func live(screen: OrdersBattleScreen, pct: int, left: int, total: int, ph
 	back.pressed.connect(func() -> void: screen.close())
 	var abort := _danger("Cancel attack")
 	abort.pressed.connect(func() -> void:
+		screen.orders.region.stop()
 		screen.session.send("CANCEL_CAPTURE")
 		screen.close())
 	column.add_child(_actions(phone, back, abort))

@@ -3,6 +3,7 @@
 // sheet (it still owns validation and sending; this view forwards to its
 // buttons). After launch it follows the live capture, then shows the result.
 
+import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { CrestCosmeticId, FrontierCombatSideBreakdown } from "@border-empires/shared";
 import { emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import type { TileCombatBreakdown } from "../client-types.js";
@@ -35,6 +36,8 @@ export type BattlePreviewInput = {
   scopes?: BattleScope[] | undefined;
   /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
   notes?: readonly string[] | undefined;
+  /** Why there are no odds; "Reading the odds…" when they are only on their way. */
+  noOdds?: string | undefined;
 };
 
 export type BattleLiveInput = {
@@ -74,7 +77,7 @@ export const sheetNotes = (text: string | null | undefined): string[] =>
   (text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
 
 const notesHtml = (notes: readonly string[] | undefined): string =>
-  notes && notes.length > 0 ? `<div class="v2b-notes">${notes.map((n) => `<span class="v2b-note">${esc(n)}</span>`).join("")}</div>` : "";
+  notes && notes.length > 0 ? `<div class="v2b-notes">${notes.map((n) => `<span class="v2b-note${isWarningNote(n) ? " v2b-note-warning" : ""}">${esc(n)}</span>`).join("")}</div>` : "";
 
 const pctOf = (mult: number): string => {
   const delta = Math.round((mult - 1) * 100);
@@ -87,13 +90,13 @@ const rowsHtml = (entries: FrontierCombatSideBreakdown["infrastructure"], goodWh
     return `<div class="v2b-row"><span>${esc(e.label)}</span><span class="v2b-${good ? "good" : "bad"}">${pctOf(e.mult)}</span></div>`;
   }).join("");
 
-const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | undefined, mine: boolean): string => {
+const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | undefined, mine: boolean, noOdds = "Reading the odds…"): string => {
   const body = breakdown
     ? `${breakdown.infrastructure.length + breakdown.battle.length > 0 ? `<div class="v2b-row"><span>Base strength</span><span>${Math.round(breakdown.base)}</span></div>` : ""}
        ${breakdown.infrastructure.length > 0 ? `<div class="v2b-h">Infrastructure</div>${rowsHtml(breakdown.infrastructure, mine)}` : ""}
        ${breakdown.battle.length > 0 ? `<div class="v2b-h">This battle</div>${rowsHtml(breakdown.battle, mine)}` : ""}
        <div class="v2b-eff"><span>Effective</span><b>${Math.round(breakdown.effective)}</b></div>`
-    : `<div class="v2s-empty">Reading the odds…</div>`;
+    : `<div class="v2s-empty">${esc(noOdds)}</div>`;
   return `<section class="v2b-side v2b-side-${mine ? "you" : "them"}">
     <div class="v2b-side-head"><span class="v2b-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest, side.color ?? "#5a4828")}</span>
       <span><span class="v2b-role">${esc(side.role)}</span><span class="v2b-name">${esc(side.name)}</span><span class="v2b-sub">${esc(side.sub)}</span></span></div>
@@ -113,10 +116,16 @@ const flagSpotsHtml = (spots: readonly BattleFlagSpot[] | undefined): string =>
         <div class="v2b-efforts" role="radiogroup" aria-label="Where to raise the muster flag">${spots.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort v2b-flag-spot${s.active ? " v2b-effort-on" : ""}" data-tone="${esc(s.tone)}" data-v2-battle-flag-spot="${esc(s.index)}" title="${esc(s.hint)}" aria-label="${esc(`${s.label}: ${s.hint}`)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
     : "";
 
+/** What the picked order does, in sight: a phone has no tooltips (fast playtest run 10, pt-grandparent). */
+const flagOrderHintHtml = (orders: readonly BattleFlagOrder[]): string => {
+  const hint = orders.find((o) => o.active)?.hint;
+  return hint ? `<p class="v2b-flag-hint">${esc(hint)}</p>` : "";
+};
+
 const flagOrdersHtml = (orders: readonly BattleFlagOrder[] | undefined): string =>
   orders && orders.length > 0
     ? `<div class="v2b-flag v2b-flag-orders"><span class="v2b-panel-title">Then the flag</span>
-        <div class="v2b-efforts" role="radiogroup" aria-label="What the new flag does after the attack">${orders.map((o) => `<button type="button" role="radio" aria-checked="${o.active}" class="v2b-effort${o.active ? " v2b-effort-on" : ""}" data-v2-battle-flag-order="${esc(o.index)}" title="${esc(o.hint)}" aria-label="${esc(`${o.label}: ${o.hint}`)}"><b>${esc(o.label)}</b></button>`).join("")}</div></div>`
+        <div class="v2b-efforts" role="radiogroup" aria-label="What the new flag does after the attack">${orders.map((o) => `<button type="button" role="radio" aria-checked="${o.active}" class="v2b-effort${o.active ? " v2b-effort-on" : ""}" data-v2-battle-flag-order="${esc(o.index)}" title="${esc(o.hint)}" aria-label="${esc(`${o.label}: ${o.hint}`)}"><b>${esc(o.label)}</b></button>`).join("")}</div>${flagOrderHintHtml(orders)}</div>`
     : "";
 
 const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>
@@ -131,8 +140,8 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   // Launch Attack's presets have no slider readout; the chosen preset's amount is the cost.
   const commit = input.commit ?? input.efforts.find((e) => e.active)?.amount;
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
-    ${sideHtml(input.you, input.breakdown?.attacker, true)}
-    ${sideHtml(input.them, input.breakdown?.defender, false)}
+    ${sideHtml(input.you, input.breakdown?.attacker, true, input.noOdds)}
+    ${sideHtml(input.them, input.breakdown?.defender, false, input.noOdds)}
     <div class="v2b-panel" data-v2-scroll="battle">
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}

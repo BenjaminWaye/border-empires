@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_sso_parts()
 	await _test_sso_round_trip()
 	await _test_adopt()
+	_test_landing()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://flow-tests.cfg"))
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -204,3 +205,56 @@ func _test_adopt() -> void:
 	_check(await auth.adopt("bad") != "", "a bad token is refused")
 	auth.sign_out()
 	auth.queue_free()
+
+
+## Stands in for the live game: remembers where the camera was sent.
+class CameraGame extends LiveGame:
+	var flown: Array[int] = []
+
+	func fly_to(index: int) -> void:
+		flown.append(index)
+
+
+class QuietFlow extends FlowGame:
+	func toast(_text: String, _title := "", _kind := "") -> void:
+		pass
+
+
+## Playtest 2026-12: Redeploy left the camera on the old, now unexplored, spot.
+func _test_landing() -> void:
+	var session := LiveSession.new()
+	session.world = TownParityTest._world()
+	var game := CameraGame.new()
+	var flow := QuietFlow.new()
+	flow.session = session
+	flow.game = game
+	var fallen := FlowFallen.new()
+	fallen.flow = flow
+	fallen.session = session
+	var notice := {"id": "landing-1", "reasonCode": "eliminated", "spawnTileKey": "12,34"}
+	FlowStore.write("respawn", "seen", "landing-1")
+	session.player = {"respawnNotice": notice}
+	fallen.take_init()
+	fallen._on_raw("PLAYER_UPDATE", {"gold": 5})
+	_check(game.flown.is_empty(), "signing in and ordinary updates leave the camera alone")
+	fallen._on_raw("PLAYER_UPDATE", {"respawnNotice": notice})
+	var landing := TownParityTest._at(12, 34)
+	_check(game.flown == [landing] and session.home == landing, "a redeploy's landing moves the camera and home")
+	fallen._take_notice({"id": "landing-2", "reasonCode": "eliminated"}, true)
+	_check(not fallen.notice_open, "and the old notice does not cover it")
+
+	var afc := FlowAfc.new()
+	afc.flow = flow
+	afc.session = session
+	session.leaderboard = {"overall": [{"id": "p2", "name": "House Kara", "rank": 2}]}
+	session.player = {"afcRecovery": {"requiredSince": 1, "lostAt": {"x": 5, "y": 6, "captorId": "p2"}}}
+	_check(afc._loss() == "Captured by House Kara · (5, 6)", "the lost AFC card names the captor and the place")
+	afc._show_loss()
+	_check(game.flown.back() == TownParityTest._at(5, 6), "Show on map goes there")
+	session.player["afcRecovery"]["lostAt"]["captorId"] = "p9"
+	_check(afc._loss() == "Captured · (5, 6)", "a captor without a name is left out")
+	session.player["afcRecovery"].erase("lostAt")
+	_check(afc._loss() == "", "a loss saved without a place says nothing")
+	_check(FlowAfc.loss_line({"x": 5, "y": 6}, "") == "Destroyed · (5, 6)", "a destroyed AFC has no captor")
+	for node: Node in [afc, fallen, flow, game, session]:
+		node.free()

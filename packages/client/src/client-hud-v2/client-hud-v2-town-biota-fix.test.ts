@@ -51,10 +51,10 @@ describe("HUD v2 town screen biota fix", () => {
   it("makes the biota fix the primary button over an upgrade that would turn the town Unruly", () => {
     const html = left({ biotaSteps: [vivarium], upgradeBiota });
     expect(html).toContain('class="v2s-btn v2t-grow"');
-    expect(html).toContain("Will be Unruly as a Great City (0 of 3 sedative biota)");
-    expect(html).toContain('data-v2-biota-build="build_vivarium">Build Vivarium</button>');
+    expect(html).toContain("Turns Unruly · 0 of 3 biota");
+    expect(html).toContain('data-v2-town-build="build_vivarium">Build Vivarium</button>');
     // What biota is and where it is, before paying for the upgrade too.
-    expect(html).toContain("Sedative biota (❋) is a map resource");
+    expect(html).toContain("Sedative biota (❋): a Cultivation Estate");
     expect(html).toContain("Show resources on the map");
   });
 
@@ -96,6 +96,13 @@ describe("HUD v2 town screen biota fix", () => {
     expect(screenClick(deps, document.querySelector("[data-v2-biota-lens]") as Element)).toBe(true);
     expect(state.showResourceOverlay).toBe(true);
     expect(refreshed).toBeGreaterThan(0);
+  });
+
+  // Fast playtest run 15 (pt-grandparent): "City needs sedative biota" led nowhere; the way was three Manifests off.
+  it("offers the first step under a growing town's need", () => {
+    const html = left({ growthBiota: { kind: "town", received: 0, needed: 1 }, biotaSteps: [vivarium] });
+    const fold = html.slice(html.indexOf("v2t-growth-biota"));
+    expect(fold.slice(0, fold.indexOf("</details>"))).toContain("Build Vivarium</button>");
   });
 
   // Second review of PR 3356: a shared-sites shortfall names no town, so it says "may" and offers no fix steps.

@@ -1,10 +1,12 @@
 import type { PersonalActivityTimeline, WorldPulse } from "@border-empires/game-domain";
-import { isFirstTimeVisitor, shouldShowClientChangelog } from "../client-changelog/client-changelog.js";
+import { isFirstTimeVisitor, latestClientChangelogTimestamp, markClientChangelogSeen, shouldShowClientChangelog } from "../client-changelog/client-changelog.js";
 import { changelogAutoOpenPending, recordChangelogAutoOpened } from "../client-changelog/client-changelog-auto-open.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { storageSet } from "../client-state/client-storage.js";
+import { latestWelcomeBack, longAbsenceUnseen, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { sendHintStateUpdate } from "../client-discovery-tips/client-hint-server-sync.js";
 
-type ActivityDashboardState = Pick<ClientState, "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
+type ActivityDashboardState = Pick<ClientState, "me" | "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
 
 type NetworkDeps = {
   sendGameMessage: (payload: unknown, message?: string) => boolean;
@@ -26,7 +28,7 @@ let personalActivityRequestSeq = 0;
 let worldPulseRequestSeq = 0;
 
 /**
- * Fetches the trailing-24h personal timeline. The server always scopes it to
+ * Fetches the trailing personal timeline. The server always scopes it to
  * the session player and "now" (packages/shared/src/messages/messages.ts) --
  * REQUEST_PERSONAL_ACTIVITY takes no payload. In-flight guarded the same way
  * REQUEST_TILE_DETAIL is (client-action-flow.ts) so repeated opens/refreshes
@@ -74,7 +76,7 @@ export const requestWorldPulse = (state: ActivityDashboardState, deps: NetworkDe
  * never arrive, and reconnects deliberately do not refetch. Release the
  * in-flight guards so reopening the tab asks again instead of waiting forever.
  */
-export const releaseActivityRequestsOnDisconnect = (state: Pick<ClientState, "activityDashboard">): void => {
+export const releaseActivityRequestsOnDisconnect = (state: Pick<ClientState, "me" | "activityDashboard">): void => {
   const dash = state.activityDashboard;
   if (dash.loading) {
     dash.loading = false;
@@ -99,7 +101,10 @@ export const applyPersonalActivityTimelineMessage = (msg: Record<string, unknown
   // reconnect/refresh within the same session, even though this handler
   // fires again on every INIT -- autoOpenedThisSession only resets on a
   // fresh page load.
-  const hasUnseenPersonalActivity = newestCardAt(timeline) > state.activitySeen.lastActivitySeenAt;
+  // A quiet night is news too: with no cards to show, a returning player landed on the bare map and was told neither
+  // what came in nor that nobody attacked (fast playtest run 6, pt-grandparent).
+  const seenAt = state.activitySeen.lastActivitySeenAt;
+  const hasUnseenPersonalActivity = newestCardAt(timeline) > seenAt || longAbsenceUnseen(latestWelcomeBack(welcomeBackKey(state)), seenAt);
   // A season's first login never auto-opens the dashboard (What's New or Yours):
   // a fresh season has nothing to brief and the login is already crowded. The
   // season is recorded on the server (SET_HINT_STATE) so later logins -- on any
@@ -111,8 +116,14 @@ export const applyPersonalActivityTimelineMessage = (msg: Record<string, unknown
     state.activityDashboard.quietedSeasonId = seasonId;
     sendHintStateUpdate({ dashboardQuietedSeasonId: seasonId });
   }
-  // Brand-new players never get the dashboard stacked on their first load.
-  if (isFirstTimeVisitor(state) || firstLoginOfSeason) {
+  // A browser with no release-notes watermark starts at the current release: the backlog is not news to it. Nothing
+  // else sets one short of opening the Updates tab, and a missing one used to pass for a brand-new player on every
+  // login, so the Chronicle never opened on overnight losses (fast playtest run 2, 2026-12-28).
+  const unmarkedBrowser = isFirstTimeVisitor(state);
+  if (unmarkedBrowser && state.authSessionReady) markClientChangelogSeen(state, latestClientChangelogTimestamp(), storageSet);
+  // Brand-new players never get the dashboard stacked on their first load. The server's record of the season's first
+  // login says who is new; the browser's own only decides when the season is unknown.
+  if (firstLoginOfSeason || (unmarkedBrowser && !seasonId)) {
     deps.renderHud();
     return;
   }

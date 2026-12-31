@@ -1,5 +1,7 @@
 # Farm Plot: food without exploring
 
+> Since 2026-12-31 a plot also gives more on grass and beside other plots: `docs/game-mechanics.md`, Ground and neighbours.
+
 Status: implemented 2026-11-18, flat yields (name still a working name, see §5 and the
 world bible §14; AI support is a follow-up, see §7)
 

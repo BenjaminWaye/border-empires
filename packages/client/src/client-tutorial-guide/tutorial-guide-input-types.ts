@@ -14,6 +14,7 @@ import type { GuideFoodExploreStatus, GuideFoodStepId } from "./tutorial-guide-f
 import type { GuideIslandDock } from "./tutorial-guide-island-dock.js";
 import type { GuideDockLead } from "./tutorial-guide-dock-lead.js";
 import type { GuideGrow } from "./tutorial-guide-grow-input.js";
+import type { GuideChargesStage } from "./tutorial-guide-charges-step.js";
 import type { GuideBuildPlots } from "./tutorial-guide-build-plots.js";
 
 export type GuideInput = {
@@ -28,6 +29,10 @@ export type GuideInput = {
   zoomed: boolean;
   /** The side panel (desktop) or mobile panel currently open, if any. */
   openPanel: string | null;
+  /** The manpower number has explained itself on this device (client-hud-explain.ts). */
+  manpowerExplained?: boolean;
+  /** How far the House Charges keep choice has got (tutorial-guide-charges-step.ts). Unset: nothing to choose. */
+  chargesStage?: GuideChargesStage;
   activityDashboardOpen: boolean;
   /** The new desktop HUD is active: the Activity dashboard is its Chronicle. */
   hudV2: boolean;

@@ -56,6 +56,8 @@ export type JoinSeasonMessageDeps = {
   resolveSpawnTile?: (playerId: string) => Promise<{ x: number; y: number } | undefined>;
   // Player-funnel hook (player-funnel-tracker.ts), fired when result.spawned.
   onSpawned?: (playerId: string) => void;
+  // Fills the cached snapshot's missing player (seed-joined-player.ts); never rejects.
+  seedPlayer?: (playerId: string) => Promise<void>;
   // GDD §6: a player turned away for lack of a landing site keeps a place in
   // the next contest (reserve-next-contest-place.ts). Omitted on a hosted
   // sector, which has no next contest.
@@ -80,6 +82,7 @@ export const handleJoinSeasonMessage = async (deps: JoinSeasonMessageDeps): Prom
     broadcastLobbyUpdate,
     resolveSpawnTile,
     onSpawned,
+    seedPlayer,
     reserveNextContestPlace,
     hasReservedPlace
   } = deps;
@@ -122,6 +125,7 @@ export const handleJoinSeasonMessage = async (deps: JoinSeasonMessageDeps): Prom
     }
     recordGatewayEvent("info", "gateway_join_season", { playerId, spawned: result.spawned });
     if (result.spawned) onSpawned?.(playerId);
+    await seedPlayer?.(playerId);
     let spawnTile: { x: number; y: number } | undefined;
     if (result.spawned && resolveSpawnTile) {
       try {

@@ -8,10 +8,14 @@ extends Node
 ## hintsMuted). The pan and zoom steps watch the map camera, as the web
 ## client's guide input signals do.
 
-const CHAPTERS := {"look": "Explore", "foothold": "A foothold", "reach": "Your reach", "manpower": "Manpower", "manifest": "Manifests", "afc": "AFC upgrade",
+const CHAPTERS := {"look": "Explore", "foothold": "A foothold", "reach": "Your reach", "manpower": "Manpower", "charges": "House charges", "manifest": "Manifests", "afc": "AFC upgrade",
 	"build": "Build", "diplomacy": "Diplomacy", "turn": "Your turn", "choice": "What next?", "contest": "First battle", "grow": "Grow your town"}
 const PATH_TITLES := {"battle": "First battle", "grow": "Grow your town"}
 const CHOICE_ID := "turn-path"
+const CHARGES_ID := "charges-pick"
+## The charges step's title by how far the keep choice has got (ChargeState.guide_stage).
+const CHARGES_TITLES := {"undealt": "Your House's sealed charges arrive once your AFC has landed.", "choosing": "Pick 2 cards to keep, or close to keep the ones marked Kept",
+	"picking": "Pick 2 cards to keep", "save": "Press Keep these 2", "away": "Go back to your House charges"}
 ## [id, chapter, title, why, path ("" for the shared run)].
 const STEPS := [
 	["look-pan", "look", "Drag the map to look around", "Towns, food and rivals are out there in the dark.", ""],
@@ -20,10 +24,11 @@ const STEPS := [
 	["foothold-take-town", "foothold", "Tap the marked town, then Expand To", "Expand To takes the land on the way to it.", ""],
 	["foothold-take-food", "foothold", "Tap a marked food tile, then Expand To", "Expand To takes the land on the way to it.", ""],
 	["reach-beacon", "reach", "Build a Relay Beacon on garrisoned land at your edge", "A beacon widens your reach and shows more of the map.", ""],
-	["manpower-open", "manpower", "Tap your manpower gauge", "Manpower pays for taking land, garrisoning, building and attacking. It refills every 4 hours.", ""],
+	["manpower-open", "manpower", "Tap your manpower gauge", "It pays for claims, garrisons, builds and attacks. Refills every 4 hours.", ""],
+	[CHARGES_ID, "charges", "Open your sealed House charges", "Secret goals only you can see. Hold them when the season ends to earn Domain score.", ""],
 	["manifest-open", "manifest", "Open Manifests", "Manifests unlock buildings. Only Relay Beacons work without one.", ""],
 	["manifest-commission", "manifest", "Commission the Industrial Tooling Module", "It unlocks the Manufactory, which earns coin from your town.", ""],
-	["afc-upgrade", "afc", "Open AFC and install the Founding Concession", "Your first three towns earn +50% coin and need 2 fewer food slots each.", ""],
+	["afc-upgrade", "afc", "Open AFC and install the Founding Concession", "First three towns: +50% coin, 2 fewer food slots each.", ""],
 	["build-food-slot", "build", "Tap a marked food tile, then Garrison", "Food only counts once garrisoned. Fish counts double.", ""],
 	["build-first", "build", "Tap your marked town and build a Manufactory", "Build it on your town or right next to it. It earns coin.", ""],
 	["diplomacy-truce", "diplomacy", "A rival House is near: open Diplomacy", "A truce stops a neighbour attacking you while you grow.", ""],
@@ -33,11 +38,11 @@ const STEPS := [
 	[CHOICE_ID, "choice", "Pick how to finish the guide", "Fight Insurgents, or grow in peace. Try the other later.", ""],
 	["camp-scout", "contest", "An Insurgent camp is near: tap the mark, then Go", "This flight is free. Insurgents are your first fight.", "battle"],
 	["contest-muster", "contest", "Raise a muster flag on a marked border tile", "A flag gathers manpower so you can attack.", "battle"],
-	["camp-odds", "contest", "Tap the marked camp to see your odds", "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.", "battle"],
+	["camp-odds", "contest", "Tap the marked camp to see your odds", "Hills lower your odds.", "battle"],
 	["contest-attack", "contest", "Tap a marked enemy tile, then Launch Attack", "Your flag's manpower pays for the attack. Win and the tile is yours.", "battle"],
 	["camp-win", "contest", "Attack the marked camp again", "Take the camp tile and the rest of its land goes neutral.", "battle"],
 	["turn-finish", "turn", "That's the basics.", "Manpower refills every 4 hours.", "battle"],
-	["grow-expand", "grow", "Tap land a few tiles out, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
+	["grow-expand", "grow", "Tap land inside your reach, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
 	["grow-garrison", "grow", "Garrison the land around your town", "Garrisoned land around a town feeds it. Fed towns grow.", "grow"],
 	["grow-farm", "grow", "Garrison land by your town for a Farm Plot", "A Farm Plot adds food. It costs manpower, no coin.", "grow"],
 	["grow-watch", "grow", "Tap your town to see it grow toward City", "Fed towns grow while you're away. Cities earn more.", "grow"],
@@ -59,6 +64,7 @@ var _clock := 0.0
 
 
 func _ready() -> void:
+	ChargeState.of(state.session)  # listening before the deal arrives
 	state.session.raw.connect(func(type: String, body: Dictionary) -> void:
 		if type == "SCOUT_DRONE" and body.get("flight") != null:
 			_drone_out = true)
@@ -130,6 +136,10 @@ func _observed(id: String) -> bool:
 			return _own_tile(func(tile: Dictionary) -> bool: return String(tile.get("resource", "")) in ["FARM", "FISH"])
 		"reach-beacon":
 			return _owns(["RELAY_BEACON"])
+		"manpower-open":
+			return HudPanelManpower.ever_opened
+		CHARGES_ID:
+			return charges_stage() == "settled"
 		"manifest-open":
 			return screen == "Manifest" or manifests > 0
 		"manifest-commission":
@@ -148,9 +158,45 @@ func _observed(id: String) -> bool:
 			return screen == "Chronicle"
 		"contest-muster":
 			return _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") != null)
+		"camp-odds", "contest-attack":
+			return attack_ordered() != ""
 		"grow-farm":
 			return _owns(["FARM_PLOT"])
+		"grow-expand":
+			return path() == "grow" and SocialGuideMarks.reach_claimed(session)
 	return false
+
+
+func charges_stage() -> String:
+	return ChargeState.of(state.session).guide_stage(state.screens != null and String(state.screens.get("_name")) == "Charges")
+
+
+## The first step still to do; the charges step is passed over until the charges are dealt,
+## and once they are settled (its tick is saved up to three seconds later).
+func next_step() -> Array:
+	var done := done_ids()
+	var left := run().filter(func(step: Array) -> bool: return not (String(step[0]) in done))
+	if left.size() > 1 and String(left[0][0]) == CHARGES_ID and charges_stage() in ["undealt", "settled"]:
+		return left[1]
+	return [] if left.is_empty() else left[0]
+
+
+## The attack the player ordered: "fight" under way, "march" on its way there, or "" (guideAttackLaunched and
+## camp.marching, client-tutorial-guide).
+func attack_ordered() -> String:
+	for action: Dictionary in state.session.actions.values():
+		if String(action.get("type", "ATTACK")) == "ATTACK":
+			return "fight"
+	return "march" if _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") is Dictionary and _marches_on_camp(tile["muster"])) else ""
+
+
+## A march on Insurgent land: one across neutral land or at a House is not the camp the step asks for.
+func _marches_on_camp(muster: Dictionary) -> bool:
+	var target := MarchTally.march_target(muster)
+	if String(muster.get("mode", "")) != "MARCH" or target == MarchTally.NOWHERE:
+		return false
+	var world: WorldData = state.session.world
+	return world != null and String(state.session.tile(world.index_of(target.x, target.y)).get("ownerId", "")).begins_with("barbarian")
 
 
 ## Whether we hold a tile that `test` accepts (a scan: only for a pending step).
@@ -212,12 +258,10 @@ func view() -> Dictionary:
 	if current == "dismissed":
 		return {"kind": "off"}
 	var count := 0
-	var next: Array = []
 	for step: Array in steps:
 		if String(step[0]) in done:
 			count += 1
-		elif next.is_empty():
-			next = step
+	var next := next_step()
 	if current == "done" or next.is_empty():
 		return {"kind": "complete", "total": steps.size()}
 	var title := String(next[2])
@@ -228,7 +272,15 @@ func view() -> Dictionary:
 		elif not (state.session.social.get("outgoingTruceRequests", []) as Array).is_empty():
 			title = "Truce offered: waiting for their answer"
 			why = "They answer in a moment."
+	if String(next[0]) == CHARGES_ID:
+		title = String(CHARGES_TITLES.get(charges_stage(), title))
+	if String(next[0]) == "grow-farm":
+		why = farm_plot_why(BuildCatalogState.new(state.session).manpower_cost("FARM_PLOT"), float(state.session.player.get("manpower", 0.0)), why)
 	var scan := _scan(String(next[0]))
+	if String(next[0]) == "camp-win" and String(scan["attack"]) != "":
+		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
+	if String(next[0]) == "grow-expand" and not (scan["marks"] as Array).is_empty():
+		title = "Tap the marked tile, then Expand To"
 	title += String(scan["food"])
 	var waiting := String(next[1]) == "diplomacy" and state.met.is_empty()
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,
@@ -236,11 +288,17 @@ func view() -> Dictionary:
 		"marks": [] if waiting else scan["marks"], "look_for": String(next[0]) in SocialGuideMarks.FOOD_STEPS}
 
 
+## farmPlotWhy (tutorial-guide-farm-plot.ts): the price while the player can't pay it yet.
+static func farm_plot_why(cost: int, have: float, affordable: String) -> String:
+	return affordable if have >= cost else "Needs %d manpower. You have %d." % [cost, int(have)]
+
+
 ## The step's marked tiles and food count, rescanned at most every three seconds.
 func _scan(id: String) -> Dictionary:
 	var now := Time.get_ticks_msec()
 	if String(_scanned.get("id", "")) != id or now - int(_scanned.get("at", 0)) > 3000:
-		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id)}
+		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id),
+			"attack": attack_ordered() if id == "camp-win" else ""}
 	return _scanned
 
 

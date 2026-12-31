@@ -166,11 +166,11 @@ func confirm(index: int) -> Array:
 ## relayBeaconStartTile: the best of bestRelayBeaconSites (limit 5) that
 ## placement accepts, else the accepted tile nearest `toward`.
 func start_tile(toward: int) -> int:
+	var best := best_site(toward)
+	if best >= 0:
+		return best
 	var tx := toward % world.width
 	var ty := toward / world.width
-	for site: Array in _best_sites(toward):
-		if valid(int(site[0])):
-			return int(site[0])
 	var fallback := -1
 	var near := 0
 	for at: int in session.tiles:
@@ -181,6 +181,14 @@ func start_tile(toward: int) -> int:
 			fallback = at
 			near = distance
 	return fallback
+
+
+## The best site that would add reach, near `toward` when there is one, or -1 (start_tile falls back to any accepted tile).
+func best_site(toward := -1) -> int:
+	for site: Array in _best_sites(toward):
+		if valid(int(site[0])):
+			return int(site[0])
+	return -1
 
 
 ## isRelayBeaconSiteCandidate: placement's rule, except an own town or dock
@@ -216,23 +224,29 @@ func _reached(at: int, pending: Dictionary) -> bool:
 	return pending.has(at) or TileActionCosts.in_reach(session, world, at)
 
 
-## bestRelayBeaconSites with one target: [[index, score, covers]], best first.
+## bestRelayBeaconSites with one target, or none (-1): [[index, score, covers]], best first.
 func _best_sites(toward: int) -> Array:
 	var tx := toward % world.width
 	var ty := toward / world.width
 	var pending := _pending_reach()
-	var scored: Array = []
-	var evaluated := 0
+	var candidates: Array = []
 	for at: int in session.tiles:
-		if evaluated >= MAX_EVALUATED:
-			break
-		if not _candidate(at) or not _may_add(at % world.width, at / world.width, pending):
-			continue
-		evaluated += 1
+		if _candidate(at) and _may_add(at % world.width, at / world.width, pending):
+			candidates.append([at, ReachDisk.chebyshev(world, at % world.width, at / world.width, tx, ty) if toward >= 0 else 0])
+	# The nearest ones, not the first in map order: a big empire was sent to its far side whichever way it pointed.
+	if candidates.size() > MAX_EVALUATED and toward < 0:  # no direction: a sample from all over
+		var step := float(candidates.size()) / MAX_EVALUATED
+		candidates = range(MAX_EVALUATED).map(func(i: int) -> Array: return candidates[int(i * step)])
+	elif candidates.size() > MAX_EVALUATED:
+		candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+		candidates.resize(MAX_EVALUATED)
+	var scored: Array = []
+	for candidate: Array in candidates:
+		var at: int = candidate[0]
 		var result := _score(at, toward, pending)
 		if int(result[0]) <= 0:
 			continue
-		scored.append([at, int(result[0]), bool(result[1]), ReachDisk.chebyshev(world, at % world.width, at / world.width, tx, ty)])
+		scored.append([at, int(result[0]), bool(result[1]), int(candidate[1])])
 	scored.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[2] != b[2]:
 			return a[2]
@@ -317,6 +331,8 @@ func toward_row(index: int) -> Dictionary:
 	var own_frontier := owner == session.self_id and String(state.get("ownershipState", "")) == "FRONTIER"
 	if (owner != "" and not own_frontier) or TileActionCosts.ignores_reach(state) or TileActionCosts.in_reach(session, world, index):
 		return {}
+	if String(state.get("reachOwnerId", "")) not in ["", session.self_id] and not String(state["reachOwnerId"]).begins_with("barbarian"):
+		return {}  # no beacon takes ground a rival's reach holds
 	var slot := TileActionCosts.beacon_slot_reason(session)
 	var row := actions._row("relay_beacon_toward", TOWARD_LABEL, "", "act", NO_SITE if not _any_site() else slot)
 	row["description"] = "Widens your reach toward this tile"

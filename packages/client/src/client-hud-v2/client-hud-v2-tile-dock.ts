@@ -7,6 +7,7 @@
 // (town, battle) hook in through a listener; neutral land next to yours
 // expands on the click, with no bar.
 
+import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
@@ -19,6 +20,7 @@ import { openTechDetailFromTileMenu } from "../client-tile-action-support/client
 import { actionBarHtml, barBuildings, mainBarAction, selectBarButtons, type BarPanel } from "./client-hud-v2-action-bar.js";
 import { ownerStanceTagHtml } from "./client-hud-v2-stance-tag.js";
 import { aetherListHtml } from "./client-hud-v2-aether-list.js";
+import { ownTowerShotsLeftText } from "../client-observatory-cooldown/client-observatory-cooldown.js";
 import { buildListHtml, buildPlaceHtml } from "./client-hud-v2-build-list.js";
 import { autoImproveOptionForTile } from "./client-resource-improvement-action.js";
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
@@ -115,6 +117,13 @@ const trackMapTaps = (): void => {
   window.addEventListener("pointercancel", release);
 };
 
+/** Opens a list (Aether, Build) on the tile the bar shows now. */
+export const showDockPanel = (panel: BarPanel): void => {
+  if (!dock) return;
+  dock.panel = panel;
+  paintBar();
+};
+
 export const setDockListener = (next: DockListener): void => {
   listener = next;
   trackMapTaps();
@@ -140,6 +149,11 @@ const hideBar = (): void => {
   }
 };
 
+const shotsLeftAt = (state: ClientState, tileKey: string): string | undefined => {
+  const tile = state.tiles.get(tileKey);
+  return tile ? ownTowerShotsLeftText(state, tile, Date.now()) : undefined;
+};
+
 /** Writes the bar (and the sidebar while Build, Aether or a tile view is open) for the current view. */
 const paintBar = (): void => {
   const bar = barEl();
@@ -158,14 +172,20 @@ const paintBar = (): void => {
   const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS);
   // A wonder's tile only knows its terrain ("Sand"); name the wonder instead.
   const wonder = wonderName(tile);
+  // So does open ground in the desert or tundra a kept charge names; a town, dock or resource there keeps its own name.
+  const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const html = actionBarHtml(wonder && tile ? { ...view, title: `${wonder} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
+  const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
-    if (!syncTileProgress(bar, dock.lastHtml, html)) bar.innerHTML = html;
+    if (!syncTileProgress(bar, dock.lastHtml, html)) {
+      const before = barActionIds(bar);
+      bar.innerHTML = html;
+      if (before !== barActionIds(bar)) barButtonsMovedAt = performance.now();
+    }
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
@@ -182,7 +202,7 @@ const paintBar = (): void => {
   const [x, y] = key.split(",");
   const focusLabel = `(${x}, ${y})`;
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
-  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel })
+  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel, shots: shotsLeftAt(dock.state, key) })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
     : tileViewPanelHtml(sidePanel, view, focusLabel);
   if (sideHtml !== dock.lastSideHtml) {
@@ -214,6 +234,12 @@ const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): str
     closePanel: "build"
   }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>`;
 };
+
+/** A tap this soon after the bar's buttons changed was aimed at what stood there before. */
+export const MOVED_BUTTON_GRACE_MS = 800;
+let barButtonsMovedAt = -Infinity;
+const barActionIds = (bar: HTMLElement): string =>
+  Array.from(bar.querySelectorAll<HTMLElement>("[data-hud-v2-action]"), (button) => button.dataset.hudV2Action).join(",");
 
 const onBarClick = (event: MouseEvent): void => {
   if (!dock) return;
@@ -249,6 +275,8 @@ const onBarClick = (event: MouseEvent): void => {
   const action = target.closest<HTMLButtonElement>("[data-hud-v2-action]");
   if (action && !action.disabled) {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
+    // The automatic garrison finished under a tap on Garrison, and Abandon had moved there (fast playtest run 3, pt-oldphone).
+    if (id === "abandon_territory" && performance.now() - barButtonsMovedAt < MOVED_BUTTON_GRACE_MS) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
     dock.panel = undefined;
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);

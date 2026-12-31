@@ -2,6 +2,7 @@
 // of client-network.ts (well over the repo's 500-line file-size gate and may
 // not grow further -- see AGENTS.md's file-and-type-discipline rule).
 import { ACCEPTED_ACTION_LABELS } from "../client-action-feedback/client-accepted-action-labels.js";
+import { isEnvoyAcceptedRequest } from "../client-ai-envoy/client-ai-envoy-accepted.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { AllianceRequest, TruceRequest } from "../client-types.js";
 import {
@@ -64,6 +65,13 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
       state.outgoingAllianceRequests.push(request);
     }
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
+    if (isEnvoyAcceptedRequest("fealty", request)) {
+      // The House can still refuse it; its own answer follows as an ALLIANCE_UPDATE.
+      const sent = `Oath sent to ${targetName ?? "them"}`;
+      deps.pushFeed(`${sent}.`, "alliance", "info");
+      showOfferSentMarker(state, state.me, request?.toPlayerId, sent, undefined);
+      return true;
+    }
     // Worded as the gateway recorded the offer, so it matches the Sent row (client-fealty-recorded.ts).
     const standing = request ? recordedFealtyStanding(request.fealty, state.me, request.toPlayerId) : undefined;
     deps.pushFeed(allianceOfferedLine(standing, targetName), "alliance", "success");
@@ -87,6 +95,13 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
   if (msg.type === "TRUCE_REQUESTED") {
     const request = msg.request as TruceRequest | undefined;
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
+    if (isEnvoyAcceptedRequest("truce", request)) {
+      // Not "accepted": the House still weighs it and can refuse. Its own answer follows as a TRUCE_UPDATE.
+      const sent = `Truce answer sent to ${targetName ?? "them"}`;
+      deps.pushFeed(`${sent}.`, "alliance", "info");
+      showOfferSentMarker(state, state.me, request?.toPlayerId, sent, undefined);
+      return true;
+    }
     deps.pushFeed(`Truce offered${targetName ? ` to ${targetName}` : ""}.`, "alliance", "success");
     // The feed is admin-only: the map shows the offer went out (a human may not answer for hours).
     showOfferSentMarker(state, state.me, request?.toPlayerId, ACCEPTED_ACTION_LABELS.TRUCE_OFFER, targetName);

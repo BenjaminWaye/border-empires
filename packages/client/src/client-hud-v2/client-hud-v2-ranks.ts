@@ -9,6 +9,7 @@ import { crestLettersFor } from "./client-hud-v2-crest-letters.js";
 import { seasonWinnerName, seasonWinnerPath } from "./client-hud-v2-season-winner.js";
 import type { CrestCosmeticId, LiveLongestRoad } from "@border-empires/shared";
 import { emblemFaceHtml } from "../client-house-crest/client-house-crest.js";
+import type { FealtyStanding } from "../client-fealty/client-fealty.js";
 import { longestRoadCardHtml } from "../client-achievements/client-achievements-html.js";
 
 export type RanksInput = {
@@ -22,11 +23,14 @@ export type RanksInput = {
   colorOf: (playerId: string) => string | undefined;
   /** A House's crest (cosmetic); its letters show when unset. */
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
+  /** Your side of the oath with a House you are bound to; undefined without one. */
+  oathWith?: (playerId: string) => FealtyStanding | undefined;
   /** Live Longest Road holder (LONGEST_ROAD push); undefined hides the card. */
   longestRoad?: LiveLongestRoad | null | undefined;
 };
 
-export const STANDINGS_CAP = 10;
+// A whole world of Houses fits (SIMULATION_MAX_SEASON_PLAYERS): ranks 11-22 hid the ones a fighter was looking for (fast playtest run 13, pt-predator).
+export const STANDINGS_CAP = 120;
 
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -136,12 +140,15 @@ const trackHtml = (o: SeasonVictoryObjectiveView, input: RanksInput, letters: Cr
         : `<span class="v2r-status">No contender</span>`;
   // The leader's figure sits under their name; yours gets its own line when you trail.
   const leaderLine = o.leaderName ? `<span class="v2r-path-line">${esc(readableVictoryLabel(o.progressLabel))}</span>` : "";
+  // Your vassal leading the race is your doing, and your liege leading it is where your land counts (fast playtest run 10, pt-warlord).
+  const oath = !iLead && o.leaderPlayerId ? input.oathWith?.(o.leaderPlayerId) : undefined;
+  const oathLine = oath ? `<span class="v2r-path-line v2r-side-oath">${oath === "DEMAND" ? "Sworn to you" : "Your liege"}</span>` : "";
   const youLine = !iLead && o.selfProgressLabel ? `<span class="v2r-path-line v2r-side-you">You · ${esc(readableVictoryLabel(o.selfProgressLabel))}</span>` : "";
   const trackStyle = laid.lanes > 0 ? ` style="height:${44 + laid.lanes * 2 * LANE_STEP_PX}px"` : "";
   return `<div class="v2r-row">
     <div class="v2r-path"><span class="v2r-path-name">${esc(o.name)}</span><span class="v2r-path-line">${esc(readableVictoryLabel(o.thresholdLabel))}</span></div>
     <div class="v2r-track"${trackStyle} role="group" aria-label="${esc(o.name)}: ${esc(readableVictoryLabel(o.progressLabel))}"><span class="v2r-rail"></span><span class="v2r-line" aria-hidden="true"></span>${laid.html}</div>
-    <div class="v2r-side">${status}${leaderLine}${youLine}</div>
+    <div class="v2r-side">${status}${oathLine}${leaderLine}${youLine}</div>
   </div>`;
 };
 
@@ -162,12 +169,25 @@ export const ownStandingBelowTop = (input: Pick<RanksInput, "me" | "overall" | "
   return input.selfOverall?.id === input.me ? input.selfOverall : input.overall.find((e) => e.id === input.me);
 };
 
+/**
+ * Your row with the House right above and the one right below it (fast playtest run 3, pt-predator and pt-warlord:
+ * "I still can't see who is just above or below me").
+ */
+const aroundOwn = (overall: readonly LeaderboardOverallEntry[], own: LeaderboardOverallEntry): LeaderboardOverallEntry[] => {
+  const at = overall.findIndex((e) => e.id === own.id);
+  if (at < 0) return [own];
+  const above = at - 1 >= STANDINGS_CAP ? overall[at - 1] : undefined;
+  const under = overall[at + 1];
+  return [...(above ? [above] : []), own, ...(under ? [under] : [])];
+};
+
 const standingsHtml = (input: RanksInput, letters: CrestLetters): string => {
   const top = input.overall.slice(0, STANDINGS_CAP);
   const own = ownStandingBelowTop(input);
-  const rows = own ? [...top, own] : top;
+  const below = own ? aroundOwn(input.overall, own) : [];
+  const rows = [...top, ...below];
   const best = Math.max(1, ...rows.map((e) => e.score));
-  return rows.map((e) => `${e === own && top.length > 0 ? `<span class="v2r-stand-gap" aria-hidden="true">⋯</span>` : ""}<button type="button" class="v2r-stand${e.id === input.me ? " v2r-stand-you" : ""}" data-hud-v2-profile="${esc(e.id)}">
+  return rows.map((e) => `${e === below[0] && top.length > 0 && e.rank > top[top.length - 1]!.rank + 1 ? `<span class="v2r-stand-gap" aria-hidden="true">⋯</span>` : ""}<button type="button" class="v2r-stand${e.id === input.me ? " v2r-stand-you" : ""}" data-hud-v2-profile="${esc(e.id)}">
       <span class="v2r-rank">${e.rank}</span>${crest(e.name, input.colorOf(e.id), "", letters, input.crestOf?.(e.id))}<span class="v2r-stand-name">${e.id === input.me ? "You" : esc(e.name)}</span>
       <span class="v2r-stand-bar"><span style="width:${((e.score / best) * 100).toFixed(1)}%"></span></span><span class="v2r-stand-val">${e.score.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
     </button>`).join("");

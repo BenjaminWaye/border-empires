@@ -9,6 +9,7 @@ extends RefCounted
 
 const PLOT_NEEDS_GARRISON := "Garrison a tile next to this town first"
 const PLOTS_TAKEN := "No open build plot next to this town"
+const PLOTS_FULL := "Plots full. Remove a building first"
 const NO_PLOT := "No open plot can take this"
 const NO_PLOT_RESOURCE := "No open plot can take this: all are resource tiles"
 ## [action, structure, label, one-per-town types (empty: stacks), slot-gated, cost effect key]
@@ -71,7 +72,28 @@ static func open_plot_reason(state: BuildCatalogState, town: int) -> String:
 	for plot: Dictionary in found:
 		if plot["state"] == "locked":
 			return PLOT_NEEDS_GARRISON
-	return PLOTS_TAKEN
+	return PLOTS_FULL if _removal_frees_plot(state, found) else PLOTS_TAKEN
+
+
+## removalWouldFreePlot: a finished building stands on one of these plots, and no removal is queued or running.
+static func _removal_frees_plot(state: BuildCatalogState, found: Array) -> bool:
+	var leaving := {}
+	for entry: Variant in BuildCatalogSlots.queued(state.session):
+		if entry is Dictionary and String(entry.get("structureType", "")) == "REMOVE_STRUCTURE":
+			leaving[BuildCatalogSlots.entry_index(state, entry)] = true
+	var removable := false
+	for plot: Dictionary in found:
+		var tile := state.tile(plot["index"])
+		for key: String in ["economicStructure", "observatory", "siegeBattery"]:
+			if not (tile.get(key) is Dictionary):
+				continue
+			var status := String(tile[key].get("status", "active"))
+			if status == "removing" or leaving.has(plot["index"]):
+				return false
+			if status != "under_construction" and String(tile.get("ownershipState", "")) == "SETTLED":
+				removable = true
+			break
+	return removable
 
 
 ## Why no plot of `town` can take a building of `type` (gateTownPlotBuilds).
@@ -196,8 +218,7 @@ func _refinery_rows(town: int) -> Array:
 			for option: Dictionary in eligible:
 				best = maxi(best, int(option["gain"]))
 			var gain := "best field +%d slots (+%d per garrisoned tile)" % [best, eligible[0]["per_tile"]] if not eligible.is_empty() else "+%d slots per garrisoned field tile" % BuildCatalogRefinery.SLOTS_PER_TILE
-			var choose := "Its one eligible field is chosen for you." if eligible.size() == 1 else ("Choose from %d fields." % eligible.size() if eligible.size() > 1 else "")
-			var text := ("Processes one %s field within %d land tiles of this town, linked by your land. %s" % [resource, BuildCatalogRefinery.REACH, choose]).strip_edges()
+			var text := "Processes one linked %s field." % resource
 			var made := r.row(id, "Build %s" % name, text, r.chained(type, reason == "", reason if reason != "" else "Unavailable", r.line(type, gain)))
 			made["refinery_town"] = town
 			out.append(made)
@@ -205,7 +226,7 @@ func _refinery_rows(town: int) -> Array:
 			var has := st.town_has(town, [type])
 			var resource := String(BuildCatalogRefinery.NAMES[BuildCatalogRefinery.FIELDS[BuildCatalogRefinery.BOOSTERS.find_key(type)]])
 			var reason := blocked if blocked != "" else ("This town already has a %s" % name if has else (tech_why if tech_why != "" else st.slot_reason(type)))
-			var text := "One per town. Each tile this town's %s refineries process gives +%d slots instead of +%d." % [resource, BuildCatalogRefinery.SLOTS_PER_TILE + BuildCatalogRefinery.BOOSTER_SLOTS_PER_TILE, BuildCatalogRefinery.SLOTS_PER_TILE]
+			var text := "One per town. +%d slots per %s tile instead of +%d." % [BuildCatalogRefinery.SLOTS_PER_TILE + BuildCatalogRefinery.BOOSTER_SLOTS_PER_TILE, resource, BuildCatalogRefinery.SLOTS_PER_TILE]
 			out.append(r.row(id, "Build %s" % name, text, r.chained(type, reason == "", reason if reason != "" else "Unavailable", r.line(type, "+1 slot per processed tile"))))
 	return out
 

@@ -160,7 +160,7 @@ const actionIcon = (id: TileActionDef["id"]): string => {
   if (id.startsWith("redeploy_afc_module:")) return "⇣";
   const refinery = refineryActionIcon(id);
   if (refinery) return refinery;
-  if (id === "expand_here") return "⚐";
+  if (id === "expand_here" || id === "approve_waypoint_route") return "⚐";
   if (id === "explore_scout" || id === "afc_scout_drone") return "⌖";
   if (id === "recall_scout") return "↩";
   if (id === "dock_cross_sea") return "⇢";
@@ -308,7 +308,7 @@ const tileMenuBodyHtml = (view: TileMenuView, activeTab: TileMenuTab): string =>
       <div class="tile-progress-card${cardStateClass}">
         ${stateBadge}
         <div class="tile-progress-title">${view.progress.title}</div>
-        <div class="tile-progress-detail">${escapeHtml(view.progress.detail)}</div>
+        ${view.progress.detail ? `<div class="tile-progress-detail">${escapeHtml(view.progress.detail)}</div>` : ""}
         <div class="tile-progress-meta">
           <span>Remaining</span>
           <strong>${view.progress.remainingLabel}</strong>
@@ -316,7 +316,7 @@ const tileMenuBodyHtml = (view: TileMenuView, activeTab: TileMenuTab): string =>
         </div>
         <div class="tile-progress-bar"><div style="width:${Math.round(view.progress.progress * 100)}%"></div></div>
         ${view.progress.battle ? battleOddsBarHtml(view.progress.battle) : ""}
-        <div class="tile-progress-note">${view.progress.note}</div>
+        ${view.progress.note ? `<div class="tile-progress-note">${view.progress.note}</div>` : ""}
         ${view.progress.secondaryLabel ? `<button class="tile-progress-secondary" type="button" data-progress-action="${view.progress.secondaryActionId ?? "move_queued_entry_to_front"}">${view.progress.secondaryLabel}</button>` : ""}
         ${view.progress.cancelLabel ? `<button class="tile-progress-cancel" type="button" data-progress-action="${view.progress.cancelActionId ?? "cancel_structure_build"}">${view.progress.cancelLabel}</button>` : ""}
         ${
