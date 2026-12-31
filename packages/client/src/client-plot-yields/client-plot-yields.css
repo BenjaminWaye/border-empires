@@ -18,3 +18,6 @@
 .plot-yield .v2t-fx-ico > * { width: 16px; height: 16px; }
 .plot-yield.is-best { border: 2px solid #f0c75e; color: #ffe9a8; font-size: 15px; }
 .plot-yield.is-none { opacity: 0.75; }
+/* Plots close together on screen: the figure alone. */
+.plot-yield-layer.is-tight .plot-yield { padding: 1px 4px; font-size: 12px; }
+.plot-yield-layer.is-tight .v2t-fx-ico { display: none; }

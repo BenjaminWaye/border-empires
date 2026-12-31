@@ -41,6 +41,20 @@ describe("figures over the plots while placing a building", () => {
     expect(plotYields(state, { townKey: `${hub.x},${hub.y}`, actionId: "build_manufactory", candidates: [beside] })[0]?.text).toBe("4.5");
   });
 
+  // Regression, fast playtest run 17 (pt-oldphone): with the first still going up the plots said +16 and the bar "0 → 14/day (+14)".
+  it("counts a Manufactory going up or just ordered as there, so the next one shows only what it adds", () => {
+    const hub = find((x, y) => [-1, 0, 1].every((dx) => !groundSuits("ore", x + dx, y - 1, none) && terrainAt(x + dx, y - 1) === "LAND"));
+    const key = `${hub.x},${hub.y}`, first = `${hub.x},${hub.y - 1}`, beside = `${hub.x + 1},${hub.y - 1}`;
+    const idle = { goldPerMinute: 0, manufactoryCount: 0 };
+    const building = land(hub.x, hub.y - 1, { economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "under_construction" } });
+    const goingUp = stateOf([town(hub.x, hub.y, idle), building, land(hub.x + 1, hub.y - 1)]);
+    const ordered = { ...stateOf([town(hub.x, hub.y, idle), land(hub.x, hub.y - 1), land(hub.x + 1, hub.y - 1)]), ordered: [first] };
+    for (const state of [goingUp, ordered]) {
+      expect(plotYields(state, { townKey: key, actionId: "build_manufactory", candidates: [beside], ...("ordered" in state ? { ordered: [first] } : {}) })[0]?.text).toBe("4.5");
+      expect(plotBuildEffectText(state, state.tiles.get(key)!, "MANUFACTORY", 1, [beside])).toMatch(/^Town coin 13 → 18\/day/);
+    }
+  });
+
   it("shows food for a Farm Plot, and coin for a Trade Nexus by the water with no town to link", () => {
     const green = find((x, y) => landBiomeAt(x + 1, y) === "GRASS");
     const farm = stateOf([town(green.x, green.y), land(green.x + 1, green.y)]);

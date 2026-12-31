@@ -49,8 +49,8 @@ export const townPlotCandidates = (deps: Pick<HudV2Deps, "state" | "actionFlow">
 export const townBuildTarget = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, action: TileActionDef["id"]): Tile | undefined =>
   bestCandidate(deps, town, action, townPlotCandidates(deps, town, action));
 
-/** The best of `plots` for `action` (`justOrdered`: bestPlotFor). */
-export const bestCandidate = (deps: Pick<HudV2Deps, "state">, town: Tile, action: TileActionDef["id"], plots: readonly Tile[], justOrdered?: string): Tile | undefined => {
+/** The best of `plots` for `action` (`ordered`: SiteState). */
+export const bestCandidate = (deps: Pick<HudV2Deps, "state">, town: Tile, action: TileActionDef["id"], plots: readonly Tile[], ordered?: readonly string[]): Tile | undefined => {
   const type = structureTypeForTileAction(action);
-  return type ? bestPlotFor(deps.state, town, type, plots, justOrdered) : plots[0];
+  return type ? bestPlotFor({ tiles: deps.state.tiles, me: deps.state.me, ordered }, town, type, plots) : plots[0];
 };

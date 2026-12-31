@@ -27,6 +27,13 @@ describe("figures hovering over the plots", () => {
     // Canvas pixels are halved to CSS pixels, and the figure sits on the plot's centre.
     expect(labels().map((label) => [label.style.left, label.style.top])).toEqual([["120px", "100px"], ["80px", "100px"]]);
     expect(labels()[0]!.textContent).toMatch(/^\+1/);
+    expect(document.querySelector(".plot-yield-layer")!.classList.contains("is-tight")).toBe(true);
+    layer.render({ project: (x, y) => ({ sx: x * 60, sy: y * 60 }) }, true);
+    expect(labels()).toHaveLength(2);
+    // Too close for every figure to be read: only the best keep theirs.
+    const best = document.querySelectorAll(".plot-yield.is-best").length;
+    layer.render(projection, true);
+    expect(labels()).toHaveLength(best);
     clearTownPlotPlacement();
     layer.render(projection, true);
     expect(labels()).toHaveLength(0);

@@ -6,8 +6,9 @@ import type { ClientState } from "../client-state/client-state.js";
 import { openTownPlots, plotBelongsToTown, plotRefusalFor, townRingTiles, type TownPlotState } from "../client-town-plot-targets/client-town-plot-targets.js";
 import type { Tile } from "../client-types.js";
 
-export type SiteState = Pick<ClientState, "tiles" | "me">;
-export type SiteGain = { manufactoryStrength: number; tradeNexusCoinPerDay: number; food: number };
+/** `ordered`: plots this kind of building was ordered on in the running pick, neighbours already though no tile shows them yet. */
+export type SiteState = Pick<ClientState, "tiles" | "me"> & { ordered?: readonly string[] | undefined };
+export type SiteGain = { manufactoryStrength: number; tradeNexusCoinPerDay: number; food: number; /** Manufactories still going up, in plain copies: the town's coin does not hold them yet. */ comingStrength: number };
 
 const resourceReader = (state: Pick<ClientState, "tiles">) => (x: number, y: number): string | undefined => state.tiles.get(`${x},${y}`)?.resource;
 
@@ -28,15 +29,20 @@ const keySite = (key: string, type: string): BuildingSite => {
   return { x, y, type };
 };
 
+const withOrdered = (sites: BuildingSite[], type: string, ordered: readonly string[] = []): BuildingSite[] =>
+  [...sites, ...ordered.filter((key) => !sites.some((site) => `${site.x},${site.y}` === key)).map((key) => keySite(key, type))];
+
 /** What building `type` on `plots` adds to the town, the lift it gives its neighbours included. */
 export const siteGain = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly string[]): SiteGain => {
-  const before = townSites(state, town);
+  const before = withOrdered(townSites(state, town), type, state.ordered);
+  const working = before.filter((site) => state.tiles.get(`${site.x},${site.y}`)?.economicStructure?.status === "active");
   const after = [...before, ...plots.map((key) => keySite(key, type))];
   const resourceAt = resourceReader(state);
   const was = townSiteTotals(before, resourceAt);
   const will = townSiteTotals(after, resourceAt);
   return {
     manufactoryStrength: will.manufactoryStrength - was.manufactoryStrength,
+    comingStrength: was.manufactoryStrength - townSiteTotals(working, resourceAt).manufactoryStrength,
     tradeNexusCoinPerDay: will.tradeNexusCoinPerDay - was.tradeNexusCoinPerDay,
     food: farmSiteBonus(after, resourceAt) - farmSiteBonus(before, resourceAt)
   };
@@ -44,12 +50,11 @@ export const siteGain = (state: SiteState, town: Tile, type: BuildableStructureT
 
 /**
  * The plot where `type` gives most, the server's own choice for a build on the town itself; the first when all are
- * equal. `justOrdered`: the plot one was ordered on a moment ago, a neighbour already though no tile shows it yet.
+ * equal.
  */
-export const bestPlotFor = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly Tile[], justOrdered?: string): Tile | undefined => {
-  const sites = siteGroundFor(type) ? townSites(state, town) : [];
-  const ordered = justOrdered && !sites.some((site) => `${site.x},${site.y}` === justOrdered) ? [keySite(justOrdered, type)] : [];
-  return bestSitePlot(type, plots, [...sites, ...ordered], resourceReader(state));
+export const bestPlotFor = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly Tile[]): Tile | undefined => {
+  const sites = siteGroundFor(type) ? withOrdered(townSites(state, town), type, state.ordered) : [];
+  return bestSitePlot(type, plots, sites, resourceReader(state));
 };
 
 /** The key of the open plot where `type` gives most. */

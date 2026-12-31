@@ -129,7 +129,7 @@ func coin(type: String, index: int) -> float:
 	if bool(data.get("clearingHouseActive", false)):
 		share += (SHARE_CLEARING - SHARE) * st.effect_mult("clearingHouseUpliftMult")
 	var starts := 0.0
-	if float(data.get("goldPerMinute", 0.0)) <= 0.0001 and int(data.get("manufactoryCount", 0)) == 0:
+	if float(data.get("goldPerMinute", 0.0)) <= 0.0001 and int(data.get("manufactoryCount", 0)) == 0 and "MANUFACTORY" not in sites.values():
 		var outer := _ratio(float(data.get("supportCurrent", 0)) - float(data.get("supportInnerCurrent", 0)), float(data.get("supportMax", 0)) - float(data.get("supportInnerMax", 0)), 0.0)
 		starts = plain * (1.0 + (float(TIER_COIN.get(String(data.get("populationTier", "")), 1.0)) - 1.0) * outer + float(data.get("connectedTownBonus", 0.0)))
 	var focus: Array = HudScreenTownsData.MULT.get(HudScreenTownsData.shown_focus(data), HudScreenTownsData.MULT["BALANCED"])

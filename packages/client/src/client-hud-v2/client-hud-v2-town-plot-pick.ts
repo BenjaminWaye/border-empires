@@ -210,10 +210,11 @@ const confirm = (deps: HudV2Deps): void => {
     const tile = key !== pick.chosenKey ? deps.state.tiles.get(key) : undefined;
     return Boolean(tile && townPlotOpen(deps.state, town, tile));
   });
-  const best = bestCandidate(deps, town, actionId, rest.flatMap((key) => deps.state.tiles.get(key) ?? []), pick.chosenKey);
+  const ordered = [...(pick.ordered ?? []), pick.chosenKey];
+  const best = bestCandidate(deps, town, actionId, rest.flatMap((key) => deps.state.tiles.get(key) ?? []), ordered);
   const next = best && keyOf(best);
   if (!next || screen.id !== "town" || townScreenKeys()?.townKey !== pick.townKey) return;
-  setTownPlotPlacement({ ...pick, candidates: rest, chosenKey: next, missed: false, placed: (pick.placed ?? 0) + 1 }, onPlotTap(deps));
+  setTownPlotPlacement({ ...pick, candidates: rest, chosenKey: next, missed: false, placed: (pick.placed ?? 0) + 1, ordered }, onPlotTap(deps));
   renderBar(deps);
 };
 

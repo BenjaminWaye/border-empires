@@ -9,7 +9,7 @@
 import { LONG_TRUCE_PRICE_MULTIPLIER, type TrucePriceParts } from "@border-empires/shared";
 
 const BASE_REASON: Record<TrucePriceParts["baseReason"], string> = {
-  peace: "base",
+  peace: "base, follows their income",
   attackedLately: "since you attacked them lately",
   atWar: "at war",
   aiWinning: "they're winning"

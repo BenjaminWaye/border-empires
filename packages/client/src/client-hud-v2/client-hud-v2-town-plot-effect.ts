@@ -105,16 +105,20 @@ const NO_GAIN = {
 export const plotEffectIsWarning = (text: string): boolean => (Object.values(NO_GAIN) as string[]).includes(text);
 
 /** Where the builds would go decides what they give (client-building-site.ts); without plots each counts as a plain copy. */
-type PlotState = Pick<ClientState, "domainIds"> & Partial<Pick<ClientState, "tiles" | "me" | "domainCatalog">>;
-const gainOn = (state: PlotState, tile: Tile, type: BuildableStructureType, count: number, plots: readonly string[] | undefined): { strength: number; nexus: number } => {
-  if (!plots || !state.tiles || state.me === undefined) return { strength: count, nexus: 0 };
-  const gain = siteGain({ tiles: state.tiles, me: state.me }, tile, type, plots);
-  return { strength: gain.manufactoryStrength, nexus: gain.tradeNexusCoinPerDay };
+type PlotState = Pick<ClientState, "domainIds"> & Partial<Pick<ClientState, "tiles" | "me" | "domainCatalog">> & { ordered?: readonly string[] | undefined };
+const gainOn = (state: PlotState, tile: Tile, type: BuildableStructureType, count: number, plots: readonly string[] | undefined): { strength: number; nexus: number; coming: number } => {
+  if (!plots || !state.tiles || state.me === undefined) return { strength: count, nexus: 0, coming: 0 };
+  const gain = siteGain({ tiles: state.tiles, me: state.me, ordered: state.ordered }, tile, type, plots);
+  return { strength: gain.manufactoryStrength, nexus: gain.tradeNexusCoinPerDay, coming: gain.comingStrength };
 };
 
 const manufactoryChange = (state: PlotState, tile: Tile, count: number, upliftMult: number, plots?: readonly string[]): { from: number; to: number } | undefined => {
-  const { strength, nexus } = gainOn(state, tile, "MANUFACTORY", count, plots);
-  return coinPerDayChange(tile, (town) => coinPerMinuteWithManufactories(town, strength, upliftMult, tile.landBiome, nexus));
+  const { strength, nexus, coming } = gainOn(state, tile, "MANUFACTORY", count, plots);
+  const withMore = (copies: number, siteCoin: number) => coinPerDayChange(tile, (town) => coinPerMinuteWithManufactories(town, copies, upliftMult, tile.landBiome, siteCoin));
+  const then = withMore(coming + strength, nexus);
+  // One still going up starts the town's coin, not this one: a second Manufactory promised all of it again (fast playtest run 17, pt-oldphone).
+  const before = coming > 0 ? withMore(coming, 0) : undefined;
+  return then && { from: before?.to ?? then.from, to: then.to };
 };
 
 const manufactoryCoinText = (state: PlotState, tile: Tile, count: number, upliftMult: number, plots?: readonly string[]): string | undefined => {
@@ -190,7 +194,7 @@ export const plotBuildEffectText = (state: PlotState, tile: Tile, type: Buildabl
 
 const farmFood = (state: PlotState, tile: Tile, plots: readonly string[]): number =>
   plots.length * (FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT ?? 0) +
-  (state.tiles && state.me !== undefined ? siteGain({ tiles: state.tiles, me: state.me }, tile, "FARM_PLOT", plots).food : 0);
+  (state.tiles && state.me !== undefined ? siteGain({ tiles: state.tiles, me: state.me, ordered: state.ordered }, tile, "FARM_PLOT", plots).food : 0);
 
 export type PlotYield = { key: string; x: number; y: number; icon: "coin" | "food"; value: number; text: string; best: boolean };
 
@@ -198,16 +202,17 @@ export type PlotYield = { key: string; x: number; y: number; icon: "coin" | "foo
  * What the pick's building would give on each plot it can go on, shown over the map (client-plot-yields/). None for a
  * building that gives the same everywhere, or while the town's own coin is unknown.
  */
-export const plotYields = (state: PlotState, pick: Pick<TownPlotPlacement, "townKey" | "actionId" | "candidates">): PlotYield[] => {
+export const plotYields = (state: PlotState, pick: Pick<TownPlotPlacement, "townKey" | "actionId" | "candidates" | "ordered">): PlotYield[] => {
   const town = state.tiles?.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
   if (!town?.town || (type !== "MANUFACTORY" && type !== "TRADE_NEXUS" && type !== "FARM_PLOT")) return [];
   const uplift = afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult");
+  const sites = { ...state, ordered: pick.ordered };
   const valueOn = (key: string): number | undefined => {
-    if (type === "FARM_PLOT") return farmFood(state, town, [key]);
+    if (type === "FARM_PLOT") return farmFood(sites, town, [key]);
     if (town.town?.isFed === false) return 0;
-    if (type === "TRADE_NEXUS") return tradeNexusChange(state, town, [key])?.total;
-    const change = manufactoryChange(state, town, 1, uplift, [key]);
+    if (type === "TRADE_NEXUS") return tradeNexusChange(sites, town, [key])?.total;
+    const change = manufactoryChange(sites, town, 1, uplift, [key]);
     return change && change.to - change.from;
   };
   const values = pick.candidates.map((key) => ({ key, value: valueOn(key) }));

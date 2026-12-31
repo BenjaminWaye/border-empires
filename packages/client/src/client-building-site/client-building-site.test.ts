@@ -20,6 +20,6 @@ describe("best plot after a build", () => {
     const far = land(x - 1, y + 1), beside = land(x + 1, y);
     const state = { me: "me", tiles: new Map([town, far, beside].map((tile) => [`${tile.x},${tile.y}`, tile])) };
     expect(bestPlotFor(state, town, "MANUFACTORY", [far, beside])).toBe(far);
-    expect(bestPlotFor(state, town, "MANUFACTORY", [far, beside], `${x + 1},${y - 1}`)).toBe(beside);
+    expect(bestPlotFor({ ...state, ordered: [`${x + 1},${y - 1}`] }, town, "MANUFACTORY", [far, beside])).toBe(beside);
   });
 });

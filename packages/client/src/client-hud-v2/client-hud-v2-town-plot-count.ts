@@ -76,7 +76,7 @@ const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: num
 export const pickEffectText = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): string => {
   const town = state.tiles.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
-  return town && type ? plotBuildEffectText(state, town, type, count, townPlotPickSelection({ ...pick, count })) : "";
+  return town && type ? plotBuildEffectText({ ...state, ordered: pick.ordered }, town, type, count, townPlotPickSelection({ ...pick, count })) : "";
 };
 
 const esc = (text: string): string =>

@@ -12,6 +12,9 @@ const BEST_INK := Color("ffe9a8")
 const QUIET := Color("8a7a55")
 const FILL := Color(0x1a / 255.0, 0x16 / 255.0, 0x10 / 255.0, 0.9)
 const PHONE := 640.0
+## Screen distance between two plots below which only the figure shows, and below which only the best keep one.
+const TIGHT := 58.0
+const FAR := 32.0
 
 var game: LiveGame
 var screens: HudScreens
@@ -100,11 +103,17 @@ func _process(_delta: float) -> void:
 		_read()
 	var world := screens.session.world
 	var camera: Camera3D = game.host.rig.camera
+	var home := WorldWrap.near(Vector3(town % world.width + 0.5, 0.0, town / world.width + 0.5))
+	var apart := camera.unproject_position(home).distance_to(camera.unproject_position(home + Vector3.RIGHT))
 	for index: int in _pills:
 		var pill: Control = _pills[index]
 		var at := Vector2(index % world.width + 0.5, index / world.width + 0.5)
 		var ground := WorldWrap.near(Vector3(at.x, maxf(world.height_at(at.x, at.y), 0.0), at.y))
-		pill.visible = not camera.is_position_behind(ground)
+		pill.visible = not camera.is_position_behind(ground) and (apart >= FAR or pill.has_meta("best"))
+		var icon: Control = pill.get_child(0).get_child(0)
+		if icon.visible != (apart >= TIGHT):
+			icon.visible = apart >= TIGHT
+			pill.reset_size()
 		if pill.visible:
 			pill.position = (camera.unproject_position(ground) - pill.size * 0.5).round()
 
@@ -132,6 +141,8 @@ func _draw_pills() -> void:
 		line.add_child(HudKit.label(String(figure["text"]), HudKit.body_bold_font, 15 if best else 14, BEST_INK if best else HudKit.TEXT))
 		pill.add_child(line)
 		add_child(pill)
+		if best:
+			pill.set_meta("best", true)
 		pill.reset_size()
 		_pills[index] = pill
 

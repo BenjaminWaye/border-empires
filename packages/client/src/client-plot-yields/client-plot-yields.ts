@@ -7,6 +7,10 @@ import { plotYields, type PlotYield } from "../client-hud-v2/client-hud-v2-town-
 import { townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import "./client-plot-yields.css";
 
+/** Screen pixels between two plots below which only the figure shows, and below which only the best plots keep one. */
+const TIGHT_PX = 58;
+const FAR_PX = 32;
+
 type Projection = { project: (x: number, y: number) => { sx: number; sy: number } };
 
 export const createPlotYieldLayer = (canvas: HTMLCanvasElement, state: ClientState): { render: (projection: Projection, mapDrawn: boolean) => void } => {
@@ -48,7 +52,13 @@ export const createPlotYieldLayer = (canvas: HTMLCanvasElement, state: ClientSta
       if (pick) {
         const bounds = canvas.getBoundingClientRect();
         const scaleX = bounds.width / Math.max(1, canvas.width), scaleY = bounds.height / Math.max(1, canvas.height);
+        // Zoomed out, the figures piled on top of each other (fast playtest run 17, pt-oldphone).
+        const first = pick.candidates[0]?.split(",").map(Number) as [number, number] | undefined;
+        const here = first && projection.project(first[0], first[1]), next = first && projection.project(first[0] + 1, first[1]);
+        const apart = here && next ? Math.hypot((next.sx - here.sx) * scaleX, (next.sy - here.sy) * scaleY) : TIGHT_PX;
+        layer.classList.toggle("is-tight", apart < TIGHT_PX);
         for (const item of yieldsNow(pick)) {
+          if (apart < FAR_PX && !item.best) continue;
           // On the plot itself, not lifted clear of it like the map pins: an open plot has nothing to cover, and in 3D a
           // lifted figure looked like it belonged to the tile behind.
           const at = projection.project(item.x, item.y);
