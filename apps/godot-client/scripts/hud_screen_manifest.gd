@@ -145,7 +145,9 @@ func build(body: VBoxContainer) -> void:
 		return
 	var gold := float(session.player.get("gold", 0))
 	var net := float(session.player.get("incomePerMinute", 0)) - float(as_dict(session.player.get("upkeepPerMinute")).get("gold", 0))
-	var detail := HudScreenManifestDetail.panel(session, techs, tech, _owned(), session.tech_choices, gold, net, _pending_id(), host.is_phone(), _commission, _go_to_town, HudScreenManifestPointer.town(session, game.orders.state if game != null else null))
+	var tower := HudScreenManifestData.sweep_tower(session, _looking_at()) if game != null else -1
+	var sweep := _sweep_from.bind(tower) if tower >= 0 else Callable()
+	var detail := HudScreenManifestDetail.panel(session, techs, tech, _owned(), session.tech_choices, gold, net, _pending_id(), host.is_phone(), _commission, _go_to_town, HudScreenManifestPointer.town(session, game.orders.state if game != null else null), sweep)
 	if not host.is_phone():
 		column.add_child(detail)
 		return
@@ -184,6 +186,17 @@ func _commission(id: String) -> void:
 	_pending_at = Time.get_ticks_msec()
 	session.command("CHOOSE_TECH", {"techId": id})
 	host.refresh()
+
+
+func _looking_at() -> Vector2:
+	var at: Vector3 = game.host.rig.focus
+	return Vector2(at.x, at.z)
+
+
+## A commissioned Survey Sweep's button: the tower's tile with its Aether list open.
+func _sweep_from(tower: int) -> void:
+	_go_to_town(tower)
+	game.host.hud._tile.open_side("aether")
 
 
 ## The Manufactory pointer: back to the map with that town selected.

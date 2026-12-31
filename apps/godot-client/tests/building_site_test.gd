@@ -10,6 +10,7 @@ static func run(check: Callable) -> void:
 	_rule(check)
 	_figures(check)
 	_target(check)
+	_sweep(check)
 
 
 static func _setup(ground := {}) -> LiveSession:
@@ -65,6 +66,16 @@ static func _target(check: Callable) -> void:
 	var session := _setup({good: 5})
 	var farm: Array = BuildCatalog.rows_for_town(session, TOWN).filter(func(row: Dictionary) -> bool: return row["id"] == "build_farm_plot")
 	check.call(farm.size() == 1 and not farm[0]["disabled"] and int(farm[0]["target"]) == good, "Place puts a Farm Plot on the best open plot")
+
+
+## Regression 2026-12-31 (fast playtest runs 16 and 17): the bought Survey Sweep was never found.
+static func _sweep(check: Callable) -> void:
+	var session := _setup()
+	var tower := TownParityTest._at(12, 10)
+	session.tiles[tower] = TownParityTest._mine({"observatory": {"ownerId": TownParityTest.ME, "status": "active"}})
+	check.call(HudScreenManifestData.sweep_tower(session, Vector2(10, 10)) == -1, "no sweep before Augury Office")
+	session.player["techIds"] = (session.player.get("techIds", []) as Array) + ["beacon-towers"]
+	check.call(HudScreenManifestData.sweep_tower(session, Vector2(10, 10)) == tower, "Augury Office leads to your Aether Tower")
 
 
 class FlatWorld extends WorldData:

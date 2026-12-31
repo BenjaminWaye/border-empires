@@ -11,6 +11,8 @@ export const BUILDING_GROUND_ENTRY: ClientChangelogEntry = {
     "A Trade Nexus earns 3 coin a day beside water.",
     "Manufactories side by side give more, and so do Farm Plots. A Trade Nexus earns more beside Manufactories.",
     "While you place one of these, the coin or food it would give hovers over every open plot, with the best in gold.",
-    "Buildings that already stand get the same bonuses."
+    "Buildings that already stand get the same bonuses.",
+    "Once you have Augury Office, its Manifest card takes you straight to the Aether Tower that can use Survey Sweep.",
+    "With the Starter Resonance Cell, the first Aether Tower no longer says it needs a crystal slot."
   ]
 };
