@@ -63,6 +63,22 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regroupUntil).toBeUndefined();
   });
 
+  // Six-player playtest 2026-12-31 (pt-warlord): two regiments won 20 of 21 fights over the open tiles in front of a camp
+  // and never attacked it: the second front wore one below 70, it left to rest, and the ground was lost again.
+  it("goes straight down its route and strikes a town from the first tile it holds beside it", () => {
+    const town = { x: FLAG.x + 3, y: FLAG.y };
+    const w = leaveHouse({
+      flag: march(3),
+      rival: (x, y) => (x === town.x && y === town.y ? { town: { type: "MARKET", populationTier: "TOWN" } } : { ownershipState: "FRONTIER" })
+    });
+    const strikes = () => w.runtime.exportState().activeLocks.some((lock) => lock.targetKey === `${town.x},${town.y}`);
+    until(w, strikes);
+    const beside = w.runtime.exportState().tiles.filter((t) => t.ownerId === "p1" && t.x > FLAG.x && Math.max(Math.abs(t.x - town.x), Math.abs(t.y - town.y)) === 1);
+    expect(beside).toHaveLength(1);
+    expect(w.attacks()).toBe(2); // nothing beside the route
+    expect(only(w).muster.regiments?.every((r) => r.size >= 70)).toBe(true);
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

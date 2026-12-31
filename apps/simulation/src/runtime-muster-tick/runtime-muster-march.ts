@@ -8,12 +8,12 @@ import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, isNewcomerProtected } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, isNewcomerProtected } from "@border-empires/shared";
 import { aiBattleCommit, emptyMarchWait, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { marchRegroups, reportMarchWait, reportSiegeWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
-import { chargeMarchStep, fundMarchClaim, returnMarchClaimFunds, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
+import { chargeMarchStep, fundMarchClaim, returnMarchClaimFunds, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, marchFightsAtOnce, siegeFrontsWanted, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
 
 /**
  * MARCH auto-fire: like ADVANCE, but instead of firing at the nearest
@@ -111,7 +111,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   }
 
   const inFlightLocks = locksSourcedFromMusterTile(input.locksByTile, originKey);
-  if (inFlightLocks.length >= MUSTER_MAX_CONCURRENT_ACTIONS) {
+  if (inFlightLocks.length >= marchFightsAtOnce(input, playerId, Boolean(options.target))) {
     // Verbatim resolvesAt, never Math.max(…, nowMs) — see the matching
     // comment in runtime-muster-tick.ts: re-clamping an overdue lock to nowMs
     // defeats syncMusterStatus's equality guard and persists a tile-delta
@@ -215,7 +215,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   const actor = input.players.get(playerId);
   const walkable = musterWalkFilter(musterTile, playerId, actor);
   // An enemy town/structure as the target: take tiles touching it until there
-  // are MARCH_SIEGE_ATTACK_VECTORS fronts, then focus on the target itself.
+  // are siegeFrontsWanted fronts, then focus on the target itself.
   const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor, input.nowMs) ? targetTile : undefined;
   const siegeVectors = siegeTarget ? countSiegeAttackVectors(siegeTarget, playerId, getTile) : 0;
   const spareMuster = marchSpareManpower(input, playerId, targetTile, musterTile.muster?.commitManpower, availableMuster);
@@ -376,9 +376,9 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   }
 
   // Siege focus (enemy town/structure target): widen the foothold around the
-  // target to MARCH_SIEGE_ATTACK_VECTORS tiles, then attack the target and
+  // target to siegeFrontsWanted tiles, then attack the target and
   // nothing else -- saving up for it rather than wandering off to expand.
-  const holdFoothold = siegeVectors >= MARCH_SIEGE_ATTACK_VECTORS || !bestRing;
+  const holdFoothold = siegeVectors >= siegeFrontsWanted(input, playerId) || !bestRing;
   if (siegeTarget && siegeAttack && holdFoothold) {
     if (siegeAttack.affordable && !siegeAttack.locked) {
       best = { from: siegeAttack.from, enemy: siegeTarget, score: scoreCandidate(simulationTileKey(siegeAttack.from.x, siegeAttack.from.y), siegeTarget) };
@@ -395,7 +395,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
       });
       return false;
     }
-  } else if (siegeTarget && bestRing && siegeVectors < MARCH_SIEGE_ATTACK_VECTORS) {
+  } else if (siegeTarget && bestRing && siegeVectors < siegeFrontsWanted(input, playerId)) {
     if (bestRing.attack) {
       best = { from: bestRing.from, enemy: bestRing.to, score: bestRing.score };
       bestExpand = undefined;

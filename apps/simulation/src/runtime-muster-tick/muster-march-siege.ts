@@ -1,4 +1,4 @@
-import { isNewcomerProtected } from "@border-empires/shared";
+import { MUSTER_MAX_CONCURRENT_ACTIONS, isNewcomerProtected } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
@@ -27,6 +27,14 @@ export const MARCH_ROUTE_CORRIDOR_SLACK = 3;
 export const MARCH_SIEGE_ATTACK_VECTORS = 2;
 
 /**
+ * A flag of regiments strikes from the first tile it holds beside the target. Every open hostile tile takes 15 off a
+ * regiment, so winning a second front wore one of two below 70: it left to rest, the Insurgents took the ground back,
+ * and the march won the same tiles for good without ever attacking the camp (six-player playtest 2026-12-31,
+ * pt-warlord: 20 of 21 fights won, one tile short).
+ */
+export const siegeFrontsWanted = (input: MusterTickInput, playerId: string): number => (regimentSizingActive(input, playerId) ? 1 : MARCH_SIEGE_ATTACK_VECTORS);
+
+/**
  * True when a march target is an enemy town or structure: something the
  * player picked to take, not just ground to cross. Those marches set up
  * attack vectors next to the target and then focus on capturing it.
@@ -41,6 +49,14 @@ export const isMarchSiegeTarget = (
   if ((actor && isAlliedOrTruced(actor, target.ownerId)) || isNewcomerProtected(target, nowMs)) return false;
   return Boolean(target.town || target.fort || target.observatory || target.siegeBattery || target.afc || target.economicStructure);
 };
+
+/**
+ * How many tiles a march fights at once. An army of regiments goes down its route one tile at a time: the tiles beside
+ * it cost 15 strength each too, and took a regiment from 100 to 25 in the 20 seconds before a town two tiles away.
+ * `approach`: an ADVANCE flag closing on a hostile, whose other fights count as well.
+ */
+export const marchFightsAtOnce = (input: MusterTickInput, playerId: string, approach: boolean): number =>
+  !approach && regimentSizingActive(input, playerId) ? 1 : MUSTER_MAX_CONCURRENT_ACTIONS;
 
 /** Tiles we own next to the target: each is a front an attack on it can launch from. */
 export const countSiegeAttackVectors = (

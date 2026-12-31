@@ -157,10 +157,10 @@ describe("a flag's Attack… sheet", () => {
     expect((open(), notes())).not.toContain("wears your regiments");
     document.body.innerHTML = "";
     open((state) => {
-      // Beside the route counts too: a march fights up to three tiles wide.
-      for (const [x, y] of [[2, 3], [1, 2], [2, 2]] as const) state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId: "them", ownershipState: "FRONTIER" } as Tile);
+      // A band across the way: an army fights only the tile its route crosses, none beside it.
+      for (const [x, y] of [0, 1, 2, 3, 4, 5].map((x) => [x, 2] as const)) state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId: "them", ownershipState: "FRONTIER" } as Tile);
     });
-    expect(notes()).toContain("Rival land on the way wears your regiments by up to 45");
+    expect(notes()).toContain("Rival land on the way wears your regiments by up to 15");
   });
 
   // Six-player playtest 2026-12-31 (pt-predator): "~6 min of marching" for a march that had hours to wait.
