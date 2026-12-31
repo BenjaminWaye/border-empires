@@ -18,6 +18,7 @@ import {
 import { afcEffectMultiplier } from "../client-afc-upgrades/client-afc-effect.js";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { plainEffectFigure, type EffectIcon } from "./client-hud-v2-build-effects.js";
+import { foodReachOn, foodReachText, isFoodReachType } from "../client-food-reach/client-food-reach.js";
 import { bestOpenPlot, siteGain } from "../client-building-site/client-building-site.js";
 import { arsenalShares, formatPercent } from "../client-weapons-factory-overview/client-weapons-factory-overview.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
@@ -188,6 +189,10 @@ export const plotBuildEffectText = (state: PlotState, tile: Tile, type: Buildabl
     const food = part(farmFood(state, tile, plots));
     return `+${food} food${food.includes(".") ? " · halves add up" : ""}`; // slots count whole, over all your plots
   }
+  if (isFoodReachType(type)) {
+    const [reach] = plots?.length && state.tiles && state.me !== undefined ? foodReachOn({ tiles: state.tiles, me: state.me }, type, plots.slice(0, 1)) : [];
+    return reach ? foodReachText(type, reach) : "";
+  }
   if (isWeaponsFactory(type)) {
     const { attack, defense } = armsGain(state, tile, type, count, plots);
     const figures = [`Empire attack ${formatPercent(attack)}`, `Empire defense ${formatPercent(defense)}`];
@@ -234,6 +239,11 @@ export const plotYields = (state: PlotState, pick: Pick<TownPlotPlacement, "town
   const town = state.tiles?.get(pick.townKey);
   const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
   if (!town?.town || !type) return [];
+  if (isFoodReachType(type)) {
+    const reach = state.tiles && state.me !== undefined ? foodReachOn({ tiles: state.tiles, me: state.me }, type, pick.candidates) : [];
+    const top = Math.max(0, ...reach.map(({ food }) => food));
+    return reach.map(({ key, food }) => ({ key, ...plotAt(key), icon: "food", value: food, text: part(food), best: food > 0 && food === top }));
+  }
   if (type !== "MANUFACTORY" && type !== "TRADE_NEXUS" && type !== "FARM_PLOT" && !isWeaponsFactory(type)) {
     const same = plainEffectFigure(pick.actionId as TileActionDef["id"]);
     return same ? pick.candidates.map((key) => ({ key, ...plotAt(key), icon: same.icon, value: 1, text: same.text, best: false })) : [];

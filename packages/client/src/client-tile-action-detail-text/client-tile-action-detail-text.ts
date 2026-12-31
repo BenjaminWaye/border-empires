@@ -22,7 +22,7 @@ import { manufactoryGoldProductionMultiplier, MANUFACTORY_FLAT_GOLD_BONUS_PER_MI
 import { converterStructureDetailText } from "../client-converter-menu.js";
 import { observatoryToggleDetailText } from "../client-observatory-toggle/client-observatory-toggle.js";
 import { economicStructureName } from "../client-map-display.js";
-import { HYDROWORKS_RADIUS } from "../client-structure-effects/client-structure-effects.js";
+import { HYDROWORKS_RADIUS } from "@border-empires/game-domain";
 import type { Tile } from "../client-types.js";
 
 const structureNameForTile = (tile: Tile): string | undefined => {
@@ -83,9 +83,6 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
     return `Linked towns boost each other's coin. +${TRADE_NEXUS_SHORE_COIN_PER_DAY} coin/day by water, more by Manufactories.`;
   }
   if (actionId === "build_hydroworks") {
-    // Hydroworks is not support-ring-only (structure-placement-metadata.json), so
-    // the copy must not say "support tile". Effect first, and placement worded so
-    // it still reads right on frontier tiles (" • garrisons this tile first").
     return `+${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots per Hydrogarden within ${HYDROWORKS_RADIUS} tiles.`;
   }
   if (actionId === "build_census_hall") {

@@ -401,8 +401,8 @@ a plan change before the phase that depends on it.
   `supportCurrent >= supportMax`, and planning runs in a worker, so "score from
   the cached index" needs a way to get the index there without a heavy
   recomputation (`docs/agents/ai-guardrails.md`).
-- **Placement UX.** `client-building-placement.ts` supports only Hydroworks,
-  Ore Refinery, Relay Beacon and AFC today, so the district placement flow is
+- **Placement UX.** `client-building-placement.ts` supports only
+  Relay Beacon and AFC today, so the district placement flow is
   new work, as are a `showOn` entry in `structure-placement-metadata.json` and
   ruleset awareness in `structureTileSurfaces`.
 

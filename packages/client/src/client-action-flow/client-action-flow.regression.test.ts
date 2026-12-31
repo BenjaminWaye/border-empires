@@ -2,7 +2,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import { processAutoBuilds } from "../client-structure-build-trigger/client-process-auto-builds.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const actionFlowSource = (): string =>
   readFileSync(fileURLToPath(new URL("../client-action-flow.ts", import.meta.url)), "utf8");
@@ -195,14 +195,8 @@ describe("client action flow regressions", () => {
     // tryDrainClaimContinuationBuildTail). Whichever command lost the race
     // got rejected with BUILD_INVALID "tile already has structure", even
     // though the structure was actually built successfully by the winner.
-    // The placement-overlay structure (HYDROWORKS) is the one
-    // exception -- those need the player to pick an exact adjacent tile via
-    // the placement overlay, so they still trigger locally. That exception is
-    // keyed off the shared structureRequiresClientPlacement predicate, which
-    // the server's claim-continuation tail reads too: it's the single source
-    // of truth for which side dispatches a queued build, so the two can't
-    // drift back into both firing (or neither).
-    expect(source).toContain("processAutoBuilds(state, triggerBuildForStructureType, { pushFeed })");
+    // The server fires every one now, Hydroworks included since it goes on town plots.
+    expect(source).toContain("processAutoBuilds(state, { pushFeed })");
     const state = createInitialState();
     state.me = "me";
     for (const [x, type] of [[1, "HYDROGARDEN"], [2, "HYDROWORKS"], [3, "MANUFACTORY"]] as const) {
@@ -210,12 +204,8 @@ describe("client action flow regressions", () => {
       state.tiles.set(key, { x, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
       state.autoBuildTargets.set(key, type);
     }
-    const trigger = vi.fn<(type: string) => void>();
-    processAutoBuilds(state, trigger);
-    expect(trigger.mock.calls.map(([type]) => type)).toEqual(["HYDROWORKS"]);
+    processAutoBuilds(state);
     expect(state.autoBuildTargets.size).toBe(0);
-    processAutoBuilds(state, trigger);
-    expect(trigger).toHaveBeenCalledTimes(1);
   });
 
   it("delegates settle_land on a non-adjacent-but-in-reach neutral tile into the waypoint machinery instead of a doomed direct claim", () => {

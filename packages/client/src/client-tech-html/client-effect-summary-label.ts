@@ -58,7 +58,7 @@ export const effectSummaryLabel = (key: string, value: unknown): string | null =
   if (key === "unlockSiegeTower" && value === true) return "Unlocks Siege Tower";
   if (key === "unlockThunderBastion" && value === true) return "Unlocks Thunder Bastion";
   if (key === "unlockDreadTower" && value === true) return "Unlocks Dread Tower";
-  if (key === "unlockHydroworksUpgrade" && value === true) return `Unlocks Hydroworks (every Hydrogarden within 10 tiles gains +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots)`;
+  if (key === "unlockHydroworksUpgrade" && value === true) return `Unlocks Hydroworks (every Hydrogarden within 20 tiles gains +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots)`;
   if (key === "unlockNeuralWorks" && value === true) return "Unlocks Neural Works";
   if (key === "unlockTerrainShaping" && value === true) return `Unlocks terrain works${FROM_TOWER}`;
   if (key === "unlockAncillaryFactory" && value === true) return "Unlocks Ancillary Factory";

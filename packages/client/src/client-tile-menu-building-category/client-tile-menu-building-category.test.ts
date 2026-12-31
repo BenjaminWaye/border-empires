@@ -54,11 +54,13 @@ describe("structureBuildingCategory", () => {
       "TITANIUM_WORKS",
       "AETHER_CONDENSER",
       "ANCILLARY_FACTORY",
-      "RESERVE_LATTICE"
+      "RESERVE_LATTICE",
+      "HYDROWORKS",
+      "MINISTRY_HALL"
     ]);
   });
 
   it("puts structures buildable on any owned settled tile in Infrastructure", () => {
-    expectCategory("infrastructure", ["RELAY_BEACON", "AMBARIC_TRANSFORMER", "HYDROWORKS", "MINISTRY_HALL"]);
+    expectCategory("infrastructure", ["RELAY_BEACON", "AMBARIC_TRANSFORMER"]);
   });
 });

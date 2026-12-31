@@ -1,4 +1,4 @@
-import { hydroworksSiteBoostsGardens, uncoveredHydrogardens } from "./build/hydroworks-placement.js";
+import { hydroworksInTownBoostsGardens, uncoveredHydrogardens } from "./build/hydroworks-placement.js";
 import { type FortVariant, isNetworkResource, RESOURCE_NETWORKS, SALVAGE_ARMS_BONUS_MAX, SALVAGE_ARMS_BONUS_PER_SITE, structureStacksPerTown } from "@border-empires/shared";
 import { hasAiBuildTech, hasAiTierTech } from "./ai-build-unlocks.js";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
@@ -28,7 +28,6 @@ import {
   townSupportStructureShowsOnTile
 } from "../town-support-lookup.js";
 import { fortTechWaived, structureManpowerCostForPlayer } from "../structure-manpower-cost/structure-manpower-cost.js";
-import { ECONOMIC_STRUCTURE_CATALOG, economicCatalogScore } from "./build/economic-structure-catalog.js";
 import { averageManufactoriesPerTown, pendingAmplifierTypes } from "./build/economic-synergy-scoring.js";
 import { townSupportCandidates } from "./build/town-support-candidates.js";
 import { chooseRefineryBuild } from "./build/refinery-build-planner.js";
@@ -255,14 +254,14 @@ export const chooseBestEconomicBuild = (
   ownedTiles: readonly StructurePlannerTile[],
   tilesByKey: TileLookup,
   candidateTiles: readonly StructurePlannerTile[] = ownedTiles,
-  // Optional: absent needVector just means the catalog's open_settled/
-  // town_support entries below never fire (their score would be
+  // Optional: absent needVector just means the catalog's
+  // entries below never fire (their score would be
   // unknowable), same as before this catalog existed — the original 5
   // hand-tuned types are unaffected either way.
   needVector?: NeedVector
 ): EconomicBuildChoice | undefined => {
   let best: EconomicBuildChoice | undefined;
-  // Lazy: only scanned once a Hydroworks site is actually being weighed.
+  // Lazy: only scanned once a Hydroworks is actually being weighed.
   let uncoveredGardens: ReturnType<typeof uncoveredHydrogardens> | undefined;
   const foodLow = foodCoverageLow(player);
   const counts = player.ownedStructureCounts ? EMPTY_OWNED_STRUCTURE_COUNTS : tallyOwnedStructures(player.id, ownedTiles);
@@ -276,6 +275,8 @@ export const chooseBestEconomicBuild = (
     pendingAmplifiers: pendingAmplifierTypes(player.townEconomy ?? []),
     economicFocus: player.economicFocus === true
   };
+  const hydroworksReachesGardenFrom = (town: StructurePlannerTile | undefined) => (): boolean =>
+    town !== undefined && hydroworksInTownBoostsGardens(town, (uncoveredGardens ??= uncoveredHydrogardens(player.id, ownedTiles)));
   // A town's best other support building (affordable, not a duplicate), for the refinery ring-scarcity rule.
   const competingTownSupportScore = (townKey: string, options: ReadonlyArray<{ type: EconomicStructureType; score: number }>): number => {
     const existing = economicStructureTypesForSupportedTown(tilesByKey, player.id, townKey);
@@ -322,24 +323,8 @@ export const chooseBestEconomicBuild = (
         // Computed once per tile, not per candidate type — see
         // economicStructureTypesForSupportedTown's docs in town-support-lookup.ts.
         existingSupportStructureTypes = economicStructureTypesForSupportedTown(tilesByKey, player.id, townKey);
-        candidates.push(...townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy }));
-      }
-    }
-    // Plain open land — no resource, not a town tile — is where the
-    // catalog's open_settled entries (HYDROWORKS/MINISTRY_HALL) get
-    // considered. Deliberately excluded from resource/town tiles above:
-    // HYDROGARDEN belongs on a farm tile more than Hydroworks does, and this
-    // keeps that tile's candidates to the single branch that already matched
-    // it rather than layering a second, unrelated evaluation on top.
-    if (needVector && !tile.resource && !tile.town) {
-      for (const entry of ECONOMIC_STRUCTURE_CATALOG) {
-        if (entry.placement !== "open_settled") continue;
-        if (entry.type === "HYDROWORKS") {
-          uncoveredGardens ??= uncoveredHydrogardens(player.id, ownedTiles);
-          if (!hydroworksSiteBoostsGardens(tile, uncoveredGardens)) continue;
-        }
-        const score = economicCatalogScore(entry, needVector);
-        if (score > 0) candidates.push({ type: entry.type, score });
+        candidates.push(...townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy,
+          hydroworksReachesGarden: hydroworksReachesGardenFrom(tile) }));
       }
     }
     for (const candidate of candidates) {
@@ -376,7 +361,7 @@ export const chooseBestEconomicBuild = (
     playerId: player.id, tilesByKey, candidateTiles, townKeys: player.townEconomy?.map((entry) => entry.townKey),
     slotSupply: player.slotSupplyByResource, slotDemand: player.slotDemandByResource, blockedActionKeys: player.blockedActionKeys,
     affordable: (type) => canAffordStructure(player, techSet, type, plannedOwnedStructureCount(player, counts, type)),
-    competingSupportScore: (townKey) => competingTownSupportScore(townKey, townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy }))
+    competingSupportScore: (townKey) => competingTownSupportScore(townKey, townSupportCandidates({ foodLow, needVector, town: townEconomyByKey?.get(townKey), synergy, hydroworksReachesGarden: hydroworksReachesGardenFrom(tilesByKey.get(townKey)) }))
   });
   return refinery && (!best || refinery.score > best.score) ? refinery : best;
 };

@@ -14,7 +14,7 @@ describe("client structure effects", () => {
       economicStructure: { ownerId: "me", type: "HYDROWORKS", status: "active" }
     });
 
-    expect(preview?.radius).toBe(10);
+    expect(preview?.radius).toBe(20);
     expect(preview?.lineDash).toEqual([10, 8]);
   });
 

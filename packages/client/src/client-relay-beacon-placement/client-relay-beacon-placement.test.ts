@@ -47,7 +47,7 @@ describe("Relay Beacon placement targets", () => {
     state.buildingPlacement = { active: true, structureType: "RELAY_BEACON", x: 3, y: 1 };
     expect(isRelayBeaconPlacementRetap(state, 3, 1)).toBe(true);
     expect(isRelayBeaconPlacementRetap(state, 4, 1)).toBe(false);
-    state.buildingPlacement = { active: true, structureType: "HYDROWORKS", x: 3, y: 1 };
+    state.buildingPlacement = { active: true, structureType: "AFC", x: 3, y: 1 };
     expect(isRelayBeaconPlacementRetap(state, 3, 1)).toBe(false);
   });
 });

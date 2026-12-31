@@ -16,6 +16,8 @@ export const townSupportCandidates = (args: {
   /** This town's entry in the planner's town-economy view, when exported. */
   town: TownEconomyEntry | undefined;
   synergy: SynergyContext;
+  /** Whether a Hydroworks in this town would reach a garden no other one does; asked only when FOOD is short. */
+  hydroworksReachesGarden: () => boolean;
 }): TownSupportCandidate[] => {
   const { foodLow, needVector, town } = args;
   // Hand-tuned food response, unchanged: a starving town produces no coin, so
@@ -34,7 +36,6 @@ export const townSupportCandidates = (args: {
   }
   if (needVector) {
     for (const entry of ECONOMIC_STRUCTURE_CATALOG) {
-      if (entry.placement !== "town_support") continue;
       // Synergy scoring owns these types whenever it has the town's data.
       if (town && SYNERGY_SCORED_TYPES.has(entry.type)) continue;
       // A deficit of exactly 0 means the need is already fully met —
@@ -42,7 +43,8 @@ export const townSupportCandidates = (args: {
       // chooseBestEconomicBuild's best-pick loop has no score>0 filter of its
       // own, so the catalog must not push a 0-score candidate.
       const score = economicCatalogScore(entry, needVector);
-      if (score > 0) candidates.push({ type: entry.type, score });
+      if (score <= 0 || (entry.type === "HYDROWORKS" && !args.hydroworksReachesGarden())) continue;
+      candidates.push({ type: entry.type, score });
     }
   }
   return candidates;

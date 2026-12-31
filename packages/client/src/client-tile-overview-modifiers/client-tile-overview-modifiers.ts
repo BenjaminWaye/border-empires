@@ -108,7 +108,7 @@ const FARM_RESOURCE_LABEL_OVERRIDES: Partial<Record<string, string>> = {
 // repeated as a "modifier".
 const REDUNDANT_STATIC_STAT_LABELS_BY_TYPE: Partial<Record<string, string>> = {
   HYDROGARDEN: "Farm food",
-  HYDROWORKS: "Hydrogarden food (10-tile radius)"
+  HYDROWORKS: "Hydrogarden food (20-tile radius)"
 };
 
 const economicStructureModifiersForTile = (tile: NonNullable<Tile["economicStructure"]>): TileOverviewModifier[] => {

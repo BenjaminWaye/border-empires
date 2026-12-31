@@ -9,7 +9,7 @@ import {
 } from "three";
 import { RELIC_RULES, relicCastRadius, OBSERVATORY_RANGE_MAX, WORLD_HEIGHT, WORLD_WIDTH, reachRadiusForKind, type ReachAnchorKind } from "@border-empires/shared";
 import { SKY_DOCK_BOMBARD_RADIUS } from "../client-constants.js";
-import { HYDROWORKS_RADIUS } from "../client-structure-effects/client-structure-effects.js";
+import { HYDROWORKS_RADIUS } from "@border-empires/game-domain";
 import { ownObservatoryRange } from "../client-observatory-rules/client-observatory-rules.js";
 import { reachAnchorKindForTile, selectedStructureReachHighlightTiles } from "../client-reach-overlay-structure-highlight/client-reach-overlay-structure-highlight.js";
 import {

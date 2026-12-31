@@ -10,6 +10,7 @@ static func run(check: Callable) -> void:
 	_rule(check)
 	_figures(check)
 	_weapons(check)
+	_reach(check)
 	_target(check)
 	_sweep(check)
 
@@ -72,12 +73,41 @@ static func _weapons(check: Callable) -> void:
 	check.call(is_equal_approx(site.strength(far, "UMBRITE_WEAPONS_FACTORY", {}), 1.5), "half more on hills")
 	session.world.hills[far] = 0
 	session.world.terrain[TownParityTest._at(12, 10)] = WorldData.TERRAIN_MOUNTAIN
-	check.call(site.figure("TITANIUM_WEAPONS_FACTORY", beside)["text"] == "+4.5%", "half more defense beside a mountain")
+	check.call(site.figure("TITANIUM_WEAPONS_FACTORY", beside)["text"] == "+4.5%", "half more defense beside a mountain: %s" % [site.figure("TITANIUM_WEAPONS_FACTORY", beside)])
 	session.world.terrain[TownParityTest._at(12, 10)] = WorldData.TERRAIN_LAND
 	var row := {TownParityTest._at(9, 9): "UMBRITE_WEAPONS_FACTORY", TownParityTest._at(10, 9): "TITANIUM_WEAPONS_FACTORY", TownParityTest._at(11, 9): "UMBRITE_WEAPONS_FACTORY", TownParityTest._at(10, 11): "UMBRITE_WEAPONS_FACTORY"}
 	check.call(is_equal_approx(site.strength(TownParityTest._at(10, 9), "TITANIUM_WEAPONS_FACTORY", row), 1.3) and is_equal_approx(site.strength(TownParityTest._at(10, 11), "UMBRITE_WEAPONS_FACTORY", row), 1.0), "15 % for each beside it, none for one across the town")
 	check.call(site.figure("ANCILLARY_DEPOT", far, "build_ancillary_depot")["text"] == "+600", "a Depot shows its manpower on every plot")
 	check.call(site.figure("CLEARING_HOUSE", far, "build_clearing_house").is_empty(), "one whose worth hangs on other buildings shows none")
+
+
+## Owner rule 2026-12-31: Hydroworks and Ministry Hall go on town plots, one each, and reach 20 tiles.
+static func _reach(check: Callable) -> void:
+	var west := TownParityTest._at(9, 10)
+	var east := TownParityTest._at(11, 10)
+	var session := _setup()
+	session.world.height = 120  # 40 tiles tall wraps round within 20
+	for layer: String in ["terrain", "biome", "region", "shade", "hills", "resource", "site_ground"]:
+		var bytes: PackedByteArray = session.world.get(layer)
+		bytes.resize(TownParityTest.W * 120)
+		session.world.set(layer, bytes)
+	session.player["techIds"] = (session.player["techIds"] as Array) + ["irrigation", "civil-service"]
+	for spot: Array in [[TownParityTest._at(11, 30), "HYDROGARDEN"], [TownParityTest._at(11, 31), "HYDROGARDEN_PLOT"]]:
+		session.tiles[spot[0]] = TownParityTest._mine(TownParityTest._works(spot[1]))
+		LiveTileBooks.take(session, spot[0], session.tiles[spot[0]], true)
+	var low := TownParityTest._at(10, 11)
+	var site := _site(session)
+	check.call(site.figure("HYDROWORKS", low)["text"] == "+4" and site.figure("HYDROWORKS", low)["line"] == "+4 food · 2 Hydrogardens in reach", "a Hydroworks gives 2 FOOD for each Hydrogarden within 20 tiles")
+	check.call(site.figure("HYDROWORKS", west)["text"] == "+2" and site.best("HYDROWORKS", [west, east, low]) == low, "the plot that reaches most is best")
+	check.call(BuildCatalog.rows_for_tile(session, TownParityTest._at(11, 30)).all(func(row: Dictionary) -> bool: return row["id"] != "build_hydroworks"), "not on land outside a town")
+	session.tiles[west] = TownParityTest._mine(TownParityTest._works("HYDROWORKS"))
+	LiveTileBooks.take(session, west, session.tiles[west], true)
+	var second: Array = BuildCatalog.rows_for_town(session, TOWN).filter(func(row: Dictionary) -> bool: return row["id"] == "build_hydroworks")
+	check.call(second.size() == 1 and second[0]["disabled"] and second[0]["reason"] == "Nearby town already has Hydroworks", "one Hydroworks a town: %s" % [second])
+	check.call(_site(session).figure("HYDROWORKS", low)["text"] == "+2", "a garden the first reaches is not counted again")
+	check.call(_site(session).figure("MINISTRY_HALL", low)["line"] == "No City or bigger in reach", "a Town saves no FOOD")
+	session.tiles[TOWN]["town"]["populationTier"] = "GREAT_CITY"
+	check.call(_site(session).figure("MINISTRY_HALL", low)["line"] == "+2 food · 1 town in reach", "a Great City needs 2 FOOD less")
 
 
 ## Regression 2026-12-31: Godot named the first plot itself, so the server never got to choose the best one.

@@ -11,6 +11,7 @@ const BEST := Color("f0c75e")
 const BEST_INK := Color("ffe9a8")
 const QUIET := Color("8a7a55")
 const FILL := Color(0x1a / 255.0, 0x16 / 255.0, 0x10 / 255.0, 0.9)
+const REACHED := Color("50dc6e")
 const PHONE := 640.0
 ## Screen distance between two plots below which only the figure shows, and below which only the best keep one.
 const TIGHT := 58.0
@@ -34,7 +35,7 @@ var _stale := false
 ## Starts the pick for `build` in `at`; false when it has no figure or there is no choice to make.
 static func begin(host: HudScreens, at: int, build: Dictionary) -> bool:
 	var type := String(build.get("structure", ""))
-	if host.game == null or not (BuildingSite.matters(type) or not BuildingSite.plain_figure(String(build.get("id", ""))).is_empty()):
+	if host.game == null or not (BuildingSite.matters(type) or FoodReach.handles(type) or not BuildingSite.plain_figure(String(build.get("id", ""))).is_empty()):
 		return false
 	var state := BuildCatalogState.new(host.session)
 	if not BuildingSite.new(state, at).known():
@@ -93,6 +94,12 @@ func _read() -> void:
 		return
 	_draw_pills()
 	_draw_bar()
+	game.orders.select.redraw()
+
+
+## The farms or towns the chosen plot would reach, washed green (orders_select_hub.gd redraw).
+func marks() -> Array:
+	return _figures.get(chosen, {}).get("reached", []).map(func(index: int) -> Array: return [index, REACHED, 0.42, 0.9, 1.0])
 
 
 func _process(_delta: float) -> void:
@@ -168,6 +175,7 @@ func tap(index: int) -> bool:
 		chosen = index
 		_draw_pills()
 		_draw_bar()
+		game.orders.select.redraw()
 	return true
 
 
@@ -175,7 +183,7 @@ func effect_text() -> String:
 	var figure: Dictionary = _figures.get(chosen, {})
 	if figure.is_empty():
 		return ""
-	if figure.has("same"):
+	if figure.has("line"):
 		return String(figure["line"])
 	if figure.has("arms"):
 		var parts := ["Empire attack +%s%%" % BuildingSite.part(figure["arms"]["attack"]), "Empire defense +%s%%" % BuildingSite.part(figure["arms"]["defense"])]
@@ -233,7 +241,7 @@ func confirm() -> void:
 	if BuildCatalog.send(screens.session, fresh) == "":
 		return
 	row = fresh
-	if String(row["structure"]) == "TRADE_NEXUS":  # one per town
+	if String(row["structure"]) == "TRADE_NEXUS" or FoodReach.handles(String(row["structure"])):  # one per town
 		stop()
 		return
 	built += 1
@@ -247,6 +255,7 @@ func stop(back := true) -> void:
 	if is_queued_for_deletion():
 		return
 	game.orders.select.plot_pick = null
+	game.orders.select.redraw()
 	queue_free()
 	if back:
 		HudScreenTown.show_town(screens, town)

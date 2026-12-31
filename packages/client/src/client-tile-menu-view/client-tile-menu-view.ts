@@ -353,7 +353,7 @@ export const menuOverviewForTile = (
     if (tile.economicStructure.status === "active") {
       const dormantLine = dormantStructureLineHtml(tile, "economicStructure", deps.dormantResourcesForTile?.(tile, "economicStructure"));
       if (dormantLine) pushLine(dormantLine);
-      const ownBonusLine = tile.ownerId === tile.economicStructure.ownerId ? weaponsFactoryOwnBonusLine(tile, tile.ownerId === deps.state.me ? afcEffectMultiplier(deps.state.domainIds, "factoryDefenseContributionMult") : 1, standingFactoryStrength(deps.state, tile)) : undefined;
+      const ownBonusLine = tile.ownerId === tile.economicStructure.ownerId ? weaponsFactoryOwnBonusLine(tile, tile.ownerId === deps.state.me ? afcEffectMultiplier(deps.state.domainIds, "factoryDefenseContributionMult") : 1, deps.state.tiles ? standingFactoryStrength({ me: deps.state.me, tiles: deps.state.tiles }, tile) : 1) : undefined;
       if (ownBonusLine) pushLine(ownBonusLine);
     }
   }

@@ -5,17 +5,18 @@ import { hasManifestBuildSite } from "./client-manifest-build-sites.js";
 const farm: Tile = { x: 10, y: 10, ownerId: "me", terrain: "LAND", ownershipState: "SETTLED", resource: "FARM" };
 
 describe("Manifest build sites", () => {
-  it("requires an active nearby Hydrogarden before recommending Hydroworks", () => {
+  it("requires a grown town with an unboosted Hydrogarden within 20 tiles before recommending Hydroworks", () => {
     const garden: Tile = { ...farm, economicStructure: { type: "HYDROGARDEN", ownerId: "me", status: "active" } };
-    const site = { ...farm, x: 20 };
+    const site: Tile = { x: 30, y: 10, ownerId: "me", terrain: "LAND", ownershipState: "SETTLED", town: { populationTier: "TOWN" } as NonNullable<Tile["town"]> };
     expect(hasManifestBuildSite("HYDROWORKS", [site])).toBe(false);
     expect(hasManifestBuildSite("HYDROWORKS", [site, garden])).toBe(true);
-    expect(hasManifestBuildSite("HYDROWORKS", [{ ...site, x: 21 }, garden])).toBe(false);
+    expect(hasManifestBuildSite("HYDROWORKS", [{ ...site, x: 31 }, garden])).toBe(false);
+    expect(hasManifestBuildSite("HYDROWORKS", [{ ...site, town: { populationTier: "SETTLEMENT" } as NonNullable<Tile["town"]> }, garden])).toBe(false);
   });
   it("does not recommend Hydroworks for gardens already boosted by another active Hydroworks", () => {
     const garden: Tile = { ...farm, economicStructure: { type: "HYDROGARDEN", ownerId: "me", status: "active" } };
     const existing: Tile = { ...farm, x: 9, economicStructure: { type: "HYDROWORKS", ownerId: "me", status: "active" } };
-    expect(hasManifestBuildSite("HYDROWORKS", [{ ...farm, x: 20 }, garden, existing])).toBe(false);
+    expect(hasManifestBuildSite("HYDROWORKS", [{ ...farm, x: 20, town: { populationTier: "TOWN" } as NonNullable<Tile["town"]> }, garden, existing])).toBe(false);
   });
   it("does not promise capped town buildings without verified support eligibility", () => {
     expect(hasManifestBuildSite("CENSUS_HALL", [{ ...farm, townPopulationTier: "CITY" }])).toBe(false);

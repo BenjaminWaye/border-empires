@@ -500,7 +500,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     hideTileActionMenu();
   };
 
-  const processAutoBuildTargets = (): void => processAutoBuilds(state, triggerBuildForStructureType, { pushFeed });
+  const processAutoBuildTargets = (): void => processAutoBuilds(state, { pushFeed });
 
   // Runtime loop's periodic tick: auto-settle targets and town ring garrisons (client-process-auto-settle-targets.ts).
   const processAutoSettleTargets = (): void => processAutoSettleTargetsForState(state, requestSettlement);

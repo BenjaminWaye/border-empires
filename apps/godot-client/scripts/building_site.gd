@@ -65,7 +65,7 @@ static func matters(type: String) -> bool:
 
 func suits(type: String, index: int) -> bool:
 	if type in WEAPONS:
-		return st.world.hills[index] == 1 or st.ring(index, 1).any(func(entry: Array) -> bool: return int(st.world.terrain[entry[0]]) == MOUNTAIN)
+		return st.world.hills[index] == 1 or _beside_mountain(index)
 	var bit := int(BITS.get(type, 0))
 	if known() and int(st.world.site_ground[index]) & bit != 0:
 		return true
@@ -74,6 +74,16 @@ func suits(type: String, index: int) -> bool:
 	if String(st.tile(index).get("resource", "")) in ORE:
 		return true
 	return st.ring(index, 1).any(func(entry: Array) -> bool: return String(st.tile(entry[0]).get("resource", "")) in ORE)
+
+
+## Read from the map itself: st.ring() lists only tiles the server has sent.
+func _beside_mountain(index: int) -> bool:
+	var at := st.xy(index)
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if int(st.world.terrain[st.at(at.x + dx, at.y + dy)]) == MOUNTAIN:
+				return true
+	return false
 
 
 func _neighbours(index: int, type: String, all: Dictionary) -> int:
@@ -127,8 +137,9 @@ func gain(type: String, index: int) -> Dictionary:
 func best(type: String, plots: Array) -> int:
 	var found := -1
 	var top := -INF
+	var reach := FoodReach.new(st, type) if FoodReach.handles(type) else null
 	for index: int in plots:
-		var worth := 0.0
+		var worth := float(reach.food(index)) if reach != null else 0.0
 		if matters(type):
 			for part_of: float in gain(type, index).values():
 				worth += part_of
@@ -177,6 +188,9 @@ func figure(type: String, index: int, action := "") -> Dictionary:
 		var arms := arms_gain(type, index)
 		var icon := "defense" if type == "TITANIUM_WEAPONS_FACTORY" else "attack"
 		return {"icon": icon, "value": arms[icon], "text": "+%s%%" % part(arms[icon]), "arms": arms}
+	if FoodReach.handles(type):
+		var reach := FoodReach.new(st, type)
+		return {"icon": "food", "value": float(reach.food(index)), "text": "+%d" % reach.food(index), "line": reach.line(index), "reached": reach.reached(index)}
 	if type == "FARM_PLOT":
 		var food := 1.0 + float(gain(type, index)["food"])
 		return {"icon": "food", "value": food, "text": "+%s" % part(food)}

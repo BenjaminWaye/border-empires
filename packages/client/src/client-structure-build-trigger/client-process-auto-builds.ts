@@ -1,4 +1,4 @@
-import { structureDisplayName, structureRequiresClientPlacement, structureSkipsSettledRequirement, type BuildableStructureType } from "@border-empires/shared";
+import { structureDisplayName, structureSkipsSettledRequirement, type BuildableStructureType } from "@border-empires/shared";
 import { queuedDevelopmentActionExists } from "../client-development-queue/client-development-queue.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -31,8 +31,8 @@ const looksOrphaned = (state: ClientState, targetKey: string, tile: Tile, struct
   !state.settleProgressByTile.has(targetKey) &&
   !queuedDevelopmentActionExists(state, targetKey, "SETTLE");
 
-// The server fires durable build continuations; client-placement structures still need a player-picked site.
-export const processAutoBuilds = (state: ClientState, trigger: (type: BuildableStructureType, tile: Tile) => void, deps: AutoBuildDeps = {}): void => {
+// The server fires every durable build continuation; this only clears what it took over, or what never started.
+export const processAutoBuilds = (state: ClientState, deps: AutoBuildDeps = {}): void => {
   const now = (deps.now ?? Date.now)();
   for (const targetKey of [...state.autoBuildOrphanedSince.keys()]) {
     if (!state.autoBuildTargets.has(targetKey)) state.autoBuildOrphanedSince.delete(targetKey);
@@ -53,6 +53,5 @@ export const processAutoBuilds = (state: ClientState, trigger: (type: BuildableS
     state.autoBuildOrphanedSince.delete(targetKey);
     if (!structureSkipsSettledRequirement(structureType) && tile.ownershipState !== "SETTLED") continue;
     state.autoBuildTargets.delete(targetKey);
-    if (structureRequiresClientPlacement(structureType)) trigger(structureType, tile);
   }
 };

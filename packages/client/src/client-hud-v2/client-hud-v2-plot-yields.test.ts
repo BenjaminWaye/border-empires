@@ -55,6 +55,14 @@ describe("figures over the plots while placing a building", () => {
     expect(seen(stateOf([...tiles, standing]), "build_umbrite_weapons_factory", [poor])[0]?.text).toBe("3.9%");
   });
 
+  it("shows the FOOD a Hydroworks would bring from each plot, the one reaching most as best", () => {
+    const garden = land(121, 100, { economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } });
+    const state = stateOf([town(100, 100), land(99, 100), land(101, 100), garden]);
+    const yields = plotYields(state, { townKey: "100,100", actionId: "build_hydroworks", candidates: ["99,100", "101,100"] });
+    expect(yields.map(({ icon, text, best }) => ({ icon, text, best }))).toEqual([{ icon: "food", text: "0", best: false }, { icon: "food", text: "2", best: true }]);
+    expect(plotBuildEffectText(state, state.tiles.get("100,100")!, "HYDROWORKS", 1, ["101,100"])).toBe("+2 food · 1 Hydrogarden in reach");
+  });
+
   it("shows a building that gives the same everywhere its own figure on every plot, with no best", () => {
     const hub = find((x, y) => [-1, 1].every((dx) => terrainAt(x + dx, y) === "LAND"));
     const candidates = [`${hub.x - 1},${hub.y}`, `${hub.x + 1},${hub.y}`];

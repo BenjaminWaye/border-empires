@@ -5,13 +5,14 @@ import { bestSitePlot, farmSiteBonus, siteGroundFor, townArsenalTotals, townSite
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { openTownPlots, plotBelongsToTown, plotRefusalFor, townRingTiles, type TownPlotState } from "../client-town-plot-targets/client-town-plot-targets.js";
+import { bestFoodReachPlot, isFoodReachType } from "../client-food-reach/client-food-reach.js";
 import type { Tile } from "../client-types.js";
 
 /** `ordered`: plots this kind of building was ordered on in the running pick, neighbours already though no tile shows them yet. */
-export type SiteState = Pick<ClientState, "tiles" | "me"> & { ordered?: readonly string[] | undefined };
+export type SiteState = Pick<ClientState, "me"> & { tiles: ReadonlyMap<string, Tile>; ordered?: readonly string[] | undefined };
 export type SiteGain = { manufactoryStrength: number; tradeNexusCoinPerDay: number; food: number; /** Weapons Factories in plain copies, by kind: one can lift the other. */ arsenal: ArsenalTotals; /** Manufactories still going up, in plain copies: the town's coin does not hold them yet. */ comingStrength: number };
 
-const resourceReader = (state: Pick<ClientState, "tiles">) => (x: number, y: number): string | undefined => state.tiles.get(`${x},${y}`)?.resource;
+const resourceReader = (state: { tiles: ReadonlyMap<string, Tile> }) => (x: number, y: number): string | undefined => state.tiles.get(`${x},${y}`)?.resource;
 
 const siteOf = (state: SiteState, tile: Tile): BuildingSite | undefined => {
   const structure = tile.economicStructure;
@@ -57,6 +58,7 @@ export const siteGain = (state: SiteState, town: Tile, type: BuildableStructureT
  * equal.
  */
 export const bestPlotFor = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly Tile[]): Tile | undefined => {
+  if (isFoodReachType(type)) return bestFoodReachPlot(state, type, plots);
   const sites = siteGroundFor(type) ? withOrdered(townSites(state, town), type, state.ordered) : [];
   return bestSitePlot(type, plots, sites, resourceReader(state));
 };
