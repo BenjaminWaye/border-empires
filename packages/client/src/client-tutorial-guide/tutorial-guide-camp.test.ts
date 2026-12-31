@@ -223,7 +223,7 @@ describe("First battle: the guide's last chapter", () => {
 describe("First battle with standing regiments", () => {
   const camp: GuideCamp = { ...noCamp, target: { x: 30, y: 10 }, sighted: true, landRoute: true };
   const flagTiles = [{ x: 11, y: 10 }];
-  const regiments = { onFlags: 0, coming: 0, waiting: false, flagTiles };
+  const regiments = { onFlags: 0, coming: 0, waiting: false, owned: 0, flagTiles };
   const flagUp = new Set([...beforeBattle(), "camp-scout", "contest-muster"]);
   const at = (overrides: Partial<GuideInput>, done = flagUp) => evaluateGuide(stepInput({ camp, musterUnlocked: true, ownsMusterFlag: true, regiments, ...overrides }), done);
   beforeEach(() => applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }));
@@ -247,7 +247,7 @@ describe("First battle with standing regiments", () => {
     const total = (): number => { const view = at({}); return view.kind === "step" ? view.totalCount : 0; };
     const on = total();
     resetClientRegiments();
-    expect(total()).toBe(on - 1);
+    expect(total()).toBe(on - 2); // the guard step and the flag's regiment
     expect(at({ regiments: undefined })).toMatchObject({ step: { id: "camp-odds" } });
   });
 

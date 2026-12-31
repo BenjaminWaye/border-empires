@@ -218,5 +218,6 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
 export const takeOverLegacyDashboard = (state: HudV2Deps["state"], openScreenId: string | null): ChronicleTab | undefined => {
   if (!state.activityDashboard.open) return undefined;
   state.activityDashboard.open = false;
-  return openScreenId ? undefined : chronicleTabForDashboardView(state.activityDashboard.activeView);
+  // A fallen House hears that first, with Redeploy: the Chronicle opened over it (playtest 2026-12-31, pt-grandparent).
+  return openScreenId || state.houseLandless === true ? undefined : chronicleTabForDashboardView(state.activityDashboard.activeView);
 };

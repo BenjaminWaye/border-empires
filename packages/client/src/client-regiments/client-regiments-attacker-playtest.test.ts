@@ -163,6 +163,12 @@ describe("a flag's Attack… sheet", () => {
     expect(notes()).toContain("Rival land on the way wears your regiments by up to 45");
   });
 
+  // Six-player playtest 2026-12-31 (pt-predator): "~6 min of marching" for a march that had hours to wait.
+  it("says when a march that waits for manpower lands", () => {
+    open((state) => Object.assign(state, { manpower: 4, manpowerCap: 5_000, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: 0, nextManpowerBatchAmountAt: Date.now() }));
+    expect(notes()).toMatch(/Stops on the way for manpower · reaches \(\d+, \d+\) in ~\d+ h/);
+  });
+
   // Six-player playtest 2026-12-29: nothing said a march cost more than the player had, or could ever have.
   it("says when the land on the way is out of reach, and still lets you send", () => {
     const { sendGameMessage } = open((state) => { state.manpower = 4; state.manpowerCap = 5; });

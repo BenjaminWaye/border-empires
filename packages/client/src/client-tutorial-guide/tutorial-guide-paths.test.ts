@@ -64,7 +64,8 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
 /** Everything before the choice done (Diplomacy still waits on a first contact). */
 const beforeChoice = (): Set<string> => {
   const at = GUIDE_STEPS.findIndex((s) => s.id === "turn-path");
-  return new Set(GUIDE_STEPS.slice(0, at).map((s) => s.id));
+  // Regiments are off here: their steps neither show nor count.
+  return new Set(GUIDE_STEPS.slice(0, at).filter((s) => !s.regimentsOnly).map((s) => s.id));
 };
 
 const growWith = (grow: Partial<GuideGrow>): Pick<GuideInput, "grow"> => ({ grow: () => ({ ...EMPTY_GUIDE_GROW, town, ...grow }) });
@@ -121,7 +122,7 @@ describe("the choice between the guide's two endings", () => {
 
 // Six-player playtest 2026-12-31, pt-oldphone: three regiments trained, a camp 9 steps away, and the guide never got to it.
 describe("First battle once a regiment is ready", () => {
-  const regiments = { onFlags: 0, coming: 0, waiting: true, flagTiles: [] };
+  const regiments = { onFlags: 0, coming: 0, waiting: true, owned: 1, flagTiles: [] };
   const early = new Set(["look-pan", "look-zoom", "look-explore", "foothold-take-town", "foothold-take-food"]);
   const notYet = { activityDashboardOpen: false, afcUpgradeInstalled: false, afcUpgradeReady: true };
 
@@ -151,6 +152,20 @@ describe("First battle once a regiment is ready", () => {
     const after = evaluateGuide(input({ camp: won, regiments: { ...regiments, onFlags: 1 }, ownsMusterFlag: true, attackLaunched: true, ...notYet }), picked);
     expect(after.kind === "step" && after.step.path).toBeUndefined();
     expect(after.kind === "step" && after.step.id).not.toBe("turn-finish");
+  });
+
+  // pt-grandparent, same round: she grew in peace, never trained one, and lost everything that night.
+  it("asks every player for a regiment to guard the town, before Diplomacy", () => {
+    const ids = GUIDE_STEPS.map((s) => s.id);
+    expect(ids.indexOf("build-guard")).toBe(ids.indexOf("diplomacy-truce") - 1);
+    const upToGuard = new Set(ids.slice(0, ids.indexOf("build-guard")));
+    const none = { ...regiments, waiting: false, owned: 0 };
+    expect(evaluateGuide(input({ regiments: none }), upToGuard)).toMatchObject({ step: { id: "build-guard" }, anchor: "trainRegiment", highlightTiles: [town] });
+    const trained = evaluateGuide(input({ regiments }), upToGuard);
+    expect(trained.kind === "step" && trained.newlyCompleted).toContain("build-guard");
+    resetClientRegiments();
+    const off = evaluateGuide(input(), upToGuard);
+    expect(off.kind === "step" && off.step.id).not.toBe("build-guard");
   });
 
   it("Grow your town picked early goes on with the usual steps", () => {

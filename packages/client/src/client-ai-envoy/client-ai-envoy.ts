@@ -83,7 +83,8 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
       renderHud();
     },
     // Also while a tile's sheet or a placement is open: an introduction took the taps meant for it (playtest 2026-12-30).
-    busy: () => busyOnMap(gameState, Date.now()) || mapSheetOpen(document) || fightResultShowing(Date.now()),
+    // Nor over "Your empire fell": the House that took it all wrote "War is terribly expensive" (playtest 2026-12-31).
+    busy: () => gameState.houseLandless === true || busyOnMap(gameState, Date.now()) || mapSheetOpen(document) || fightResultShowing(Date.now()),
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
       const sheet = document.getElementById("tile-action-menu");

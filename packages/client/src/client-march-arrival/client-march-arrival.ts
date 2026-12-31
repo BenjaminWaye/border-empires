@@ -8,11 +8,12 @@ import { marchRoutePath } from "../client-march-attack-actions/client-march-rout
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { marchClaimTiles } from "../client-march-attack-actions/client-march-claim-cost.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { marchManpowerWaitMs } from "./client-march-manpower-wait.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 type Point = { x: number; y: number };
-export type MarchArrivalState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges" | "manpower" | "expandPriceAnchors" | "expandDistanceCostMult">>;
+export type MarchArrivalState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges" | "manpower" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt" | "expandPriceAnchors" | "expandDistanceCostMult">>;
 
 /** Flags look for their next step once a second. */
 const NEXT_STEP_MS = 1_000;
@@ -56,8 +57,10 @@ export const aboutTimeText = (ms: number): string => {
 const CACHE_MS = 5_000;
 let cached = new Map<string, { at: number; ms: number | undefined; claims: number }>();
 
-/** Ends the time when the pool can't pay for the land on the way (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). It replaced the time at first, and then nobody could tell when the fight would be (the same round, Jay). */
+/** Ends the time when the pool can't pay for the land on the way, and when it could isn't known (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). It replaced the time at first, and then nobody could tell when the fight would be (the same round, Jay). */
 export const MARCH_SHORT_OF_MANPOWER = " or more";
+/** Ends a time that counts the wait for the refills that pay for the way. */
+export const MARCH_WAITS_FOR_MANPOWER = ", waiting for manpower";
 
 /** What the land still to claim on the way costs the pool; 0 while the prices are not known. */
 const claimsCost = (state: MarchArrivalState, flag: Point, target: Point): number => {
@@ -77,8 +80,10 @@ export const marchArrivalText = (state: MarchArrivalState, flag: Point & { regro
     cached.set(key, entry);
   }
   if (entry.ms === undefined) return "";
-  const about = aboutTimeText(entry.ms + Math.max(0, (flag.regroupUntil ?? 0) - nowMs));
-  return state.manpower !== undefined && entry.claims > state.manpower ? `${about}${MARCH_SHORT_OF_MANPOWER}` : about;
+  const wait = marchManpowerWaitMs(state, entry.claims, nowMs);
+  const about = aboutTimeText(entry.ms + Math.max(0, (flag.regroupUntil ?? 0) - nowMs) + (wait ?? 0));
+  if (wait === undefined) return `${about}${MARCH_SHORT_OF_MANPOWER}`;
+  return wait > 0 ? `${about}${MARCH_WAITS_FOR_MANPOWER}` : about;
 };
 
 type MarchingFlag = Point & { mode: string; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined; regroupUntil?: number | undefined };

@@ -29,12 +29,13 @@ import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideBattleReady, guideRunSteps,
 import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
+import { GUIDE_GUARD_STEP } from "./tutorial-guide-guard-step.js";
 import { GUIDE_CHARGES_STEP } from "./tutorial-guide-charges-step.js";
 import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "trainRegiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
 export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
@@ -247,6 +248,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
     highlight: buildFirstHighlight
   },
+  GUIDE_GUARD_STEP,
   {
     id: "diplomacy-truce",
     chapter: "diplomacy",
