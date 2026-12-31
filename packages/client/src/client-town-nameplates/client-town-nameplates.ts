@@ -9,6 +9,8 @@ import { formatPlatePopulation, STATUS_LABEL, townNameplateFor, type TownNamepla
 import { foodFixLabel, requestFoodFix } from "../client-food-fix/client-food-fix-store.js";
 import { forgetUnreadTownCapture, hasUnreadTownCapture, openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { regimentsAtHomeByTile } from "../client-regiments/client-regiments-at-home.js";
+import { PENNANT } from "../client-regiments/client-regiments-roster.js";
 import "./client-town-nameplates.css";
 
 interface NameplateTile { readonly wx: number; readonly wy: number; readonly wk: string; readonly px: number; readonly py: number; readonly vis: string; readonly t?: Tile | undefined }
@@ -75,6 +77,8 @@ const unfedFix = (plate: TownNameplate): string | undefined => {
 // An ungarrisoned town's tag becomes the button ("Not garrisoned ›"); any other town gets a sealed-report mark.
 // Not the fist: that badge means "recently captured: growth paused" (owner, 2026-12-06), and stays on its own.
 const CAPTURE_MARK_W = 24, CAPTURE_TAG_ARROW_W = 12, CAPTURE_MARK_RANK = 40;
+/** The pennant and the count of the regiments waiting in the town. */
+const REGIMENTS_W = 30;
 const CAPTURE_TITLE = "Capture report";
 const CAPTURE_REPORT_ICON = "/icons/simple/town-capture-report.svg";
 type CaptureMark = "tag" | "mark";
@@ -83,7 +87,7 @@ const captureMarkFor = (plate: TownNameplate, unreadCapture: boolean | undefined
 const plateWidth = (plate: TownNameplate, unreadCapture = false): number => {
   const fix = unfedFix(plate);
   const mark = captureMarkFor(plate, unreadCapture);
-  return (mark === "mark" ? CAPTURE_MARK_W : mark === "tag" ? CAPTURE_TAG_ARROW_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
+  return (mark === "mark" ? CAPTURE_MARK_W : mark === "tag" ? CAPTURE_TAG_ARROW_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) + (plate.regiments ? REGIMENTS_W : 0) +
     (plate.status === "ungarrisoned" ? UNGARRISONED_TAG_W : 0) + (plate.status === "unfed" ? UNFED_TAG_W : 0) + (fix ? FIX_PAD_W + (fix.length + 2) * FIX_CHAR_W : 0);
 };
 
@@ -136,6 +140,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const population = plate.population === undefined
     ? ""
     : `<span class="town-plate-pop"${plate.growth ? ` data-growth="${plate.growth}"` : ""}>${formatPlatePopulation(plate.population)}${growth}</span>`;
+  const regiments = plate.regiments ? `<span class="town-plate-regiments">${PENNANT}${plate.regiments}</span>` : "";
   const fix = unfedFix(plate);
   const tag = mark === "tag" ? `<button type="button" class="town-plate-tag town-plate-capture-tag" ${captureAttrs}>${UNGARRISONED_TAG} ›</button>`
     : plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
@@ -144,7 +149,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const captureMark = mark === "mark"
     ? `<button type="button" class="town-plate-badge town-plate-capture-mark" ${captureAttrs}><img src="${CAPTURE_REPORT_ICON}" alt="" draggable="false"></button>`
     : "";
-  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>${captureMark}`;
+  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${regiments}${tag}</span>${captureMark}`;
 };
 
 /** Screen-space town plates over either map renderer, fed the frame's visible tiles and real projection. */
@@ -191,6 +196,7 @@ export function createTownNameplates(
       const unruly = unrulyTownKeys(state.manpowerBreakdown?.biotaTowns);
       const garrisoning = garrisonPlannedTileKeys(state);
       const hasPlots = plotsToGarrison?.();
+      const regimentsAtHome = regimentsAtHomeByTile();
       const candidates: Placed[] = [];
       const marked = new Set((state.onboardingHighlightTiles ?? []).map((tile) => `${tile.x},${tile.y}`));
       const marks: Mark[] = [];
@@ -207,8 +213,10 @@ export function createTownNameplates(
           marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY - label.lift, halfWidth: label.halfWidth, halfHeight: label.halfHeight });
         }
         if (vis !== "visible") continue;
-        const plate = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);
-        if (!plate) continue;
+        const town = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);
+        if (!town) continue;
+        const waiting = town.own ? regimentsAtHome.get(wk) : undefined;
+        const plate = waiting ? { ...town, regiments: waiting } : town;
         const at = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
         // 3D: the tile's on-screen width comes from the camera (zoom alone doesn't say it);
         // 2D: it's the zoom. It sizes the plate.

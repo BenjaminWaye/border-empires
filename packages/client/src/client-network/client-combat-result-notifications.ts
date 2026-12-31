@@ -3,7 +3,7 @@ import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
-import { LOST_FIGHT_LABEL, showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { LOST_FIGHT_LABEL, showActionMarker, showWinMarker } from "../client-action-markers/client-action-markers.js";
 import { noteBattleEnd, takeFightOdds } from "../client-battle-banner/client-battle-banner.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
@@ -176,7 +176,7 @@ export const notifyCombatResult = (
         // comes second (the battle's report, as the server sends them) shows both.
         const battleLabel = recentBattleMarkerLabel(target.x, target.y);
         if (!battleLabel) noteBattleCoinWon(target.x, target.y, coinWonSuffix(msg));
-        showActionMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel, undefined, 0, isPrizeLabel(markerLabel));
+        showWinMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel, undefined, isPrizeLabel(markerLabel));
       }
     }
   }

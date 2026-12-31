@@ -98,7 +98,8 @@ describe("seedBarbarianTiles start-site patrols", () => {
       return distance >= BARBARIAN_START_SITE_PATROL_DISTANCE - 3 && distance <= BARBARIAN_START_SITE_PATROL_DISTANCE + 3;
     });
     expect(near.length).toBeGreaterThanOrEqual(1);
-    expect(near.some(([x, y]) => wrappedChebyshev(x, y, site.x, site.y) === BARBARIAN_START_SITE_PATROL_DISTANCE + 1)).toBe(true);
+    // The sea ring closes the site in, so the nearest ring the player can walk to is the one inside it.
+    expect(near.some(([x, y]) => wrappedChebyshev(x, y, site.x, site.y) === BARBARIAN_START_SITE_PATROL_DISTANCE - 1)).toBe(true);
   });
 
   it("never posts a patrol on a town, a dock, owned land, or close to another start site", () => {
@@ -147,6 +148,19 @@ describe("seedBarbarianTiles start-site patrols", () => {
     const patrol = [...tiles].map((tk) => parseKey(tk)).filter(([x, y]) => wrappedChebyshev(x, y, site.x, site.y) <= 25);
     expect(patrol).toHaveLength(1);
     expect(wrappedChebyshev(patrol[0]![0], patrol[0]![1], site.x, site.y)).toBe(DISTANCE + 1);
+  });
+
+  // Six-player playtest 2026-12-31 (pt-oldphone): the camp 13 tiles off was on the same landmass, 166 steps round a bay.
+  it("posts the patrol where the player can walk, not behind mountains on the same landmass", () => {
+    const site = { x: 100, y: 100 };
+    // A ridge right round the world cuts the west off; the way east is open.
+    const terrainAt = (x: number, y: number): string => (x === 95 || x === 400 ? "MOUNTAIN" : x > 100 + DISTANCE - 2 && x <= 100 + DISTANCE && Math.abs(y - 100) <= DISTANCE ? "SEA" : "LAND");
+    for (const worldSeed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const tiles = seedBarbarianTiles(baseInput({ startSites: [site], terrainAt, worldSeed }));
+      const [x] = parseKey([...tiles][0]!);
+      expect(x).toBeGreaterThan(95);
+      expect(x).toBeLessThan(400);
+    }
   });
 
   it("gives a site on a small island a patrol on the nearest other land, out to 60 tiles", () => {

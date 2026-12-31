@@ -7,6 +7,7 @@ let threeActive = false;
 vi.mock("../client-renderer-mode.js", () => ({ isTrue3DRendererActive: () => threeActive }));
 const showCaptureCard = vi.hoisted(() => vi.fn());
 vi.mock("../client-town-capture/client-town-capture.js", () => ({ showTownCaptureOverlay: showCaptureCard }));
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 const { createTownNameplates, markerLabelBox, placeNameplates } = await import("./client-town-nameplates.js");
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { setFoodFixLabel, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
@@ -30,6 +31,23 @@ const at = (t: Tile, px: number, py: number) => ({ wx: t.x, wy: t.y, wk: `${t.x}
 const project = () => ({ sx: 0, sy: 0 });
 
 describe("createTownNameplates (2D path)", () => {
+  // Six-player playtest 2026-12-31: a trained regiment was nowhere to be seen on the map.
+  it("counts the regiments waiting in your town, not the ones training or away", () => {
+    const { host, plates } = mount();
+    const regiment = (id: string, homeX: number, status: string) => ({ id, homeX, homeY: 0, size: 100, status });
+    applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 0, regiments: [regiment("a", 1, "STATIONED"), regiment("b", 1, "STATIONED"), regiment("c", 1, "TRAINING"), regiment("d", 5, "MARCHING")] }, 0);
+    for (const three of [false, true]) {
+      threeActive = three;
+      plates.render([at(townTile(1), 100, 200), at(townTile(5), 500, 200)], { size: 40, project: (x: number) => ({ sx: 100 * x, sy: 200 }) });
+      const counts = Array.from(host.querySelectorAll<HTMLElement>(".town-plate"), (el) => [el.dataset.townPlateKey, el.querySelector(".town-plate-regiments")?.textContent]);
+      expect(counts).toEqual([["1,0", "2"], ["5,0", undefined]]);
+    }
+    threeActive = false;
+    resetClientRegiments();
+    plates.render([at(townTile(1), 100, 200)], { size: 40, project });
+    expect(host.querySelector(".town-plate-regiments")).toBeNull();
+  });
+
   it("draws a named plate with the struck-through food icon over an unfed own town", () => {
     const { host, plates } = mount();
     const unfed = townTile(1, { isFed: false, goldPerMinute: 0, populationGrowthPerMinute: 0 });

@@ -52,6 +52,11 @@ export type ScoutCampLeadInput = {
   readonly isExplored: ScoutExploredLookup;
   readonly worldWidth: number;
   readonly worldHeight: number;
+  /**
+   * True when the player could march to the camp. An explored camp they can't reach is no first battle, so it doesn't
+   * end the leads: one seen across water left a player with none for good (six-player playtest 2026-12-31, pt-oldphone).
+   */
+  readonly canMarchTo?: ((camp: Point) => boolean) | undefined;
 };
 
 const wrappedChebyshev = (ax: number, ay: number, bx: number, by: number, width: number, height: number): number => {
@@ -83,7 +88,10 @@ export const findScoutCampLeadCandidates = (input: ScoutCampLeadInput): Array<{ 
     let d = Infinity;
     for (const origin of input.origins) d = Math.min(d, wrappedChebyshev(origin.x, origin.y, tile.x, tile.y, input.worldWidth, input.worldHeight));
     if (d > SCOUT_CAMP_LEAD_SEARCH_RADIUS) continue;
-    if (input.isExplored(input.playerId, tile.x, tile.y)) return [];
+    if (input.isExplored(input.playerId, tile.x, tile.y)) {
+      if (input.canMarchTo?.({ x: tile.x, y: tile.y }) === false) continue;
+      return [];
+    }
     near.push({ x: tile.x, y: tile.y, d, key });
   }
   return near.sort((a, b) => a.d - b.d || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(({ x, y }) => ({ x, y }));
@@ -202,7 +210,7 @@ export type ScoutCampLeadFlightsGauge = ScoutCampLeadsGauge & {
   campLeadsSkippedBlocked: number;
   /** Guided flights refused at launch because a border now blocks that camp's route: no charge, the guide picks another. */
   campLeadFlightsRefusedBlocked: number;
-  /** Camps passed over (for a farther one) because no land route leads there. */
+  /** Camps passed over because no land route leads there. */
   campLeadsSkippedNoLandRoute: number;
   /** Free guided flights that landed without reaching the camp (a border met on the way, or recalled): no look. */
   campLeadFlightsUnarrived: number;
@@ -247,7 +255,7 @@ export const createScoutCampLeadFlights = (deps: ScoutCampLeadFlightsDeps): Scou
       if (tile?.afc?.status === "active") origins.push({ x: tile.x, y: tile.y });
     }
     if (origins.length === 0) return [];
-    return findScoutCampLeadCandidates({ playerId, origins, campKeys: deps.liveCampKeys(), tiles: deps.tiles(), isExplored: deps.isExplored, worldWidth: deps.worldWidth, worldHeight: deps.worldHeight });
+    return findScoutCampLeadCandidates({ playerId, origins, campKeys: deps.liveCampKeys(), tiles: deps.tiles(), isExplored: deps.isExplored, worldWidth: deps.worldWidth, worldHeight: deps.worldHeight, canMarchTo: (camp) => landRoute(playerId, camp) });
   };
 
   // From the AFC nearest the camp, as the client lays the route (client-scout-drone-plan.ts scoutLaunchAfc).
@@ -282,12 +290,11 @@ export const createScoutCampLeadFlights = (deps: ScoutCampLeadFlightsDeps): Scou
   };
 
   /**
-   * The nearest candidate the guided route reaches and the player could also march to by land; failing that, the
-   * nearest the drone reaches (the guide's march steps then wait, saying there is no land route yet). None (the
-   * guide's step waits) when the drone reaches none.
+   * The nearest candidate the guided route reaches and the player could also march to by land. None (the guide's step
+   * waits) when there is none: a camp across water was the fallback once, and the first battle it promised never came
+   * (six-player playtest 2026-12-31, pt-oldphone).
    */
   const campLeadFor = (playerId: string): Point | undefined => {
-    let flyOnly: Point | undefined;
     for (const camp of candidatesFor(playerId)) {
       if (!reachable(playerId, camp)) {
         skippedBlocked += 1;
@@ -295,9 +302,8 @@ export const createScoutCampLeadFlights = (deps: ScoutCampLeadFlightsDeps): Scou
       }
       if (landRoute(playerId, camp)) return camp;
       skippedNoLandRoute += 1;
-      flyOnly ??= camp;
     }
-    return flyOnly;
+    return undefined;
   };
 
   return {
@@ -305,6 +311,8 @@ export const createScoutCampLeadFlights = (deps: ScoutCampLeadFlightsDeps): Scou
     guidedFlight: (playerId, stops) => {
       for (const camp of candidatesFor(playerId)) {
         const launch = reachable(playerId, camp);
+        // Never the lead (campLeadFor), so a flight to the camp behind it is still the guide's, and free.
+        if (launch && !landRoute(playerId, camp)) continue;
         if (launch) {
           if (isScoutCampLeadFlight(stops, camp, launch, deps.worldWidth, deps.worldHeight)) return { lead: camp, launch };
           // Only the lead (the nearest reachable camp) flies free.
