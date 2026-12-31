@@ -42,9 +42,15 @@ export const siteGain = (state: SiteState, town: Tile, type: BuildableStructureT
   };
 };
 
-/** The plot where `type` gives most, the server's own choice for a build on the town itself; the first when all are equal. */
-export const bestPlotFor = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly Tile[]): Tile | undefined =>
-  bestSitePlot(type, plots, siteGroundFor(type) ? townSites(state, town) : [], resourceReader(state));
+/**
+ * The plot where `type` gives most, the server's own choice for a build on the town itself; the first when all are
+ * equal. `justOrdered`: the plot one was ordered on a moment ago, a neighbour already though no tile shows it yet.
+ */
+export const bestPlotFor = (state: SiteState, town: Tile, type: BuildableStructureType, plots: readonly Tile[], justOrdered?: string): Tile | undefined => {
+  const sites = siteGroundFor(type) ? townSites(state, town) : [];
+  const ordered = justOrdered && !sites.some((site) => `${site.x},${site.y}` === justOrdered) ? [keySite(justOrdered, type)] : [];
+  return bestSitePlot(type, plots, [...sites, ...ordered], resourceReader(state));
+};
 
 /** The key of the open plot where `type` gives most. */
 export const bestOpenPlot = (state: TownPlotState, town: Tile, type: BuildableStructureType): string | undefined => {
