@@ -18,6 +18,6 @@ it("names the Manifest that can be commissioned now, and how many are left", () 
 // Regression (fast playtest run 12, pt-oldphone): the gold button opened a locked page.
 it("points the town's biota button at that Manifest, not the locked one", () => {
   const fix = (techIds: string[]) => biotaFix(biotaSteps({ me: "me", tiles: [], techIds, techs: catalog, otherTownsSlots: 0, from: { x: 0, y: 0 } }));
-  expect(fix([])).toMatchObject({ label: "Research Reserve Custody (1 of 3)", attrs: 'data-view-tech="reserve"' });
+  expect(fix([])).toMatchObject({ label: "Research 1 of 3: Reserve Custody", attrs: 'data-view-tech="reserve"' });
   expect(fix(["reserve", "corps"])).toMatchObject({ label: "Research Census Office", attrs: `data-view-tech="${CENSUS}"` });
 });

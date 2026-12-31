@@ -13,6 +13,7 @@ export const BUILDING_GROUND_ENTRY: ClientChangelogEntry = {
     "While you place one of these, the coin or food it would give hovers over every open plot, with the best in gold.",
     "Buildings that already stand get the same bonuses.",
     "Once you have Augury Office, its Manifest card takes you straight to the Aether Tower that can use Survey Sweep.",
-    "With the Starter Resonance Cell, the first Aether Tower no longer says it needs a crystal slot."
+    "With the Starter Resonance Cell, the first Aether Tower no longer says it needs a crystal slot.",
+    "When a town's biota needs more than one Manifest, its button now starts with the step, such as 1 of 2."
   ]
 };
