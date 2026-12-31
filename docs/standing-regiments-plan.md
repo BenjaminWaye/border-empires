@@ -338,6 +338,36 @@ whether regiments standing in a fort should cost no gold: "Yes, forts pay".
 - Code: `packages/shared/src/regiments/regiment-coin-upkeep.ts` (the rule),
   `apps/simulation/src/regiments/regiment-coin-upkeep-runtime.ts`.
 
+### Planning a war (built 2026-12-31)
+
+Owner 2026-12-31: "it should be fun to play with regiments: consider training
+and placing and strategizing, logistics and planning, its own little mini
+game". No new unit types. Four parts, rules in shared
+`regiments/regiment-tactics.ts`:
+
+- **Placing: the flank.** Another flag of the attacker with at least one
+  regiment on it, within 3 tiles of the target and at least a right angle
+  round it from the launch tile, multiplies the attack by 1.25. The flag
+  nearest the launch tile counts as the attacking one, so two flags side by
+  side give nothing. It counts for battles and camps. The flanking regiments
+  take no losses.
+- **Training: ranks.** A regiment counts the battles it won, attacking (camps
+  included) or defending. 3 wins: Veteran, its soldiers count ×1.1; 8: Elite,
+  ×1.2. A mixed army gets the average by strength. A camp's single roll takes
+  no notice of rank. A destroyed regiment starts again at 0. Each regiment has
+  a number (`no`), never reused while a higher one stands.
+- **Supply.** The rule is unchanged (a flag heals inside the House's reach);
+  the Regiments page, the flag and the March sheet now say it.
+- **Rivals with armies.** AI Houses keep a home guard and two regiments per
+  flag (§11), and the tile panel counts a rival's regiments.
+
+The sim (`regiment-tactics-runtime.ts`) and the attack preview
+(`attack-preview-regiment-battle.ts`) read the same rules, so the odds shown
+are the odds fought. Win chance measured 2026-12-31, equal techs: one regiment
+per defender at a plain garrison 43% → 76% with a flank; 2:1 against a full
+fort 19% → 28%, with Elite regiments as well about half. The Godot client does
+not show flanks, ranks or supply yet.
+
 ## 1. Problem
 
 The owner's idea, 2026-12-22: "That would allow players to prepare for war
@@ -773,6 +803,12 @@ What this shows:
   (`ai-build-manpower-floor.ts`), as AI flags do.
 - Phase 2: the AI trains a balanced mix, and counters when it sees an enemy
   column's types.
+
+Home guard (2026-12-31): six-player playtest round 7 found no regiment in any
+of 20 AI Houses, because one was only trained within 4 tiles of a hostile
+border. Each AI House now keeps one regiment per home, and two more while it
+borders a rival, trained at its emptiest home; a flag with fewer than two
+regiments asks for more. The reserve rules are unchanged.
 
 ## 12. Lore
 

@@ -18,6 +18,8 @@ import type { DomainPlayer, DomainTileState, FrontierCommandType } from "@border
 import { regimentSizedManualAttack, type RegimentManualAttackDeps } from "./regiment-manual-attack.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import {
+  nextRegimentNumber,
+  withBattleWon,
   REGIMENTS_MESSAGE_TYPE,
   REGIMENT_BATTLE_REPORTS_KEPT,
   REGIMENT_PLAYER_MAX,
@@ -161,14 +163,14 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
    * A battle's losses for defending regiments that have since joined one of the House's flags (it was rolled at
    * launch, so a defender could otherwise pull a regiment out and dodge them; review 2026-12-25).
    */
-  const applyLossesOnFlags = (defender: DomainPlayer, losses: Readonly<Record<string, number>>, commandId: string): number => {
+  const applyLossesOnFlags = (defender: DomainPlayer, losses: Readonly<Record<string, number>>, won: ReadonlySet<string>, commandId: string): number => {
     let lost = 0;
     for (const key of deps.flagTileKeys(defender.id)) {
       const tile = deps.tiles().get(key);
       const muster = tile?.muster;
-      if (!tile || muster?.ownerId !== defender.id || !muster.regiments?.some((r) => (losses[r.id] ?? 0) > 0)) continue;
+      if (!tile || muster?.ownerId !== defender.id || !muster.regiments?.some((r) => (losses[r.id] ?? 0) > 0 || won.has(r.id))) continue;
       let taken = 0;
-      const regiments = muster.regiments.flatMap((regiment) => {
+      const regiments = withBattleWon(muster.regiments, won).flatMap((regiment) => {
         const loss = Math.min(regiment.size, losses[regiment.id] ?? 0);
         taken += loss;
         const size = Math.round((regiment.size - loss) * 10) / 10;
@@ -264,6 +266,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       size: REGIMENT_SIZE,
       status: "TRAINING",
       readyAt: regimentQueueEnd(here, now) + REGIMENT_TRAIN_MS,
+      no: nextRegimentNumber([...(actor.regiments ?? []), ...onFlags]),
       ...forFlagFields(actor.id, forFlag)
     };
     actor.regiments = [...(actor.regiments ?? []), regiment];
@@ -321,7 +324,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const amount = muster.amount + regiment.size;
     // Raise the flag's cap to hold the regiment, as committing manpower to it does, so the client shows the full amount.
     const { capLevel: _old, ...rest } = muster;
-    const regiments = [...(muster.regiments ?? []), { id: regiment.id, homeX: regiment.homeX, homeY: regiment.homeY, size: regiment.size }];
+    const regiments = [...(muster.regiments ?? []), { id: regiment.id, homeX: regiment.homeX, homeY: regiment.homeY, size: regiment.size, ...(regiment.wins ? { wins: regiment.wins } : {}), ...(regiment.no ? { no: regiment.no } : {}) }];
     const updated: DomainTileState = { ...tile, muster: { ...rest, amount, regiments, updatedAt: deps.now(), ...fittedCapLevelField(deps.playerManpowerCap(player), muster.capLevel, amount) } };
     const commandId = `regiment-arrive:${regiment.id}`;
     deps.replaceTileState(key, updated, commandId);
@@ -429,24 +432,30 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       if (!deps.enabled) return;
       const defender = deps.players().get(defenderId);
       let regimentsLost = 0;
+      // Regiments that held their ground count a won battle too (shared regiment-tactics.ts).
+      const held = new Set(attackerWon ? [] : battle.regimentIds);
       if (defender?.regiments) {
         const kept: RegimentState[] = [];
         for (const regiment of defender.regiments) {
           const loss = battle.regimentLosses[regiment.id] ?? 0;
           if (loss > 0) regiment.size = Math.round((regiment.size - loss) * 10) / 10;
           if (regiment.size >= 1) {
+            if (held.has(regiment.id)) regiment.wins = (regiment.wins ?? 0) + 1;
             kept.push(regiment);
             continue;
           }
           regimentsLost += 1;
           // A player's regiment that fell guarding its home fills up again there, for what training one costs, so a
           // fort isn't emptied while they are away (owner 2026-12-28). AI Houses train theirs (their own planner).
-          if (defender.isAi === false && regiment.status === "STATIONED") kept.push({ ...regiment, size: 0 });
+          if (defender.isAi === false && regiment.status === "STATIONED") {
+            const { wins: _lost, ...recruits } = regiment;
+            kept.push({ ...recruits, size: 0 });
+          }
         }
         if (kept.length > 0) defender.regiments = kept;
         else delete defender.regiments;
       }
-      if (defender) regimentsLost += applyLossesOnFlags(defender, battle.regimentLosses, `regiment-battle:${x},${y}:${at}`);
+      if (defender) regimentsLost += applyLossesOnFlags(defender, battle.regimentLosses, held, `regiment-battle:${x},${y}:${at}`);
       if (defender) noteAwayRegimentsLost(defender, regimentsLost, at);
       const defenderLoss = Math.round((battle.militiaLoss + Object.values(battle.regimentLosses).reduce((sum, loss) => sum + loss, 0)) * 10) / 10;
       const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length, why: battle.why };

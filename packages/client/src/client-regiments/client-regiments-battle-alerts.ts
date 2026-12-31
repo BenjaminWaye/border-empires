@@ -117,6 +117,7 @@ const markBattle = (battle: RegimentBattleReport, nowMs: number): void => {
     noteBattleEnd({
       x: battle.x, y: battle.y, end: !attacking ? "held" : battle.won ? "won" : "lost", place: "", coin: 0,
       loss: attacking ? battle.attackerLoss : battle.defenderLoss,
+      theirs: attacking ? battle.defenderLoss : battle.attackerLoss,
       ...(battle.why ? { odds: attacking ? battle.why.winChance : 1 - battle.why.winChance } : {})
     }, nowMs);
   }

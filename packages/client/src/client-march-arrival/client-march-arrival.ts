@@ -45,6 +45,12 @@ export const marchArrivalMs = (state: MarchArrivalState, flag: Point, target: Po
   return path && path.length > 0 ? marchPathMs(path, state.me, (x, y) => state.tiles.get(`${x},${y}`)) : undefined;
 };
 
+/** The tile the march's last fight is launched from: the one before the target on its way. */
+export const marchLaunchTile = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): Point | undefined => {
+  const path = marchRoutePath({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, flag, target, nowMs);
+  return path?.length ? path[path.length - 2] ?? flag : undefined;
+};
+
 /** "~40s", "~4 min", "~1 h 10 min": rounded, since fights on the way can be lost and tried again. */
 export const aboutTimeText = (ms: number): string => {
   const seconds = Math.max(5, Math.round(ms / 5_000) * 5);

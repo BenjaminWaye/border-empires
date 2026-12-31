@@ -18,7 +18,7 @@
 // Cost: each player's few flags once a second; the search for a home (all its tiles) runs only for a flag that is
 // short with the pool able to pay, and not again for NO_HOME_RETRY_MS once none was found.
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_STALE_MS, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentQueueEnd, regimentsAtTown, type FlagRegiment, type MusterState, type RegimentState } from "@border-empires/shared";
+import { nextRegimentNumber, MUSTER_STALE_MS, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentQueueEnd, regimentsAtTown, type FlagRegiment, type MusterState, type RegimentState } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { noteAwayFlagDraw } from "../welcome-back/welcome-back-ledger.js";
 import { takeRegimentOffFlag } from "./flag-regiments-home.js";
@@ -111,7 +111,7 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       noteAwayFlagDraw(player, REGIMENT_SIZE, nowMs);
       player.regiments = [...regiments, {
         id: `rs-${nowMs.toString(36)}-${regiments.length}`, homeX: room.x, homeY: room.y, size: REGIMENT_SIZE, status: "TRAINING",
-        readyAt: regimentQueueEnd(regimentsAtTown(regiments, room.x, room.y), nowMs) + REGIMENT_TRAIN_MS, forFlagX: x, forFlagY: y
+        readyAt: regimentQueueEnd(regimentsAtTown(regiments, room.x, room.y), nowMs) + REGIMENT_TRAIN_MS, no: nextRegimentNumber([...regiments, ...onFlags]), forFlagX: x, forFlagY: y
       }];
       outcomes.trained += 1;
       return true;

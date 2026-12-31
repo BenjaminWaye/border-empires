@@ -13,6 +13,8 @@ export const sendFlagRegimentsHome = (player: DomainPlayer, regiments: readonly 
     homeX: regiment.homeX,
     homeY: regiment.homeY,
     size: regiment.size,
+    ...(regiment.wins ? { wins: regiment.wins } : {}),
+    ...(regiment.no ? { no: regiment.no } : {}),
     status: "MARCHING" as const,
     targetX: regiment.homeX,
     targetY: regiment.homeY,

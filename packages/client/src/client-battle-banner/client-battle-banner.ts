@@ -24,6 +24,8 @@ export type BannerBattle = {
   place: string;
   /** Strength the player's side lost. */
   loss: number;
+  /** Strength the other side lost, once the battle's report says. */
+  theirs?: number | undefined;
   coin: number;
   /** The player's own chance before the dice. */
   odds?: number | undefined;
@@ -51,6 +53,13 @@ export const takeFightOdds = (target: { x: number; y: number }): number | undefi
 
 let battles: Array<BannerBattle & { at: number }> = [];
 let shownFrom: number | undefined;
+let rankUps: string[] = [];
+const MAX_RANK_UPS = 3;
+
+/** "3rd Regiment is now Veteran": goes on the banner of the battle that did it. */
+export const noteRankUp = (text: string): void => {
+  rankUps = [...rankUps, text].slice(-MAX_RANK_UPS);
+};
 
 /** Adds a battle's end, or fills in one already there: the fight's result and the battle's report come separately. */
 export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void => {
@@ -59,6 +68,7 @@ export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void =>
     known.place = known.place || battle.place;
     known.loss = Math.max(known.loss, battle.loss);
     known.coin = Math.max(known.coin, battle.coin);
+    known.theirs = known.theirs ?? battle.theirs;
     known.odds = known.odds ?? battle.odds;
     return;
   }
@@ -68,6 +78,7 @@ export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void =>
 
 export const dismissBattleBanner = (): void => {
   battles = [];
+  rankUps = [];
   shownFrom = undefined;
 };
 
@@ -81,12 +92,13 @@ const oddsText = (battle: BannerBattle): string => {
 };
 
 /** The banner's words; undefined with nothing to say. */
-export const battleBannerText = (list: readonly BannerBattle[]): { title: string; line: string; detail: string; tone: "won" | "lost" } | undefined => {
+export const battleBannerText = (list: readonly BannerBattle[], ranks: readonly string[] = []): { title: string; line: string; detail: string; tone: "won" | "lost" } | undefined => {
   const last = list[list.length - 1];
   if (!last) return undefined;
   const loss = list.reduce((sum, b) => sum + b.loss, 0);
   const coin = list.reduce((sum, b) => sum + b.coin, 0);
-  const paid = [loss >= 1 ? `your regiments lost ${Math.round(loss)}` : "no losses", coin > 0 ? `+${coin} coin` : ""];
+  const theirs = list.reduce((sum, b) => sum + (b.theirs ?? 0), 0);
+  const paid = [loss >= 1 ? `your regiments lost ${Math.round(loss)}` : "no losses", theirs >= 1 ? `theirs ${Math.round(theirs)}` : "", coin > 0 ? `+${coin} coin` : "", ...ranks];
   const join = (parts: string[]): string => {
     const text = parts.filter(Boolean).join(" · ");
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -124,7 +136,7 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
   const host = doc.getElementById("hud-v2-bar")?.parentElement;
   if (!host) return;
   const list = visibleBattles(nowMs, canSee);
-  const text = battleBannerText(list);
+  const text = battleBannerText(list, rankUps);
   let slot = doc.getElementById(SLOT_ID);
   if (!slot) {
     if (!text) return;

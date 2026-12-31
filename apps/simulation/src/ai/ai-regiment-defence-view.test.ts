@@ -34,15 +34,16 @@ describe("regimentDefenceForPlannerView", () => {
     expect(view.training).toBe(1);
   });
 
-  it("lists flags waiting for a battle's regiments with none on the way, and only full regiments as ready", () => {
-    const flag = (short: boolean, battle = true) => ({ ownerId: "ai-1", muster: { ownerId: "ai-1", insufficientManpower: short, ...(battle ? { regimentWait: {} } : {}) } });
+  it("lists flags short of two regiments or of a battle's, with none on the way, and only full regiments as ready", () => {
+    const held = [{ id: "a", homeX: 1, homeY: 1, size: 100 }, { id: "b", homeX: 1, homeY: 1, size: 100 }];
+    const flag = (short: boolean, battle = true, regiments = held) => ({ ownerId: "ai-1", muster: { ownerId: "ai-1", regiments, insufficientManpower: short, ...(battle ? { regimentWait: {} } : {}) } });
     const view = regimentDefenceForPlannerView({
       playerId: "ai-1",
       regiments: [regiment(1, 1, "STATIONED"), { ...regiment(1, 1, "STATIONED"), id: "worn", size: 60 }, { ...regiment(1, 1, "MARCHING"), targetX: 8, targetY: 8 }],
-      townTileKeys: ["1,1"], afcTileKeys: [], flagTileKeys: ["6,6", "7,7", "8,8", "9,9"],
-      tiles: new Map<string, ReturnType<typeof town> | ReturnType<typeof flag>>([["1,1", town("CITY")], ["6,6", flag(true, false)], ["7,7", flag(true)], ["8,8", flag(true)], ["9,9", flag(false)]])
+      townTileKeys: ["1,1"], afcTileKeys: [], flagTileKeys: ["6,6", "7,7", "8,8", "9,9", "5,5"],
+      tiles: new Map<string, ReturnType<typeof town> | ReturnType<typeof flag>>([["1,1", town("CITY")], ["6,6", flag(true, false)], ["7,7", flag(true)], ["8,8", flag(true)], ["9,9", flag(false)], ["5,5", flag(false, false, held.slice(0, 1))]])
     });
-    expect(view.flagsWaiting).toEqual([{ x: 7, y: 7 }]);
+    expect(view.flagsWaiting).toEqual([{ x: 7, y: 7 }, { x: 5, y: 5 }]);
     expect(view.homes[0]).toMatchObject({ waiting: 2, ready: ["r-1-1-STATIONED"] });
   });
 

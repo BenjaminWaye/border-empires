@@ -161,6 +161,14 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march that is short of manpower still says how long it takes at the least",
     "The March sheet says how much a rival's open land on the way can wear off your regiments",
     "When the land under a flag is cut off, you are told, and the Chronicle says how many regiments were destroyed",
+    "Attack from two sides: a second flag with a regiment on another side of the target gives +25% attack, and the attack and march sheets say when you have it",
+    "Regiments have a number and a record. After 3 battles won one becomes Veteran and fights 10% stronger, after 8 Elite, 20%. A destroyed regiment starts over",
+    "The Regiments page lists each regiment's number, rank, wins and health, and says whether a flag is in supply, where hurt regiments heal",
+    "The March sheet and your flags warn when hurt regiments can't heal there",
+    "The Houses around you now keep regiments at home and on their flags",
+    "Tap a rival's land to see how many regiments its flag holds and how many defend it",
+    "The battle banner also says what the other side lost, and which regiment earned a new rank",
+    "A flag with one regiment beside an enemy warns that it can be attacked",
     "On the staging server only, to try it out"
   ]
 };

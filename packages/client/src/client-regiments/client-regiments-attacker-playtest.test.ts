@@ -127,7 +127,7 @@ describe("the Attack sheet", () => {
   it("says only what it takes and what the paying flag has: the nearest holding enough, not the nearest", () => {
     const { state, deps, target } = setup();
     launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
-    expect(notes()).toBe("Sends 4 of 6 regiments");
+    expect(notes()).toBe("Sends 4 of 6 regiments\nNo flank · a second flag on another side: +25%");
   });
 });
 
@@ -147,7 +147,7 @@ describe("a flag's Attack… sheet", () => {
     expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(info()).toContain("Win chance 88%");
     expect(info()).not.toContain("commits");
-    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s$/), expect.stringMatching(/^Claims on the way \d+ MP$/), "The army moves to each tile it wins and regroups 1 min"]);
+    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", "No flank · a second flag on another side: +25%", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s$/), expect.stringMatching(/^Claims on the way \d+ MP$/), "The army moves to each tile it wins and regroups 1 min"]);
     // The label on the arrow agrees with the sheet.
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });

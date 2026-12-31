@@ -27,6 +27,8 @@ export type HostileMusterNearBorder = {
   distanceTiles: number;
   // MARCH flags whose target is one of this player's own tiles.
   marchingOnUs: boolean;
+  /** Regiments standing on it, while regiments are on. */
+  regiments?: number;
 };
 
 export type HostileMusterAlertState = Pick<ClientState, "me" | "tiles"> &
@@ -89,17 +91,19 @@ export const hostileMusterNearBorder = (
     ownerName: state.playerNames?.get(muster.ownerId) || "An enemy empire",
     mode: muster.mode,
     distanceTiles,
-    marchingOnUs
+    marchingOnUs,
+    ...(muster.regiments?.length ? { regiments: muster.regiments.length } : {})
   };
 };
 
 const tilesLabel = (distance: number): string => (distance <= 1 ? "right on your border" : `${distance} tiles from your border`);
 
 export const hostileMusterDetail = (flag: HostileMusterNearBorder): string => {
-  if (flag.marchingOnUs) return `${flag.ownerName}'s muster flag is marching on your land.`;
-  if (flag.mode === "ADVANCE") return `${flag.ownerName}'s muster flag is set to Advance, ${tilesLabel(flag.distanceTiles)}.`;
-  if (flag.mode === "MARCH") return `${flag.ownerName}'s muster flag is marching, ${tilesLabel(flag.distanceTiles)}.`;
-  return `${flag.ownerName} is mustering troops ${tilesLabel(flag.distanceTiles)}.`;
+  const army = flag.regiments ? ` ${flag.regiments} regiment${flag.regiments === 1 ? "" : "s"} on it.` : "";
+  if (flag.marchingOnUs) return `${flag.ownerName}'s muster flag is marching on your land.${army}`;
+  if (flag.mode === "ADVANCE") return `${flag.ownerName}'s muster flag is set to Advance, ${tilesLabel(flag.distanceTiles)}.${army}`;
+  if (flag.mode === "MARCH") return `${flag.ownerName}'s muster flag is marching, ${tilesLabel(flag.distanceTiles)}.${army}`;
+  return `${flag.ownerName} is mustering troops ${tilesLabel(flag.distanceTiles)}.${army}`;
 };
 
 // Flags are tracked by owner and tile; the threat rank (lower = worse) is

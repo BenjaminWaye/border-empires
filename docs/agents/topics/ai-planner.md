@@ -126,13 +126,14 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   next refill, not the moment it is hit.
 
 - **Regiments** (2026-12-26, only while `REGIMENTS_ENABLED`):
-  `ai-regiment-train-planner.ts` runs in the preplan step and orders one
+  `ai-regiment-train-planner.ts` (since 2026-12-31 also a home guard: one regiment
+  per home, two more beside a rival) runs in the preplan step and orders one
   TRAIN_REGIMENT at a time at the town or AFC nearest a hostile border (a
   hostile tile within 4), from manpower above the build floor plus the unmet
   war reserve. View: `ai-regiment-defence-view.ts`; counter
   `sim_ai_regiment_train_total{outcome}`. Worn regiments refill at home but keep
   the build floor (`regiment-refill.ts`). `ai-regiment-send-planner.ts` runs
-  just before it: a flag short of what a battle against regiments takes
+  just before it: a flag with fewer than 2 regiments, or short of what a battle against regiments takes
   (`regimentWait` on its muster) gets one full regiment at a time
   (SEND_REGIMENT), any home may train for it, and a home always keeps one; counter
   `sim_ai_regiment_send_total{outcome}`.

@@ -4,6 +4,11 @@
 // the wrong number"). Kept per target tile, newest preview wins; bounded like the preview cache it rides on.
 export type RegimentBattleOdds = {
   units: number;
+  /** How many of the units are regiments, and their strength together. */
+  regiments?: number;
+  strength?: number;
+  /** Another of your flags stands on another side of the target; already in the odds. */
+  flanked?: boolean;
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
 };
 
@@ -12,11 +17,17 @@ const byTarget = new Map<string, RegimentBattleOdds>();
 
 const parse = (raw: unknown): RegimentBattleOdds | undefined => {
   if (!raw || typeof raw !== "object") return undefined;
-  const r = raw as { units?: unknown; odds?: unknown };
+  const r = raw as { units?: unknown; odds?: unknown; regiments?: unknown; strength?: unknown; flanked?: unknown };
   if (typeof r.units !== "number" || !Array.isArray(r.odds)) return undefined;
   const odds = r.odds.filter((o): o is RegimentBattleOdds["odds"][number] =>
     Boolean(o) && typeof o === "object" && typeof o.ratio === "number" && typeof o.regiments === "number" && typeof o.winChance === "number");
-  return { units: r.units, odds };
+  return {
+    units: r.units,
+    odds,
+    ...(typeof r.regiments === "number" ? { regiments: r.regiments } : {}),
+    ...(typeof r.strength === "number" ? { strength: r.strength } : {}),
+    ...(typeof r.flanked === "boolean" ? { flanked: r.flanked } : {})
+  };
 };
 
 /** From an ATTACK_PREVIEW_RESULT: remembers (or forgets) the target's battle. */

@@ -24,7 +24,9 @@ describe("a flag that can fall before its regiments arrive", () => {
     const muster = (count: number) => ({ muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0, regiments: Array.from({ length: count }, (_, i) => ({ id: `${i}`, homeX: 1, homeY: 1, size: 100 })) } }) as unknown as Partial<Tile>;
     const state = world(tile(6, "foe"));
     expect(exposedFlagNote(state, tile(5, "me", muster(0)))).toContain("can fall");
-    expect(exposedFlagNote(state, tile(5, "me", muster(1)))).toBe("");
+    // Playtest 2026-12-31: a parked regiment was attacked by the camp beside it, unwarned.
+    expect(exposedFlagNote(state, tile(5, "me", muster(1)))).toContain("attack this regiment");
+    expect(exposedFlagNote(state, tile(5, "me", muster(2)))).toBe("");
   });
 
   // Playtest 2026-12-29 (pt-oldphone): "I lost my flag twice doing exactly what the guide said."

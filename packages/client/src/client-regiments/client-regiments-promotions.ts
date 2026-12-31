@@ -1,0 +1,39 @@
+// Notices when one of your regiments reaches a new rank (shared regiments/regiment-tactics.ts), so the battle banner can
+// say so. The wins arrive with the flag's tile a moment after the fight's result, so it compares the regiments you hold
+// with the last look. Bounded: one entry per regiment you have (REGIMENT_PLAYER_MAX).
+import { ordinal, regimentRank } from "@border-empires/shared";
+import { noteRankUp, syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { ownFlagRegiments } from "./client-regiments-on-flag.js";
+import { clientRegiments } from "./client-regiments-state.js";
+
+/** The map is walked for your flags, so not on every frame. */
+const LOOK_EVERY_MS = 2_000;
+
+let ranks: Map<string, number> | undefined;
+let nextLookAt = 0;
+
+export const watchRegimentPromotions = (state: Parameters<typeof ownFlagRegiments>[0], nowMs = Date.now()): void => {
+  const store = clientRegiments();
+  if (!store || nowMs < nextLookAt) return;
+  nextLookAt = nowMs + LOOK_EVERY_MS;
+  const seen = new Map<string, number>();
+  for (const { id, no, wins } of [...store.regiments, ...ownFlagRegiments(state)]) {
+    const rank = regimentRank(wins);
+    seen.set(id, rank.wins);
+    const before = ranks?.get(id);
+    if (before !== undefined && rank.wins > before) noteRankUp(`${no ? `${ordinal(no)} Regiment` : "A regiment"} is now ${rank.name}`);
+  }
+  ranks = seen;
+};
+
+/** Draws the battle banner, with any new rank on it. */
+export const syncRegimentBanner = (state: Parameters<typeof ownFlagRegiments>[0], doc: Document, canSee: boolean, nowMs: number): void => {
+  watchRegimentPromotions(state, nowMs);
+  syncBattleBanner(doc, canSee, nowMs);
+};
+
+/** Test seam. */
+export const resetRegimentPromotions = (): void => {
+  ranks = undefined;
+  nextLookAt = 0;
+};

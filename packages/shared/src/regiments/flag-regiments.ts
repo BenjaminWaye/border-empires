@@ -17,6 +17,10 @@ export type FlagRegiment = {
   size: number;
   /** Worn out and recovering: it sits out the flag's battles until it is whole (sim regiment-flag-rest.ts). */
   resting?: true;
+  /** Battles won (regiment-tactics.ts): what its rank comes from. */
+  wins?: number;
+  /** The number it goes by in its House: "3rd". */
+  no?: number;
 };
 
 const round = (value: number): number => Math.round(value * 10) / 10;
@@ -25,8 +29,8 @@ const round = (value: number): number => Math.round(value * 10) / 10;
 export const flagRegimentsTotal = (regiments: readonly FlagRegiment[] | undefined): number =>
   round((regiments ?? []).reduce((sum, regiment) => sum + regiment.size, 0));
 
-/** Strongest first; equal ones keep their place in line. */
-const byStrength = (regiments: readonly FlagRegiment[]): FlagRegiment[] => [...regiments].sort((a, b) => b.size - a.size);
+/** Strongest first, then the most battles won; equal ones keep their place in line. */
+const byStrength = (regiments: readonly FlagRegiment[]): FlagRegiment[] => [...regiments].sort((a, b) => b.size - a.size || (b.wins ?? 0) - (a.wins ?? 0));
 
 /**
  * What an attack sending `count` of the flag's regiments commits: the strength of its strongest `count`, hurt or
@@ -45,6 +49,16 @@ export const sentRegimentCount = (regiments: readonly FlagRegiment[], committed:
     if (covered >= committed - 0.05) return index + 1;
   }
   return line.length;
+};
+
+/**
+ * The regiments an attack committing `committed` sends from a flag holding `amount`. Manpower in no regiment (an AI
+ * House's flag) goes first; open land sends none.
+ */
+export const flagRegimentsSent = (regiments: readonly FlagRegiment[] | undefined, amount: number, committed: number): FlagRegiment[] => {
+  if (!regiments?.length || committed <= FRONTIER_ATTACK_MUSTER_COST) return [];
+  const fromRegiments = round(committed - Math.max(0, round(amount - flagRegimentsTotal(regiments))));
+  return fromRegiments > 0 ? byStrength(regiments).slice(0, sentRegimentCount(regiments, fromRegiments)) : [];
 };
 
 /** Drops regiments worn below 1. */

@@ -27,7 +27,7 @@ import {
   isAttackEffortEligibleTarget,
   setAttackCommit
 } from "../client-attack-commit/client-attack-commit.js";
-import { fightPoints, gateOf, lineOf, strikesFor, warSubtitle } from "./client-launch-attack-targets.js";
+import { fightPoints, gateOf, leadOf, strikesFor, warSubtitle } from "./client-launch-attack-targets.js";
 import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
@@ -154,7 +154,7 @@ export const promptAttackEffortForTarget = (
     // In regiments the sheet says one thing: how many go, or which are called and when they are here (owner 2026-12-27);
     // then only what makes the attack pointless: no launch land left, or land that can't be garrisoned.
     note: (commitManpower) => inRegiments
-      ? attackSheetNotes({ lead: [lineOf(callFor(commitManpower))], warnings: [lostLaunchLand()], facts: [rivalReachLandNote(state, [tile])] })
+      ? attackSheetNotes({ lead: leadOf(callFor(commitManpower), state, origin, tile), warnings: [lostLaunchLand()], facts: [rivalReachLandNote(state, [tile])] })
       : attackSheetNotes({
         lead: [attackSpendLine([commitManpower]), rivalReachLandNote(state, [tile])],
         warnings: [

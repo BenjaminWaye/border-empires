@@ -16,6 +16,24 @@ describe("the attack preview's battle odds", () => {
     expect(preview.odds[0]!.winChance).toBeLessThan(preview.odds[1]!.winChance);
   });
 
+  // Owner 2026-12-31: a flag on another side and experienced regiments must be in the odds, or the plan is a guess.
+  it("raises the odds for a flank and for veterans, and says it was flanked", async () => {
+    const odds = async (flags: unknown[], defenders: number[] = [100]) => {
+      const facts = parseAfcCombatFacts(JSON.stringify({ factoryEquivalents: { titanium: 0, umbrite: 0 }, regimentsOn: true, regimentFlags: flags, targetRegimentDefenders: defenders }))!;
+      const tiles = [{ x: 4, y: 5, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED" }, { x: 5, y: 5, terrain: "LAND", ownerId: "e", ownershipState: "SETTLED" }];
+      const result = await attackPreviewResult("p", tiles as never, undefined, { fromX: 4, fromY: 5, toX: 5, toY: 5 }, [], [], undefined, undefined, async () => facts);
+      return (result as { regimentBattle?: { flanked: boolean; regiments: number; strength: number; odds: Array<{ winChance: number }> } }).regimentBattle!;
+    };
+    const plain = { x: 4, y: 5, regiments: [{ size: 100, wins: 0 }, { size: 100, wins: 0 }] };
+    const alone = await odds([plain]);
+    const flanked = await odds([plain, { x: 7, y: 5, regiments: [{ size: 100, wins: 0 }] }]);
+    const veterans = await odds([{ ...plain, regiments: plain.regiments.map((r) => ({ ...r, wins: 8 })) }]);
+    expect(alone).toMatchObject({ flanked: false, regiments: 1, strength: 100 });
+    expect(flanked.flanked).toBe(true);
+    expect(flanked.odds[0]!.winChance).toBeGreaterThan(alone.odds[0]!.winChance);
+    expect(veterans.odds[0]!.winChance).toBeGreaterThan(alone.odds[0]!.winChance);
+  });
+
   // Playtest 2026-12-27: 91% on the tile, 86% on the sheet for the same battle, and 85% for twice the regiments.
   it("reads the same every time, and never lower for more regiments", () => {
     for (const edge of [0.64, 0.77, 0.9, 1.1]) {

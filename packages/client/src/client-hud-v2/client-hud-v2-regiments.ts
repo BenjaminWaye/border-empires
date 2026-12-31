@@ -8,7 +8,7 @@ import { musterOrderName } from "../client-muster-orders/client-muster-order-nam
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
-import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
+import { REGIMENT_RANKS_NOTE, regimentRecordsHtml } from "../client-regiments/client-regiments-roster.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -16,7 +16,7 @@ import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import "./client-hud-v2-regiments.css";
 
-type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower">;
+type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach">>;
 
 /**
  * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"
@@ -128,12 +128,19 @@ const homeHtml = (home: Home, all: Overview, manpower: number): string => {
   const train = room
     ? `<button type="button" class="v2r-btn" data-v2-regiments-train="${home.x},${home.y}"${manpower < REGIMENT_SIZE ? " disabled" : ""}>Train · ${REGIMENT_SIZE} MP</button>`
     : "";
-  return `<li class="v2r-item">${place(home.x, home.y, home.label, `${home.held} of ${home.capacity}`)}${regimentBarsHtml(waiting)}<div class="v2r-send"><span class="v2r-to">${words || (home.active ? "Empty" : "Inactive")}</span>${train}</div>${sendRows(home, all.flags)}</li>`;
+  return `<li class="v2r-item">${place(home.x, home.y, home.label, `${home.held} of ${home.capacity}`)}${regimentRecordsHtml(waiting)}<div class="v2r-send"><span class="v2r-to">${words || (home.active ? "Empty" : "Inactive")}</span>${train}</div>${sendRows(home, all.flags)}</li>`;
 };
 
-const flagHtml = (flag: OwnFlag): string => {
+/** Whether the regiments on a flag can heal where they stand. */
+const supplyNote = (flag: OwnFlag, reach: ReadonlySet<string> | undefined): string => {
+  if (!reach || flag.regiments.length === 0) return "";
+  const inside = reach.has(`${flag.x},${flag.y}`);
+  return `<span class="v2r-to${inside ? "" : " v2r-warn"}">${inside ? "In supply: heals here" : "Out of supply: hurt regiments don't heal here"}</span>`;
+};
+
+const flagHtml = (flag: OwnFlag, reach: ReadonlySet<string> | undefined): string => {
   const note = regimentsOnTheWayNote(flag);
-  return `<li class="v2r-item">${place(flag.x, flag.y, `⚑ ${flag.order}`, regimentCountText(flag.regiments))}${regimentBarsHtml(flag.regiments)}${note ? `<span class="v2r-to">${esc(note)}</span>` : ""}</li>`;
+  return `<li class="v2r-item">${place(flag.x, flag.y, `⚑ ${flag.order}`, regimentCountText(flag.regiments))}${regimentRecordsHtml(flag.regiments)}${supplyNote(flag, reach)}${note ? `<span class="v2r-to">${esc(note)}</span>` : ""}</li>`;
 };
 
 const movingHtml = (all: Overview, homes: ReadonlyMap<string, string>, serverNow: number): string => {
@@ -162,9 +169,9 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
         : "";
   return {
     head: `<strong>${all.total}</strong> of ${all.capacity} · ${regimentsSummaryText(all)}`,
-    flags: section("On flags", all.flags.map(flagHtml).join("")),
+    flags: section("On flags", all.flags.map((flag) => flagHtml(flag, state.serverReach)).join("")),
     moving: section("On the move", movingHtml(all, names, nowMs + (clientRegiments()?.clockOffsetMs ?? 0))),
-    homes: `${lead}${section("At home", all.homes.map((home) => homeHtml(home, all, state.manpower)).join(""))}`
+    homes: `${lead}${section("At home", all.homes.map((home) => homeHtml(home, all, state.manpower)).join(""))}${all.total > 0 ? `<p class="v2r-empty">${REGIMENT_RANKS_NOTE}</p>` : ""}`
   };
 };
 

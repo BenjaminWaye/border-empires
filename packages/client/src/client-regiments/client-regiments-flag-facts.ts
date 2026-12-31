@@ -15,6 +15,6 @@ export const withFlagFacts = <T extends FactFlag>(
 ): Array<T & { arrival?: string; healing?: string }> =>
   withMarchArrival(state, flags, nowMs).map((flag) => {
     if (!flagsFillFromRegimentsOnly()) return flag;
-    const healing = healingNote({ regiments: flag.regiments, inFlight: flag.inFlight === true }, state.serverReach?.has(`${flag.x},${flag.y}`) === true, state.manpower);
+    const healing = healingNote({ regiments: flag.regiments, inFlight: flag.inFlight === true }, state.serverReach?.has(`${flag.x},${flag.y}`), state.manpower);
     return healing ? { ...flag, healing } : flag;
   });

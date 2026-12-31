@@ -9,6 +9,8 @@ type LandTile = { x: number; y: number; ownerId?: string | undefined; ownershipS
 type ExposedState = { me: string; tiles: { get(key: string): LandTile | undefined }; allies?: readonly string[] | undefined };
 
 export const EXPOSED_FLAG_NOTE = "Enemy next door: it can fall before a regiment stands here.";
+/** One regiment alone beside an enemy (six-player playtest 2026-12-31: a parked one was attacked by the camp next to it, unwarned). */
+export const LONE_REGIMENT_NOTE = "Enemy next door: it can attack this regiment.";
 export const EXPOSED_FLAG_SHORT = "Enemy next door · can fall";
 
 /** True for ungarrisoned land with an enemy on one of its eight neighbours, while regiments are on. */
@@ -23,6 +25,9 @@ export const landIsExposed = (state: ExposedState, tile: LandTile): boolean => {
   return false;
 };
 
-/** The warning for your flag while no regiment stands on it; "" once one does. */
-export const exposedFlagNote = (state: ExposedState, tile: LandTile): string =>
-  (tile.muster?.regiments?.length ?? 0) === 0 && landIsExposed(state, tile) ? EXPOSED_FLAG_NOTE : "";
+/** The warning for your flag beside an enemy while no regiment stands on it, or one alone; "" with two or more. */
+export const exposedFlagNote = (state: ExposedState, tile: LandTile): string => {
+  const count = tile.muster?.regiments?.length ?? 0;
+  if (count > 1 || !landIsExposed(state, tile)) return "";
+  return count === 0 ? EXPOSED_FLAG_NOTE : LONE_REGIMENT_NOTE;
+};

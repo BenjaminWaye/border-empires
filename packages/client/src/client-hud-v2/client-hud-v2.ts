@@ -57,7 +57,7 @@ import { busyOnMap, houseChargesBubbleCovered } from "../client-house-charges/cl
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
-import { syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { syncRegimentBanner } from "../client-regiments/client-regiments-promotions.js";
 import { withFlagFacts } from "../client-regiments/client-regiments-flag-facts.js";
 import { installPanelLinks } from "./client-hud-v2-panel-links.js";
 import { regimentsEntryHtml } from "./client-hud-v2-regiments.js";
@@ -472,7 +472,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const diplomacyTarget = takeRequestedDiplomacyTarget(deps.state, onScreen && Boolean(deps.state.me));
     if (!onScreen || !deps.state.me) return;
     syncTechRequests(deps);
-    syncBattleBanner(document, screen.id === null && !document.hidden, nowMs);
+    syncRegimentBanner(deps.state, document, screen.id === null && !document.hidden, nowMs);
     renderFast(deps.state, deps.ownerColor, nowMs);
     syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);

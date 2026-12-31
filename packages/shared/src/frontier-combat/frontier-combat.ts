@@ -124,6 +124,9 @@ export type FrontierCombatModifiers = {
   // hills / the attack crosses a river edge. Omitted when they don't apply.
   hillsDefenseMult?: number | undefined;
   riverCrossingAttackMult?: number | undefined;
+  /** Regiments on two sides of the target, and the ranks of the ones sent (regiments/regiment-tactics.ts). */
+  flankAttackMult?: number | undefined;
+  regimentRanksAttackMult?: number | undefined;
   /** One House attacks another's garrisoned land with standing regiments on: every fort has the same wall, siege only breaks walls (regiment-walls.ts). */
   regimentWalls?: boolean | undefined;
 };
@@ -236,6 +239,8 @@ const attackerBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCo
   mult *= foldMult(entries, "Dock crossing", modifiers.dockAttackMult);
   mult *= foldMult(entries, "River crossing", modifiers.riverCrossingAttackMult);
   mult *= foldMult(entries, "Combat suits", modifiers.relicAttackMult);
+  mult *= foldMult(entries, "Flank", modifiers.flankAttackMult);
+  mult *= foldMult(entries, "Veterans", modifiers.regimentRanksAttackMult);
   if (target.ownershipState === "SETTLED") mult *= foldMult(entries, "Manifests vs garrisoned tiles", modifiers.attackVsSettledMult);
   if (target.fortVariant) mult *= foldMult(entries, "Manifests vs forts", modifiers.attackVsFortsMult);
   if (modifiers.defenderOwnerId?.startsWith("barbarian")) mult *= foldMult(entries, "Manifests vs Insurgents", modifiers.attackVsBarbariansMult);

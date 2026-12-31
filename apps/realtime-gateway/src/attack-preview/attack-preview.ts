@@ -1,9 +1,10 @@
 import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, regimentWallsModifier, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
-import { regimentBattlePreview, type RegimentBattlePreview } from "./attack-preview-regiment-battle.js";
+import { flankAt, regimentBattlePreview, type RegimentBattlePreview } from "./attack-preview-regiment-battle.js";
 import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
 import {
   FRONTIER_ATTACK_MUSTER_COST,
+  REGIMENT_FLANK_MULT,
   buildFrontierCombatPreview,
   defendingFortVariant,
   isFortDefending,
@@ -197,6 +198,7 @@ export const attackPreviewResult = async (
   const requiredMuster = Math.max(1, Math.ceil(requiredMusterForFort(fort) * (fort ? (target.fort?.attackCommitmentMult ?? 1) * (attackerDomainIds?.includes("afc-vanguard-4") ? 0.5 : 1) : 1)));
   // The sim lists defenders on frontier land only when a flag of regiments holds the tile (isFlagHeldFrontierTile).
   const heldByFlag = target.ownershipState === "FRONTIER" && defenderFacts?.targetRegimentDefenders !== undefined;
+  const flanked = flankAt(from, target, attackerFacts?.regimentFlags);
   const preview = buildFrontierCombatPreview(
     {
       ...target,
@@ -232,6 +234,7 @@ export const attackPreviewResult = async (
       // river term is unknown and left out -- the sim may still roll one.
       // An older client sends no facts at all; its preview omits both terms.
       ...terrainCombatModifiersFromFacts({ hillsDefense: message.hillsDefense, riverCrossing: message.riverCrossing && !message.march }),
+      flankAttackMult: flanked ? REGIMENT_FLANK_MULT : undefined,
       ...regimentWallsModifier(defenderFacts?.regimentsOn === true, playerId, target.ownerId)
     }
   );
@@ -247,7 +250,7 @@ export const attackPreviewResult = async (
     atkMult: preview.atkMult,
     attacker: preview.attacker,
     defender: preview.defender,
-    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, floor: heldByFlag ? FRONTIER_ATTACK_MUSTER_COST : requiredMuster, garrisoned: !heldByFlag, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
+    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, bonuses: defenderFacts?.targetRegimentBonuses, launch: from, flags: attackerFacts?.regimentFlags, flanked, floor: heldByFlag ? FRONTIER_ATTACK_MUSTER_COST : requiredMuster, garrisoned: !heldByFlag, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
   };
 };
 

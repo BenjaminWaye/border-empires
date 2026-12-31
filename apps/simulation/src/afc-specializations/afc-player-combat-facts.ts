@@ -1,6 +1,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import { MILITIA_UNIT_ID, regimentsEnabled } from "@border-empires/shared";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
+import { regimentFlagFacts } from "../regiments/regiment-tactics-runtime.js";
 import { activeRelicTiles, fieldGeneratorForTarget, type RelicReadContext } from "../runtime-relics.js";
 import { fortWardIsReady } from "./afc-battle-effects.js";
 import { targetTownBesiegedFor } from "../runtime-combat-target-fort/runtime-combat-target-fort.js";
@@ -22,6 +23,7 @@ interface CombatSummaryContext extends WeaponsFactoryMultContext {
   now: () => number;
   factoryCountsFor: (id: string) => { titanium: number; umbrite: number };
   isFortDormant: (id: string, key: string) => boolean;
+  musterTilesByOwner?: ReadonlyMap<string, ReadonlySet<string>> | undefined;
 }
 export function buildPlayerCombatSummary(context: CombatSummaryContext, playerId: string, target?: { x: number; y: number }): PlayerCombatSummary | undefined {
   const player = context.players.get(playerId);
@@ -33,7 +35,7 @@ export function buildPlayerCombatSummary(context: CombatSummaryContext, playerId
       defenseMultiplier: tile && fieldGeneratorForTarget(context, playerId, tile) ? 1.5 : 1,
       dockAttackMultiplier: player.wonderDockAttackMultiplier ?? 1 },
     afcCombatFacts: { ...afcPlayerCombatFacts(player, context), ...(key ? { targetFortWardReady: Boolean(tile?.ownerId === playerId && !context.isFortDormant(playerId, key) && fortWardIsReady(context.players, tile, context.now())),
-      targetTownBesieged: targetTownBesiegedFor(context, tile, playerId), ...targetRegimentDefendersFor(context, player, tile, target), ...(regimentsEnabled() ? { regimentsOn: true } : {}) } : {}) } };
+      targetTownBesieged: targetTownBesiegedFor(context, tile, playerId), ...targetRegimentDefendersFor(context, player, tile, target), ...(regimentsEnabled() ? { regimentsOn: true, regimentFlags: context.tiles ? regimentFlagFacts(context.tiles, context.musterTilesByOwner?.get(playerId), playerId) : [] } : {}) } : {}) } };
 }
 
 /** The regiments that would defend `tile` in a battle, for the attack preview's odds (regiment-battle-attack.ts). */
@@ -42,8 +44,10 @@ export const targetRegimentDefendersFor = (
   player: DomainPlayer,
   tile: DomainTileState | undefined,
   target: { x: number; y: number } | undefined
-): { targetRegimentDefenders?: number[] } => {
+): Pick<AfcCombatFacts, "targetRegimentDefenders" | "targetRegimentBonuses"> => {
   if (!regimentsEnabled() || !target || !context.tiles || !tile || !regimentBattleGround(tile) || tile.ownerId !== player.id || player.id.startsWith("barbarian")) return {};
   const units = regimentBattleDefenders(context.tiles, player, target.x, target.y, tile.ownershipState === "SETTLED");
-  return { targetRegimentDefenders: units.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.strength) };
+  const regiments = units.filter((unit) => unit.id !== MILITIA_UNIT_ID);
+  const bonuses = regiments.map((unit) => unit.bonus ?? 1);
+  return { targetRegimentDefenders: regiments.map((unit) => unit.strength), ...(bonuses.some((bonus) => bonus !== 1) ? { targetRegimentBonuses: bonuses } : {}) };
 };

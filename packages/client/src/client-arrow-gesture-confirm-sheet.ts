@@ -19,7 +19,8 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
-import { aboutTimeText, marchArrivalMs } from "./client-march-arrival/client-march-arrival.js";
+import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
+import { aboutTimeText, marchArrivalMs, marchLaunchTile } from "./client-march-arrival/client-march-arrival.js";
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
@@ -157,8 +158,10 @@ export const showArrowGestureConfirmSheet = (
   };
   const marchTarget = state.tiles.get(keyFor(target.x, target.y));
   const movesLine = marchTarget?.ownerId && marchTarget.ownerId !== state.me && marchTarget.ownershipState !== "FRONTIER" ? REGIMENT_MARCH_MOVES_LINE : "";
+  const flankNote = inRegiments ? flankLine(state, marchLaunchTile(state, origin, target), marchTarget, origin) : "";
+  const supplyNote = inRegiments ? goalSupplyLine(state, marchTarget) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", flankNote, reachLineFor(plan), supplyNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

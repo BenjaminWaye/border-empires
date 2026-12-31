@@ -85,7 +85,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
   if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
   const onTheWay = regimentsOnTheWayNote(tile);
   const note = onTheWay ? (rosterShown ? "" : onTheWay) : emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount });
-  const healing = healingNote(muster, state.serverReach?.has(`${tile.x},${tile.y}`) === true, state.manpower);
+  const healing = healingNote(muster, state.serverReach?.has(`${tile.x},${tile.y}`), state.manpower);
   return regimentFlagStatus(status, muster.regiments, [healing, note, exposedFlagNote(state, tile)].filter(Boolean).join(" "));
 };
 

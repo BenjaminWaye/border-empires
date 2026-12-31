@@ -4,6 +4,7 @@
 import { REGIMENT_GARRISON_RADIUS_TILES, WORLD_HEIGHT, WORLD_WIDTH, isFlagHeldFrontierTile, regimentHomeAt, wrapX, wrapY, wrappedChebyshevDistance } from "@border-empires/shared";
 import type { TileFact } from "../client-hud-v2/client-hud-v2-tile-facts.js";
 import type { Tile } from "../client-types.js";
+import { regimentBattleAt } from "./client-regiments-attack-sheet.js";
 import { clientRegiments } from "./client-regiments-state.js";
 
 type GuardState = { me: string; tiles?: ReadonlyMap<string, Tile> };
@@ -48,9 +49,24 @@ export const homelessFlagRegiments = (tile: Pick<Tile, "muster">, state: GuardSt
     ? 0
     : (tile.muster.regiments ?? []).filter((regiment) => regimentHomeLost(regiment, state)).length;
 
+/** What an attack on a rival's tile would meet: the regiments its flag shows, or the ones the server counted for the odds. */
+const rivalGuardFacts = (tile: Tile, me: string): TileFact[] => {
+  const facts: TileFact[] = [];
+  const flag = tile.muster?.ownerId === tile.ownerId ? tile.muster?.regiments : undefined;
+  if (flag?.length) facts.push({ label: "Flag", value: `${plural(flag.length)}, ${Math.round(flag.reduce((sum, r) => sum + r.size, 0))} strong` });
+  const battle = regimentBattleAt(me, tile);
+  if (battle?.regiments !== undefined) {
+    const garrison = tile.ownershipState === "SETTLED" ? "Garrison" : "";
+    const army = battle.regiments > 0 ? `${plural(battle.regiments)}, ${battle.strength ?? 0} strong` : "";
+    facts.push({ label: "Defended by", value: [garrison, army].filter(Boolean).join(" + ") || "Nobody" });
+  }
+  return facts;
+};
+
 /** The tile panel's fact on what defends your own land; none for other tiles or while the feature is off. */
 export const guardFacts = (tile: Tile, state: GuardState): TileFact[] => {
-  if (!clientRegiments() || tile.terrain !== "LAND" || tile.ownerId !== state.me) return [];
+  if (!clientRegiments() || tile.terrain !== "LAND") return [];
+  if (tile.ownerId !== state.me) return rivalGuardFacts(tile, state.me);
   const homeless = homelessFlagRegiments(tile, state);
   const homeLost: TileFact[] = homeless > 0 ? [{ label: "Home lost", value: `${plural(homeless)} will walk to a town with room`, tone: "warn" }] : [];
   if (tile.ownershipState !== "SETTLED" && !isFlagHeldFrontierTile(tile)) return homeLost;

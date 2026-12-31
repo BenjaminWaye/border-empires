@@ -12,6 +12,7 @@
 .v2r-amt { flex: none; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-gold-hi); }
 .v2r-send { display: flex; align-items: center; gap: 8px; }
 .v2r-to { flex: 1; min-width: 0; font-size: 13px; color: var(--v2-soft); }
+.v2r-warn { color: var(--v2-warn, #e8b04a); }
 .v2r-btn { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--v2-edge-strong); background: #221c13; color: var(--v2-text); font: inherit; font-size: 14px; }
 .v2r-btn:hover:not(:disabled) { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
 .v2r-btn-gold { border-color: var(--v2-gold); color: var(--v2-gold-hi); }

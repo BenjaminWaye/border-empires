@@ -75,6 +75,9 @@ export type RegimentState = {
   /** MARCHING home: the flag it set off from, so the map can draw the road (otherwise a march starts at home). */
   fromX?: number;
   fromY?: number;
+  /** Battles won and the number it goes by (regiment-tactics.ts). */
+  wins?: number;
+  no?: number;
   /** Set when something outside the regiment tick changed it (a flag disbanded); the next tick sends the House a push. */
   pushPending?: true;
 };
@@ -180,6 +183,8 @@ const parseRegiment = (raw: unknown): RegimentState | undefined => {
     ...(isFiniteNumber(r.forFlagX) && isFiniteNumber(r.forFlagY) ? { forFlagX: r.forFlagX, forFlagY: r.forFlagY } : {}),
     // Dropped before 2026-12-26, so the client couldn't tell a march home from one to a flag.
     ...(r.returning === true ? { returning: true as const } : {}),
+    ...(isFiniteNumber(r.wins) ? { wins: r.wins } : {}),
+    ...(isFiniteNumber(r.no) ? { no: r.no } : {}),
     ...(isFiniteNumber(r.fromX) && isFiniteNumber(r.fromY) ? { fromX: r.fromX, fromY: r.fromY } : {})
   };
 };

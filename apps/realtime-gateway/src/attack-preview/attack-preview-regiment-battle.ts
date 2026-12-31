@@ -8,9 +8,13 @@ import {
   REGIMENT_EFFORT_RATIOS,
   REGIMENT_SIZE,
   garrisonUnit,
+  attackingFlag,
+  flankingFlag,
   regimentBattleWinChance,
+  regimentRanksMult,
   regimentsForFloor,
-  type RegimentBattleUnit
+  type RegimentBattleUnit,
+  type RegimentFlagFacts
 } from "@border-empires/shared";
 
 export type RegimentBattlePreview = {
@@ -18,11 +22,34 @@ export type RegimentBattlePreview = {
   units: number;
   /** The attacker's chance to win at each ratio, for regiments at full strength. */
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
+  /** Another of the attacker's flags stands on another side of the target; already in the odds. */
+  flanked: boolean;
+  /** How many of the units are regiments, and their strength together: what a scout would count. */
+  regiments: number;
+  strength: number;
+};
+
+type Point = { x: number; y: number };
+/** The flank an attack from `launch` would have (shared regiment-tactics.ts), as the sim's runtime-attack-combat.ts reads it. */
+export const flankAt = (launch: Point, target: Point, flags: readonly RegimentFlagFacts[] | undefined): boolean => flankingFlag(launch, target, flags ?? []) !== undefined;
+
+/** The regiments an attack of `count` would send from the flag at `launch`, the strongest first and then the most experienced. */
+const ranksFor = (launch: Point | undefined, flags: readonly RegimentFlagFacts[] | undefined, count: number): number => {
+  const flag = launch ? attackingFlag(launch, flags ?? []) : undefined;
+  const sent = [...(flag?.regiments ?? [])].sort((a, b) => b.size - a.size || b.wins - a.wins).slice(0, count);
+  // The odds are for whole regiments, so each counts as one.
+  return regimentRanksMult(sent.map(({ wins }) => ({ size: REGIMENT_SIZE, wins })), count * REGIMENT_SIZE);
 };
 
 export const regimentBattlePreview = (input: {
   /** The defender's regiments in range (AfcCombatFacts.targetRegimentDefenders); undefined: no battle. */
   defenders: readonly number[] | undefined;
+  /** What each one's soldiers count for, from its rank. */
+  bonuses?: readonly number[] | undefined;
+  /** Where the attack comes from and the attacker's flags with regiments. */
+  launch?: Point | undefined;
+  flags?: readonly RegimentFlagFacts[] | undefined;
+  flanked?: boolean | undefined;
   /** The tile's attack floor (the preview's requiredMuster): a flag never sends fewer regiments than cover it (sim muster-regiment-sizing.ts). */
   floor: number;
   /** Garrisoned land; false for frontier a flag of regiments holds. */
@@ -34,16 +61,19 @@ export const regimentBattlePreview = (input: {
   if (!input.defenders) return undefined;
   const defenders: RegimentBattleUnit[] = [
     garrisonUnit(input.garrisoned),
-    ...input.defenders.map((strength, i) => ({ id: `r${i}`, strength }))
+    ...input.defenders.map((strength, i) => ({ id: `r${i}`, strength, bonus: input.bonuses?.[i] ?? 1 }))
   ];
   const units = defenders.length;
   const frontage = REGIMENT_BATTLE_BASE_FRONTAGE + (input.targetHasActiveFort ? 1 : 0);
   const edge = input.atkEff / Math.max(0.01, input.defEff);
   return {
     units,
+    flanked: input.flanked === true,
+    regiments: input.defenders.length,
+    strength: Math.round(input.defenders.reduce((sum, size) => sum + size, 0)),
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
       const regiments = Math.max(regimentsForFloor(input.floor), ratio * units);
-      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge });
+      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge: edge * ranksFor(input.launch, input.flags, regiments) });
       return { ratio, regiments, winChance };
     })
   };

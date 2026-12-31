@@ -21,6 +21,7 @@ import { targetFortPerimeterVariantFor, targetHasActiveFortFor, targetTownBesieg
 import { dockAttackMultiplierForOrigin } from "../runtime-natural-wonders.js";
 import { activeRelicTiles, fieldGeneratorForTarget } from "../runtime-relics.js";
 import { findShieldForDefender, shieldMatchAmount } from "../runtime-shield-flags.js";
+import { regimentTacticsModifiers } from "../regiments/regiment-tactics-runtime.js";
 import { multiplicativeEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import {
   noWarIndustryEdgeForAttacker,
@@ -124,7 +125,17 @@ export const attackCombatFor = (
     defenderStatMult: (known.sides.defenderStatMult ?? 1) * (targetHasActiveFort && previousTarget?.town && defender ? multiplicativeEffectForPlayer(defender, "fortifiedTownDefenseMult") : 1),
     // Hills defense / river crossing (terrain-combat.ts), mirrored by the gateway's attack preview.
     ...terrainCombatModifiers({ x: attack.originX, y: attack.originY }, { x: attack.targetX, y: attack.targetY }),
-    ...regimentWallsModifier(regimentsEnabled(), attack.playerId, defenderOwnerId)
+    ...regimentWallsModifier(regimentsEnabled(), attack.playerId, defenderOwnerId),
+    ...regimentTacticsModifiers({
+      tiles: ctx.tiles,
+      flagKeys: ctx.musterTilesByOwner.get(attack.playerId),
+      attackerId: attack.playerId,
+      launch: { x: attack.originX, y: attack.originY },
+      target: { x: attack.targetX, y: attack.targetY },
+      payingFlag: ctx.tiles.get(attack.musterSourceKey ?? attack.originKey),
+      committed: attack.manpowerCost,
+      battle: defenderOwnerId !== undefined && !defenderOwnerId.startsWith("barbarian")
+    })
   };
   const target: FrontierCombatPreviewTile = previousTarget
     ? {

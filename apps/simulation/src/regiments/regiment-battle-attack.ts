@@ -19,6 +19,7 @@ import {
   regimentBattleWinChance,
   type RegimentBattleWhy,
   regimentHomeAt,
+  regimentRank,
   regimentsEnabled,
   wrapX,
   wrapY,
@@ -83,19 +84,19 @@ export const regimentBattleDefenders = (
     .filter((regiment) => regiment.status === "STATIONED" && regiment.size > 0)
     .filter((regiment) => wrappedChebyshevDistance(regiment.homeX, regiment.homeY, x, y) <= r)
     .filter((regiment) => regimentHomeAt(tiles.get(simulationTileKey(regiment.homeX, regiment.homeY)), defender.id) !== undefined)
-    .map((regiment) => ({ id: regiment.id, strength: regiment.size, distance: wrappedChebyshevDistance(regiment.homeX, regiment.homeY, x, y) }));
+    .map((regiment) => ({ id: regiment.id, strength: regiment.size, bonus: regimentRank(regiment.wins).mult, distance: wrappedChebyshevDistance(regiment.homeX, regiment.homeY, x, y) }));
   const onFlags: typeof waiting = [];
   for (let dy = -r; dy <= r; dy += 1) {
     for (let dx = -r; dx <= r; dx += 1) {
       const tile = tiles.get(simulationTileKey(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT)));
       if (!tile) continue;
       if (tile.muster?.ownerId === defender.id && tile.muster.regiments) {
-        for (const regiment of tile.muster.regiments) if (regiment.size > 0) onFlags.push({ id: regiment.id, strength: regiment.size, distance: Math.max(Math.abs(dx), Math.abs(dy)) });
+        for (const regiment of tile.muster.regiments) if (regiment.size > 0) onFlags.push({ id: regiment.id, strength: regiment.size, bonus: regimentRank(regiment.wins).mult, distance: Math.max(Math.abs(dx), Math.abs(dy)) });
       }
     }
   }
   const regiments = [...waiting, ...onFlags].sort((a, b) => a.distance - b.distance);
-  return [garrisonUnit(garrisoned), ...regiments.map(({ id, strength }) => ({ id, strength }))];
+  return [garrisonUnit(garrisoned), ...regiments.map(({ id, strength, bonus }) => ({ id, strength, bonus }))];
 };
 
 /** What moved a battle's edge, strongest first, as the attacker feels it: a defender's ×1.5 Fort is mult 0.67. */

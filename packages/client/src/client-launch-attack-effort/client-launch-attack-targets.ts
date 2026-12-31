@@ -3,6 +3,7 @@
 import { attackEndsTruceOffer, attackWarWarning } from "../client-attack-war-warning/client-attack-war-warning.js";
 import type { marchingFlagDrainNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "../client-regiments/client-regiments-call-plan.js";
+import { flankLine } from "../client-regiments/client-regiments-tactics.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -26,4 +27,9 @@ export const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string |
 };
 
 export const lineOf = (plan: RegimentCallPlan | undefined): string => (plan ? regimentCallLine(plan) : "");
+/** The regiments that go, then whether another flag flanks for them. */
+export const leadOf = (plan: RegimentCallPlan | undefined, state: ClientState, origin: Tile | undefined, tile: Tile): string[] => {
+  const line = lineOf(plan);
+  return [line, line && flankLine(state, origin, tile)];
+};
 export const gateOf = (plan: RegimentCallPlan | undefined): ReturnType<typeof regimentCallGate> => (plan ? regimentCallGate(plan) : undefined);

@@ -39,8 +39,20 @@ describe("chooseAiRegimentTrain", () => {
   // Playtest 2026-12-27: the AI rival's AFC lay 6 tiles behind its border, so it never raised an army to attack with.
   it("trains behind the border for a flag waiting for regiments, at the home nearest it", () => {
     const behind = { ownerAt: () => undefined };
-    expect(chooseAiRegimentTrain(input(behind)).outcome).toBe("no_border_home");
     expect(chooseAiRegimentTrain(input({ ...behind, defence: defence({ flagsWaiting: [{ x: 38, y: 40 }] }) }))).toEqual({ outcome: "trained", target: { x: 40, y: 40 } });
+  });
+
+  // Round 7 of the six-player playtest (2026-12-31): 0 regiments in 20 AI Houses; no rival was within 4 tiles of a home.
+  it("keeps a home guard with no rival near: one for each home, two more beside a rival", () => {
+    const far = { ownerAt: () => undefined };
+    const alone = { ...far, hostilePlayerIds: new Set<string>() };
+    expect(chooseAiRegimentTrain(input(alone))).toEqual({ outcome: "trained", target: { x: 40, y: 40 } });
+    const one = [{ x: 40, y: 40, capacity: 2, count: 1, waiting: 1, ready: ["a"] }, { x: 10, y: 10, capacity: 2, count: 0, waiting: 0, ready: [] }];
+    expect(chooseAiRegimentTrain(input({ ...alone, defence: defence({ homes: one, total: 1 }) }))).toEqual({ outcome: "trained", target: { x: 10, y: 10 } });
+    const each = [{ ...one[0]!, capacity: 6 }, { ...one[1]!, count: 1 }];
+    expect(chooseAiRegimentTrain(input({ ...alone, defence: defence({ homes: each, total: 2 }) })).outcome).toBe("no_hostile");
+    expect(chooseAiRegimentTrain(input({ ...far, defence: defence({ homes: each, total: 3 }) })).outcome).toBe("trained");
+    expect(chooseAiRegimentTrain(input({ ...far, defence: defence({ homes: each, total: 4 }) })).outcome).toBe("no_border_home");
   });
 
   it("does nothing while regiments are off (no regiment view)", () => {
@@ -70,12 +82,11 @@ describe("chooseAiRegimentTrain", () => {
     expect(chooseAiRegimentTrain(input({ defence: defence({ homes, total: 1 }) }))).toEqual({ outcome: "trained", target: { x: 14, y: 12 } });
   });
 
-  it("orders one at a time, stops at the House cap, on a rejection cooldown and with no hostile in reach", () => {
+  it("orders one at a time, stops at the House cap, on a rejection cooldown and once its guard stands", () => {
     expect(chooseAiRegimentTrain(input({ defence: defence({ training: 1, total: 1 }) })).outcome).toBe("training");
     expect(chooseAiRegimentTrain(input({ defence: defence({ total: REGIMENT_PLAYER_MAX }) })).outcome).toBe("house_max");
     expect(chooseAiRegimentTrain(input({ coolingDown: true })).outcome).toBe("cooldown");
-    expect(chooseAiRegimentTrain(input({ hostilePlayerIds: new Set() })).outcome).toBe("no_hostile");
-    expect(chooseAiRegimentTrain(input({ hostilePlayerIds: new Set(["ai-9"]) })).outcome).toBe("no_border_home");
+    expect(chooseAiRegimentTrain(input({ hostilePlayerIds: new Set(), defence: defence({ total: 2 }) })).outcome).toBe("no_hostile");
   });
 });
 

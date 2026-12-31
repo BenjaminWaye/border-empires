@@ -11,14 +11,17 @@
 //    regiments never starve building or attacking;
 //  - only at a home with room (capacity per home, REGIMENT_PLAYER_MAX per House);
 //  - only at a home with a hostile House's tile within AI_REGIMENT_HOSTILE_SCAN_RADIUS, or, while a flag waits for
-//    regiments to attack with, at the home nearest that flag (its AFC usually lies behind the border).
+//    regiments to attack with, at the home nearest that flag (its AFC usually lies behind the border);
+//  - else a home guard: one regiment for each home, and AI_FLAG_REGIMENTS more while it borders a rival, at the home with
+//    the fewest. Six-player playtest round 7 (2026-12-31): no AI House ever trained one, because no rival came within 4
+//    tiles of a home before it had taken it, and every flag and town players reached stood empty.
 // Runs in the planner worker's preplan step (ai-preplan-command.ts) and emits a
 // normal TRAIN_REGIMENT {x, y}; the sim validates it as it does a human's.
 // Cost: gates first, then at most AI_REGIMENT_HOME_VIEW_MAX homes x 80 tile reads.
 import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, WORLD_HEIGHT, WORLD_WIDTH, aiWarReserveManpower, wrappedChebyshevDistance } from "@border-empires/shared";
 
 import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
-import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
+import { AI_FLAG_REGIMENTS, type PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 import type { PlannerPlayerView } from "./planner-world-view.js";
 
 /** Battle radius (3) plus the attacker's adjacent tile. */
@@ -85,9 +88,8 @@ export const chooseAiRegimentTrain = (input: AiRegimentTrainInput): AiRegimentTr
   if (input.manpower - REGIMENT_SIZE < aiRegimentTrainReserve(input)) return { outcome: "below_reserve" };
   const withRoom = defence.homes.filter((home) => home.count < home.capacity);
   if (withRoom.length === 0) return { outcome: "no_room" };
-  if (input.hostilePlayerIds.size === 0) return { outcome: "no_hostile" };
   let best: { x: number; y: number; distance: number; count: number } | undefined;
-  for (const home of withRoom) {
+  for (const home of input.hostilePlayerIds.size > 0 ? withRoom : []) {
     const distance = nearestHostileDistance(input, home.x, home.y);
     if (distance === undefined) continue;
     // Nearest the border first; then the home with fewest regiments.
@@ -103,7 +105,13 @@ export const chooseAiRegimentTrain = (input: AiRegimentTrainInput): AiRegimentTr
       }
     }
   }
-  if (!best) return { outcome: "no_border_home" };
+  if (!best) {
+    const wanted = defence.homes.length + (input.hostilePlayerIds.size > 0 ? AI_FLAG_REGIMENTS : 0);
+    if (defence.total >= wanted) return { outcome: input.hostilePlayerIds.size > 0 ? "no_border_home" : "no_hostile" };
+    // The view lists AFCs first, so an equal count goes to the home that holds most.
+    for (const home of withRoom) if (!best || home.count < best.count) best = { x: home.x, y: home.y, distance: 0, count: home.count };
+  }
+  if (!best) return { outcome: "no_room" };
   return { outcome: "trained", target: { x: best.x, y: best.y } };
 };
 

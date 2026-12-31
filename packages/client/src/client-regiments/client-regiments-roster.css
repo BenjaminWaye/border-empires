@@ -19,3 +19,8 @@
 .regiment-roster + .hud-v2-flag-menu { max-height: clamp(150px, 100vh - 618px, 260px); }
 .regiment-keep { flex: 1 0 100%; font-size: 12px; color: var(--v2-soft, #cbbd9d); }
 .v2t-build-ico .regiment-pennant { width: 26px; height: 26px; }
+.regiment-stars { flex: none; font-size: 12px; line-height: 1; color: var(--v2-gold-hi, #f2cf7a); }
+.regiment-records { display: flex; flex-wrap: wrap; gap: 6px; }
+.regiment-record { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; border: 1px solid var(--v2-line, #3a3122); font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-text, #f0e6d2); }
+.regiment-record .regiment-bar { width: 32px; }
+.regiment-record small { font-size: 11px; color: var(--v2-soft, #cbbd9d); }
