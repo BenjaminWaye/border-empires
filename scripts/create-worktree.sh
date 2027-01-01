@@ -28,6 +28,15 @@ fi
 
 mkdir -p "$worktrees_root"
 
+# Sweep merged, clean worktrees older than a day in the background, so finished
+# work never piles up and creating a worktree never waits on it. The age guard
+# means the worktree created below is never swept. Log: <git dir>/worktree-gc.log.
+# Opt out with BE_WORKTREE_GC=0.
+if [[ "${BE_WORKTREE_GC:-1}" != "0" && -x "$repo_root/scripts/worktree-gc.sh" ]]; then
+  gc_log="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)/worktree-gc.log"
+  (cd "$repo_root" && nohup "$repo_root/scripts/worktree-gc.sh" --quiet >"$gc_log" 2>&1 &)
+fi
+
 if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
   git -C "$repo_root" worktree add "$worktree_path" "$branch"
 else

@@ -9,6 +9,7 @@ Many agents and humans edit, merge, push, and deploy this repo concurrently. Tre
 - Treat worktree deletion as a cleanup step **only after** the work is safely merged or otherwise archived. Do not use stale-worktree cleanup as a token-saving tactic.
 - Before deleting any worktree, create a recovery point for unmerged work (branch, tag, or bundle) and verify the target commit is reachable from a preserved ref.
 - After a normal feature PR merge, the task is not complete until you verify the merge commit is reachable from `origin/develop`, remove the merged worktree, delete the local feature branch, and delete the remote feature branch. For an explicitly requested hotfix PR to `main`, use `origin/main` instead.
+- `pnpm worktree:gc` removes every worktree whose HEAD is reachable from `origin/develop` or `origin/main` and that has no modified or untracked files, then deletes its local branch (never remote branches). It skips locked worktrees, worktrees created in the last 24 hours (`--min-age-hours`), the one you run it from, and any with a nested worktree. `pnpm worktree:new` runs it automatically before creating a worktree (opt out with `BE_WORKTREE_GC=0`). Use `--dry-run` to preview.
 - If an automated merge command claims it deleted the branch or worktree, verify yourself with `git worktree list`, `git branch --list`, and `git branch -r --list` before reporting cleanup done.
 - Never report "merged" or "done" for a branch-backed task until the post-merge cleanup verification has succeeded, or you explicitly tell the user which step is still pending.
 
