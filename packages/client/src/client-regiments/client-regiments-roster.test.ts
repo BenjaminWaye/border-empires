@@ -64,5 +64,7 @@ describe("a flag's regiment roster", () => {
     const flag = { x: 5, y: 5, regiments: [regiment("a", 100)], keepRegiments: 3 };
     expect(flagRosterHtml(flag, NOW)).toContain("Keeps 3 · replaces losses for 100 MP each");
     expect(flagRosterHtml({ ...flag, awaitingOrders: { at: NOW } }, NOW)).not.toContain("Keeps");
+    // Six-player playtest 2027-01-04 (pt-techtree): "Keeps 2" while four marched.
+    expect(flagRosterHtml({ ...flag, keepRegiments: 1, regiments: [{ id: "a", homeX: 1, homeY: 1, size: 100 }, { id: "b", homeX: 1, homeY: 1, size: 100 }] }, NOW)).not.toContain("Keeps");
   });
 });

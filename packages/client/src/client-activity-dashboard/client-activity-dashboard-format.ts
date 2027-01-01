@@ -39,8 +39,9 @@ const territoryCardText = (card: Extract<PersonalActivityCard, { kind: "TERRITOR
   const tiles = `${card.tileCount} tile${card.tileCount === 1 ? "" : "s"}`;
   const other = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
   // A loss names who took the land, in a sentence: "Lost 12 tiles to Konrad".
+  // So does a win: a camp that struck an army and fell read "+1 tile claimed (Insurgents)" (six-player playtest 2027-01-03).
   const text = card.direction === "GAINED"
-    ? `+${tiles} claimed${other ? ` (${other})` : ""}`
+    ? other ? `Took ${tiles} from ${other}` : `+${tiles} claimed`
     : `Lost ${tiles}${other ? ` to ${other}` : ""}`;
   const owner = card.direction === "LOST" ? "your" : card.counterpartyPlayerId ? "their" : undefined;
   // A lost AFC leads the row: as a trailing "incl." feature playtesters missed it and read the loss as a town's.

@@ -129,6 +129,7 @@ describe("tracker", () => {
       const army = { x: 5, y: 6, amount: 80, mode: "HOLD" as const, awaitingOrders: { at: 0, x: 7, y: 6 }, regiments: [{ id: "a", homeX: 1, homeY: 1, size: 80 }] };
       const needs = (flags: object[]) => trackerNeeds({ afcReady: 0, manpowerCap: 1_000, flags: flags as never });
       expect(needs([army])).toMatchObject([{ sub: "Took (7, 6) · Pick the next target", opens: "regiments" }]);
+      expect(needs([{ ...army, noTargets: true }])).toMatchObject([{ sub: "Took (7, 6) · No enemy in reach. Scout, or send them home", opens: "regiments" }]);
       expect(needs([army, { ...army, x: 9 }]).every((need) => need.opens === undefined)).toBe(true);
     } finally {
       resetClientRegiments();

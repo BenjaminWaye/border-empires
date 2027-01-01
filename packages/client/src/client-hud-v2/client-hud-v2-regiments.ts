@@ -12,7 +12,7 @@ import { REGIMENT_RANKS_NOTE, regimentRecordsHtml } from "../client-regiments/cl
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { marchTargetsCached, nearestFartherTarget, targetRewardText, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import { marchTargetsCached, nearestFartherTarget, targetRewardText, unreachableTargetText, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { noRegimentsLeftText } from "../client-battle-banner/client-army-notice.js";
 import { UNEXPLORED_ON_THE_WAY } from "../client-march-arrival/client-march-arrival.js";
@@ -184,6 +184,8 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
   if (rows) return rows;
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
   // (six-player playtest 2027-01-01, pt-predator with eight regiments, pt-oldphone).
+  const blocked = unreachableTargetText({ ...state, playerNames: state.playerNames }, from, nowMs);
+  if (blocked) return `<li class="v2r-item"><span class="v2r-to">${esc(blocked)}</span></li>`;
   const farther = nearestFartherTarget({ ...state, playerNames: state.playerNames }, from, nowMs);
   return `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles${farther ? ". Nearest:" : ". Scout drones find them."}</span>${farther ? place(farther.x, farther.y, farther.label, `${farther.tiles} tiles`) : ""}</li>`;
 };

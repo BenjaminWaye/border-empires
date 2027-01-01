@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { marchTargets, marchTargetsHtml, nearestFartherTarget, targetRewardText, resetMarchTargetsForTest, type MarchTargetsState } from "./client-march-targets.js";
+import { marchTargets, marchTargetsHtml, nearestFartherTarget, targetRewardText, resetMarchTargetsForTest, unreachableTargetText, type MarchTargetsState } from "./client-march-targets.js";
 
 const NOW = 1_000_000;
 const world = (enemies: Array<Partial<Tile> & { x: number; y: number }>, more: Partial<MarchTargetsState> = {}): MarchTargetsState => {
@@ -48,6 +48,19 @@ describe("marchTargets", () => {
     const state = world([{ x: 44, y: 10, ...town("Farthest") }, { x: 40, y: 10, ...town("Too far") }, { x: 12, y: 10, ...town("Near") }]);
     expect(nearestFartherTarget(state, { x: 5, y: 10 }, NOW)).toEqual({ x: 40, y: 10, label: "Too far · House Saltmarsh", tiles: 35 });
     expect(nearestFartherTarget(world([]), { x: 5, y: 10 }, NOW)).toBeUndefined();
+  });
+
+  // Six-player playtest 2027-01-04 (pt-warlord): "No enemy in sight" over a rival's border across a lake.
+  it("names an enemy in range that no march reaches, and how to cross", () => {
+    const state = world([{ x: 21, y: 10 }]);
+    for (let y = 5; y < 16; y += 1) state.tiles.delete(`12,${y}`);
+    for (let y = 0; y < 320; y += 1) for (const x of [12, 44]) state.tiles.set(`${x},${y}`, { x, y, terrain: "SEA" } as Tile);
+    expect(marchTargets(state, { x: 5, y: 10 }, NOW)).toEqual([]);
+    expect(unreachableTargetText(state, { x: 5, y: 10 }, NOW)).toBe("Land · House Saltmarsh, 16 tiles away: no land route. Armies cross water at docks or by Aether Bridge.");
+    resetMarchTargetsForTest();
+    expect(unreachableTargetText(world([{ x: 23, y: 10 }]), { x: 5, y: 10 }, NOW)).toBe("");
+    resetMarchTargetsForTest();
+    expect(unreachableTargetText(world([]), { x: 5, y: 10 }, NOW)).toBe("");
   });
 
   it("says what a camp pays, and nothing for a town", () => {

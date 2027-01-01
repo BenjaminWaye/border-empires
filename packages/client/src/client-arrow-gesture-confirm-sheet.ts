@@ -4,7 +4,7 @@ import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor
 import { MUSTER_ATTACK_COST, REGIMENT_SIZE, musterFillRatePerMin } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
-import { campRewardNote } from "./client-attack-sheet-notes/client-camp-reward-note.js";
+import { campRewardNote, campStrikeNote } from "./client-attack-sheet-notes/client-camp-reward-note.js";
 import { attackSheetNotes, rivalReachLandNote } from "./client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
 import { musterFillEtaMs, musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
@@ -107,7 +107,7 @@ export const marchSheetNote = (
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
   const points = [origin, ...(fightTiles ?? []), target];
   return attackSheetNotes({
-    warnings: [risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : ""],
+    warnings: [risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : "", campStrikeNote(state.tiles.get(keyFor(target.x, target.y)))],
     facts: [when, overfill, campRewardNote(state, [state.tiles.get(keyFor(target.x, target.y))]), nearbyWarGrowthLine(state, points, keyFor)]
   });
 };

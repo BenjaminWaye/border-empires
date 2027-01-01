@@ -12,7 +12,7 @@ import type { ClientState } from "../client-state/client-state.js";
 
 type Point = { x: number; y: number };
 
-export const NO_LAND_ROUTE_REASON = "No land route (water)";
+export const NO_LAND_ROUTE_REASON = "No land route (water). Armies cross at docks or by Aether Bridge";
 /** Unscouted ground is judged by seeded terrain, which can differ from the live map, so the player may still send. */
 export const SEND_ANYWAY_LABEL = "Send anyway";
 /** Integrity drop (percentage points) that earns a line on the sheet. */

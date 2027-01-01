@@ -102,7 +102,7 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     if (flag.mode === "HOLD" && flag.awaitingOrders) {
       const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
       const nextTarget = idleArmies === 1 && Boolean(flag.regiments?.length) && flagsFillFromRegimentsOnly();
-      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: nextTarget ? `${reached}Pick the next target` : `${reached}New orders or Clear`, ...at, ...(nextTarget ? { opens: "regiments" as const } : {}) });
+      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: nextTarget ? `${reached}${flag.noTargets ? "No enemy in reach. Scout, or send them home" : "Pick the next target"}` : `${reached}New orders or Clear`, ...at, ...(nextTarget ? { opens: "regiments" as const } : {}) });
       continue;
     }
     // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing

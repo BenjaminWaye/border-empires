@@ -7,9 +7,11 @@
 .v2r-item { display: grid; gap: 4px; padding: 6px 0 8px; border-top: 1px solid var(--v2-line); }
 .v2r-place { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0; border: 0; background: none; text-align: left; color: var(--v2-text); font: inherit; font-size: 15px; }
 .v2r-place:hover { color: var(--v2-gold-hi); }
-.v2r-name { min-width: 0; overflow-wrap: anywhere; }
+/* A long time ("~4 min, waiting for manpower") goes under the name: beside it a target's name was six letters wide on a phone (playtest 2027-01-04). */
+.v2r-place { flex-wrap: wrap; }
+.v2r-name { flex: 1 1 60%; min-width: 0; overflow-wrap: anywhere; }
 .v2r-name small, .v2r-to small { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-muted); }
-.v2r-amt { flex: none; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-gold-hi); }
+.v2r-amt { flex: 0 1 auto; max-width: 100%; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-gold-hi); }
 .v2r-send { display: flex; align-items: center; gap: 8px; }
 .v2r-to { flex: 1; min-width: 0; font-size: 13px; color: var(--v2-soft); }
 .v2r-warn { color: var(--v2-warn, #e8b04a); }

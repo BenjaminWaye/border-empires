@@ -83,8 +83,9 @@ const refillingTileHtml = (regiment: Sized): string =>
   `<span class="regiment-tile regiment-tile-coming" role="listitem" title="Refilling at home, then comes back">${PENNANT}${regimentBarHtml(regiment)}<span class="regiment-tile-word">Refilling</span></span>`;
 
 /** "Keeps 3 · replaces losses for 100 MP each": the flag trains them by itself (six-player playtest 2026-12-29, pt-explorer). */
-const keepNoteHtml = ({ keepRegiments, awaitingOrders, marchStopped }: FlagKeep): string =>
-  keepRegiments && !awaitingOrders && !marchStopped ? `<span class="regiment-keep">Keeps ${keepRegiments} · replaces losses for ${REGIMENT_SIZE} MP each</span>` : "";
+/** Not while more are here or coming: "Keeps 2" in a march of four read as an attack with half (2027-01-04, pt-techtree). */
+const keepNoteHtml = ({ keepRegiments, awaitingOrders, marchStopped }: FlagKeep, count: number): string =>
+  keepRegiments && count <= keepRegiments && !awaitingOrders && !marchStopped ? `<span class="regiment-keep">Keeps ${keepRegiments} · replaces losses for ${REGIMENT_SIZE} MP each</span>` : "";
 
 /** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time. */
 export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined } & FlagKeep, now: number): string => {
@@ -96,7 +97,7 @@ export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonl
   ];
   if (tiles.length === 0) return "";
   const more = tiles.length > MAX_TILES ? `<span class="regiment-more">+${tiles.length - MAX_TILES}</span>` : "";
-  return `<div class="regiment-roster" role="list" aria-label="Regiments">${tiles.slice(0, MAX_TILES).join("")}${more}${keepNoteHtml(flag)}</div>`;
+  return `<div class="regiment-roster" role="list" aria-label="Regiments">${tiles.slice(0, MAX_TILES).join("")}${more}${keepNoteHtml(flag, tiles.length)}</div>`;
 };
 
 /** The small version for a list row: one bar per regiment. "" with none. */

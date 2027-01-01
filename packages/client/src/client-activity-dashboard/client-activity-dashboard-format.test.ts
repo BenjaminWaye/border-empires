@@ -48,7 +48,7 @@ describe("activityCardText / activityCardCoordinates", () => {
     };
     expect(activityCardText(lost as any, "me", namesFrom({ k: "Konrad" }))).toBe("Lost your AFC (Automated Fabrication Complex, not a town) to Konrad · 3 tiles · incl. your Dock");
     const captured = { ...lost, direction: "GAINED" };
-    expect(activityCardText(captured as any, "me", namesFrom({ k: "Konrad" }))).toBe("+3 tiles claimed (Konrad) · incl. their Automated Fabrication Complex and Dock");
+    expect(activityCardText(captured as any, "me", namesFrom({ k: "Konrad" }))).toBe("Took 3 tiles from Konrad · incl. their Automated Fabrication Complex and Dock");
   });
 
   it("has no Center coordinates for a truncation-note card", () => {

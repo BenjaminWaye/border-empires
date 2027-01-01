@@ -19,7 +19,7 @@ import { supplyTradeAttackWarningText, type SupplyWarningState } from "../client
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { canMoveArmy } from "../client-army-move/client-army-move.js";
 import { findMarchOriginsForTarget } from "../client-muster-march-targeting.js";
-import { marchTargetsCached, marchTargetsHtml, type MarchTarget, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import { marchTargetsCached, marchTargetsHtml, unreachableTargetText, type MarchTarget, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
 import "../client-march-targets/client-march-targets.css";
 import { musterSiegeReason, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
@@ -85,7 +85,7 @@ export const marchHintText = (state: MarchState, nowMs: number, dragging = drag)
   const targets = offeredTargets(state, nowMs);
   const army = canMoveArmy(state, { x: t.originX, y: t.originY });
   if (targets.length > 0) return army ? "Pick a target, or tap your own land to move there" : "Pick a target, or tap a tile";
-  const head = `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.${toldDirections(state)} Tap a tile to march the flag at (${t.originX}, ${t.originY}) there${army ? ", or your own land to move the army" : ""}`;
+  const head = `${unreachableTargetText(state, { x: t.originX, y: t.originY }, nowMs) || `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.`}${toldDirections(state)} Tap a tile to march the flag at (${t.originX}, ${t.originY}) there${army ? ", or your own land to move the army" : ""}`;
   const hover = state.hover;
   if (!hover || (hover.x === t.originX && hover.y === t.originY)) return head;
   const tiles = musterMarchDistanceTiles(t.originX, t.originY, hover.x, hover.y);

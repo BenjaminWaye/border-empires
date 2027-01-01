@@ -216,6 +216,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army waiting at its target says how many are still on the way and when it attacks. Tap it to attack sooner",
     "The Victory card for a town or camp you took stays up for half a minute, or until you tap it",
     "The march card says when the other regiments join the ones already on the flag",
+    "Attack names an enemy across water and how to cross, instead of \"No enemy in sight\"",
+    "An idle army with nothing in reach says so, instead of \"Pick the next target\"",
+    "An order onto a tile your army is crossing says it is being claimed, not that a battle is on",
+    "The march card warns that a camp may strike your army first, and what that costs",
+    "A flag's \"Keeps 2\" goes away while more regiments are on their way to it",
+    "The Chronicle says who you took land from: \"Took 1 tile from Insurgents\"",
     "On the staging server only, to try it out"
   ]
 };

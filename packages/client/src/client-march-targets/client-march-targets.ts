@@ -75,20 +75,48 @@ export const nearestFartherTarget = (state: MarchTargetsState, from: Point, nowM
   return best && { x: best.tile.x, y: best.tile.y, label: owned(state, best.tile, best.what), tiles: best.tiles };
 };
 
+/**
+ * The nearest enemy in march range when a march reaches none of them: "No enemy in sight" stood over a rival's border
+ * across a lake, and six regiments went home (six-player playtest 2027-01-04, pt-warlord).
+ */
+export const nearestUnreachableTarget = (state: MarchTargetsState, from: Point, nowMs = Date.now()): Omit<MarchTarget, "arrival"> | undefined => {
+  let best: { tile: Tile; tiles: number } | undefined;
+  for (const tile of state.tiles.values()) {
+    if (!isEnemy(state, tile, nowMs)) continue;
+    const tiles = musterMarchDistanceTiles(from.x, from.y, tile.x, tile.y);
+    if (tiles <= MUSTER_MARCH_MAX_DISTANCE_TILES && (!best || tiles < best.tiles)) best = { tile, tiles };
+  }
+  return best && { x: best.tile.x, y: best.tile.y, label: owned(state, best.tile, prize(best.tile) ?? "Land"), tiles: best.tiles };
+};
+
 /** "+10 coin" for a camp: two of six asked whether the fight was worth it (six-player playtest 2027-01-01, pt-techtree). */
 export const targetRewardText = (state: Pick<MarchTargetsState, "tiles"> & Partial<Pick<ClientState, "domainIds">>, target: Point): string => {
   const coin = campCoin(state, state.tiles.get(`${target.x},${target.y}`));
   return coin > 0 ? `+${coin} coin` : "";
 };
 
-let cached: { key: string; at: number; targets: MarchTarget[] } | undefined;
+let cached: { key: string; at: number; targets: MarchTarget[]; unreachable: Omit<MarchTarget, "arrival"> | undefined } | undefined;
 
-/** The same for the banner, which is redrawn every frame. */
-export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs: number): MarchTarget[] => {
+const look = (state: MarchTargetsState, flag: Point, nowMs: number): NonNullable<typeof cached> => {
   const key = `${flag.x},${flag.y}|${state.tilesRevision ?? 0}`;
   const sameFlag = cached?.key.startsWith(`${flag.x},${flag.y}|`);
-  if (!cached || !sameFlag || (cached.key !== key && Math.abs(nowMs - cached.at) >= CACHE_MS)) cached = { key, at: nowMs, targets: marchTargets(state, flag, nowMs) };
-  return cached.targets;
+  if (!cached || !sameFlag || (cached.key !== key && Math.abs(nowMs - cached.at) >= CACHE_MS)) {
+    const targets = marchTargets(state, flag, nowMs);
+    cached = { key, at: nowMs, targets, unreachable: targets.length > 0 ? undefined : nearestUnreachableTarget(state, flag, nowMs) };
+  }
+  return cached;
+};
+
+/** marchTargets for the banner, which is redrawn every frame. */
+export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs: number): MarchTarget[] => look(state, flag, nowMs).targets;
+
+/** Docks link their two ends and an Aether Bridge its own: the march search crosses both (client-march-route.ts). */
+export const WATER_CROSSING_HINT = "Armies cross water at docks or by Aether Bridge.";
+
+/** "Land · House Sterncastle has no land route. Armies cross water at docks…", "" when a march reaches an enemy or none is near. */
+export const unreachableTargetText = (state: MarchTargetsState, flag: Point, nowMs: number): string => {
+  const near = look(state, flag, nowMs).unreachable;
+  return near ? `${near.label}, ${near.tiles} tiles away: no land route. ${WATER_CROSSING_HINT}` : "";
 };
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

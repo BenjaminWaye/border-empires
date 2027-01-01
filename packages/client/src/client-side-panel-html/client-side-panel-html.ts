@@ -18,6 +18,8 @@ export type ManpowerPanelMusterFlag = {
   amount: number;
   /** Regiments on: no regiment stands on it and an enemy is next door (client-regiments-flag-exposed.ts). */
   exposed?: true;
+  /** An idle army with no enemy the player has seen that a march reaches (client-regiments-flag-facts.ts). */
+  noTargets?: true;
   /** This flag's own cap (musterFlagCap with its capLevel), so every screen shows the same "x / cap". */
   cap?: number | undefined;
   /**
