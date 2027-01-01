@@ -58,7 +58,9 @@ export const alignServerDeadlines = (
   clock.observe(msg.serverNow, receivedAt);
   for (const field of SERVER_DEADLINE_FIELDS) {
     const value = msg[field];
-    if (typeof value === "number" && Number.isFinite(value)) msg[field] = clock.toLocal(value);
+    // 0 is the wire's "not set"; shifted by the offset it read as a moment in 1970, and every fight without a march as long begun.
+    if (value === 0) delete msg[field];
+    else if (typeof value === "number" && Number.isFinite(value)) msg[field] = clock.toLocal(value);
   }
   return msg;
 };
