@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
-import { handleMusterAdvanceCombatStart } from "../client-siege-tracking/client-siege-tracking.js";
+import { battleCourseFrom, fightLookAt } from "./client-battle-course.js";
+import { trackOwnFightStart } from "./client-own-fight.js";
 import type { Tile } from "../client-types.js";
 import { fightOddsSentence, BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
 
@@ -91,7 +92,7 @@ describe("the battle banner", () => {
       const state = createInitialState();
       state.me = "me";
       state.tiles.set("5,6", { x: 5, y: 6, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", fort: { ownerId: "ai-1", status: "active" } } as Tile);
-      const combatStart = (): boolean => handleMusterAdvanceCombatStart(state, (x, y) => `${x},${y}`, { commandId: "territory-auto:muster-march:1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, musterOrigin: { x: 2, y: 6 }, transitEndsAt: now + 4_000, resolvesAt: now + 19_000, result: { winChance: 0.7 } });
+      const combatStart = (): void => trackOwnFightStart(state, { commandId: "territory-auto:muster-march:1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, musterOrigin: { x: 2, y: 6 }, transitEndsAt: now + 4_000, resolvesAt: now + 19_000, result: { winChance: 0.7 } });
       combatStart();
       syncBattleBanner(document, true, now + 5_000);
       expect(shown()).toBeUndefined();
@@ -101,6 +102,52 @@ describe("the battle banner", () => {
       expect(shown()).toBeUndefined();
       syncBattleBanner(document, true, now + 5_000);
       expect(shown()).toContain("The fort");
+    });
+
+    // Six-player playtest 2026-12-31: "In two sessions I have not watched a single battle" (pt-warlord), and the same
+    // from pt-techtree and pt-predator. The server sends the rounds; the banner plays them.
+    it("plays a battle's rounds: both sides' strength, without rebuilding the button", () => {
+      noteFightStart({ x: 5, y: 6, place: "Hobble", odds: 0.7, startsAt: 1_000, endsAt: 16_000, course: [[200, 50], [180, 30], [170, 0]], won: true }, 1_000);
+      const widths = (): string[] => Array.from(document.querySelectorAll<HTMLElement>("#battle-banner .battle-fight i"), (bar) => bar.style.width);
+      syncBattleBanner(document, true, 1_000);
+      const button = document.querySelector("#battle-banner button");
+      expect(shown()).toContain("Yours 20050 theirs");
+      expect(widths()).toEqual(["100%", "100%"]);
+      syncBattleBanner(document, true, 8_500);
+      expect(shown()).toContain("Yours 18030 theirs");
+      expect(widths()).toEqual(["90%", "60%"]);
+      syncBattleBanner(document, true, 15_000);
+      expect(widths()).toEqual(["85%", "0%"]);
+      expect(document.querySelector("#battle-banner button")).toBe(button);
+    });
+
+    it("moves one line for a camp, which fights no rounds, from its odds to who wins", () => {
+      const line = (won: boolean, nowMs: number): number => {
+        const look = fightLookAt({ x: 5, y: 6, odds: 0.6, endsAt: 16_000, won }, nowMs);
+        return look && "line" in look ? look.line : NaN;
+      };
+      expect(line(true, 1_000)).toBeCloseTo(0.6);
+      expect(line(true, 15_000)).toBeCloseTo(0.94);
+      expect(line(false, 15_000)).toBeCloseTo(0.06);
+      expect(fightLookAt({ x: 5, y: 6, endsAt: 16_000 }, 1_000)).toBeUndefined();
+    });
+
+    it("shows an attack the player ordered from a standing flag too, not only a march's", () => {
+      const now = Date.now();
+      const state = createInitialState();
+      state.me = "me";
+      state.tiles.set("5,6", { x: 5, y: 6, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as Tile);
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+      trackOwnFightStart(state, { commandId: "mine-1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, resolvesAt: now + 15_000, result: { winChance: 0.7, attackerWon: true } });
+      syncBattleBanner(document, true, now + 100);
+      expect(shown()).toContain("Battle joined");
+      expect(document.querySelector("#battle-banner .battle-fight.is-line")).not.toBeNull();
+    });
+
+    it("ignores rounds it can't read", () => {
+      expect(battleCourseFrom([[200, 50]])).toBeUndefined();
+      expect(battleCourseFrom([[200, 50], [1, "x"]])).toBeUndefined();
+      expect(battleCourseFrom([[0, 50], [0, 50]])).toBeUndefined();
     });
   });
 

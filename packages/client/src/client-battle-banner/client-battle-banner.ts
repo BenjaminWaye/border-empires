@@ -6,6 +6,7 @@
 // stays quiet; battles that end close together share one banner.
 //
 // Bounded: one banner, holding at most the battles that ended while it was up (MAX_BATTLES).
+import { drawFightLook, fightLookAt, fightLookHtml, type WatchedFight } from "./client-battle-course.js";
 import "./client-battle-banner.css";
 
 export const BATTLE_BANNER_MS = 9_000;
@@ -69,7 +70,7 @@ let battles: Array<BannerBattle & { at: number }> = [];
 let shownFrom: number | undefined;
 
 /** A flag's fight under way. A march takes minutes and its fight 15 seconds, so players missed their own battle (six-player playtest 2026-12-31: three of six). */
-export type BannerFight = { x: number; y: number; place: string; odds?: number | undefined; /** The regiments reach the ground. */ startsAt?: number | undefined; endsAt: number };
+export type BannerFight = WatchedFight & { place: string };
 let fight: BannerFight | undefined;
 let fightNotedAt = -Infinity;
 /** Plain garrisoned tiles fall one after another on a march: only the first of a sweep is announced. */
@@ -184,6 +185,10 @@ const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, 
 
 const SLOT_ID = "battle-banner";
 
+/** How often a fight under way is redrawn; the HUD itself draws only when something changes. */
+const FIGHT_TICK_MS = 400;
+let ticking: ReturnType<typeof setTimeout> | undefined;
+
 /** Draws or clears the banner under the HUD's top bar. Its tap is the HUD's own "show this tile" (data-hud-v2-focus-x). */
 export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.now()): void => {
   const host = doc.getElementById("hud-v2-bar")?.parentElement;
@@ -201,13 +206,17 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
     host.append(slot);
   }
   const last = started ?? list[list.length - 1];
+  const look = started ? fightLookAt(started, nowMs) : undefined;
   const html = text && last
-    ? `<button type="button" class="battle-banner battle-banner-${text.tone}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span><span class="battle-banner-detail">${esc(text.detail)}</span></button>`
+    ? `<button type="button" class="battle-banner battle-banner-${text.tone}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span>${fightLookHtml(look)}<span class="battle-banner-detail">${esc(text.detail)}</span></button>`
     : "";
   if (slot.dataset.html !== html) {
     slot.innerHTML = html;
     slot.dataset.html = html;
   }
+  drawFightLook(slot, look);
+  clearTimeout(ticking);
+  if (look) ticking = setTimeout(() => syncBattleBanner(doc, canSee), FIGHT_TICK_MS);
   slot.hidden = html === "";
   // The guide's card waits behind it (client-battle-banner.css): both sit under the top bar on a phone.
   doc.body.classList.toggle("battle-banner-up", !slot.hidden);

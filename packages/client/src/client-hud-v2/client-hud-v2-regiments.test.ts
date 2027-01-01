@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
+import { installMarchInteraction, type MarchInteractionDeps } from "../client-march-interaction/client-march-interaction.js";
+import { resetTargetOddsForTest } from "../client-march-targets/client-target-odds.js";
+import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "../client-regiments/client-regiments-battle-odds.js";
 import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
 import { regimentsClick, renderRegimentsScreen, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
 
@@ -21,7 +24,12 @@ const elementOf = (html: string, selector: string): Element => {
   return found;
 };
 
-afterEach(() => resetClientRegiments());
+afterEach(() => {
+  resetClientRegiments();
+  resetMarchTargetsForTest();
+  resetTargetOddsForTest();
+  resetRegimentBattleOdds();
+});
 
 // Six-player playtest 2026-12-29 (pt-oldphone, pt-grandparent): "One place that always shows my regiments: how many,
 // where, resting or marching, with a button to send them."
@@ -67,6 +75,33 @@ describe("the Regiments screen", () => {
     expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles");
     push([]);
     expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
+  });
+
+  // Six-player playtest 2027-01-01: pt-predator wanted the targets with their odds, pt-warlord a button for the next one.
+  it("gives each target its odds, and sends an idle flag at one with March", () => {
+    push([]);
+    const ownFlag = { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 100, mode: "HOLD", regiments: [{ id: "f", homeX: 10, homeY: 10, size: 100 }] } } as unknown as Tile;
+    const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
+    const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
+    const world = { ...state([town, ownFlag, ...way, enemy]), playerNames: new Map([["foe", "Lanternholt"]]) };
+    const sendGameMessage = vi.fn(() => true);
+    document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
+    renderRegimentsScreen({ state: world, sendGameMessage } as unknown as HudV2Deps, NOW);
+    renderRegimentsScreen({ state: world, sendGameMessage } as unknown as HudV2Deps, NOW + 1_000);
+    expect(sendGameMessage).toHaveBeenCalledTimes(1);
+    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "ATTACK_PREVIEW", toX: 30, toY: 34, march: true }));
+    expect(regimentsScreenParts(world, NOW).targets).not.toContain("Win");
+    rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 2, regiments: 4, winChance: 0.74 }] });
+    const html = regimentsScreenParts(world, NOW).targets;
+    expect(html).toContain("Win 74% at 2:1 · 4 tiles from your flag");
+    const marchState = { musterMarchTargeting: { active: false, originX: 0, originY: 0 } };
+    const pickTarget = vi.fn();
+    installMarchInteraction({ state: marchState, sendGameMessage, renderHud: vi.fn(), pickTarget } as unknown as MarchInteractionDeps);
+    const close = vi.fn();
+    expect(regimentsClick({ state: world } as unknown as HudV2Deps, elementOf(html, "[data-v2-regiments-march]"), close)).toBe(true);
+    expect(close).toHaveBeenCalled();
+    expect(marchState.musterMarchTargeting).toEqual({ active: true, originX: 30, originY: 30 });
+    expect(pickTarget).toHaveBeenCalledWith(30, 34);
   });
 
   it("sends one or all from a home to a flag, and trains where there is room", () => {

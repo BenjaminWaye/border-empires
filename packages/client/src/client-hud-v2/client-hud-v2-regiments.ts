@@ -13,11 +13,13 @@ import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { marchTargetsCached, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import { NORMAL_RATIO, requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
+import { openMarchTo } from "../client-march-interaction/client-march-interaction.js";
 import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import "./client-hud-v2-regiments.css";
 
-type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach"> & MarchTargetsState>;
+type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach" | "attackPreviewCacheByKey" | "domainIds"> & MarchTargetsState>;
 
 /**
  * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"
@@ -159,14 +161,32 @@ const movingHtml = (all: Overview, homes: ReadonlyMap<string, string>, serverNow
  * Three of six players had an army and no idea where it could fight, or never used it (six-player playtest 2027-01-01).
  * Only what the player's own map shows, as the march banner lists it.
  */
-const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number): string => {
+const targetsFrom = (all: Overview): { idle: OwnFlag | undefined; home: Home | undefined } => {
   const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).sort((a, b) => b.regiments.length - a.regiments.length)[0];
   const home = [...all.homes].map((entry) => ({ entry, ready: entry.here.filter(isReady).length })).filter(({ ready }) => ready > 0).sort((a, b) => b.ready - a.ready)[0]?.entry;
+  return { idle, home };
+};
+
+const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number): string => {
+  const { idle, home } = targetsFrom(all);
   const from = idle ?? home;
   if (!from || !state.playerNames) return "";
   const targets = marchTargetsCached({ ...state, playerNames: state.playerNames }, from, nowMs);
-  const rows = targets.map((t) => `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<span class="v2r-to">${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}</span></li>`).join("");
+  const rows = targets.map((t) => {
+    const odds = targetOddsText(state, from, t, nowMs);
+    const far = `${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}`;
+    const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
+    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${far}</span>${march}</div></li>`;
+  }).join("");
   return rows || `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles</span></li>`;
+};
+
+/** The odds on the "In range" rows come from the server; its answer redraws the page. */
+const askTargetOdds = ({ state, sendGameMessage }: Pick<HudV2Deps, "state" | "sendGameMessage">, nowMs: number): void => {
+  const all = regimentsOverview(state);
+  const { idle, home } = all ? targetsFrom(all) : { idle: undefined, home: undefined };
+  const from = idle ?? home;
+  if (from && state.playerNames) requestTargetOdds(from, marchTargetsCached(state, from, nowMs), sendGameMessage, nowMs);
 };
 
 const section = (title: string, rows: string): string => (rows ? `<h3 class="v2r-h">${title}</h3><ul class="v2r-list">${rows}</ul>` : "");
@@ -196,7 +216,8 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
 // Train button away from the finger (playtest 2026-12-30, pt-predator trained one at the wrong home).
 const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-homes"></div><div id="v2r-targets"></div><div id="v2r-moving"></div></div>`;
 
-export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state">): void => {
+export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state" | "sendGameMessage">, nowMs = Date.now()): void => {
+  askTargetOdds(deps, nowMs);
   const parts = regimentsScreenParts(deps.state);
   writeHtml("v2s-body", BODY);
   writeHtml("v2s-head-right", `<span class="v2r-head">${parts.head}</span>`);
@@ -239,6 +260,14 @@ export const regimentsClick = (deps: HudV2Deps, target: Element, close: () => vo
     if (train.disabled) return true;
     showPressed(train, "Training…");
     deps.sendGameMessage({ type: "TRAIN_REGIMENT", ...at }, "Finish sign-in before training regiments.");
+    return true;
+  }
+  const march = target.closest<HTMLElement>("[data-v2-regiments-march]");
+  const marchFrom = pointOf(march?.dataset.v2RegimentsMarch);
+  const marchTo = pointOf(march?.dataset.targetKey);
+  if (marchFrom && marchTo) {
+    close();
+    openMarchTo(marchFrom, marchTo);
     return true;
   }
   const show = pointOf(target.closest<HTMLElement>("[data-v2-regiments-show]")?.dataset.v2RegimentsShow);

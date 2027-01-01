@@ -19,10 +19,11 @@ import { supplyTradeAttackWarningText, type SupplyWarningState } from "../client
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { findMarchOriginsForTarget } from "../client-muster-march-targeting.js";
 import { marchTargetsCached, marchTargetsHtml, type MarchTarget, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import { requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
 import "../client-march-targets/client-march-targets.css";
 import { musterSiegeReason, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 
-type MarchState = Pick<ClientState, "tiles" | "me" | "hover" | "musterMarchTargeting" | "marchOriginPicking" | "scoutDronePicking" | "arrowGesture" | "pendingArrowGestureConfirm" | "incomingAttacksByTile"> &
+type MarchState = Partial<Pick<ClientState, "attackPreviewCacheByKey" | "domainIds">> & Pick<ClientState, "tiles" | "me" | "hover" | "musterMarchTargeting" | "marchOriginPicking" | "scoutDronePicking" | "arrowGesture" | "pendingArrowGestureConfirm" | "incomingAttacksByTile"> &
   SupplyWarningState & MarchTargetsState;
 type Point = { x: number; y: number };
 
@@ -110,6 +111,13 @@ const hintEl = (): HTMLElement | null => {
   return el;
 };
 
+/** Opens the march sheet for the flag at `origin` and that target, as picking it on the banner does. */
+export const openMarchTo = (origin: Point, target: Point): void => {
+  if (!deps?.pickTarget) return;
+  Object.assign(deps.state.musterMarchTargeting, { active: true, originX: origin.x, originY: origin.y });
+  deps.pickTarget(target.x, target.y);
+};
+
 /** Stops picking a march target (the banner's Cancel). */
 export const cancelMarchTargeting = (): void => {
   if (!deps) return;
@@ -151,7 +159,10 @@ export const syncMarchInteraction = (nowMs: number): void => {
   if (textEl && textEl.textContent !== (text ?? "")) textEl.textContent = text ?? "";
   // Rewritten only when it changed, so a target never moves under a finger.
   const list = el.querySelector<HTMLElement>("[data-march-targets]");
-  const html = marchTargetsHtml(offeredTargets(state, nowMs));
+  const offered = offeredTargets(state, nowMs);
+  const from = { x: t.originX, y: t.originY };
+  requestTargetOdds(from, offered, deps.sendGameMessage, nowMs);
+  const html = marchTargetsHtml(offered, (target) => targetOddsText(state, from, target, nowMs));
   if (list && list.dataset.html !== html) {
     list.dataset.html = html;
     list.innerHTML = html;

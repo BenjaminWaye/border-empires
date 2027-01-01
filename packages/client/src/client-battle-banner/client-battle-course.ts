@@ -1,0 +1,77 @@
+// A battle as it goes, for the banner of the fight under way. The server works the whole fight out as it starts and sends
+// its rounds to the attacker (sim-protocol battleCourse); this plays them over the fight's 15 seconds. Three of six
+// players wrote they never saw their regiments fight (six-player playtest 2026-12-31: pt-warlord, pt-techtree, pt-predator).
+import { COMBAT_LOCK_MS } from "@border-empires/shared";
+
+export type BattleCourse = ReadonlyArray<readonly [mine: number, theirs: number]>;
+export type WatchedFight = {
+  x: number;
+  y: number;
+  odds?: number | undefined;
+  /** The regiments reach the ground. */
+  startsAt?: number | undefined;
+  endsAt: number;
+  course?: BattleCourse | undefined;
+  /** Who wins: where the line of a fight without rounds (an Insurgent camp) ends. */
+  won?: boolean | undefined;
+};
+
+/** What the banner draws: each side's strength and how much of it is left, or only where the line between them stands. */
+export type FightLook = { mine: number; theirs: number; mineShare: number; theirsShare: number } | { line: number };
+
+/** The last state stays up this long before the result. */
+const SETTLE_MS = 1_500;
+/** How far the line of a fight without rounds swings on its way, at most. */
+const SWING = 0.16;
+const LINE_WON = 0.94;
+const LINE_LOST = 0.06;
+
+export const battleCourseFrom = (raw: unknown): BattleCourse | undefined => {
+  if (!Array.isArray(raw) || raw.length < 2) return undefined;
+  const ok = raw.every((step) => Array.isArray(step) && step.length === 2 && step.every((side) => typeof side === "number" && Number.isFinite(side) && side >= 0));
+  return ok && raw[0][0] > 0 && raw[0][1] > 0 ? (raw as BattleCourse) : undefined;
+};
+
+/** How the fight stands at `nowMs`; undefined when nothing is known of how it goes. */
+export const fightLookAt = (fight: WatchedFight, nowMs: number): FightLook | undefined => {
+  const from = fight.startsAt ?? fight.endsAt - COMBAT_LOCK_MS;
+  const gone = Math.min(1, Math.max(0, (nowMs - from) / Math.max(1, fight.endsAt - SETTLE_MS - from)));
+  const { course } = fight;
+  const first = course?.[0];
+  if (course && first) {
+    const [mine, theirs] = course[Math.floor(gone * (course.length - 1))] ?? first;
+    return { mine, theirs, mineShare: mine / first[0], theirsShare: theirs / first[1] };
+  }
+  if (fight.won === undefined) return undefined;
+  const start = Math.min(0.8, Math.max(0.2, fight.odds ?? 0.5));
+  const end = fight.won ? LINE_WON : LINE_LOST;
+  // The swing is the same each time for one tile, and dies out as the line nears its end.
+  const swing = SWING * Math.sin(gone * 11 + fight.x * 7 + fight.y * 13) * Math.sin(gone * Math.PI);
+  return { line: Math.min(LINE_WON, Math.max(LINE_LOST, start + (end - start) * gone ** 2 + swing)) };
+};
+
+/** The bars' markup; drawFightLook fills them, so a tick never rebuilds the button under a finger. */
+export const fightLookHtml = (look: FightLook | undefined): string => {
+  if (!look) return "";
+  if ("line" in look) return `<span class="battle-fight is-line" aria-hidden="true"><span class="battle-fight-mine"><i></i></span></span>`;
+  return `<span class="battle-fight"><span class="battle-fight-count">Yours <b data-battle-mine></b></span><span class="battle-fight-mine" aria-hidden="true"><i></i></span><span class="battle-fight-theirs" aria-hidden="true"><i></i></span><span class="battle-fight-count"><b data-battle-theirs></b> theirs</span></span>`;
+};
+
+const width = (host: Element, selector: string, share: number): void => {
+  const bar = host.querySelector<HTMLElement>(`${selector} i`);
+  if (bar) bar.style.width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
+};
+
+export const drawFightLook = (host: Element, look: FightLook | undefined): void => {
+  if (!look) return;
+  if ("line" in look) {
+    width(host, ".battle-fight-mine", look.line);
+    return;
+  }
+  width(host, ".battle-fight-mine", look.mineShare);
+  width(host, ".battle-fight-theirs", look.theirsShare);
+  const mine = host.querySelector("[data-battle-mine]");
+  const theirs = host.querySelector("[data-battle-theirs]");
+  if (mine) mine.textContent = String(Math.round(look.mine));
+  if (theirs) theirs.textContent = String(Math.round(look.theirs));
+};

@@ -94,6 +94,15 @@ describe("the odds a player attacks on", () => {
     expect(tileFactsFor(target, view, state.me, 10_001).some((f) => f.label === "Odds")).toBe(false);
   });
 
+  // The same player: the camp's tile gave the odds of 60 manpower, 70%; two regiments have 89%.
+  it("are a camp's at the effort an attack opens with, not at the least it may be attacked with", () => {
+    const { state } = setup();
+    const camp = { x: 3, y: 0, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as Tile;
+    const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
+    const view = { combatBreakdown: { winChance: 0.7, attacker: side, defender: side } as TileCombatBreakdown, overviewLines: [] };
+    expect(tileFactsFor(camp, view, state.me)).toContainEqual({ label: "Odds", value: "89% at 2:1", tone: "good" });
+  });
+
   // Owner 2026-12-27, "Battles everywhere": garrisoned land is always a battle, so the single roll is never shown for it.
   it("stay blank until the battle's own arrive, never the single roll", () => {
     const { state, deps, target } = setup(null);

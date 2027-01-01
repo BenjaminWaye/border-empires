@@ -308,7 +308,9 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     atkEff: combat.atkEff,
     defEff: combat.defEff,
     winChance: combat.winChance,
-    levelDelta: 0
+    levelDelta: 0,
+    // Only a human watches it: an AI House's would just sit in the event log.
+    ...(combat.battle?.course && ctx.players.get(lock.playerId)?.isAi === false ? { battleCourse: combat.battle.course } : {})
   };
   const defendedFrontier = lock.actionType === "ATTACK" && previousTarget?.ownershipState === "FRONTIER" && combat !== GUARANTEED_CAPTURE_COMBAT_PREVIEW;
   const attackerGear = battleWarGearFor(ctx, lock.playerId);

@@ -67,6 +67,17 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regroupUntil).toBeUndefined();
   });
 
+  it("sends its player the rounds of each battle as it starts", () => {
+    const w = leaveHouse({ flag: march(1) });
+    const courses: unknown[] = [];
+    w.runtime.onEvent((event) => { if (event.eventType === "COMMAND_ACCEPTED" && event.playerId === "p1" && event.actionType === "ATTACK") courses.push(event.combatResult?.battleCourse); });
+    until(w, () => w.attacks() === 1);
+    const course = courses[0] as Array<[number, number]>;
+    expect(course[0]![1]).toBe(50);
+    expect(course.at(-1)![1]).toBe(0);
+    expect(course.length).toBeGreaterThan(2);
+  });
+
   // Six-player playtest 2027-01-01 (pt-warlord): Insurgents took one tile of the trail behind four regiments and all of
   // them were gone without a fight, right after their first win.
   it("keeps its ground and its regiments when the trail behind it is cut, and can march on", async () => {

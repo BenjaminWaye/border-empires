@@ -181,6 +181,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The battle banner also says what the other side lost, and which regiment earned a new rank",
     "A flag with one regiment beside an enemy warns that it can be attacked",
     "Regiments hold the ground they stand on: an army no longer vanishes when its trail home is cut, and can march on",
+    "Watch your battles: the banner shows both sides wearing down round by round, and it comes up for an attack you order yourself too",
+    "Targets in range are listed with their win chance, and March sends an idle flag at one straight from the Regiments page",
+    "A camp's tile shows the odds two regiments have, not the lower odds of the least it can be attacked with",
     "The tile you are fighting over shows that fight's own odds, and a flag's battle report says what they were",
     "On the staging server only, to try it out"
   ]

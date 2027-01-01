@@ -9,7 +9,7 @@ afterAll(() => vi.unstubAllEnvs());
 
 const { buildLockedCombatResolution } = await import("../runtime-combat-support.js");
 const { CombatLockIndex } = await import("../combat-lock-index/combat-lock-index.js");
-const { regimentBattleForAttack } = await import("./regiment-battle-attack.js");
+const { BATTLE_COURSE_STEPS, regimentBattleCourse, regimentBattleForAttack } = await import("./regiment-battle-attack.js");
 const { targetRegimentDefendersFor } = await import("../afc-specializations/afc-player-combat-facts.js");
 type Ctx = Parameters<typeof buildLockedCombatResolution>[0];
 
@@ -199,5 +199,14 @@ describe("attacks on garrisoned land are battles between regiments", () => {
     const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, preview: () => ({ atkEff: 1, defEff: 1 }) as never, targetHasActiveFort: false };
     expect(regimentBattleForAttack({ ...base, attackerId: ATTACKER, target: world(true).get("5,5"), enabled: false })).toBeUndefined();
     expect(regimentBattleForAttack({ ...base, attackerId: "barbarian-1", target: world(true).get("5,5"), enabled: true })).toBeUndefined();
+  });
+
+  it("sends the start and at most 12 rounds to watch, always with the last", () => {
+    const rounds = Array.from({ length: 30 }, (_, i) => ({ attacker: 199.6 - i, defender: 49 - i }));
+    const course = regimentBattleCourse(200, 50, rounds);
+    expect(course).toHaveLength(BATTLE_COURSE_STEPS + 1);
+    expect(course[0]).toEqual([200, 50]);
+    expect(course.at(-1)).toEqual([171, 20]);
+    expect(regimentBattleCourse(200, 50, rounds.slice(0, 2))).toEqual([[200, 50], [200, 49], [199, 48]]);
   });
 });

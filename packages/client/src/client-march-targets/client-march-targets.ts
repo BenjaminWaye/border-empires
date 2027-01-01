@@ -72,8 +72,9 @@ export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs:
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export const marchTargetsHtml = (targets: readonly MarchTarget[]): string =>
-  targets.map((t) => `<button type="button" class="v2s-btn march-target" data-march-target="${t.x},${t.y}"><span>${esc(t.label)}</span><small>${t.tiles} tiles · ${t.arrival}</small></button>`).join("");
+/** `oddsText`: the win chance shown first, "" while unknown. */
+export const marchTargetsHtml = (targets: readonly MarchTarget[], oddsText: (target: MarchTarget) => string = () => ""): string =>
+  targets.map((t) => `<button type="button" class="v2s-btn march-target" data-march-target="${t.x},${t.y}"><span>${esc(t.label)}</span><small>${[oddsText(t), `${t.tiles} tiles`, t.arrival].filter(Boolean).join(" · ")}</small></button>`).join("");
 
 /** Test seam. */
 export const resetMarchTargetsForTest = (): void => {

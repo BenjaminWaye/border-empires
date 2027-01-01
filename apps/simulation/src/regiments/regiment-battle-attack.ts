@@ -45,6 +45,22 @@ export type RegimentBattleResult = {
   militiaLoss: number;
   /** For the report's "why". */
   why: RegimentBattleWhy;
+  /** Both sides' strength, start first, for the player who watches it (regimentBattleCourse). */
+  course?: Array<[attacker: number, defender: number]>;
+};
+
+/** Steps of a battle sent to its attacker, who watches them over the fight's 15 seconds; a long one skips rounds. */
+export const BATTLE_COURSE_STEPS = 12;
+
+/** The start and up to BATTLE_COURSE_STEPS rounds, evenly spread, always with the last. */
+export const regimentBattleCourse = (attackerStart: number, defenderStart: number, rounds: ReadonlyArray<{ attacker: number; defender: number }>): Array<[number, number]> => {
+  const steps = Math.min(BATTLE_COURSE_STEPS, rounds.length);
+  const course: Array<[number, number]> = [[Math.round(attackerStart), Math.round(defenderStart)]];
+  for (let step = 1; step <= steps; step += 1) {
+    const round = rounds[Math.ceil((step * rounds.length) / steps) - 1]!;
+    course.push([Math.round(round.attacker), Math.round(round.defender)]);
+  }
+  return course;
 };
 
 export type RegimentBattleAttackInput = {
@@ -130,13 +146,14 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const regimentLosses: Record<string, number> = {};
   for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
   const winChance = (input.winChanceFor ?? regimentBattleWinChance)(battle);
+  const defenderStart = defenders.reduce((sum, unit) => sum + unit.strength, 0);
   const result: RegimentBattleResult = {
     attackerWon: outcome.attackerWon,
     winChance,
     rounds: outcome.rounds.length,
     attackerStart: input.commit,
     attackerLoss: outcome.attackerLoss,
-    defenderStart: defenders.reduce((sum, unit) => sum + unit.strength, 0),
+    defenderStart,
     militia,
     regimentLosses,
     regimentIds: defenders.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.id),
@@ -148,7 +165,8 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
       attackerLuck: outcome.attackerLuck,
       defenderLuck: outcome.defenderLuck,
       ended: outcome.broke === "NONE" ? "GAVE_UP" : "BROKE"
-    }
+    },
+    course: regimentBattleCourse(input.commit, defenderStart, outcome.rounds)
   };
   return { result, preview, attackerWon: outcome.attackerWon, winChance };
 };

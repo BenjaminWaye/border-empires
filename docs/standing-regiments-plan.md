@@ -647,6 +647,13 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   ends on a banner under the top bar with the place, the odds and the losses.
   It goes by itself and covers no control. Frontier land stays quiet, and
   battles ending together share one banner.
+- **Watching a battle** (2027-01-01; three of six playtesters never saw one).
+  The server works the rounds out at launch and sends its human attacker up to
+  12 of them with the fight's start (`battleCourse`, `regimentBattleCourse`).
+  The banner plays them over the 15 seconds: both sides' strength, wearing down
+  (`client-battle-course.ts`). A camp fights no rounds, so one line moves from
+  the odds to the winner. Attacks a player orders themselves get it too
+  (`client-own-fight.ts`). The defender only gets the alert, as before.
 - **Attack Region** quotes how many regiments the region takes and how many
   tiles they are enough for, and calls or trains more as it goes. The follow-up
   lives in the page: a reload drops it.
