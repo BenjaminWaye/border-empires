@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, type Scene } from "three";
 
-import { drawMusterProgressBadge, musterBadgePercent, type MusterBadgeKind } from "./client-muster-flag-badge/client-muster-flag-badge.js";
+import { drawMusterProgressBadge, musterBadgePercent, musterBadgeText, type MusterBadgeKind } from "./client-muster-flag-badge/client-muster-flag-badge.js";
 
 // 3D half of the muster flag progress badge (client-muster-flag-badge.ts has
 // the why and the 2D half): a camera-facing sprite above each of our own
@@ -26,6 +26,8 @@ export type MusterProgressBadgeSlot = {
   surfaceY: number;
   ratio: number;
   kind: MusterBadgeKind;
+  /** What it reads instead of the percentage: an army's count or its regroup countdown. */
+  text?: string | undefined;
   /** Stable per-flag phase (0-1) so neighbouring badges don't bob in lockstep. */
   phase: number;
 };
@@ -36,7 +38,7 @@ export type MusterProgressBadgeLayer = {
   readonly dispose: () => void;
 };
 
-type Badge = { sprite: Sprite; material: SpriteMaterial; texture: CanvasTexture | null; ctx: CanvasRenderingContext2D | null; shownPercent: number; shownKind: MusterBadgeKind | undefined };
+type Badge = { sprite: Sprite; material: SpriteMaterial; texture: CanvasTexture | null; ctx: CanvasRenderingContext2D | null; shownPercent: number; shownText: string; shownKind: MusterBadgeKind | undefined };
 
 const createBadge = (): Badge => {
   // Node test env: no document, so no canvas -- the sprite still exists, untextured.
@@ -56,19 +58,21 @@ const createBadge = (): Badge => {
   sprite.renderOrder = 27;
   sprite.frustumCulled = false;
   sprite.visible = false;
-  return { sprite, material, texture, ctx: canvas?.getContext("2d") ?? null, shownPercent: -1, shownKind: undefined };
+  return { sprite, material, texture, ctx: canvas?.getContext("2d") ?? null, shownPercent: -1, shownText: "", shownKind: undefined };
 };
 
-const paint = (badge: Badge, ratio: number, kind: MusterBadgeKind): void => {
+const paint = (badge: Badge, ratio: number, kind: MusterBadgeKind, text: string | undefined): void => {
   const percent = musterBadgePercent(ratio);
-  if (percent === badge.shownPercent && kind === badge.shownKind) return;
+  const shown = musterBadgeText(ratio, text);
+  if (percent === badge.shownPercent && shown === badge.shownText && kind === badge.shownKind) return;
+  badge.shownText = shown;
   badge.shownPercent = percent;
   badge.shownKind = kind;
   if (!badge.ctx || !badge.texture) return;
   badge.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   // The disc plus its pointer is ~2.45 radii tall; centre it so both fit.
   const radius = CANVAS_SIZE * 0.36;
-  drawMusterProgressBadge(badge.ctx, CANVAS_SIZE / 2, CANVAS_SIZE * 0.4, radius, ratio, kind);
+  drawMusterProgressBadge(badge.ctx, CANVAS_SIZE / 2, CANVAS_SIZE * 0.4, radius, ratio, kind, text);
   badge.texture.needsUpdate = true;
 };
 
@@ -89,7 +93,7 @@ export const createMusterProgressBadgeLayer = (scene: Scene): MusterProgressBadg
         badge.sprite.visible = false;
         continue;
       }
-      paint(badge, slot.ratio, slot.kind);
+      paint(badge, slot.ratio, slot.kind, slot.text);
       const bob = Math.sin(((nowMs / BOB_PERIOD_MS) + slot.phase) * Math.PI * 2) * BOB_AMPLITUDE;
       badge.sprite.position.set(slot.sceneX, slot.surfaceY + FLOAT_Y + bob, slot.sceneZ);
       badge.sprite.visible = true;

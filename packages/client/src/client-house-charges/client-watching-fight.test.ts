@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FIGHT_RESULT_READ_MS, resetActionMarkers, showWinMarker } from "../client-action-markers/client-action-markers.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { GUIDE_ALERT_YIELD_CLASS, syncGuideCardAlertYield } from "../client-tutorial-guide/tutorial-guide-alert-yield.js";
 import { integrityDropTipVisible } from "../client-hud-v2/client-hud-v2-integrity-tip.js";
@@ -19,6 +21,16 @@ describe("the map while the player's own fight is on it", () => {
     expect(watchingOwnFight(strikes(false, 2_000), 2_001)).toBe(false);
     expect(watchingOwnFight(strikes(true, 2_000), 1_000)).toBe(false);
     expect(watchingOwnFight(undefined, 1_000)).toBe(false);
+  });
+
+  // Six-player playtest 2027-01-01, pt-predator: between two fights the guide's card came back over the town under attack.
+  it("counts an army regrouping between two fights of its march", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
+    const muster = { ownerId: "regroup-me", mode: "MARCH", amount: 100, updatedAt: 0, regroupUntil: 90_000 };
+    const army = { me: "regroup-me", tiles: new Map([["4,5", { x: 4, y: 5, ownerId: "regroup-me", muster }]]) } as unknown as Pick<ClientState, "tiles" | "me">;
+    expect(watchingOwnFight(army, 40_000)).toBe(true);
+    expect(watchingOwnFight(army, 90_001)).toBe(false);
+    resetClientRegiments();
   });
 
   it("counts its result until it could be read", () => {

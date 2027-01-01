@@ -348,7 +348,7 @@ export const createMusterOverlay = (
         if (!badge) continue;
         badgeSlots.push({
           sceneX: e.sceneX, sceneZ: e.sceneZ, surfaceY: e.surfaceY + TOWN_BASE_LIFT,
-          ratio: badge.ratio, kind: badge.kind, phase: hash01(e.worldTileX, e.worldTileY, 0, 41)
+          ratio: badge.ratio, kind: badge.kind, text: badge.text, phase: hash01(e.worldTileX, e.worldTileY, 0, 41)
         });
       }
     }

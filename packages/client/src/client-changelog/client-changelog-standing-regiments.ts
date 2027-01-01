@@ -204,6 +204,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army holds the tile it stands on with its full strength against Insurgents: two full regiments were as easy to overrun as one",
     "Losing an army shows \"Army destroyed\" alone, no longer under a gold card with the tiles it had won",
     "Tap the regiment count on a town's label to open the Regiments page",
+    "The badge over an army counts its regiments, \"2\" or \"1/3\" while it waits for more, and counts down while it regroups, \"42s\"",
     "On the staging server only, to try it out"
   ]
 };

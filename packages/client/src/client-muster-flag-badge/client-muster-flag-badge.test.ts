@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { musterFlagCap, type MusterState } from "@border-empires/shared";
+import { REGIMENTS_MESSAGE_TYPE, musterFlagCap, type MusterState } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { drawMusterBadges2D, musterBadgeLookup, musterBadgePercent, ownMusterFlagKeys, OWN_FLAG_INDEX_REFRESH_MS } from "./client-muster-flag-badge.js";
@@ -152,5 +153,27 @@ describe("musterBadgePercent", () => {
     expect(musterBadgePercent(0.999)).toBe(99);
     expect(musterBadgePercent(-1)).toBe(0);
     expect(musterBadgePercent(3)).toBe(100);
+  });
+});
+
+// Six-player playtest 2027-01-01: "100%" over an army about to be struck read as good news (pt-grandparent), and stood
+// for a minute beside a town with no countdown (pt-predator).
+describe("the badge over an army", () => {
+  afterEach(() => resetClientRegiments());
+  const regiments = ["a", "b"].map((id) => ({ id, homeX: 0, homeY: 0, size: 100 }));
+  const march = { amount: 200, mode: "MARCH" as const, targetX: 10, targetY: 20, commitManpower: 60, regiments };
+  const text = (muster: Partial<MusterState> & { amount: number }) => badgeAt(stateWithFlag(muster))?.text;
+
+  it("counts its regiments, and those it waits for", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
+    expect(text(march)).toBe("2");
+    expect(text({ amount: 200, regiments })).toBe("2");
+    expect(text({ ...march, insufficientManpower: true, regimentWait: { x: 10, y: 20, regiments: 3 } })).toBe("2/3");
+  });
+
+  it("runs down the minute it regroups", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
+    expect(text({ ...march, regroupUntil: Date.now() + 41_500 })).toMatch(/^4[12]s$/);
+    expect(text({ ...march, regroupUntil: Date.now() - 1 })).toBe("2");
   });
 });
