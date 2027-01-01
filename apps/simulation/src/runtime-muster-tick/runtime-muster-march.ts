@@ -11,7 +11,7 @@ import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_T
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, isNewcomerProtected } from "@border-empires/shared";
 import { aiBattleCommit, emptyMarchWait, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
-import { marchRegroups, reportMarchWait, reportSiegeWait } from "./muster-march-wait.js";
+import { marchRegroups, reportMarchWait, reportSiegeWait, nearerTheTarget } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
 import { chargeMarchStep, fundMarchClaim, returnMarchClaimFunds, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, marchFightsAtOnce, siegeFrontsWanted, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
 
@@ -345,8 +345,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
             best = { from: current, enemy: neighbor, score };
           }
         } else {
-          // The one nearest the target: an army at (209, 77) sent at (209, 78) said it waited "for (208, 76)" (playtest 2027-01-01, pt-predator).
-          if (!unaffordable || distanceToTarget(x, y) < distanceToTarget(unaffordable.x, unaffordable.y)) unaffordable = neighbor;
+          unaffordable = nearerTheTarget(unaffordable, neighbor, distanceToTarget);
         }
       } else if (
         // Deliberately NOT reach-gated. validateFrontierCommand allows EXPAND

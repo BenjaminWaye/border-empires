@@ -94,3 +94,10 @@ export const marchRegroups = (input: MusterTickInput, musterTile: DomainTileStat
   syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightCount > 0, inFlightCount, nextActionAt: regroupUntil });
   return true;
 };
+
+/**
+ * The tile a march waits for is the one nearest its target: an army at (209, 77) sent at (209, 78) said it waited "for
+ * (208, 76)", a tile its player had not picked (six-player playtest 2027-01-01, pt-predator).
+ */
+export const nearerTheTarget = (held: DomainTileState | undefined, tile: DomainTileState, distanceToTarget: (x: number, y: number) => number): DomainTileState =>
+  held && distanceToTarget(held.x, held.y) <= distanceToTarget(tile.x, tile.y) ? held : tile;
