@@ -20,8 +20,8 @@ describe("the Chronicle's own battles", () => {
 
   it("says how they went and what they cost", () => {
     expect(ownBattlesLine({ fought: 0, won: 0, cost: 0 })).toBeUndefined();
-    expect(ownBattlesLine({ fought: 1, won: 1, cost: 0 })).toBe("Your regiments won their battle, without a loss.");
-    expect(ownBattlesLine({ fought: 3, won: 3, cost: 105.2 })).toBe("Your regiments won all 3 battles, at a cost of 105 strength.");
-    expect(ownBattlesLine({ fought: 5, won: 4, cost: 1_265 })).toBe("Your regiments won 4 of 5 battles, at a cost of 1,265 strength.");
+    expect(ownBattlesLine({ fought: 1, won: 1, cost: 0 })).toBe("Your regiments won their attack, without a loss.");
+    expect(ownBattlesLine({ fought: 3, won: 3, cost: 105.2 })).toBe("Your regiments won all 3 attacks, at a cost of 105 strength.");
+    expect(ownBattlesLine({ fought: 5, won: 4, cost: 1_265 })).toBe("Your regiments won 4 of 5 attacks, at a cost of 1,265 strength.");
   });
 });

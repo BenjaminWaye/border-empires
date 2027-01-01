@@ -186,6 +186,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army on the march keeps its worn regiments with it, and attacks a camp with what it has instead of waiting beside it",
     "A new marching flag goes up clear of the enemy when it can, so it isn't taken before your regiments arrive",
     "The target list gives the same arrival time as the march card, and the card says when your regiments are worn",
+    "The Chronicle says where your regiments stand, and when none are left",
+    "An attack counts your regiments still in training",
     "Regiments trained or sent home just before a server restart are no longer lost",
     "Targets in range are listed with their win chance, and March sends an idle flag at one straight from the Regiments page",
     "An army that has finished its march leads you to its next targets from the tracker",

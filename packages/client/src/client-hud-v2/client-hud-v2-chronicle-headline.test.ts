@@ -231,9 +231,13 @@ describe("Chronicle headline", () => {
     expect(html).toContain("data-v2-headline-cards=\"[&quot;camp&quot;]\"");
     // With regiments, how the fights went takes over the cost, which is then said once.
     const withRegiments = chronicleHeadlineHtml(input(t, { regiments: "3 ready", openMarches: [{ x: 354, y: 230, name: "Thalanrielglen", tilesShort: 3 }] })).replace(/<[^>]*>/g, "");
-    expect(withRegiments).toContain("Your regiments won 10 of 11 battles, at a cost of 1,525 strength.");
+    expect(withRegiments).toContain("Your regiments won 10 of 11 attacks, at a cost of 1,525 strength.");
     expect(withRegiments).not.toContain("manpower spent");
     expect(html).toContain('data-v2-headline-at data-x="354" data-y="230"');
+    // An army that is all gone is still told of.
+    const gone = chronicleHeadlineHtml(input(t, { welcomeBack: { at: 10_000, regimentsLost: 2 } as never })).replace(/<[^>]*>/g, "");
+    expect(gone).toContain("Your regiments: none left.");
+    expect(gone).toContain("Your regiments won 10 of 11 attacks");
   });
 
   it("lists only marches ordered before this visit whose target is not taken", () => {

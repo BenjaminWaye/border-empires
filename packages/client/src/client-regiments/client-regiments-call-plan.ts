@@ -22,6 +22,8 @@ export type RegimentCallPlan = {
   /** Marching to the flag, or training for it. */
   bound: number;
   call: RegimentState[];
+  /** In training for no flag yet: the flag calls them once they are done. */
+  inTraining: number;
   /** One home per regiment to train, nearest first. */
   train: Point[];
   /** What nothing can raise now: homes full, or manpower short. */
@@ -50,6 +52,14 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
   const call = [...callable.filter((r) => r.size >= REGIMENT_SIZE), ...callable.filter((r) => r.size < REGIMENT_SIZE)].slice(0, short);
   etas.push(...call.map((r) => march({ x: r.homeX, y: r.homeY })));
   short -= call.length;
+  // "Needs 6 regiments. You can raise 5", with six in the House, four of them in training (six-player playtest 2027-01-01, pt-warlord).
+  const trainees = short > 0
+    ? (clientRegiments()?.regiments ?? [])
+        .filter((r) => r.status === "TRAINING" && r.forFlagX === undefined && regimentHomeAt(state.tiles.get(`${r.homeX},${r.homeY}`), state.me)?.kind !== "fort")
+        .map((r) => (r.readyAt ?? now) - now + march({ x: r.homeX, y: r.homeY })).sort((a, b) => a - b).slice(0, short)
+    : [];
+  etas.push(...trainees);
+  short -= trainees.length;
   const train: Point[] = [];
   let shortOfManpower = false;
   if (short > 0) {
@@ -73,7 +83,7 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
     shortOfManpower = room > train.length;
     short -= train.length;
   }
-  return { need, here, bound: boundEtas.length, call, train, missing: short, shortOfManpower, readyInMs: Math.max(0, ...etas) };
+  return { need, here, bound: boundEtas.length, call, inTraining: trainees.length, train, missing: short, shortOfManpower, readyInMs: Math.max(0, ...etas) };
 };
 
 const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
@@ -88,7 +98,8 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
     plan.here > 0 ? `${regimentsText(plan.here)} on the flag` : "",
     plan.bound > 0 ? `${plan.here > 0 ? plan.bound : regimentsText(plan.bound)} on the way` : "",
     plan.call.length > 0 ? `calls ${plan.here + plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
-    plan.train.length > 0 ? `trains ${plan.here + plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
+    plan.inTraining > 0 ? `${plan.here + plan.bound + plan.call.length > 0 ? plan.inTraining : regimentsText(plan.inTraining)} in training` : "",
+    plan.train.length > 0 ? `trains ${plan.here + plan.bound + plan.call.length + plan.inTraining > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
   ].filter(Boolean).join(", ");
   return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · at the flag in ${regimentTimeLeft(plan.readyInMs)}`;
 };

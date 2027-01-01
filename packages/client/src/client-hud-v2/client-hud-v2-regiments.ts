@@ -80,8 +80,8 @@ export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">)
   const all = regimentsOverview(state);
   if (!all || all.total === 0) return undefined;
   // Two stood on a flag whose march was over for a day, unnoticed (playtest 2026-12-29).
-  const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).map((flag) => `idle at (${flag.x}, ${flag.y})`);
-  return [regimentsSummaryText(all), ...idle].join(" · ");
+  const places = all.flags.filter((flag) => flag.regiments.length > 0).map((flag) => `${flag.idle ? "idle" : flag.regiments.length} at (${flag.x}, ${flag.y})`);
+  return [regimentsSummaryText(all), ...places].join(" · ");
 };
 
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */

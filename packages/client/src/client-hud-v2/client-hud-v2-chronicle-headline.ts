@@ -237,14 +237,17 @@ export const chronicleHeadlineHtml = (seen: ChronicleHeadlineInput): string => {
   const won = tally.campsTaken + tally.buildingsCompleted + tally.waystationsActivated + tally.tilesGained + tally.townsTaken > 0 ? 1 : 0;
   const attackCost = input.timeline.cards.reduce((sum, card) => sum + (card.occurredAt > input.awaySince ? ownAttackCost(card, input.me) : 0), 0);
   // How the fights went, right after what they won; only while the player's army is regiments.
-  const battles = input.regiments ? ownBattlesLine(ownBattles(input.timeline.cards, input.me, input.awaySince)) : undefined;
+  // An army that is all gone is said too: the line vanished with the last regiment (six-player playtest 2027-01-01, pt-warlord).
+  const lostRegiments = input.welcomeBack && input.welcomeBack.at > input.awaySince ? input.welcomeBack.regimentsLost : undefined;
+  const army = input.regiments ?? (lostRegiments ? "none left" : undefined);
+  const battles = army ? ownBattlesLine(ownBattles(input.timeline.cards, input.me, input.awaySince)) : undefined;
   const events = [...news.slice(0, won), ...(battles ? [[{ text: battles }]] : []), ...openMarchParts(input.openMarches ?? [], battles ? 0 : attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(input.welcomeBack, input.nameOf), ...manifestLine(input)] : []).map((text): HeadlinePart[] => [{ text }]);
   const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
   if (lines.length === 0) return "";
   // Last, so the block closes on what you have to answer with.
-  if (input.regiments) lines.push([{ text: `Your regiments: ${input.regiments}.` }]);
+  if (army) lines.push([{ text: `Your regiments: ${army}.` }]);
   // Nothing gained to open with (a march still short of its target is no gain): the block keeps its alarm colour.
   const land = away.length > 0 ? input.welcomeBack?.land : undefined;
   const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(news[0] ?? events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
