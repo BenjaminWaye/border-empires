@@ -17,6 +17,8 @@ import { upkeepDescriptorFor } from "../client-structure-upkeep-text/client-stru
 import { refineryGivesFact, type RefineryStatusOf } from "./client-hud-v2-refinery-gives.js";
 import type { DormancyField } from "../client-tile-menu-view/client-tile-menu-dormancy-line.js";
 import type { SlotResource } from "@border-empires/shared";
+import { fightOddsNow } from "../client-battle-banner/client-battle-banner.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentBattleAt } from "../client-regiments/client-regiments-attack-sheet.js";
 import { dormancyNeeds } from "./client-hud-v2-town-dormant.js";
 import type { Tile, TileMenuView } from "../client-types.js";
@@ -191,13 +193,17 @@ const CAPTURE_LINE = /Capturing requires (\d[\d,]*) mustered manpower/;
 const NORMAL_RATIO = regimentEffortRatio(undefined);
 
 /** Odds from the attack preview and the muster a fortified tile demands (both from the overview the menu built). */
-const fightFacts = (view: Pick<TileMenuView, "combatBreakdown" | "overviewLines">, battleWinChance?: number): TileFact[] => {
+const fightFacts = (view: Pick<TileMenuView, "combatBreakdown" | "overviewLines">, battleWinChance?: number, underWay?: number): TileFact[] => {
   const facts: TileFact[] = [];
-  if (view.combatBreakdown) {
+  if (underWay !== undefined) {
+    // The panel said 70% at the default effort while the army fought at 92% (six-player playtest 2027-01-01, pt-predator).
+    const pct = Math.round(underWay * 100);
+    facts.push({ label: "Odds", value: `${pct}% in this fight`, tone: pct >= 50 ? "good" : "warn" });
+  } else if (view.combatBreakdown) {
     // Guarded land is a battle between regiments: its odds at the default effort, not the single roll's.
     const pct = Math.round((battleWinChance ?? view.combatBreakdown.winChance) * 100);
     // A besieged town says so next to its odds (town-siege.ts), so the better odds explain themselves.
-    facts.push({ label: "Odds", value: `${pct}%${battleWinChance === undefined ? "" : ` at ${NORMAL_RATIO}:1`}${besiegedOddsSuffix(combatSideIsBesieged(view.combatBreakdown.defender))}`, ...(pct >= 50 ? { tone: "good" as const } : { tone: "warn" as const }) });
+    facts.push({ label: "Odds", value: `${pct}%${battleWinChance !== undefined || (flagsFillFromRegimentsOnly() && pct < 100) ? ` at ${NORMAL_RATIO}:1` : ""}${besiegedOddsSuffix(combatSideIsBesieged(view.combatBreakdown.defender))}`, ...(pct >= 50 ? { tone: "good" as const } : { tone: "warn" as const }) });
     // Said before the attack, not only in its result (2026-11-28 playtest): a failed attack costs its launch tile.
     const risk = view.combatBreakdown.launchTileAtRisk;
     if (risk) facts.push({ label: "Risk", value: `${risk.allied ? "Ally loses" : "Lose"} (${risk.x}, ${risk.y}) if ${risk.held ? "all its regiments fall" : "beaten back"}`, tone: "warn" });
@@ -281,7 +287,7 @@ export const tileFactsFor = (
   const facts = [
     ...newcomerProtectionFacts(tile, nowMs),
     ...wonderFacts(tile, mine),
-    ...(!mine ? fightFacts(view, regimentBattleAt(me, tile)?.odds.find((o) => o.ratio === NORMAL_RATIO)?.winChance) : []),
+    ...(!mine ? fightFacts(view, regimentBattleAt(me, tile)?.odds.find((o) => o.ratio === NORMAL_RATIO)?.winChance, fightOddsNow(tile, nowMs)) : []),
     ...(structure ? structureFacts(structure.slot, mine, nowMs, structure.dormant, () => refineryStatusOf?.(tile)) : []),
     ...townFacts(tile, mine, nowMs),
     ...dockFacts(tile, mine),

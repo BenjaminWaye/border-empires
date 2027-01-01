@@ -6,7 +6,7 @@ import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments
 import { createInitialState } from "../client-state/client-state.js";
 import { handleMusterAdvanceCombatStart } from "../client-siege-tracking/client-siege-tracking.js";
 import type { Tile } from "../client-types.js";
-import { BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
+import { fightOddsSentence, BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
 
 const battle = (extra: Partial<BannerBattle> = {}): BannerBattle => ({ x: 5, y: 6, end: "won", place: "Insurgent camp", loss: 30, coin: 25, odds: 0.67, ...extra });
 
@@ -64,7 +64,7 @@ describe("the battle banner", () => {
     it("is announced with its odds and a tap that shows it, until it ends", () => {
       start(5, "Insurgent camp", 1_000);
       syncBattleBanner(document, true, 2_000);
-      expect(shown()).toBe("Battle joinedInsurgent campOdds 89% · tap to watch");
+      expect(shown()).toBe("Battle joinedInsurgent campOdds 89% · tap to see where");
       expect(document.querySelector<HTMLElement>("#battle-banner button")?.dataset.hudV2FocusX).toBe("5");
       noteBattleEnd(battle(), 15_500);
       syncBattleBanner(document, true, 15_600);
@@ -113,6 +113,16 @@ describe("the battle banner", () => {
       { keyFor: (x, y) => `${x},${y}`, combatResolutionAlert: () => ({ title: "t", detail: "d", tone: "success" }), wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: () => undefined, showCaptureAlert: () => undefined });
     syncBattleBanner(document, true);
   };
+
+  // Six-player playtest 2027-01-01 (pt-predator): "Battle details" of a lost camp attack only repeated the loss.
+  it("has its odds in the flag's battle report", () => {
+    expect(fightOddsSentence(0.92, false)).toBe("Odds were 92%: bad luck.");
+    expect(fightOddsSentence(0.3, true)).toBe("Odds were 30%: against the odds.");
+    expect(fightOddsSentence(0.3, false)).toBe("Odds were 30%.");
+    expect(fightOddsSentence(undefined, false)).toBe("");
+    result({ ownershipState: "SETTLED" }, false);
+    expect(Object.values(localStorage).join(" ")).toContain("Odds were 75%: bad luck. d");
+  });
 
   it("comes up for a camp won by a flag, and not for frontier or with regiments off", () => {
     result({ ownershipState: "SETTLED" });

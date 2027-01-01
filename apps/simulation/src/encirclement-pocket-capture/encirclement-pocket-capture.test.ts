@@ -56,14 +56,23 @@ describe("encirclement pocket capture", () => {
 
   // Playtest round 7, pt-predator: two regiments at the tip of a cut corridor were gone overnight without a word.
   it("reports a flag that went with cut-off land, whether a House or nobody gets the land", () => {
-    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
-    const muster = { ownerId: "player-2", amount: 200, mode: "HOLD", updatedAt: 0, regiments } as NonNullable<DomainTileState["muster"]>;
+    const muster = { ownerId: "player-2", amount: 200, mode: "HOLD", updatedAt: 0 } as NonNullable<DomainTileState["muster"]>;
     for (const claimantId of ["player-1", undefined]) {
       const { context } = harness(severedTendril({ muster }));
       const onFlagCutOff = vi.fn();
       applyEncirclement({ ...context, onFlagCutOff }, ["14,10"], "player-2", "cmd", claimantId ? { claimantId } : {});
       expect(onFlagCutOff.mock.calls).toEqual([[{ commandId: "cmd", x: 13, y: 10, muster, ...(claimantId ? { takenBy: claimantId } : {}) }]]);
     }
+  });
+
+  it("leaves the land an army stands on to its owner", () => {
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
+    const { tiles, context } = harness(severedTendril({ muster: { ownerId: "player-2", amount: 200, mode: "HOLD", updatedAt: 0, regiments } as NonNullable<DomainTileState["muster"]> }));
+    const onFlagCutOff = vi.fn();
+    applyEncirclement({ ...context, onFlagCutOff }, ["14,10"], "player-2", "cmd", { claimantId: "player-1" });
+    expect(onFlagCutOff).not.toHaveBeenCalled();
+    expect(tiles.get("13,10")?.ownerId).toBe("player-2");
+    expect(tiles.get("12,10")?.ownerId).toBe("player-2");
   });
 
   it("transfers buildings on the pocket by the ordinary capture rules", () => {

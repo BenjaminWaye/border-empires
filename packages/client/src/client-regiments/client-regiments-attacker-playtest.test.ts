@@ -2,6 +2,7 @@
 // Attacker playtest, 2026-12-27: a war fought through the real UI. Every screen that quoted odds read the single
 // roll (37%) for battles at 85-100%, the flag's Attack… sheet still talked manpower, Light was sent as Normal, and a
 // won battle left nothing on screen.
+import { noteFightOdds } from "../client-battle-banner/client-battle-banner.js";
 import { REGIMENTS_MESSAGE_TYPE, type FlagRegiment, type RegimentBattleReport } from "@border-empires/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
@@ -82,6 +83,15 @@ describe("the odds a player attacks on", () => {
     const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
     const view = { combatBreakdown: { winChance: 0.37, attacker: side, defender: side } as TileCombatBreakdown, overviewLines: [] };
     expect(tileFactsFor(target, view, state.me)).toContainEqual({ label: "Odds", value: "88% at 2:1", tone: "good" });
+  });
+
+  // Six-player playtest 2027-01-01 (pt-predator): "Odds 70%" on the tile while the army attacked it at 92%.
+  it("are the fight's own on the tile while it is fought", () => {
+    const { state, target } = setup();
+    const view = { overviewLines: [] };
+    noteFightOdds(target, 0.92, 10_000);
+    expect(tileFactsFor(target, view, state.me, 9_000)).toContainEqual({ label: "Odds", value: "92% in this fight", tone: "good" });
+    expect(tileFactsFor(target, view, state.me, 10_001).some((f) => f.label === "Odds")).toBe(false);
   });
 
   // Owner 2026-12-27, "Battles everywhere": garrisoned land is always a battle, so the single roll is never shown for it.

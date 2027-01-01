@@ -666,6 +666,10 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   regiments are destroyed. Built 2026-12-27 (the owner left the choice to us):
   the captor gains only the manpower that was in no regiment, so losing an
   army doesn't also pay for the enemy's next one.
+- **Cut off:** land an army stands on counts as supplied for as long as it
+  stands there, so the army and the frontier joined to it stay when the trail
+  home is cut, and the march goes on. Built 2027-01-01: Insurgents took one
+  tile of a trail and four regiments were gone without a fight.
 - **Column caught:** columns don't fight on the march. A column only moves
   through land its House can route through, and stops if cut off (§5.3).
 

@@ -10,4 +10,4 @@
 body.hud-v2-compact #battle-banner { top: calc(var(--v2c-top) + 104px); }
 @keyframes battle-banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .battle-banner { animation: none; } }
-body.battle-banner-up .onb-root { visibility: hidden; }
+body.battle-banner-up .onb-root, body.battle-banner-up #scout-report-card, body.battle-banner-up #hud-v2-integrity-tip { visibility: hidden; }

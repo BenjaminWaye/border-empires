@@ -5,7 +5,7 @@ import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { LOST_FIGHT_LABEL, showActionMarker, showWinMarker } from "../client-action-markers/client-action-markers.js";
 import { battlePlace } from "../client-battle-banner/client-battle-place.js";
-import { noteBattleEnd, takeFightOdds } from "../client-battle-banner/client-battle-banner.js";
+import { fightOddsSentence, noteBattleEnd, takeFightOdds } from "../client-battle-banner/client-battle-banner.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
@@ -148,7 +148,10 @@ export const notifyCombatResult = (
     (resultTargetKey && deps.wasPredictedCombatAlreadyShown(state.revealedPredictedCombatByKey, resultTargetKey, resultAlert.title, resultAlert.detail))
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
-  if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
+  // A lost fight's details only repeated the loss (six-player playtest 2027-01-01, pt-predator): the odds say why.
+  const odds = target ? takeFightOdds(target) : undefined;
+  const oddsText = msg.attackType === "ATTACK" ? fightOddsSentence(odds, msg.attackerWon === true) : "";
+  if (flagKey) recordMusterCombatReport(state, msg, flagKey, oddsText ? { ...resultAlert, detail: `${oddsText} ${resultAlert.detail}` } : resultAlert);
   // A flag fight that cost the tile it launched from interrupts like a manual one (2026-11-28 playtest): when it
   // was a defended fight, that is now its "Beaten back" marker (owner, 2026-12-04), else the card.
   // Only the flag's own auto-fire that kept its launch tile stays in the feed.
@@ -157,7 +160,7 @@ export const notifyCombatResult = (
   const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId, context.targetTileBefore);
   const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
   const firstShowing = firstShowingOfCombatResult(state, msg.commandId);
-  if (firstShowing) noteBannerBattle(state, msg, context.targetTileBefore, defenderOwnerId, target ? takeFightOdds(target) : undefined);
+  if (firstShowing) noteBannerBattle(state, msg, context.targetTileBefore, defenderOwnerId, odds);
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowing) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",

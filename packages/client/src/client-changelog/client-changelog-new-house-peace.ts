@@ -25,7 +25,9 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "When the 3D map can't start, the note says so in one line",
     "The Integrity note waits while you are picking a target on the map",
     "Garrisoning a relic says what it gives you: an Ancillary Vault filled your manpower without a word",
+    "On a phone, the button that sends a deal stays in view while you scroll",
     "Cross the sea on far land is only offered when it lands you nearer than the land you hold",
+    "On a phone, a drone report you have read goes away when you open a tile; it kept coming back over the map",
     "Tips no longer cover what a tile you tapped says about itself"
   ]
 };

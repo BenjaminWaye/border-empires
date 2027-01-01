@@ -33,22 +33,36 @@ export type BannerBattle = {
 
 /** Odds the server gave a fight when it started, by target: its result no longer carries them. The oldest go first. */
 const ODDS_KEPT = 64;
-const startedOdds = new Map<string, number>();
+const startedOdds = new Map<string, { winChance: number; endsAt: number }>();
 
-export const noteFightOdds = (target: { x: number; y: number }, winChance: number | undefined): void => {
+export const noteFightOdds = (target: { x: number; y: number }, winChance: number | undefined, endsAt = 0): void => {
   if (winChance === undefined || !Number.isFinite(winChance)) return;
   const key = `${target.x},${target.y}`;
   startedOdds.delete(key);
-  startedOdds.set(key, winChance);
+  startedOdds.set(key, { winChance, endsAt });
   if (startedOdds.size > ODDS_KEPT) startedOdds.delete(startedOdds.keys().next().value as string);
 };
 
 /** The odds of the fight that just ended at `target`, once. */
 export const takeFightOdds = (target: { x: number; y: number }): number | undefined => {
   const key = `${target.x},${target.y}`;
-  const odds = startedOdds.get(key);
+  const odds = startedOdds.get(key)?.winChance;
   startedOdds.delete(key);
   return odds;
+};
+
+/** The odds of the player's own fight under way at `target`; undefined once it is over. */
+export const fightOddsNow = (target: { x: number; y: number }, nowMs = Date.now()): number | undefined => {
+  const started = startedOdds.get(`${target.x},${target.y}`);
+  return started && nowMs < started.endsAt ? started.winChance : undefined;
+};
+
+/** "Odds were 92%: bad luck." for a fight's report. */
+export const fightOddsSentence = (odds: number | undefined, won: boolean): string => {
+  if (odds === undefined) return "";
+  const pct = Math.min(99, Math.max(1, Math.round(odds * 100)));
+  const luck = !won && odds >= LIKELY ? ": bad luck" : won && odds < 1 - LIKELY ? ": against the odds" : "";
+  return `Odds were ${pct}%${luck}.`;
 };
 
 let battles: Array<BannerBattle & { at: number }> = [];
@@ -162,7 +176,7 @@ const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined =
 export const fightBannerText = (now: BannerFight): { title: string; line: string; detail: string; tone: "won" } => ({
   title: "Battle joined",
   line: now.place || `(${now.x}, ${now.y})`,
-  detail: `${now.odds === undefined ? "" : `Odds ${Math.min(99, Math.max(1, Math.round(now.odds * 100)))}% · `}${now.odds === undefined ? "Tap" : "tap"} to watch`,
+  detail: `${now.odds === undefined ? "" : `Odds ${Math.min(99, Math.max(1, Math.round(now.odds * 100)))}% · `}${now.odds === undefined ? "Tap" : "tap"} to see where`,
   tone: "won"
 });
 

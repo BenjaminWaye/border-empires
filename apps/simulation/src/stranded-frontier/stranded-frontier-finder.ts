@@ -18,7 +18,7 @@
  *   evidence) and `capped` is reported so callers can count it.
  */
 
-import { isAlliedFlagSupply } from "../allied-flag-supply/allied-flag-supply.js";
+import { isFlagSupply } from "../allied-flag-supply/allied-flag-supply.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 
 export type StrandedFrontierTileView = {
@@ -27,7 +27,7 @@ export type StrandedFrontierTileView = {
   ownerId?: string | undefined;
   ownershipState?: string | undefined;
   dockId?: string | undefined;
-  muster?: { ownerId: string } | undefined;
+  muster?: { ownerId: string; regiments?: readonly unknown[] | undefined } | undefined;
 };
 
 export type FindStrandedFrontierInput = {
@@ -78,13 +78,13 @@ export const findStrandedFrontier = (input: FindStrandedFrontierInput): FindStra
       head += 1;
       const tile = getTile(key);
       if (!tile) continue;
-      if (tile.dockId) { connected = true; break; }
+      if (tile.dockId || isFlagSupply(tile, ownerId)) { connected = true; break; }
 
       for (const [dx, dy] of NEIGHBOR_OFFSETS) {
         const neighborKey = `${wrapX(tile.x + dx, WORLD_WIDTH)},${wrapY(tile.y + dy, WORLD_HEIGHT)}`;
         if (seen.has(neighborKey)) continue;
         const neighbor = getTile(neighborKey);
-        if (neighbor && isAlliedFlagSupply(neighbor, ownerId)) { connected = true; break explore; }
+        if (neighbor && isFlagSupply(neighbor, ownerId)) { connected = true; break explore; }
         if (!neighbor || neighbor.ownerId !== ownerId) continue;
         if (isTerminal(neighbor)) { connected = true; break explore; }
         if (neighbor.ownershipState === "FRONTIER") {
@@ -96,7 +96,7 @@ export const findStrandedFrontier = (input: FindStrandedFrontierInput): FindStra
         for (const neighborKey of extraNeighborKeys(key)) {
           if (seen.has(neighborKey)) continue;
           const neighbor = getTile(neighborKey);
-          if (neighbor && isAlliedFlagSupply(neighbor, ownerId)) { connected = true; break explore; }
+          if (neighbor && isFlagSupply(neighbor, ownerId)) { connected = true; break explore; }
           if (!neighbor || neighbor.ownerId !== ownerId) continue;
           if (isTerminal(neighbor)) { connected = true; break explore; }
           if (neighbor.ownershipState === "FRONTIER") {

@@ -169,7 +169,7 @@ export const handleMusterAdvanceCombatStart = (
   const lockedWinChance = (msg.result as { winChance?: unknown } | undefined)?.winChance;
   if (target && origin && typeof resolvesAt === "number") {
     const odds = typeof lockedWinChance === "number" ? lockedWinChance : undefined;
-    noteFightOdds(target, odds);
+    noteFightOdds(target, odds, resolvesAt);
     const ground = state.tiles?.get(keyFor(target.x, target.y));
     if (ground?.ownerId && ground.ownershipState === "SETTLED" && flagsFillFromRegimentsOnly()) noteFightStart({ ...target, place: battlePlace(ground), odds, startsAt: typeof transitEndsAt === "number" ? transitEndsAt : undefined, endsAt: resolvesAt });
     state.outgoingMusterAttacksByTile.set(keyFor(target.x, target.y), {
@@ -264,7 +264,7 @@ export const buildCaptureState = (input: {
 }): NonNullable<ClientState["capture"]> => {
   const origin = input.origin as { x: number; y: number } | undefined;
   const actionType = input.actionType === "EXPAND" || input.actionType === "ATTACK" ? input.actionType : undefined;
-  noteFightOdds(input.target, input.combatSnapshot?.winChance);
+  noteFightOdds(input.target, input.combatSnapshot?.winChance, input.resolvesAt);
   return {
     startAt: input.startAt,
     resolvesAt: input.resolvesAt,

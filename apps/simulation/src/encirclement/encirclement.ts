@@ -3,7 +3,8 @@
  *
  * A frontier tile owned by player P is "connected" when there exists a path
  * through other frontier tiles owned by P that terminates at a settled tile
- * owned by P or at a frontier tile that carries a dock. Docks are persistent
+ * owned by P, at a frontier tile that carries a dock, or at one where P's
+ * regiments stand under their flag (isArmyHeldGround). Docks are persistent
  * world-gen features: owning the dock tile gives connectivity even before it
  * is settled. Connectivity uses 8-neighbors (diagonals count). The path may
  * NOT traverse another player's settled tiles.
@@ -23,7 +24,7 @@
  */
 
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, type FrontierDecayKind } from "@border-empires/shared";
-import { isAlliedFlagSupply } from "../allied-flag-supply/allied-flag-supply.js";
+import { isFlagSupply } from "../allied-flag-supply/allied-flag-supply.js";
 
 /** 8-neighbor coordinate offsets. */
 const NEIGHBOR_OFFSETS: ReadonlyArray<{ dx: number; dy: number }> = [
@@ -82,7 +83,7 @@ export interface EncirclementTileView {
   // reads/acts on "ENCIRCLEMENT".
   frontierDecayKind?: FrontierDecayKind | undefined;
   dockId?: string | undefined;
-  muster?: { ownerId: string } | undefined;
+  muster?: { ownerId: string; regiments?: readonly unknown[] | undefined } | undefined;
 }
 
 const isSupplyTerminal = (tile: EncirclementTileView): boolean =>
@@ -107,7 +108,7 @@ export const isFrontierConnected = (
   const tile = getTile(tileKey);
   if (!tile || tile.ownerId !== playerId || tile.ownershipState !== "FRONTIER") return false;
 
-  if (tile.dockId) return true;
+  if (tile.dockId || isFlagSupply(tile, playerId)) return true;
 
   const visited = new Set<string>();
   const queue: string[] = [tileKey];
@@ -120,7 +121,7 @@ export const isFrontierConnected = (
       if (visited.has(nk)) continue;
 
       const neighbor = getTile(nk);
-      if (neighbor && isAlliedFlagSupply(neighbor, playerId)) return true;
+      if (neighbor && isFlagSupply(neighbor, playerId)) return true;
       if (!neighbor || neighbor.ownerId !== playerId) continue;
 
       if (isSupplyTerminal(neighbor)) {
@@ -227,8 +228,9 @@ export const computeEncirclementDeltas = (
     const component: FrontierComponent = { keys: [seed], status: "unsupplied" };
     components.push(component);
     componentOf.set(seed, index);
-    // Seeds were read as own FRONTIER above; a frontier dock is its own supply.
-    let supplied = Boolean(getTile(seed)?.dockId);
+    // Seeds were read as own FRONTIER above; a frontier dock is its own supply, and so is an army.
+    const seedTile = getTile(seed);
+    let supplied = Boolean(seedTile && (seedTile.dockId || isFlagSupply(seedTile, affectedPlayerId)));
     let joinsUnknown = false;
     let capped = false;
     let lookups = 0;
@@ -245,7 +247,7 @@ export const computeEncirclementDeltas = (
           continue;
         }
         const neighbor = getTile(nk);
-        if (neighbor && isAlliedFlagSupply(neighbor, affectedPlayerId)) supplied = true;
+        if (neighbor && isFlagSupply(neighbor, affectedPlayerId)) supplied = true;
         if (neighbor?.ownerId !== affectedPlayerId) continue;
         if (neighbor.ownershipState === "FRONTIER") {
           componentOf.set(nk, index);

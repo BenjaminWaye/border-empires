@@ -163,7 +163,7 @@ let ticker: ReturnType<typeof setInterval> | undefined;
 let current: { state: ClientState; deps: ScoutHudDeps } | undefined;
 /** When a full-screen card covered the HUD (undefined while none does): the report's 90 s pause under it. */
 let coveredSince: number | undefined;
-/** Whether a card or screen covered the HUD last time: a report read before a tile sheet still goes when a screen opens from it. */
+/** Whether a card, screen or tile sheet covered the HUD last time: a report goes when one opens, not while it stays. */
 let screenWasOver = false;
 
 /** Nothing else holds the bottom slot, the House can send a drone, and it is the first days this season. */
@@ -329,19 +329,20 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const cardOver = activeFullscreenCard() !== undefined || hudPanelOpen(state);
   const mapUp = isMapUnobstructed(state) && !cardOver;
   hookVisibility();
-  // A report already on screen when a card covers it gets back the time it spent hidden, so it is still there
-  // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
-  // One the player has had time to read goes when they open a screen themselves: it came back after every one of
-  // them (fast playtest run 12, five of six players).
-  if (cardOver && !screenWasOver && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && (coveredSince ?? nowMs) - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
-    state.scoutDroneReport = undefined;
-    state.scoutFindFocus = undefined;
-  }
-  screenWasOver = cardOver;
-  const shown = state.scoutDroneReport;
   // On a phone the report waits for an open tile sheet: it lay over the sheet's title and its ✕, so closing the report
   // closed the sheet instead (fast playtest run 16, pt-techtree). Its time stands still meanwhile, as under a card.
   const sheetOver = document.body.classList.contains("hud-v2-compact") && document.querySelector("#hud-v2-tile:not([hidden])") !== null;
+  // A report already on screen when a card covers it gets back the time it spent hidden, so it is still there
+  // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
+  // One the player has had time to read goes when they open a screen themselves: it came back after every one of
+  // them (fast playtest run 12, five of six players), and after every tile, over the town it had just pointed to
+  // (six-player playtest 2027-01-01, pt-explorer).
+  if ((cardOver || sheetOver) && !screenWasOver && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && (coveredSince ?? nowMs) - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
+    state.scoutDroneReport = undefined;
+    state.scoutFindFocus = undefined;
+  }
+  screenWasOver = cardOver || sheetOver;
+  const shown = state.scoutDroneReport;
   if (cardOver || sheetOver) coveredSince ??= nowMs;
   else if (coveredSince !== undefined) {
     if (shown && shown.viewed !== false && shown.at <= coveredSince && coveredSince - shown.at < SCOUT_REPORT_CARD_MS) shown.at += nowMs - coveredSince;

@@ -1,7 +1,8 @@
 /** The fields the allied-flag supply rule reads from a tile. */
 export type AlliedFlagSupplyTileView = {
   ownerId?: string | undefined;
-  muster?: { ownerId: string } | undefined;
+  ownershipState?: string | undefined;
+  muster?: { ownerId: string; regiments?: readonly unknown[] | undefined } | undefined;
 };
 
 /**
@@ -13,6 +14,18 @@ export type AlliedFlagSupplyTileView = {
  */
 export const isAlliedFlagSupply = (tile: AlliedFlagSupplyTileView, playerId: string): boolean =>
   tile.ownerId !== undefined && tile.ownerId !== playerId && tile.muster?.ownerId === playerId;
+
+/**
+ * Own frontier that regiments stand on is held by them: it and the frontier connected to it are not lost when the way
+ * home is cut, only when the army is beaten or goes on. Insurgents took one tile of the trail behind a march and four
+ * regiments were gone without a fight, right after their first win (six-player playtest 2027-01-01, pt-warlord).
+ */
+export const isArmyHeldGround = (tile: AlliedFlagSupplyTileView, playerId: string): boolean =>
+  tile.ownerId === playerId && tile.ownershipState === "FRONTIER" && tile.muster?.ownerId === playerId && (tile.muster.regiments?.length ?? 0) > 0;
+
+/** A flag that supplies its House's frontier: any on an ally's land, or one with regiments on its own frontier. */
+export const isFlagSupply = (tile: AlliedFlagSupplyTileView, playerId: string): boolean =>
+  isAlliedFlagSupply(tile, playerId) || isArmyHeldGround(tile, playerId);
 
 /**
  * Whether `tile` is an ally's land carrying `actor`'s own muster flag, which

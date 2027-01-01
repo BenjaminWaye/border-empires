@@ -35,7 +35,7 @@ export type FrontierSupplyTile = {
   ownerId?: string | undefined;
   ownershipState?: string | undefined;
   dockId?: string | undefined;
-  muster?: { ownerId: string } | undefined;
+  muster?: { ownerId: string; regiments?: readonly unknown[] | undefined } | undefined;
 };
 
 export type FrontierSupplyLink = {
@@ -74,8 +74,9 @@ const NEIGHBOR_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-1, 1], [0, 1], [1, 1]
 ];
 
-const isSupplySource = (tile: FrontierSupplyTile): boolean =>
-  tile.ownershipState === "SETTLED" || (tile.ownershipState === "FRONTIER" && Boolean(tile.dockId));
+/** Own frontier the viewer's regiments stand on is held by them (the sim's isArmyHeldGround). */
+const isSupplySource = (tile: FrontierSupplyTile, me: string): boolean =>
+  tile.ownershipState === "SETTLED" || (tile.ownershipState === "FRONTIER" && (Boolean(tile.dockId) || (tile.muster?.ownerId === me && (tile.muster.regiments?.length ?? 0) > 0)));
 
 export const computeFrontierSupplyModel = (input: FrontierSupplyInput): FrontierSupplyModel => {
   const width = input.worldWidth ?? WORLD_WIDTH;
@@ -92,7 +93,7 @@ export const computeFrontierSupplyModel = (input: FrontierSupplyInput): Frontier
     // The viewer's own flag on an ally's land supplies the frontier beside it (the sim's isAlliedFlagSupply).
     const alliedFlag = Boolean(tile.ownerId) && tile.ownerId !== input.me && tile.muster?.ownerId === input.me;
     if (tile.ownerId !== input.me && !alliedFlag) continue;
-    const source = alliedFlag || isSupplySource(tile);
+    const source = alliedFlag || isSupplySource(tile, input.me);
     if (!source && tile.ownershipState !== "FRONTIER") continue;
     const tileKey = key(tile.x, tile.y);
     indexByKey.set(tileKey, nodeTiles.length);

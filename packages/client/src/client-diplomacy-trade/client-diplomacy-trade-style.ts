@@ -221,6 +221,14 @@ export const diplomacyTradeStyles = `
     .diplomacy-trade-deal { position: static; }
   }
   @container (max-width: 440px) {
-    .diplomacy-trade-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mine" "theirs" "deal"; }
+    /* One list, the deal last. Its box dissolves so Send can stay in view over the whole list: a truce is picked at the
+       top and was sent at the very bottom (six-player playtest 2027-01-01, pt-oldphone). */
+    .diplomacy-trade-columns { display: flex; flex-direction: column; align-items: stretch; }
+    .diplomacy-trade-deal { display: contents; }
+    .diplomacy-trade-deal > * { order: 1; margin: 0; }
+    .diplomacy-trade-actions {
+      position: sticky; bottom: 0; z-index: 2; padding: 10px 0;
+      background: var(--sp-iron-900, #14100a); border-top: 1px solid var(--sp-brass-700, #8a611f);
+    }
   }
 `;

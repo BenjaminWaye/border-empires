@@ -176,10 +176,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The march sheet and the tracker say when part of the way is unexplored, since a ridge there makes the march longer",
     "A march of regiments goes straight down its route: it no longer wears itself out on the open land beside it",
     "A march of regiments attacks a town, camp or building as soon as it stands beside it; it could win the ground in front for ever and never strike",
-    "When your flag starts a fight, a banner says so with its odds: tap it to watch",
+    "When your flag starts a fight, a banner says so with its odds: tap it to see where",
     "An attack that calls or trains regiments also names the ones already on the flag",
     "The battle banner also says what the other side lost, and which regiment earned a new rank",
     "A flag with one regiment beside an enemy warns that it can be attacked",
+    "Regiments hold the ground they stand on: an army no longer vanishes when its trail home is cut, and can march on",
+    "The tile you are fighting over shows that fight's own odds, and a flag's battle report says what they were",
     "On the staging server only, to try it out"
   ]
 };

@@ -67,6 +67,28 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regroupUntil).toBeUndefined();
   });
 
+  // Six-player playtest 2027-01-01 (pt-warlord): Insurgents took one tile of the trail behind four regiments and all of
+  // them were gone without a fight, right after their first win.
+  it("keeps its ground and its regiments when the trail behind it is cut, and can march on", async () => {
+    const raider = { x: FLAG.x + 1, y: FLAG.y + 1 };
+    const w = leaveHouse({
+      flag: march(3, onFlag(2)),
+      rival: (x, y) => {
+        if (x === raider.x && y === raider.y) return { muster: { ownerId: "p2", amount: 100, mode: "HOLD", setAt: 1_000, updatedAt: 1_000, regiments: onFlag(1).map((r) => ({ ...r, id: "raider", homeX: 70, homeY: 60 })) } };
+        return x <= FLAG.x + 4 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined;
+      }
+    });
+    until(w, () => only(w).x === FLAG.x + 3);
+    w.runtime.submitCommand({ commandId: "cut", sessionId: "s", playerId: "p2", clientSeq: 1, issuedAt: w.now(), type: "ATTACK", payloadJson: JSON.stringify({ fromX: raider.x, fromY: raider.y, toX: FLAG.x + 1, toY: FLAG.y }) });
+    await Promise.resolve();
+    until(w, () => w.tileAt(FLAG.x + 1, FLAG.y)?.ownerId === "p2", 60);
+    expect(only(w)).toMatchObject({ x: FLAG.x + 3, muster: { regiments: [{ id: "f0" }, { id: "f1" }] } });
+    expect(w.tileAt(FLAG.x + 2, FLAG.y)?.ownerId).toBe("p1");
+    w.runtime.submitCommand({ commandId: "on", sessionId: "s", playerId: "p1", clientSeq: 1, issuedAt: w.now(), type: "EXPAND", payloadJson: JSON.stringify({ fromX: FLAG.x + 3, fromY: FLAG.y, toX: FLAG.x + 4, toY: FLAG.y }) });
+    await Promise.resolve();
+    until(w, () => w.tileAt(FLAG.x + 4, FLAG.y)?.ownerId === "p1", 60);
+  });
+
   // Six-player playtest 2026-12-31 (pt-warlord): two regiments won 20 of 21 fights over the open tiles in front of a camp
   // and never attacked it: the second front wore one below 70, it left to rest, and the ground was lost again.
   it("goes straight down its route and strikes a town from the first tile it holds beside it", () => {
