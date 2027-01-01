@@ -240,6 +240,17 @@ describe("Chronicle headline", () => {
     expect(gone).toContain("Your regiments won 10 of 11 attacks");
   });
 
+  // Six-player playtest 2027-01-01 (pt-warlord): three regiments destroyed in a two-minute break, and the block spoke of a camp and a town.
+  it("opens on an army that was destroyed, once", () => {
+    const fallen = { kind: "MUSTER_LOST", id: "army", occurredAt: 700, x: 107, y: 144, amount: 300, regiments: 3, counterpartyPlayerId: "konrad" } as PersonalActivityCard;
+    const html = chronicleHeadlineHtml(input(timeline([fallen, { kind: "TERRITORY_FLIP_GROUP", id: "g", occurredAt: 620, direction: "GAINED", tileCount: 4, x: 5, y: 5 } as PersonalActivityCard]), { welcomeBack: { at: 900, regimentsLost: 3 } as never }));
+    const lines = [...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
+    expect(lines[0]).toBe("Army destroyed at (107, 144): 3 regiments lost to Konrad.");
+    expect(lines.at(-1)).toBe("Your regiments: none left.");
+    expect(html.match(/3 regiments/g)).toHaveLength(1);
+    expect(html).toContain("v2c-headline-loss");
+  });
+
   it("lists only marches ordered before this visit whose target is not taken", () => {
     const tile = (x: number, extra: Partial<Tile> = {}): Tile => ({ x, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", ...extra });
     const march = (targetX: number, setAt: number, ownerId = "me"): NonNullable<Tile["muster"]> => ({ ownerId, amount: 0, mode: "MARCH", targetX, targetY: 5, setAt, updatedAt: setAt });

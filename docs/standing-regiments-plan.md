@@ -622,6 +622,10 @@ whether the FOOD share should rise with count.
   pool also covers 10 a tile for the way. At its target it waits for those;
   when no more can be had it attacks with the most it has, at a House's land
   never below 2:1.
+- Nobody waits for a hurt regiment that went home to heal: the army attacks
+  with those that are there, at a House's land never below 2:1 (round 10).
+- An army that is destroyed, or stands waiting, says so on the map; a loss stays
+  until tapped and opens the Chronicle (round 10).
 - **Restarts** (2027-01-01): the REGIMENTS message is logged and replayed, with
   the manpower pool, for Houses that are away too
   (`event-recovery-player-messages.ts`). AI Houses' regiments still come back

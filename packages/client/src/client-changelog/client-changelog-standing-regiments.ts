@@ -196,6 +196,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army that has finished its march leads you to its next targets from the tracker",
     "A camp's tile shows the odds two regiments have, not the lower odds of the least it can be attacked with",
     "The tile you are fighting over shows that fight's own odds, and a flag's battle report says what they were",
+    "When an army is destroyed, a message says so until you tap it, and the Chronicle opens on it",
+    "An army no longer waits outside a town for a hurt regiment to come back: it attacks with those that are there",
+    "An army that stands waiting for more regiments tells you",
+    "Expand To says how many regiments its hardest fight needs, and whether you can raise them",
     "On the staging server only, to try it out"
   ]
 };

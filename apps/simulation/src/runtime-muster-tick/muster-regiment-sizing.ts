@@ -93,9 +93,12 @@ const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, p
   const battle = isHouseBattleGround(target);
   const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, musterTile.x, musterTile.y));
   const ready = (player.regiments ?? []).some((r) => r.status === "STATIONED" && r.forFlagX === undefined && r.size >= REGIMENT_SIZE && regimentHomeAt(input.tiles.get(simulationTileKey(r.homeX, r.homeY)), playerId)?.kind !== "fort");
-  // A hurt one refilling at home takes long, and a camp bites about once a minute: nothing there waits for it.
-  const coming = battle ? bound.length > 0 : bound.some((r) => r.status !== "STATIONED" || r.size >= REGIMENT_SIZE);
-  if (ready || coming || (player.manpower >= REGIMENT_SIZE && muster.supplyFull !== true)) return undefined;
+  // A hurt one walks home, refills and walks back: nobody waits for that. Seven of eight stood a tile from a town while
+  // the eighth did, and the player left thinking it was falling (six-player playtest 2027-01-01, pt-predator).
+  const coming = bound.some((r) => !r.returning && (r.status !== "STATIONED" || r.size >= REGIMENT_SIZE));
+  // The flag counts the hurt one as coming, so with it the number is full and none is trained in its place.
+  const asksForMore = (muster.regiments?.length ?? 0) + bound.length < regimentTileNeed(input, target, playerId, ordered).regiments;
+  if (ready || coming || (asksForMore && player.manpower >= REGIMENT_SIZE && muster.supplyFull !== true)) return undefined;
   for (let ratio = ordered - 1; ratio >= (battle ? regimentEffortRatio(undefined) : 1); ratio -= 1) {
     const need = regimentTileNeed(input, target, playerId, ratio);
     const commit = need.inRegiments ? commitFromFlag(need, fit) : undefined;

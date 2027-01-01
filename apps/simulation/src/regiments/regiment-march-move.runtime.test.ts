@@ -150,6 +150,15 @@ describe("a marching army stands on what it takes", () => {
     });
   });
 
+  // Six-player playtest 2027-01-01 (pt-predator): eight marched at 4:1, one went home hurt, and the seven stood a tile from
+  // the town on "Needs 4–8 regiments. 7 here" while the player thought it was falling.
+  it("attacks a House's town without waiting for a hurt regiment to heal at home and come back", () => {
+    const hurt: RegimentState = { id: "hurt", homeX: HOME.x, homeY: HOME.y, size: 40, status: "MARCHING", returning: true, targetX: HOME.x, targetY: HOME.y, departedAt: 1_000, arrivesAt: 400_000, forFlagX: FLAG.x, forFlagY: FLAG.y };
+    const w = leaveHouse({ flag: { ...march(1, onFlag(3)), commitManpower: 480 }, regiments: [hurt] });
+    until(w, () => w.attacks() === 1, 60);
+    expect(only(w).muster.regiments).toHaveLength(3);
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

@@ -6,6 +6,7 @@
 // stays quiet; battles that end close together share one banner.
 //
 // Bounded: one banner, holding at most the battles that ended while it was up (MAX_BATTLES).
+import { armyNotice, dismissArmyNotice } from "./client-army-notice.js";
 import { drawFightLook, fightLookAt, fightLookHtml, type WatchedFight } from "./client-battle-course.js";
 import "./client-battle-banner.css";
 
@@ -195,17 +196,21 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
   if (!host) return;
   const list = visibleBattles(nowMs, canSee);
   const started = list.length > 0 ? undefined : visibleFight(nowMs, canSee);
-  const text = started ? fightBannerText(started) : battleBannerText(list, rankUps);
+  // A battle and a fight are over in seconds; what the army has to say waits behind them.
+  const notice = list.length > 0 || started ? undefined : armyNotice(nowMs, canSee);
+  const text = started ? fightBannerText(started) : battleBannerText(list, rankUps) ?? notice;
   let slot = doc.getElementById(SLOT_ID);
   if (!slot) {
     if (!text) return;
     slot = doc.createElement("div");
     slot.id = SLOT_ID;
     slot.setAttribute("role", "status");
-    slot.addEventListener("click", () => setTimeout(dismissShown, 0));
+    slot.addEventListener("click", () => setTimeout(slot?.dataset.notice ? dismissArmyNotice : dismissShown, 0));
     host.append(slot);
   }
-  const last = started ?? list[list.length - 1];
+  const last = started ?? list[list.length - 1] ?? notice;
+  if (notice) slot.dataset.notice = "army";
+  else delete slot.dataset.notice;
   const look = started ? fightLookAt(started, nowMs) : undefined;
   const html = text && last
     ? `<button type="button" class="battle-banner battle-banner-${text.tone}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span>${fightLookHtml(look)}<span class="battle-banner-detail">${esc(text.detail)}</span></button>`

@@ -4,6 +4,8 @@
 // renderers from `musterCaptureLabels` (2D: client-map-2d-muster-capture-labels.ts,
 // 3D: syncMusterCaptureLabels in client-map-3d/client-map-3d-fx-cast-overlays.ts).
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { noteArmyLost } from "../client-battle-banner/client-army-notice.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { MUSTER_CAPTURED_MESSAGE_TYPE, MUSTER_LOST_MESSAGE_TYPE } from "@border-empires/shared";
 import type { FeedEntry } from "../client-types.js";
 
@@ -79,10 +81,12 @@ export const handleMusterCaptureMessage = (
   } else {
     const lost = isCount(msg.regiments) ? msg.regiments : 0;
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
+    const taker = typeof msg.byPlayerId === "string" && isPlanetaryDefenseOwnerId(msg.byPlayerId) ? "Insurgents" : by ?? "";
+    noteArmyLost({ x: msg.x, y: msg.y, regiments: lost, by: taker, cutOff: msg.cutOff === true }, nowMs);
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
     const unit = flagsFillFromRegimentsOnly() ? "regiment strength" : "manpower";
     const regimentsLost = lost > 0 ? `, ${lost} regiment${lost === 1 ? "" : "s"} destroyed` : "";
-    pushFeed({ title: "Muster flag lost", text: `${msg.cutOff === true ? "Cut off" : "Taken"}${by ? ` by ${by}` : ""} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${regimentsLost}.`, type: "combat", severity: "warn", at: nowMs, ...at });
+    pushFeed({ title: "Muster flag lost", text: `${msg.cutOff === true ? "Cut off" : "Taken"}${taker ? ` by ${taker}` : ""} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${regimentsLost}.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();
   return true;

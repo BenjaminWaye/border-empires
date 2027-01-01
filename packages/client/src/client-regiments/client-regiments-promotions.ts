@@ -2,7 +2,9 @@
 // say so. The wins arrive with the flag's tile a moment after the fight's result, so it compares the regiments you hold
 // with the last look. Bounded: one entry per regiment you have (REGIMENT_PLAYER_MAX).
 import { ordinal, regimentRank } from "@border-empires/shared";
+import { watchWaitingArmies } from "../client-battle-banner/client-army-notice.js";
 import { noteRankUp, syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import type { ClientState } from "../client-state/client-state.js";
 import { ownFlagRegiments } from "./client-regiments-on-flag.js";
 import { clientRegiments } from "./client-regiments-state.js";
 
@@ -27,7 +29,8 @@ export const watchRegimentPromotions = (state: Parameters<typeof ownFlagRegiment
 };
 
 /** Draws the battle banner, with any new rank on it. */
-export const syncRegimentBanner = (state: Parameters<typeof ownFlagRegiments>[0], doc: Document, canSee: boolean, nowMs: number): void => {
+export const syncRegimentBanner = (state: Pick<ClientState, "me" | "tiles">, doc: Document, canSee: boolean, nowMs: number): void => {
+  if (clientRegiments() && nowMs >= nextLookAt) watchWaitingArmies(state);
   watchRegimentPromotions(state, nowMs);
   syncBattleBanner(doc, canSee, nowMs);
 };

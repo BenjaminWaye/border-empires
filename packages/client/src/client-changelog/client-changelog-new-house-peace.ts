@@ -29,6 +29,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Cross the sea on far land is only offered when it lands you nearer than the land you hold",
     "On a phone, a drone report you have read goes away when you open a tile; it kept coming back over the map",
     "Tips no longer cover what a tile you tapped says about itself",
+    "Garrisoning a town you can't feed says that it earns no Coin and stops growing until it is fed",
     "When Insurgents raid you, the Under attack warning takes you to the camp they came from",
     "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
   ]

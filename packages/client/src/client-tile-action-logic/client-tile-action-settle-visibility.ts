@@ -76,7 +76,7 @@ export const settleActionsForFrontierTile = (
         ...withReachGate([
           canAffordCost(state.gold, SETTLE_COST) && state.manpower >= state.settleManpowerCost,
           state.manpower < state.settleManpowerCost ? `Need ${state.settleManpowerCost} manpower` : `Need ${SETTLE_COST} coin`,
-          `${garrisonCostText(state, tile, isSettling)}${foodShort > 0 ? ` · ${foodShort} food short` : ""} • ${settleTimeLabel(state, tile)}`
+          `${garrisonCostText(state, tile, isSettling)}${foodShort > 0 ? ` · ${foodShort} food short: no Coin or growth until fed` : ""} • ${settleTimeLabel(state, tile)}`
         ])
       )
     }

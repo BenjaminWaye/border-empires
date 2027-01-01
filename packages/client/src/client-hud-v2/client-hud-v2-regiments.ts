@@ -14,6 +14,8 @@ import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { marchTargetsCached, nearestFartherTarget, targetRewardText, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { NORMAL_RATIO, requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
+import { noRegimentsLeftText } from "../client-battle-banner/client-army-notice.js";
+import { UNEXPLORED_ON_THE_WAY } from "../client-march-arrival/client-march-arrival.js";
 import { openMarchTo } from "../client-march-interaction/client-march-interaction.js";
 import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
@@ -69,7 +71,7 @@ export const regimentsOverview = (state: Pick<RegimentsScreenState, "me" | "tile
 /** "3 ready · 2 on flags · 1 marching", or what to do with none. */
 export const regimentsSummaryText = (all: Pick<Overview, "ready" | "refilling" | "onFlags" | "marching" | "training" | "total">): string =>
   all.total === 0
-    ? "None yet"
+    ? noRegimentsLeftText() ?? "None yet"
     : [[all.ready, "ready"], [all.onFlags, "on flags"], [all.marching.length, "marching"], [all.training.length, "training"], [all.refilling, "refilling"]]
         .filter(([count]) => Number(count) > 0)
         .map(([count, word]) => `${count} ${count === 1 && word === "on flags" ? "on a flag" : word}`)
@@ -88,7 +90,7 @@ export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">)
 export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles">, className: string): string => {
   const all = regimentsOverview(state);
   if (!all || (all.capacity === 0 && all.total === 0)) return "";
-  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? NO_REGIMENTS_YET : regimentsSummaryText(all)}</span></button>`;
+  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? noRegimentsLeftText() ?? NO_REGIMENTS_YET : regimentsSummaryText(all)}</span></button>`;
 };
 
 /** A row that shows its tile on the map. */
@@ -177,7 +179,7 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
     const reward = targetRewardText(state, t);
     const far = `${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}`;
     const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
-    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${reward ? `${reward} · ` : ""}${far}</span>${march}</div></li>`;
+    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
   }).join("");
   if (rows) return rows;
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
