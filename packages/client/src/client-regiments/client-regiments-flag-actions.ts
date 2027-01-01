@@ -127,6 +127,25 @@ export const nearestTrainHome = (state: FlagRegimentState, flag: Tile): TrainHom
 export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = Date.now() + serverClock.offsetMs()): TileActionDef[] => {
   if (!clientRegiments() || !tile.muster || tile.muster.ownerId !== state.me) return [];
   const out: TileActionDef[] = [];
+  // Training always leads: it led only while nobody waited, so an order swapped the rows under the next tap
+  // (six-player playtest 2027-01-05, pt-oldphone).
+  const home = nearestTrainHome(state, tile);
+  const training = trainingStatus(now);
+  const why = !home ? "Your towns and AFCs are full" : (state.manpower ?? 0) < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower` : "";
+  out.push({
+    id: TRAIN_REGIMENT_FOR_FLAG_ACTION,
+    label: "Train Regiment",
+    cost: trainingRowText(now) ?? (home ? `${REGIMENT_SIZE} MP · at ${home.label}` : `${REGIMENT_SIZE} MP`),
+    detail: [
+      training,
+      home
+        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room, for ${REGIMENT_SIZE} manpower. Orders queue; it marches here once trained.`
+        : "Every town and AFC of yours holds as many regiments as it can."
+    ].filter(Boolean).join(". "),
+    flagMenu: true,
+    ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
+    ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
+  });
   const waiting = waitingRegimentsFor(tile);
   const nearest = waiting[0];
   const nextReady = nextTrainedIn(now);
@@ -164,25 +183,6 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
       disabled: false
     });
   }
-  const home = nearestTrainHome(state, tile);
-  const training = trainingStatus(now);
-  const why = !home ? "Your towns and AFCs are full" : (state.manpower ?? 0) < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower` : "";
-  out.push({
-    id: TRAIN_REGIMENT_FOR_FLAG_ACTION,
-    label: "Train Regiment",
-    cost: trainingRowText(now) ?? (home ? `${REGIMENT_SIZE} MP · at ${home.label}` : `${REGIMENT_SIZE} MP`),
-    detail: [
-      training,
-      home
-        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room, for ${REGIMENT_SIZE} manpower. Orders queue; it marches here once trained.`
-        : "Every town and AFC of yours holds as many regiments as it can."
-    ].filter(Boolean).join(". "),
-    flagMenu: true,
-    ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
-    ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
-  });
-  // With nobody to call, training is the next thing to do: it leads the menu.
-  if (waiting.length === 0) out.unshift(...out.splice(-1));
   const sendHome = sendWeakestHomeRow(tile.muster.regiments, (regiment) => regimentHomeLost(regiment, state));
   if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, ...sendHome, flagMenu: true, disabled: false });
   return out;

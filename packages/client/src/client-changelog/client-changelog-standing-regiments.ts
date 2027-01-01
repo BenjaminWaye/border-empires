@@ -224,6 +224,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Chronicle says who you took land from: \"Took 1 tile from Insurgents\"",
     "A beaten army falls back: regiments that fought keep what the battle left them, others half their strength, and they walk home to refill",
     "The Regiments page, Attack and an idle army name the nearest rival House, which way it lies and how far",
+    "The profile of your nearest rival says how far away it lies, not only which way",
+    "The Victory card steps aside while a tile's sheet is open",
+    "A camp that attacks your army and falls always ends in a Victory card, and the win is in the flag's combat reports",
+    "A march on land you can no longer see brings every regiment its card promised",
+    "The flag menu's Train and Call rows keep their places",
     "On the staging server only, to try it out"
   ]
 };

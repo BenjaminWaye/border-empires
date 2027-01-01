@@ -572,8 +572,8 @@ whether the FOOD share should rise with count.
     raised. The wait lives in the page, so a reload drops it. A refused
     attack ("Needs N regiments") goes back to waiting the same way.
   - A march asks for every regiment its next target takes at once, from an
-    empty flag too (`marchNeeds` in `regiment-flag-supply.ts`): the low end
-    of the rough size, then one more at a time. The server does this, so it
+    empty flag too (`regiment-march-call.ts`): the whole number its card
+    counted, whether or not the House still sees the land. The server does this, so it
     works with the player away. Waiting regiments go first, the last one at
     a home included; other orders still leave one behind. The ready ones set
     off as soon as the march is ordered (`regiment-march-call.ts`); training

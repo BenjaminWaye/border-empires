@@ -4,8 +4,10 @@
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { expect, it, vi } from "vitest";
 import { applyAttackAlertMessage } from "../client-attack-alert-message/client-attack-alert-message.js";
-import { syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
-import { battleWarnings, syncIncomingAttacks } from "../client-battle-warnings/client-battle-warnings.js";
+import { dismissBattleBanner, syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { battleWarnings, createBattleWarningStore, syncIncomingAttacks } from "../client-battle-warnings/client-battle-warnings.js";
+import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { musterCombatReports } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyRegimentsMessage } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -13,7 +15,10 @@ import { handleTileDeltaBatchMessage, type TileDeltaBatchHandlerDeps } from "./c
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 
-it("a camp that struck the army and fell ends on the Victory banner", () => {
+// Six-player playtest 2027-01-05 (pt-predator): the page was stalled while the strike ran, so its warning was never counted.
+it.each([["its warning was seen", true], ["the page missed its warning", false]])("a camp that struck the army and fell ends on the Victory banner when %s", (_case, warned) => {
+  dismissBattleBanner();
+  Object.assign(battleWarnings, createBattleWarningStore());
   vi.useFakeTimers({ now: 1_798_793_706_700 });
   document.body.innerHTML = '<div><div id="hud-v2-bar"></div></div>';
   applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
@@ -33,7 +38,7 @@ it("a camp that struck the army and fell ends on the Victory banner", () => {
     { type: "ATTACK_ALERT", attackerId: "barbarian-1", attackerName: "Insurgents", x: 556, y: 155, fromX: 556, fromY: 156, resolvesAt: 1_798_793_723_681, winChance: 0.045 },
     { state, keyFor, appendFeedEntry: vi.fn() } as unknown as Parameters<typeof applyAttackAlertMessage>[1]
   );
-  syncIncomingAttacks(battleWarnings, state, Date.now());
+  if (warned) syncIncomingAttacks(battleWarnings, state, Date.now());
   vi.setSystemTime(1_798_793_726_100);
   handleTileDeltaBatchMessage({
     type: "TILE_DELTA_BATCH",
@@ -45,5 +50,12 @@ it("a camp that struck the army and fell ends on the Victory banner", () => {
   }, deps);
   syncBattleBanner(document, true, Date.now());
   expect(document.getElementById("battle-banner")?.textContent).toContain("VictoryInsurgent camp taken");
+  // The flag's own record says so too, and its march ends on the camp, not on "March: +19 tiles".
+  expect(musterCombatReports(state, "556,155").map((r) => [r.title, r.won, r.coins])).toEqual([["Camp taken", true, 10]]);
+  handleTileDeltaBatchMessage({
+    type: "TILE_DELTA_BATCH",
+    tiles: [{ x: 556, y: 155, terrain: "LAND", ownerId: "pt-warlord", ownershipState: "FRONTIER", musterJson: JSON.stringify({ ...muster, mode: "HOLD", awaitingOrders: { at: Date.now(), x: 556, y: 156 } }) }]
+  }, deps);
+  expect(pendingActionMarkers().find((m) => m.x === 556 && m.y === 156)?.label).toContain("Camp taken · +10 coin");
   vi.useRealTimers();
 });

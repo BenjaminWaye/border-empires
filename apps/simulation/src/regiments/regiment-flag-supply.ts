@@ -9,7 +9,7 @@
 //    the flag (regiment-flag-rest.ts, regiment-flag-heal.ts);
 //  - a flag waiting for more regiments than it has (MusterState.regimentWait) asks for one more at a time, up to the
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
-//  - a flag marching on a target asks for every regiment that target takes (under fog the low end of its rough size) at
+//  - a flag marching on a target asks for every regiment that target takes, as its card counted them, at
 //    once, waiting ones first and the last one too: the player named the fight. The ready ones set off when the march
 //    is ordered (regiment-march-call.ts) and the rest train then too, as far as the pool covers the land on the way;
 //    otherwise once it is beside its target. It works from an empty flag as well

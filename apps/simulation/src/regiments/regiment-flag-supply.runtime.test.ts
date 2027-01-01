@@ -119,7 +119,7 @@ describe("a flag left alone", () => {
 
   // Six-player playtest 2027-01-02 (pt-warlord): the card said "calls 4, trains 4"; four came, the flag stood a tile from
   // the town on "Needs 4-8 regiments, 4 here", and the rest were trained one after another.
-  it("a march on land its House can see brings the number its card counted, under fog the low end of the rough size", () => {
+  it("a march brings the number its card counted, whether or not its House still sees the land", () => {
     // One regiment and the garrison defend: 4 at Normal, with 2 the low end.
     const guards: RegimentState[] = [{ id: "g0", homeX: FLAG.x + 1, homeY: FLAG.y, size: 100, status: "STATIONED" }];
     const march = { mode: "MARCH" as const, targetX: FLAG.x + 1, targetY: FLAG.y, regiments: onFlag(1) };
@@ -131,8 +131,8 @@ describe("a flag left alone", () => {
     expect(bound(seen)).toBe(3);
     const fogged = leaveHouse({ flag: march, rivalRegiments: guards, rival });
     vi.spyOn((fogged.runtime as unknown as { state: { visibilityCoverage: { isVisible: () => boolean } } }).state.visibilityCoverage, "isVisible").mockReturnValue(false);
-    fogged.pass(4);
-    expect(bound(fogged)).toBe(1);
+    fogged.pass(8);
+    expect(bound(fogged)).toBe(3);
   });
 
   // Six-player playtest 2026-12-29: "Calls 2", then a third regiment trained for 100 manpower nobody had agreed to. The

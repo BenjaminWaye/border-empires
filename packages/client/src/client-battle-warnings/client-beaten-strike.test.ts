@@ -25,7 +25,7 @@ describe("a strike on the player that fails", () => {
   };
   const fall = (store: ReturnType<typeof createBattleWarningStore>, at: { x: number; y: number }, nowMs: number, ownershipState: "SETTLED" | "FRONTIER" = "SETTLED") => {
     const previous = () => ({ ownerId: "barbarian-1", ownershipState });
-    announceBeatenStrikes(store, { me: "me", domainIds: [] }, [at], previous, () => "me", nowMs);
+    announceBeatenStrikes(store, { me: "me", domainIds: [], tiles: new Map(), joinSeasonId: "" }, [at], previous, () => "me", nowMs);
     recordTilesTakenBack(store, "me", [at], previous, () => "me");
   };
 

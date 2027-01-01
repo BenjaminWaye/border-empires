@@ -4,10 +4,12 @@
 // Jay). regiment-flag-supply.ts calls the ready ones at once and trains the rest while the army walks, as far as the
 // pool covers the land on the way too.
 //
-// Of land the House can see it is the whole number its effort takes there, the one the March card counted out. By the
+// It is the whole number its effort takes there, the one the March card counted out. By the
 // low end of the rough size the card said "calls 4, trains 4", four came, and the flag stood a tile from the town on
 // "Needs 4-8 regiments, 4 here" and trained the rest one after another (six-player playtest 2027-01-02, pt-warlord and
-// pt-predator). Under fog it stays the low end: how many came would give the defence away.
+// pt-predator). Out of sight too: the card counts the real defenders (gateway attack-preview-regiment-battle.ts), so the
+// low end hid nothing. A drone's view lapsed between the card and the order, and of "calls 3, trains 1" two set off while
+// the tracker promised an attack in 30 seconds (six-player playtest 2027-01-05, pt-predator).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { requiredMusterForTarget } from "../runtime-combat-resolution.js";
 import { emptyMarchWait, marchTileNeed } from "../runtime-muster-tick/muster-regiment-sizing.js";
@@ -16,7 +18,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 type MarchCallState = { readonly players: Map<string, DomainPlayer>; readonly tiles: Map<string, DomainTileState> };
 
 /** Regiments the tile a march waits at takes, or else its target; 0 when the flag isn't on a march or needs none there. */
-export const marchTargetRegiments = (state: () => MarchCallState, canSee: (playerId: string, tileKey: string) => boolean) => (playerId: string, flag: DomainTileState): number => {
+export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: string, flag: DomainTileState): number => {
   const { players, tiles } = state();
   const muster = flag.muster;
   if (muster?.mode !== "MARCH" || muster.targetX === undefined || muster.targetY === undefined) return 0;
@@ -29,5 +31,5 @@ export const marchTargetRegiments = (state: () => MarchCallState, canSee: (playe
     requiredMusterForTarget: (tile: DomainTileState, attackerId?: string) => requiredMusterForTarget(tile, attackerId ? players.get(attackerId) : undefined, tile.ownerId ? players.get(tile.ownerId) : undefined)
   };
   const low = emptyMarchWait(input, flag, playerId, target)?.regiments ?? 0;
-  return low > 0 && canSee(playerId, key) ? Math.max(low, marchTileNeed(input, flag, playerId, target)) : low;
+  return low > 0 ? Math.max(low, marchTileNeed(input, flag, playerId, target)) : low;
 };

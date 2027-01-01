@@ -6,6 +6,7 @@
 // stays quiet; battles that end close together share one banner.
 //
 // Bounded: one banner, holding at most the battles that ended while it was up (MAX_BATTLES).
+import { mapSheetOpen, noticeModalOpen } from "../client-notice-gate/client-notice-gate.js";
 import { armyNotice, dismissArmyNotice } from "./client-army-notice.js";
 import { drawFightLook, fightLookAt, fightLookHtml, type WatchedFight } from "./client-battle-course.js";
 import "./client-battle-banner.css";
@@ -200,7 +201,9 @@ const FIGHT_TICK_MS = 400;
 let ticking: ReturnType<typeof setTimeout> | undefined;
 
 /** Draws or clears the banner under the HUD's top bar. Its tap is the HUD's own "show this tile" (data-hud-v2-focus-x). */
-export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.now()): void => {
+export const syncBattleBanner = (doc: Document, mapShown: boolean, nowMs = Date.now()): void => {
+  // It covered the title of the next sheet the player opened (six-player playtest 2027-01-05, pt-explorer).
+  const canSee = mapShown && !mapSheetOpen(doc) && !noticeModalOpen(doc);
   const host = doc.getElementById("hud-v2-bar")?.parentElement;
   if (!host) return;
   const list = visibleBattles(nowMs, canSee);
@@ -230,7 +233,7 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
   }
   drawFightLook(slot, look);
   clearTimeout(ticking);
-  if (look) ticking = setTimeout(() => syncBattleBanner(doc, canSee), FIGHT_TICK_MS);
+  if (look) ticking = setTimeout(() => syncBattleBanner(doc, mapShown), FIGHT_TICK_MS);
   slot.hidden = html === "";
   // The guide's card waits behind it (client-battle-banner.css): both sit under the top bar on a phone.
   doc.body.classList.toggle("battle-banner-up", !slot.hidden);

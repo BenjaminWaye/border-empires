@@ -50,6 +50,20 @@ describe("the battle banner", () => {
     expect(document.body.classList.contains("battle-banner-up")).toBe(false);
   });
 
+  // Six-player playtest 2027-01-05 (pt-explorer): it lay over the title of the sheet opened next.
+  it("steps aside for a tile's sheet and comes back after it", () => {
+    noteBattleEnd(battle(), 1_000);
+    syncBattleBanner(document, true, 1_000);
+    const menu = document.createElement("div");
+    menu.id = "hud-v2-tile";
+    document.body.append(menu);
+    syncBattleBanner(document, true, 2_000);
+    expect(shown()).toBeUndefined();
+    menu.hidden = true;
+    syncBattleBanner(document, true, 3_000);
+    expect(shown()).toContain("Insurgent camp taken");
+  });
+
   // Six-player playtest 2027-01-03 (pt-predator): two camps fell while the Attack list was open, and no win was ever seen.
   it("keeps a place taken up longer than plain ground", () => {
     noteBattleEnd(battle(), 1_000);

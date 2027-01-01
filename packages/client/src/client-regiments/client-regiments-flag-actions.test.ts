@@ -46,13 +46,23 @@ describe("a flag's regiment actions", () => {
     const { state, flag } = setup();
     push([regiment("far", 2), regiment("near", 8), regiment("busy", 8, "MARCHING")]);
     const ids = regimentFlagActions(flag, state).map((action) => action.id);
-    expect(ids).toEqual(["muster_call_regiment", "muster_call_all_regiments", "muster_train_regiment"]);
+    expect(ids).toEqual(["muster_train_regiment", "muster_call_regiment", "muster_call_all_regiments"]);
     const send = vi.fn(() => true);
     dispatchRegimentFlagAction("muster_call_regiment", flag, { state, sendGameMessage: send });
     expect(send).toHaveBeenCalledWith({ type: "SEND_REGIMENT", regimentId: "near", x: 10, y: 0 });
     send.mockClear();
     dispatchRegimentFlagAction("muster_call_all_regiments", flag, { state, sendGameMessage: send });
     expect(send.mock.calls.map((call) => (call as unknown as [{ regimentId: string }])[0].regimentId)).toEqual(["near", "far"]);
+  });
+
+  // Six-player playtest 2027-01-05 (pt-oldphone): Train and Call swapped places after each order.
+  it("keeps Train and Call where they are when the last waiting regiment sets off", () => {
+    const { state, flag } = setup();
+    const rows = (status: RegimentState["status"]): string[] => {
+      push([regiment("a", 8, status)]);
+      return regimentFlagActions(flag, state).map((action) => action.id);
+    };
+    expect(rows("STATIONED")).toEqual(rows("MARCHING"));
   });
 
   // Playtest 2026-12-27: a regiment whose fort fell was offered a walk to the fallen fort.
@@ -91,7 +101,6 @@ describe("a flag's regiment actions", () => {
     const { state, flag } = setup();
     state.manpower = 50;
     push([]);
-    // Nobody to call, so training leads the menu.
     const [train, call] = regimentFlagActions(flag, state);
     expect(call?.disabledReason).toBe("No regiment is waiting");
     expect(train?.disabledReason).toBe("Needs 100 manpower");
@@ -108,7 +117,7 @@ describe("a flag's regiment actions", () => {
     expect(train?.detail).toContain("Next ready in 45s · 2 training, all in 1m 45s");
 
     push([regiment("w", 8), training("a", 46_000)]);
-    expect(regimentFlagActions(flag, state, 1_000)[0]?.cost).toBe("1 waiting · 4s · next in 45s");
+    expect(regimentFlagActions(flag, state, 1_000)[1]?.cost).toBe("1 waiting · 4s · next in 45s");
   });
 
   it("keeps the flag menu open after Train and Call, so they can be pressed again", () => {
@@ -134,7 +143,7 @@ describe("a flag's regiment actions", () => {
   it("says regiments are on the way even while others still wait", () => {
     const { state, flag } = setup();
     push([regiment("w", 8), { ...regiment("m", 8, "MARCHING"), targetX: 10, targetY: 0, arrivesAt: 7_000 }]);
-    expect(regimentFlagActions(flag, state, 1_000)[0]?.cost).toBe("1 waiting · 4s · 1 on the way");
+    expect(regimentFlagActions(flag, state, 1_000)[1]?.cost).toBe("1 waiting · 4s · 1 on the way");
     expect(regimentsOnTheWayNote(flag, 1_000)).toBe("1 regiment on the way, arrives in 6s.");
     expect(regimentsOnTheWayNote({ x: 99, y: 0 }, 1_000)).toBe("");
   });
