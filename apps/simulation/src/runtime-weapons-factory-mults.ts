@@ -5,7 +5,6 @@ import {
   UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING,
   WEAPONS_WORKSHOP_ATTACK_MULT_PER_BUILDING,
   WEAPONS_WORKSHOP_DEFENSE_MULT_PER_BUILDING,
-  arsenalMultiplierForFactoryCount,
   salvageArmsMultiplier,
   warIndustryEdge,
   type BuildableStructureType,
@@ -14,7 +13,7 @@ import {
 import type { BattleWarGear } from "@border-empires/sim-protocol";
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { countSupportedStructures } from "./economy-network/economy-network.js";
+import { townArsenal } from "./building-site/town-building-sites.js";
 import type { WeaponsFactoryBreakdownCounts } from "./tech-domain-bridge/weapons-factory-mod-breakdown.js";
 
 // Weapons Workshop/Titanium/Umbrite Weapons Factory combat-mult helpers and
@@ -35,21 +34,20 @@ const factoryDefenseContributionMult = (ctx: WeaponsFactoryMultContext, playerId
   return player ? multiplicativeEffectForPlayer(player, "factoryDefenseContributionMult") : 1;
 };
 
+/** The player's factories of one kind in plain copies: more on good ground and beside each other (townArsenalTotals). */
 export const concentratedFactoryEquivalent = (ctx: WeaponsFactoryMultContext, playerId: string, structureType: "TITANIUM_WEAPONS_FACTORY" | "UMBRITE_WEAPONS_FACTORY"): number => {
   const total = ctx.ownedStructureCountForPlayer(playerId, structureType);
   if (!ctx.tiles || total <= 0) return total;
-  const otherType = structureType === "TITANIUM_WEAPONS_FACTORY" ? "UMBRITE_WEAPONS_FACTORY" : "TITANIUM_WEAPONS_FACTORY";
+  const kind = structureType === "TITANIUM_WEAPONS_FACTORY" ? "titanium" : "umbrite";
   let assigned = 0;
   let equivalent = 0;
   for (const key of ctx.ownedTownKeys?.(playerId) ?? ctx.tiles.keys()) {
     const tile = ctx.tiles.get(key);
     if (!tile) continue;
     if (tile.ownerId !== playerId || tile.ownershipState !== "SETTLED" || !tile.town) continue;
-    const count = countSupportedStructures(playerId, tile, structureType, ctx.tiles);
-    const otherCount = countSupportedStructures(playerId, tile, otherType, ctx.tiles);
-    if (count <= 0 && otherCount <= 0) continue;
-    assigned += count;
-    equivalent += count * arsenalMultiplierForFactoryCount(count + otherCount);
+    const { counts, strength } = townArsenal(playerId, tile, ctx.tiles);
+    assigned += counts[kind];
+    equivalent += strength[kind];
   }
   return Math.max(0, total - assigned) + equivalent;
 };

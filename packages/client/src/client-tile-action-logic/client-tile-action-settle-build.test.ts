@@ -11,7 +11,7 @@
  *
  * Covers a representative sample: HYDROGARDEN (resource-gated, no slot),
  * MANUFACTORY (town-support), RELAY_BEACON (previously only ever built directly on
- * a settled tile via a bespoke path), and HYDROWORKS (placement-overlay type).
+ * a settled tile via a bespoke path), and HYDROWORKS (one per town, on its plots).
  */
 import { describe, expect, it } from "vitest";
 import { SETTLE_COST, SETTLE_MANPOWER_COST, structureBuildDurationMs, structureBuildManpowerCost } from "@border-empires/shared";
@@ -218,19 +218,28 @@ describe("settle + build — Relay Beacon on an owned FRONTIER tile", () => {
   });
 });
 
-describe("settle + build — placement-overlay building (HYDROWORKS)", () => {
-  it("shows build_hydroworks on a FRONTIER owned TITANIUM tile with a garrison + build total", () => {
+describe("settle + build — one per town (HYDROWORKS)", () => {
+  const town = { x: 0, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Capital", type: "FARMING", populationTier: "TOWN" } } as Tile;
+  const plot: Tile = { x: 2, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile;
+  const rowFor = (tile: Tile, deps: object): TileActionDef | undefined => {
     const state = richState();
     state.techIds = ["irrigation"];
-    const frontier: Tile = { x: 3, y: 3, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", resource: "TITANIUM" } as Tile;
-    state.tiles.set(keyFor(3, 3), frontier);
+    state.tiles.set(keyFor(0, 0), town);
+    state.tiles.set(keyFor(tile.x, tile.y), tile);
+    return findAction(menuActionsForSingleTile(state, tile, { ...baseDeps, ...deps } as never), "build_hydroworks");
+  };
 
-    const actions = menuActionsForSingleTile(state, frontier, baseDeps as never);
-    const action = findAction(actions, "build_hydroworks");
-    expect(action).toBeDefined();
-    expect(action?.disabled).not.toBe(true);
-    expect(action?.detail).toBe(" • garrisons this tile first");
-    expect(action?.cost).toBe(frontierCostLabel(state, frontier, "HYDROWORKS"));
+  it("offers it on a frontier plot of a town, garrison included in the price", () => {
+    const row = rowFor(plot, { supportedOwnedTownsForTile: () => [town] });
+    expect(row?.disabled).not.toBe(true);
+    expect(row?.detail).toBe(" • garrisons this tile first");
+    expect(row?.cost).toBe(frontierCostLabel(richState(), plot, "HYDROWORKS"));
+  });
+
+  it("is not offered on land outside a town, and refused where the town has one", () => {
+    expect(rowFor(plot, {})).toBeUndefined();
+    const second = rowFor({ ...plot, ownershipState: "SETTLED" }, { supportedOwnedTownsForTile: () => [town], townHasSupportStructure: (_: Tile, type: string) => type === "HYDROWORKS" });
+    expect(second).toMatchObject({ disabled: true, disabledReason: "Nearby town already has Hydroworks" });
   });
 });
 

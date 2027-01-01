@@ -317,6 +317,68 @@
    ]
   ]
  },
+ "figures": {
+  "build_farm_plot": {
+   "icon": "food",
+   "text": "1",
+   "line": "+1 food"
+  },
+  "build_hydrogarden_plot": {
+   "icon": "food",
+   "text": "2",
+   "line": "+2 food"
+  },
+  "build_manufactory": {
+   "icon": "coin",
+   "text": "2",
+   "line": "+2 coin/day"
+  },
+  "build_incubation_engine": {
+   "icon": "growth",
+   "text": "50,000",
+   "line": "+50,000 people at once"
+  },
+  "build_umbrite_works": {
+   "icon": "other",
+   "text": "1",
+   "line": "+1 UMBRITE slot"
+  },
+  "build_titanium_works": {
+   "icon": "other",
+   "text": "1",
+   "line": "+1 TITANIUM slot"
+  },
+  "build_aether_condenser": {
+   "icon": "other",
+   "text": "1",
+   "line": "+1 CRYSTAL slot"
+  },
+  "build_ancillary_depot": {
+   "icon": "manpower",
+   "text": "600",
+   "line": "+600 manpower cap"
+  },
+  "build_vivarium": {
+   "icon": "biota",
+   "text": "1",
+   "line": "+1 biota"
+  },
+  "build_titanium_weapons_factory": {
+   "icon": "defense",
+   "text": "3%",
+   "line": "+3% defense"
+  },
+  "build_umbrite_weapons_factory": {
+   "icon": "attack",
+   "text": "3%",
+   "line": "+3% attack"
+  },
+  "build_ancillary_factory": {
+   "icon": "manpower",
+   "text": "50",
+   "line": "+50 manpower per refill"
+  }
+ },
  "categoryOrder": [
   "military",
   "resource",
@@ -403,9 +465,9 @@
   "build_hydroworks": {
    "structure": "HYDROWORKS",
    "tech": "irrigation",
-   "category": "infrastructure",
+   "category": "town_support",
    "sortRank": 0,
-   "detail": "+2 FOOD slots per Hydrogarden within 10 tiles.",
+   "detail": "+2 FOOD slots per Hydrogarden within 20 tiles.",
    "art": {
     "url": "/overlays/town-district/hydroworks.svg",
     "crop": [
@@ -1134,7 +1196,7 @@
   "build_ministry_hall": {
    "structure": "MINISTRY_HALL",
    "tech": "civil-service",
-   "category": "infrastructure",
+   "category": "town_support",
    "sortRank": 1,
    "detail": "Towns within 20 tiles need less FOOD.",
    "art": {
@@ -1170,7 +1232,7 @@
    "tech": "masonry",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+1.5% attack, +3% defense, empire-wide.",
+   "detail": "+1.5% attack, +3% defense, empire-wide. More on hills or by mountains, side by side.",
    "art": {
     "url": "/overlays/town-district/titanium-weapons-factory.svg",
     "crop": [
@@ -1187,7 +1249,7 @@
    "tech": "leatherworking",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+3% attack, +1.5% defense, empire-wide.",
+   "detail": "+3% attack, +1.5% defense, empire-wide. More on hills or by mountains, side by side.",
    "art": {
     "url": "/overlays/town-district/umbrite-weapons-factory.svg",
     "crop": [
@@ -1738,16 +1800,13 @@
    "name": "Hydroworks",
    "kind": "ECONOMIC",
    "showOn": [
-    "settled",
-    "resource",
     "town",
-    "support",
-    "dock"
+    "support"
    ],
    "resourceTypes": null,
    "excludesResourceTiles": false,
-   "requiresTownOrSupport": false,
-   "category": "infrastructure",
+   "requiresTownOrSupport": true,
+   "category": "town_support",
    "sortRank": 0,
    "gold": {
     "base": 0,
@@ -2538,16 +2597,13 @@
    "name": "Ministry Hall",
    "kind": "ECONOMIC",
    "showOn": [
-    "settled",
-    "resource",
     "town",
-    "support",
-    "dock"
+    "support"
    ],
    "resourceTypes": null,
    "excludesResourceTiles": false,
-   "requiresTownOrSupport": false,
-   "category": "infrastructure",
+   "requiresTownOrSupport": true,
+   "category": "town_support",
    "sortRank": 1,
    "gold": {
     "base": 0,

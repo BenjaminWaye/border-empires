@@ -1,4 +1,4 @@
-// Manpower-branch support-tile build rows (Ancillary Depot, Vivarium) --
+// Support-tile build rows (Ancillary Depot, Vivarium, Hydroworks, Ministry Hall) --
 // extracted from client-tile-action-logic.ts (over the 500-line file-size
 // limit) so adding a row there does not grow that file.
 import { economicBuildMsForState } from "../client-build-speed/client-build-speed.js";
@@ -16,13 +16,19 @@ export const GARRISONS_FIRST_NOTE = "garrisons this tile first";
 export const frontierBuildDetailSuffix = (tile: Tile): string =>
   tile.ownershipState === "FRONTIER" ? ` • ${GARRISONS_FIRST_NOTE}` : "";
 
-type ManpowerSupportType = "ANCILLARY_DEPOT" | "VIVARIUM";
+type ManpowerSupportType = "ANCILLARY_DEPOT" | "VIVARIUM" | "HYDROWORKS" | "MINISTRY_HALL";
 /** The tile-action file's chainedBuildAvailability closure (settle-first cost, reach and manpower gates). */
 export type ChainedBuildAvailability = (structureType: ManpowerSupportType, eligible: boolean, ineligible: string, cost: string) => [boolean, string, string];
 
-const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | "build_vivarium"; label: string; techId: string; techName: string }[] = [
+const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | "build_vivarium" | "build_hydroworks" | "build_ministry_hall"; label: string; techId: string; techName: string; onePerTown?: "HYDROWORKS" | "MINISTRY_HALL" }[] = [
   {
     type: "ANCILLARY_DEPOT", id: "build_ancillary_depot", label: "Build Ancillary Depot", techId: "organized-supply", techName: "Reserve Custody Cadre"
+  },
+  {
+    type: "MINISTRY_HALL", id: "build_ministry_hall", label: "Build Ministry Hall", techId: "civil-service", techName: "Bureaucratic Reform", onePerTown: "MINISTRY_HALL"
+  },
+  {
+    type: "HYDROWORKS", id: "build_hydroworks", label: "Build Hydroworks", techId: "irrigation", techName: "Hydroworks Engineering Crew", onePerTown: "HYDROWORKS"
   },
   {
     type: "VIVARIUM", id: "build_vivarium", label: "Build Vivarium", techId: "census-records", techName: "Census Office"
@@ -38,13 +44,15 @@ export const manpowerSupportBuildActions = (
   supportedDockCount: number,
   // supportPlacementBlockedReason: on the town tile, why no support plot can take a building (like the other
   // plot buildings); on a support tile, a structure already standing there.
-  supportBlockedReason: string | undefined
+  supportBlockedReason: string | undefined,
+  townBuildSource: Tile | undefined
 ): TileActionDef[] => {
   const out: TileActionDef[] = [];
   for (const row of ROWS) {
     if (!buildShowsOnTile(row.type, tile, supportedTownCount, supportedDockCount)) continue;
     const researched = hasBuildTech(state, row.techId);
-    const blocked = supportBlockedReason ?? (tile.siegeBattery || tile.observatory ? "Tile already has structure" : undefined);
+    const taken = row.onePerTown && townBuildSource && deps.townHasSupportStructure(townBuildSource, row.onePerTown) ? `Nearby town already has ${row.label.replace("Build ", "")}` : undefined;
+    const blocked = supportBlockedReason ?? taken ?? (tile.siegeBattery || tile.observatory ? "Tile already has structure" : undefined);
     out.push({
       id: row.id,
       label: row.label,

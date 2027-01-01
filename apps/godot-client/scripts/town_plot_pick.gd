@@ -2,8 +2,8 @@ class_name TownPlotPick
 extends Control
 ## Choosing a building's plot on the map (client-hud-v2-town-plot-pick.ts and
 ## client-plot-yields.ts): the Town screen steps aside, every open plot shows
-## a coin or food figure, the best in gold, and the bar at the foot builds on
-## the chosen one. Only for buildings whose place matters (BuildingSite.BITS).
+## what the building would give there, the best in gold, and the bar at the
+## foot builds on the chosen one. For every building with a figure.
 ## After a build the next best plot is framed, so each more is one tap.
 
 const K := preload("res://scripts/hud_screen_town_kit.gd")
@@ -11,6 +11,7 @@ const BEST := Color("f0c75e")
 const BEST_INK := Color("ffe9a8")
 const QUIET := Color("8a7a55")
 const FILL := Color(0x1a / 255.0, 0x16 / 255.0, 0x10 / 255.0, 0.9)
+const REACHED := Color("50dc6e")
 const PHONE := 640.0
 ## Screen distance between two plots below which only the figure shows, and below which only the best keep one.
 const TIGHT := 58.0
@@ -31,10 +32,10 @@ var _bar := PanelContainer.new()
 var _stale := false
 
 
-## Starts the pick for `build` in `at`; false when its place does not matter or there is no choice to make.
+## Starts the pick for `build` in `at`; false when it has no figure or there is no choice to make.
 static func begin(host: HudScreens, at: int, build: Dictionary) -> bool:
 	var type := String(build.get("structure", ""))
-	if host.game == null or type not in ["MANUFACTORY", "TRADE_NEXUS", "FARM_PLOT"]:
+	if host.game == null or not (BuildingSite.matters(type) or FoodReach.handles(type) or not BuildingSite.plain_figure(String(build.get("id", ""))).is_empty()):
 		return false
 	var state := BuildCatalogState.new(host.session)
 	if not BuildingSite.new(state, at).known():
@@ -85,7 +86,7 @@ func _read() -> void:
 		site.sites[index] = type
 	_figures.clear()
 	for index: int in _plots:
-		_figures[index] = site.figure(type, index)
+		_figures[index] = site.figure(type, index, String(row["id"]))
 	if chosen not in _plots:
 		chosen = site.best(type, _plots)
 	if _plots.is_empty():
@@ -93,6 +94,12 @@ func _read() -> void:
 		return
 	_draw_pills()
 	_draw_bar()
+	game.orders.select.redraw()
+
+
+## The farms or towns the chosen plot would reach, washed green (orders_select_hub.gd redraw).
+func marks() -> Array:
+	return _figures.get(chosen, {}).get("reached", []).map(func(index: int) -> Array: return [index, REACHED, 0.42, 0.9, 1.0])
 
 
 func _process(_delta: float) -> void:
@@ -127,7 +134,7 @@ func _draw_pills() -> void:
 		top = maxf(top, figure["value"])
 	for index: int in _plots:
 		var figure: Dictionary = _figures[index]
-		var best: bool = figure["value"] > 0.0 and figure["value"] >= top - 0.05
+		var best: bool = not figure.has("same") and figure["value"] > 0.0 and figure["value"] >= top - 0.05
 		var pill := PanelContainer.new()
 		var style := HudKit.box(Color("4a3a12") if index == chosen else FILL, BEST if best or index == chosen else QUIET, 6, 14)
 		style.set_border_width_all(2 if best or index == chosen else 1)
@@ -137,7 +144,7 @@ func _draw_pills() -> void:
 		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the tap is the tile's (tap())
 		var line := HudKit.row(3)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(HudKit.icon("food-96.png" if figure["food"] else "gold-96.png", 16))
+		line.add_child(_icon(String(figure["icon"])))
 		line.add_child(HudKit.label(String(figure["text"]), HudKit.body_bold_font, 15 if best else 14, BEST_INK if best else HudKit.TEXT))
 		pill.add_child(line)
 		add_child(pill)
@@ -147,12 +154,28 @@ func _draw_pills() -> void:
 		_pills[index] = pill
 
 
+func _icon(kind: String) -> TextureRect:
+	match kind:
+		"food":
+			return HudKit.icon("food-96.png", 16)
+		"coin":
+			return HudKit.icon("gold-96.png", 16)
+		"biota":
+			return HudKit.icon("resources/luxury-biota-96.png", 16)
+		"manpower":
+			return HudScreenTownsIcons.icon("LEVY", HudKit.TEXT, 16)
+		"growth":
+			return HudScreenTownsIcons.icon("GROWTH", HudKit.TEXT, 16)
+	return HudScreenTownsIcons.icon(kind, HudKit.TEXT, 16)
+
+
 ## A map tap while the pick runs: chooses the plot tapped. Always eaten, so nothing else opens under the bar.
 func tap(index: int) -> bool:
 	if index in _plots and index != chosen:
 		chosen = index
 		_draw_pills()
 		_draw_bar()
+		game.orders.select.redraw()
 	return true
 
 
@@ -160,7 +183,14 @@ func effect_text() -> String:
 	var figure: Dictionary = _figures.get(chosen, {})
 	if figure.is_empty():
 		return ""
-	if figure["food"]:
+	if figure.has("line"):
+		return String(figure["line"])
+	if figure.has("arms"):
+		var parts := ["Empire attack +%s%%" % BuildingSite.part(figure["arms"]["attack"]), "Empire defense +%s%%" % BuildingSite.part(figure["arms"]["defense"])]
+		if figure["icon"] == "defense":
+			parts.reverse()
+		return " · ".join(parts)
+	if figure["icon"] == "food":
 		return "%s food%s" % [figure["text"], " · halves add up" if String(figure["text"]).contains(".") else ""]
 	return "%s coin/day" % figure["text"] if figure["value"] > 0.0 else "No coin from this town until it is fed"
 
@@ -211,7 +241,7 @@ func confirm() -> void:
 	if BuildCatalog.send(screens.session, fresh) == "":
 		return
 	row = fresh
-	if String(row["structure"]) == "TRADE_NEXUS":  # one per town
+	if String(row["structure"]) == "TRADE_NEXUS" or FoodReach.handles(String(row["structure"])):  # one per town
 		stop()
 		return
 	built += 1
@@ -225,6 +255,7 @@ func stop(back := true) -> void:
 	if is_queued_for_deletion():
 		return
 	game.orders.select.plot_pick = null
+	game.orders.select.redraw()
 	queue_free()
 	if back:
 		HudScreenTown.show_town(screens, town)

@@ -5772,11 +5772,11 @@ describe("simulation runtime", () => {
         event.eventType === "COMMAND_ACCEPTED"
     );
 
-    // All 3 factories share one local Arsenal District multiplier: 1.30x.
+    // Of the 3 factories two touch the one above the town (corners touch): 1.30x and 1.15x + 1.15x.
     // No vulnerability penalty (defender owns both types).
-    expect(accepted?.combatResult?.atkEff).toBeCloseTo(10 * 1.039 * 1.039, 6);
-    // Defender: SETTLED + town (1.2x), with both local factories sharing a
-    // 1.15x Arsenal multiplier: Titanium (1.0345x) * Umbrite (1.01725x).
+    expect(accepted?.combatResult?.atkEff).toBeCloseTo(10 * 1.03675 * 1.0345, 6);
+    // Defender: SETTLED + town (1.2x), with both local factories touching:
+    // 1.15x each: Titanium (1.0345x) * Umbrite (1.01725x).
     expect(accepted?.combatResult?.defEff).toBeCloseTo(10 * 1.3 * 1.2 * 1.0345 * 1.01725, 6);
   });
 

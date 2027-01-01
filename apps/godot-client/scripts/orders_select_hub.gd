@@ -150,8 +150,10 @@ func _process(delta: float) -> void:
 ## Redraws the tile marks of whichever mode is on. Each entry is
 ## [index, colour, fill alpha, rim alpha, tiles across].
 func redraw() -> void:
-	var list: Array = many.marks() + box.marks() + place.marks()
+	var list: Array = many.marks() + box.marks() + place.marks() + (plot_pick.marks() if plot_pick != null else [])
 	var multimesh := _marks.multimesh
+	if multimesh == null:  # before setup()
+		return
 	multimesh.instance_count = list.size()
 	for i in list.size():
 		var mark: Array = list[i]

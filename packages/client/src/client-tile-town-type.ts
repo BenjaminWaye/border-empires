@@ -17,7 +17,6 @@ export type ClientTownWireSummary = {
   arsenalTitaniumFactoryCount?: number;
   arsenalUmbriteFactoryCount?: number;
   arsenalMultiplier?: number;
-  arsenalNextMultiplier?: number;
   baseGoldPerMinute: number;
   supportCurrent: number;
   supportMax: number;

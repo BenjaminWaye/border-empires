@@ -1,5 +1,4 @@
 import { landmarkConstructionBlocker, structureDisplayName } from "@border-empires/shared";
-import { canBuildPlacementStructure } from "../client-structure-effects/client-structure-effects.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { OptimisticStructureKind, Tile } from "../client-types.js";
 import { isValidAfcLandingTile } from "../client-afc-actions.js";
@@ -11,7 +10,7 @@ import { isRelayBeaconPlacementTarget, relayBeaconPlacementCostLabel } from "../
 import { firstSightCostKey, setFirstSight } from "../client-hud-explain/client-hud-explain-terms.js";
 import { beaconNewReachLabel, beaconReachExpansionCached, resetBeaconExpansionClock } from "../client-beacon-reach-expansion/client-beacon-reach-expansion.js";
 
-type PlacedStructureType = "HYDROWORKS" | "RELAY_BEACON";
+type PlacedStructureType = "RELAY_BEACON";
 
 export type BuildingPlacementFlowDeps = {
   keyFor: (x: number, y: number) => string;
@@ -39,9 +38,7 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     if (st === "AFC") return isValidAfcLandingTile(state, tile);
     if (st === "AFC_CALL_DOWN") return afcCallDownChargesForState(state) > 0 && !afcCallDownProblemForTile(state, tile.x, tile.y);
     if (landmarkConstructionBlocker(state.tiles, tile.x, tile.y)) return false;
-    if (st === "RELAY_BEACON") return isRelayBeaconPlacementTarget(state, tile);
-    if (st !== "HYDROWORKS") return false;
-    return canBuildPlacementStructure(st, tile, state.me, state.gold, state.techIds, state.resourceSlots).available;
+    return st === "RELAY_BEACON" && isRelayBeaconPlacementTarget(state, tile);
   };
 
   const removePlacementOverlay = (): void => {
@@ -82,7 +79,7 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
       cancelBuildingPlacement();
       return;
     }
-    if (structureType !== "HYDROWORKS" && structureType !== "RELAY_BEACON") {
+    if (structureType !== "RELAY_BEACON") {
       cancelBuildingPlacement();
       return;
     }
@@ -92,7 +89,7 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
       cancelBuildingPlacement();
       return;
     }
-    if (structureType === "RELAY_BEACON" && tile && tile.ownershipState !== "SETTLED") {
+    if (tile && tile.ownershipState !== "SETTLED") {
       deps.startRelayBeaconChain(tile);
       cancelBuildingPlacement();
       return;

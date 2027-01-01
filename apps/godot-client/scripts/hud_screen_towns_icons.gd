@@ -10,6 +10,9 @@ const PATHS := {
 	"LEVY": '<path d="M3 9a5 5 0 0 1 10 0v2H3V9Zm0 2v2.5h3V11m7 0v2.5h-3V11M8 4V2"/>',
 	"COMMERCE": '<circle cx="8" cy="8" r="6"/><path d="M10 5.8C9.6 5.3 8.9 5 8 5c-1.2 0-2 .6-2 1.5S6.8 8 8 8s2 .5 2 1.5S9.2 11 8 11c-.9 0-1.6-.3-2-.8M8 3.8V5m0 6v1.2"/>',
 	"lock": '<rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+	"attack": '<path d="M13.5 2.5 6 10M13.5 2.5H10M13.5 2.5V6M3.5 8.5l4 4M5.5 10.5l-3 3"/>',
+	"defense": '<path d="M8 1.8 13 4v4c0 3-2 5-5 6.2C5 13 3 11 3 8V4l5-2.2Z"/>',
+	"other": '<path d="M8 2.5 9.6 6.4 13.5 8 9.6 9.6 8 13.5 6.4 9.6 2.5 8l3.9-1.6L8 2.5Z"/>',
 	"check": '<path d="m3.5 8.5 3 3 6-7"/>',
 }
 ## --v2tf-accent per focus.

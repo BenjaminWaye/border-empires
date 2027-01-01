@@ -87,8 +87,6 @@ func _inject(kind: String, x: int, y: int) -> void:
 			AmbientOrderMarks._flag = game.world.index_of(x, y)
 			AmbientOrderMarks._tiles = [game.world.index_of(x + 3, y + 1), game.world.index_of(x + 4, y), game.world.index_of(x + 4, y + 2)]
 			AmbientOrderMarks._revision += 1
-		"hydro-place":  # opens the Hydroworks placement bar on that tile
-			game.orders.select.place.begin("HYDROWORKS", game.world.index_of(x, y))
 		"decay":
 			_delta(x, y, {"ownerId": me, "ownershipState": "FRONTIER", "frontierDecayKind": "ENCIRCLEMENT", "frontierDecayAt": now + 30000.0})
 		"barb":

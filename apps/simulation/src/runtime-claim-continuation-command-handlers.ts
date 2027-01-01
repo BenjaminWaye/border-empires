@@ -8,10 +8,10 @@
 // runtime-lock-resolution.ts's resolveLock).
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { DEV_QUEUE_SERVER_CAP, garrisonBlockedByReach, garrisonExemptionTile, isChosenStructureTier, type SettleReachExemptionTile, type SuperTileMember, structureRequiresClientPlacement, structureSkipsSettledRequirement, type ChosenStructureTier } from "@border-empires/shared";
+import { DEV_QUEUE_SERVER_CAP, garrisonBlockedByReach, garrisonExemptionTile, isChosenStructureTier, type SettleReachExemptionTile, type SuperTileMember, structureSkipsSettledRequirement, type ChosenStructureTier } from "@border-empires/shared";
 import { devQueueCancel, devQueueEnqueue, devQueueEntryForTileKey } from "./runtime-dev-queue.js";
 import { tryDrainDevQueue, type RuntimeDevQueueCommandContext } from "./runtime-dev-queue-command-handlers.js";
-import type { ClaimContinuation, PlayerRuntimeSummary, ServerDevQueueEntry } from "./player-runtime-summary.js";
+import type { ClaimContinuation, PlayerRuntimeSummary } from "./player-runtime-summary.js";
 
 export type RuntimeClaimContinuationCommandContext = RuntimeDevQueueCommandContext & {
   /** True if the tile is right now owned + FRONTIER by this player (no EXPAND in flight). */
@@ -79,17 +79,6 @@ const enqueueSettleStep = (summary: PlayerRuntimeSummary, x: number, y: number, 
   summary.devQueue = queue;
   return accepted;
 };
-
-/**
- * Which side dispatches a queued continuation build. The client never sends
- * these itself (processAutoBuildTargets deliberately leaves them to the
- * server tail), so they're server-origin and drain whether or not the player
- * is online. The one exception is the placement-overlay structures, where
- * only the player can pick the tile -- those stay client-origin, preserving
- * the offline-only drain they have today.
- */
-const buildOriginFor = (structureType: string): ServerDevQueueEntry["origin"] =>
-  structureRequiresClientPlacement(structureType) ? "client" : "server";
 
 /**
  * Drops a SETTLE entry still queued for a tile whose settlement has just
@@ -162,7 +151,7 @@ export const rejectOutOfReachSettle = (
 const enqueueBuildStep = (summary: PlayerRuntimeSummary, x: number, y: number, tileKey: string, continuation: { structureType: string; tier?: ChosenStructureTier | undefined }, nowMs: number): boolean => {
   if (summary.devQueue.some((entry) => entry.tileKey === tileKey && entry.kind === "BUILD")) return true;
   const { structureType, tier } = continuation;
-  const { queue, accepted } = devQueueEnqueue(summary.devQueue, { x, y, tileKey, kind: "BUILD", structureType, ...(tier ? { tier } : {}), origin: buildOriginFor(structureType) }, nowMs);
+  const { queue, accepted } = devQueueEnqueue(summary.devQueue, { x, y, tileKey, kind: "BUILD", structureType, ...(tier ? { tier } : {}), origin: "server" }, nowMs);
   summary.devQueue = queue;
   return accepted;
 };
@@ -273,19 +262,9 @@ export const tryDrainClaimContinuationBuildTail = (
     summary.claimContinuations.delete(tileKey);
     return;
   }
-  // An online client handles the placement-overlay structures itself, and the
-  // tile it ends up picking may not be this one -- queueing a build here too
-  // would leave an entry keyed to *this* tile that drains on logout and puts
-  // up a structure the player never asked for, at coordinates they may have
-  // explicitly declined. Offline there's no overlay to answer it, so the
-  // best-effort build on the settled tile stays.
-  if (structureRequiresClientPlacement(continuation.structureType) && context.isPlayerOnline(playerId)) {
-    summary.claimContinuations.delete(tileKey);
-    return;
-  }
   const { queue, accepted } = devQueueEnqueue(
     summary.devQueue,
-    { x, y, tileKey, kind: "BUILD", structureType: continuation.structureType, ...(continuation.tier ? { tier: continuation.tier } : {}), origin: buildOriginFor(continuation.structureType) },
+    { x, y, tileKey, kind: "BUILD", structureType: continuation.structureType, ...(continuation.tier ? { tier: continuation.tier } : {}), origin: "server" },
     context.now()
   );
   summary.devQueue = queue;

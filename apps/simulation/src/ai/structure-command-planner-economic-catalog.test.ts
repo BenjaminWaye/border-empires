@@ -56,6 +56,9 @@ describe("chooseBestEconomicBuild — need-weighted catalog", () => {
 
   const garden = (x: number, y: number): StructurePlannerTile =>
     tile(x, y, { ownerId: "ai-1", ownershipState: "SETTLED", resource: "FARM", economicStructure: { ownerId: "ai-1", type: "HYDROGARDEN", status: "active" } });
+  const townAt = (x: number, y: number): StructurePlannerTile =>
+    tile(x, y, { ownerId: "ai-1", ownershipState: "SETTLED", town: { populationTier: "TOWN", supportCurrent: 0, supportMax: 5 } } as Partial<StructurePlannerTile>);
+  const plot = tile(6, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
   const hydroworksPick = (owned: StructurePlannerTile[], site: StructurePlannerTile) =>
     chooseBestEconomicBuild(
       { ...ECONOMIC_BUILD_PLAYER, techIds: TECH_FOR_CATALOG },
@@ -65,28 +68,50 @@ describe("chooseBestEconomicBuild — need-weighted catalog", () => {
       { ...ZERO_NEED_VECTOR, FOOD_SLOTS: 1 }
     )?.structureType;
 
-  it("proposes HYDROWORKS on plain open land when FOOD_SLOTS is acutely deficient and an unboosted Hydrogarden is in range", () => {
-    const plainLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
-    expect(hydroworksPick([plainLand, garden(12, 5)], plainLand)).toBe("HYDROWORKS");
+  it("proposes HYDROWORKS in a town when FOOD_SLOTS is acutely deficient and an unboosted Hydrogarden is in reach", () => {
+    const town = townAt(5, 5);
+    expect(hydroworksPick([town, plot, garden(12, 5)], town)).toBe("HYDROWORKS");
   });
 
   // Staging season-41: 16 of 34 AI Hydroworks had no Hydrogarden in range.
   it("does not propose HYDROWORKS where no own Hydrogarden is in range", () => {
-    const plainLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
-    expect(hydroworksPick([plainLand, garden(40, 40)], plainLand)).not.toBe("HYDROWORKS");
+    const town = townAt(5, 5);
+    expect(hydroworksPick([town, plot, garden(40, 40)], town)).not.toBe("HYDROWORKS");
   });
 
   // ...and 33 of 34 only reached gardens another Hydroworks already boosted.
   it("counts a switched-off Hydroworks as covering its gardens", () => {
-    const plainLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
+    const town = townAt(5, 5);
     const off = tile(14, 5, { ownerId: "ai-1", ownershipState: "SETTLED", economicStructure: { ownerId: "ai-1", type: "HYDROWORKS", status: "inactive" } });
-    expect(hydroworksPick([plainLand, garden(12, 5), off], plainLand)).not.toBe("HYDROWORKS");
+    expect(hydroworksPick([town, plot, garden(12, 5), off], town)).not.toBe("HYDROWORKS");
   });
 
   it("does not propose HYDROWORKS when every garden in range is already boosted", () => {
-    const plainLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
+    const town = townAt(5, 5);
     const existing = tile(14, 5, { ownerId: "ai-1", ownershipState: "SETTLED", economicStructure: { ownerId: "ai-1", type: "HYDROWORKS", status: "active" } });
-    expect(hydroworksPick([plainLand, garden(12, 5), existing], plainLand)).not.toBe("HYDROWORKS");
+    expect(hydroworksPick([town, plot, garden(12, 5), existing], town)).not.toBe("HYDROWORKS");
+  });
+
+  it("reaches gardens up to 18 tiles from the town, so any of its plots covers them", () => {
+    const town = townAt(5, 5);
+    expect(hydroworksPick([town, plot, garden(23, 5)], town)).toBe("HYDROWORKS");
+    expect(hydroworksPick([town, plot, garden(24, 5)], town)).not.toBe("HYDROWORKS");
+  });
+
+  it("proposes MINISTRY_HALL only where a City or bigger is in reach of the town, and none serves it yet", () => {
+    const picks = (cityAt: number, extra: StructurePlannerTile[] = []) => {
+      const town = townAt(5, 5);
+      const city = tile(cityAt, 5, { ownerId: "ai-1", ownershipState: "SETTLED", town: { populationTier: "CITY", supportCurrent: 5, supportMax: 5 } } as Partial<StructurePlannerTile>);
+      return hydroworksPick([town, plot, city, ...extra], town);
+    };
+    expect(picks(20)).toBe("MINISTRY_HALL");
+    expect(picks(40)).not.toBe("MINISTRY_HALL");
+    expect(picks(20, [tile(22, 6, { ownerId: "ai-1", ownershipState: "SETTLED", economicStructure: { ownerId: "ai-1", type: "MINISTRY_HALL", status: "active" } })])).not.toBe("MINISTRY_HALL");
+  });
+
+  it("never proposes HYDROWORKS on open land outside a town", () => {
+    const openLand = tile(5, 5, { ownerId: "ai-1", ownershipState: "SETTLED" });
+    expect(hydroworksPick([openLand, garden(12, 5)], openLand)).toBeUndefined();
   });
 
   it("does not propose a catalog type on plain land when its need is fully satisfied (deficit 0)", () => {

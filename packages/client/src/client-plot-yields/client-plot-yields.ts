@@ -1,4 +1,4 @@
-// While a building is being placed, every plot that can take it shows what it would give there: a coin or food icon and
+// While a building is being placed, every plot that can take it shows what it would give there: an icon and
 // a figure, as in Civilization (owner, 2026-12-31). One DOM layer over the canvas placed through the frame's
 // projection, so it serves both the 2D canvas and the true-3D renderer.
 import type { ClientState } from "../client-state/client-state.js";

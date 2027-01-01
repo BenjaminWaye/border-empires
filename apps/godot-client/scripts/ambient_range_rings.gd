@@ -6,7 +6,7 @@ extends Node3D
 ##   Your active Aether Tower: its sweep, blue #6ab4ff (OBSERVATORY_RANGE plus
 ##     tech/domain observatoryRangeBonus; a redesigned Watchtower Engine relic
 ##     casts 50).
-##   Your active Hydroworks: 10 tiles, green #4caf74.
+##   Your active Hydroworks: 20 tiles, green #4caf74.
 ##   Your active Sky Dock: its 30-tile bombard reach, red #ff4444.
 ##   Any town, dock or Relay Beacon: its land reach disk, fill only, #3ddc74,
 ##     clipped to land in sight (selectedStructureReachHighlightTiles).
@@ -14,7 +14,7 @@ extends Node3D
 
 const OBSERVATORY_RANGE := 20
 const RELIC_CAST_RADIUS := 50
-const HYDROWORKS_RADIUS := 10
+const HYDROWORKS_RADIUS := 20
 const SKY_DOCK_BOMBARD_RADIUS := 30
 const RISE := 0.012
 const TILE_FILL := 1.0

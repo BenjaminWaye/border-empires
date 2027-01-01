@@ -124,7 +124,7 @@
       "tier": 2,
       "branch": "economy",
       "name": "Hydroworks Engineering Crew",
-      "description": "Imported water engineers who calibrate pressure and filtration to this planet's chemistry. Unlocks Hydroworks: every Hydrogarden within 10 tiles gains +2 FOOD slots.",
+      "description": "Imported water engineers who calibrate pressure and filtration to this planet's chemistry. Unlocks Hydroworks: every Hydrogarden within 20 tiles gains +2 FOOD slots.",
       "prereqIds": [
         "agriculture"
       ],

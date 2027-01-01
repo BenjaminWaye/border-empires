@@ -55,7 +55,7 @@ export const isDockSupportPlacementStructure = (type: StructurePlacementType): b
 // town_support structures (Trade Nexus, Incubation Engine, synthesizers, ...) and the
 // stacking same_tile ones that are still support-ring-only (Manufactory,
 // Ancillary Depot, both Weapons Factories). False for structures like
-// Observatory/Relay Beacon/Hydroworks/Sky Dock whose showOn also includes
+// Observatory/Relay Beacon/Sky Dock whose showOn also includes
 // "settled", meaning they're buildable on any owned settled tile.
 export const structureRequiresTownOrSupportTile = (type: StructurePlacementType): boolean => {
   const { showOn } = structurePlacementMetadata(type);

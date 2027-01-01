@@ -263,7 +263,8 @@ export const AMBARIC_TRANSFORMER_RADIUS = 30;
 export const SKY_DOCK_BOMBARD_MIN_FIELD_TILES = 2;
 export const SKY_DOCK_BOMBARD_MAX_FIELD_TILES = 4;
 export const STRUCTURE_OUTPUT_MULT = 1.5;
-export const HYDROWORKS_RADIUS = 10;
+/** 20 since it goes on town plots (owner 2026-12-31): on four generated maps the nearest town lay within 10 tiles of about 73% of farms, within 20 of 98-99%. */
+export const HYDROWORKS_RADIUS = 20;
 export const HYDROWORKS_OUTPUT_MULT = 2;
 export const MINISTRY_HALL_RADIUS = 20;
 export const RESONANCE_GRID_RADIUS = 30;

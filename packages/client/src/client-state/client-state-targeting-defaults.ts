@@ -5,7 +5,7 @@ import { createGarrisonManyState, type GarrisonManyState } from "../client-garri
 type TileCoord = { x: number; y: number };
 type ArrowGesture = { origin: TileCoord; target: TileCoord };
 export type InitialTargetingState = {
-  buildingPlacement: { active: boolean; structureType: "HYDROWORKS" | "AFC" | "AFC_CALL_DOWN" | "RELAY_BEACON" | ""; x: number; y: number };
+  buildingPlacement: { active: boolean; structureType: "AFC" | "AFC_CALL_DOWN" | "RELAY_BEACON" | ""; x: number; y: number };
   // ranked/rankIndex: the Worldbreaker Shot's best targets, stepped through on the card; focusPending
   // asks the card to frame the picked target (client-hud-targeting-overlay.ts); tapPickedKey is the tile the
   // player's own last tap picked, which a second tap fires on.

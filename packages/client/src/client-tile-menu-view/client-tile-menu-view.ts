@@ -21,6 +21,7 @@ import { manufactoryGoldProductionMultiplier } from "@border-empires/game-domain
 import { dockDisplayGoldPerMinute } from "../yield-derivation/yield-derivation.js";
 import { resourceSlotProductionHtml } from "./client-tile-resource-slot-production.js";
 import { isConverterStructureType } from "../client-converter-menu.js";
+import { standingFactoryStrength } from "../client-building-site/client-building-site.js";
 import { weaponsFactoryOwnBonusLine } from "../client-weapons-factory-overview/client-weapons-factory-overview.js";
 import { resourceLabel, strategicResourceKeyForTile, tileProductionHtml, type StructureInfoKey } from "../client-map-display.js";
 import { LAST_SEEN_UNCLAIMED_LABEL, ownershipHelpSubtitleHtml, type OwnershipHelpKind } from "../client-tile-menu-ownership-help/client-tile-menu-ownership-help.js";
@@ -352,7 +353,7 @@ export const menuOverviewForTile = (
     if (tile.economicStructure.status === "active") {
       const dormantLine = dormantStructureLineHtml(tile, "economicStructure", deps.dormantResourcesForTile?.(tile, "economicStructure"));
       if (dormantLine) pushLine(dormantLine);
-      const ownBonusLine = tile.ownerId === tile.economicStructure.ownerId ? weaponsFactoryOwnBonusLine(tile, tile.ownerId === deps.state.me ? afcEffectMultiplier(deps.state.domainIds, "factoryDefenseContributionMult") : 1) : undefined;
+      const ownBonusLine = tile.ownerId === tile.economicStructure.ownerId ? weaponsFactoryOwnBonusLine(tile, tile.ownerId === deps.state.me ? afcEffectMultiplier(deps.state.domainIds, "factoryDefenseContributionMult") : 1, deps.state.tiles ? standingFactoryStrength({ me: deps.state.me, tiles: deps.state.tiles }, tile) : 1) : undefined;
       if (ownBonusLine) pushLine(ownBonusLine);
     }
   }

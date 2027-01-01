@@ -52,7 +52,7 @@ static func rows_for_town(session: LiveSession, town: int) -> Array:
 		for plot: Array in candidates:
 			if (plot[1] as Array).any(func(other: Dictionary) -> bool: return other["id"] == row["id"] and not other["disabled"]):
 				takes.append(plot[0])
-				if not BuildingSite.BITS.has(String(row["structure"])):
+				if not BuildingSite.matters(String(row["structure"])):
 					break  # it gives the same everywhere: the first will do
 		if not takes.is_empty():
 			row["target"] = sites.best(String(row["structure"]), takes)

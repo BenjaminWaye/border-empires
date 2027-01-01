@@ -3,6 +3,8 @@ import type { Tile } from "../client-types.js";
 
 export type SupportTownStructureKey =
   | "MANUFACTORY"
+  | "HYDROWORKS"
+  | "MINISTRY_HALL"
   | "INCUBATION_ENGINE"
   | "CENSUS_HALL"
   | "CLEARING_HOUSE"
@@ -37,6 +39,8 @@ export type SupportTownStructureKey =
 
 const SUPPORT_STRUCTURE_TYPES: Record<SupportTownStructureKey, ReadonlyArray<NonNullable<Tile["economicStructure"]>["type"]>> = {
   MANUFACTORY: ["MANUFACTORY"],
+  HYDROWORKS: ["HYDROWORKS"],
+  MINISTRY_HALL: ["MINISTRY_HALL"],
   INCUBATION_ENGINE: ["INCUBATION_ENGINE"],
   CENSUS_HALL: ["CENSUS_HALL"],
   CLEARING_HOUSE: ["CLEARING_HOUSE"],
