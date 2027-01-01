@@ -67,4 +67,23 @@ describe("regiments after a server that stopped without saving", () => {
     expect(back.regiments?.map((r) => r.id).sort()).toEqual(live.regiments?.map((r) => r.id).sort());
     expect(back.manpower).toBeLessThan(950);
   });
+
+  // Six-player playtest 2027-01-02 (pt-predator): six regiments stood one tile from a town when the server was
+  // restarted, and "0 of 7, None yet" was all that was left of them.
+  it("brings back an army that moved with its march", () => {
+    const w = leaveHouse({ flag: { mode: "MARCH", targetX: 66, targetY: 60, commitManpower: 60, regiments: onFlag(3) }, rival: (x) => (x < 66 ? { ownershipState: "FRONTIER" } : undefined) });
+    const saved = structuredClone(w.runtime.exportSnapshotSections().initialState);
+    const logged: SimulationEvent[] = [];
+    w.runtime.onEvent((event) => { if (shouldPersistEvent(event)) logged.push(structuredClone(event)); });
+    for (let i = 0; i < 120 && w.flags()[0]?.x === 63; i += 1) w.pass(1);
+    const [live] = w.flags();
+    expect(live?.x).toBeGreaterThan(63);
+    // The server stopped right after everyone else was told where the flag is, before its own next look around.
+    const moved = logged.findLastIndex((event) => JSON.stringify(event).includes("glimpse"));
+    expect(moved).toBeGreaterThanOrEqual(0);
+    const back = applySimulationEventsToRecoveredState(saved as never, logged.slice(0, moved + 1)).tiles.filter((tile) => tile.muster?.ownerId === "p1");
+    expect(back.map((tile) => [tile.x, tile.y])).toEqual([[live!.x, live!.y]]);
+    expect(back[0]!.muster?.regiments?.map((r) => r.id)).toEqual(["f0", "f1", "f2"]);
+    expect(back[0]!.muster).toMatchObject({ mode: "MARCH", targetX: 66, targetY: 60 });
+  });
 });

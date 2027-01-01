@@ -9,7 +9,7 @@
 //    the flag (regiment-flag-rest.ts, regiment-flag-heal.ts);
 //  - a flag waiting for more regiments than it has (MusterState.regimentWait) asks for one more at a time, up to the
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
-//  - a flag marching on a target asks for every regiment that target takes (at least the low end of its rough size) at
+//  - a flag marching on a target asks for every regiment that target takes (under fog the low end of its rough size) at
 //    once, waiting ones first and the last one too: the player named the fight. The ready ones set off when the march
 //    is ordered (regiment-march-call.ts) and the rest train then too, as far as the pool covers the land on the way;
 //    otherwise once it is beside its target. It works from an empty flag as well
@@ -28,8 +28,8 @@ import { nearestHomeWithRoom } from "./regiment-rehome.js";
 
 const NO_HOME_RETRY_MS = 30_000;
 
-/** Regiments a march asks for at once: what its next tile takes, by the rough size the flag reports. */
-const marchNeeds = (muster: MusterState): number => (muster.mode === "MARCH" && muster.supplyFull !== true ? muster.regimentWait?.regiments ?? 0 : 0);
+/** True for a march that waits at a tile for regiments it can still ask for. */
+const marchAsks = (muster: MusterState): boolean => muster.mode === "MARCH" && muster.supplyFull !== true && muster.regimentWait !== undefined;
 
 /** What the open land to the march's end can cost at most: a tile a step. */
 const marchLandCost = (muster: MusterState, x: number, y: number): number =>
@@ -46,7 +46,7 @@ export type FlagSupplyDeps = {
   readonly flagAttacking: (tileKey: string) => boolean;
   readonly applyManpowerRegen: (player: DomainPlayer) => void;
   readonly unpaid: (player: DomainPlayer) => boolean;
-  /** Regiments the end of a march takes, before the flag is beside it (regiment-march-call.ts). */
+  /** Regiments the tile a march waits at takes, or the end of it before the flag is beside that (regiment-march-call.ts). */
   readonly marchTargetRegiments: (playerId: string, flag: DomainTileState) => number;
   /** Writes the flag's tile and tells its House. */
   readonly writeFlag: (playerId: string, tileKey: string, tile: DomainTileState) => void;
@@ -171,9 +171,9 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
         deps.writeFlag(player.id, key, tile);
       }
       const keep = muster.keepRegiments ?? 0;
-      const wanted = marchNeeds(muster);
+      const wanted = marchAsks(muster) ? deps.marchTargetRegiments(player.id, tile) : 0;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
-      const early = wanted === 0 && muster.mode === "MARCH" ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
+      const early = wanted === 0 && muster.mode === "MARCH" && muster.regimentWait === undefined ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
       if (early > 0 && !deps.unpaid(player) && callReady(player, x, y, early)) {
         done.regiments = true;
         continue;

@@ -117,6 +117,24 @@ describe("a flag left alone", () => {
     expect(rich.house().regiments?.filter((r) => r.status === "TRAINING" && r.forFlagX === rich.flags()[0]!.x)).toHaveLength(1);
   });
 
+  // Six-player playtest 2027-01-02 (pt-warlord): the card said "calls 4, trains 4"; four came, the flag stood a tile from
+  // the town on "Needs 4-8 regiments, 4 here", and the rest were trained one after another.
+  it("a march on land its House can see brings the number its card counted, under fog the low end of the rough size", () => {
+    // One regiment and the garrison defend: 4 at Normal, with 2 the low end.
+    const guards: RegimentState[] = [{ id: "g0", homeX: FLAG.x + 1, homeY: FLAG.y, size: 100, status: "STATIONED" }];
+    const march = { mode: "MARCH" as const, targetX: FLAG.x + 1, targetY: FLAG.y, regiments: onFlag(1) };
+    const town = { type: "MARKET" as const, populationTier: "TOWN" as const };
+    const rival = (x: number, y: number) => (x === FLAG.x + 1 && y === FLAG.y ? { town } : undefined);
+    const bound = (w: ReturnType<typeof leaveHouse>) => (w.house().regiments ?? []).filter((r) => r.forFlagX === FLAG.x).length;
+    const seen = leaveHouse({ flag: march, rivalRegiments: guards, rival });
+    seen.pass(8);
+    expect(bound(seen)).toBe(3);
+    const fogged = leaveHouse({ flag: march, rivalRegiments: guards, rival });
+    vi.spyOn((fogged.runtime as unknown as { state: { visibilityCoverage: { isVisible: () => boolean } } }).state.visibilityCoverage, "isVisible").mockReturnValue(false);
+    fogged.pass(4);
+    expect(bound(fogged)).toBe(1);
+  });
+
   // Six-player playtest 2026-12-29: "Calls 2", then a third regiment trained for 100 manpower nobody had agreed to. The
   // two arrived while the flag still showed the wait from before, and nobody else was on the way.
   it("a march that got the regiments it asked for trains no extra one", () => {

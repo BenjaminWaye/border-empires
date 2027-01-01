@@ -5,7 +5,7 @@
 //
 // Bounded: one notice of each kind, and one remembered wait per flag that still stands.
 import { regimentNeedText, type MusterState } from "@border-empires/shared";
-import { regimentsComing } from "../client-regiments/client-regiments-flag-actions.js";
+import { marchWaitsFor } from "../client-regiments/client-regiments-march-wait.js";
 
 export type ArmyLoss = { x: number; y: number; regiments: number; by: string; cutOff: boolean };
 export type ArmyNotice = { x: number; y: number; title: string; line: string; detail: string; tone: "won" | "lost" };
@@ -17,7 +17,7 @@ const LOSS_TOLD_MS = 24 * 60 * 60_000;
 
 let losses: ArmyLoss[] = [];
 let lastLoss: (ArmyLoss & { at: number }) | undefined;
-let waiting: { notice: ArmyNotice; until: number | undefined } | undefined;
+let waiting: { flag: string; notice: ArmyNotice; until: number | undefined } | undefined;
 const toldWaits = new Map<string, string>();
 
 const count = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
@@ -46,26 +46,33 @@ const lossNotice = (): ArmyNotice | undefined => {
 
 type FlagTile = { x: number; y: number; muster?: MusterState | undefined };
 
-/** Notices a march that stands at its target short of regiments with none on the way; each such stop is told once. */
+/**
+ * Notices a march that stands at its target short of regiments; each such stop is told once, and once more when what it
+ * waits for changes. With the rest on the way it says so, and its tap shows the target, where Attack goes in now: "nothing
+ * on the map says it's waiting; you have to open the flag" (six-player playtest 2027-01-02, pt-warlord).
+ */
 export const watchWaitingArmies = (state: { me: string; tiles: ReadonlyMap<string, FlagTile> }): void => {
   const still = new Set<string>();
   for (const tile of state.tiles.values()) {
     const muster = tile.muster;
     if (muster?.ownerId !== state.me || muster.mode !== "MARCH" || !muster.insufficientManpower || !muster.regimentWait || !muster.regiments?.length) continue;
     const here = muster.regiments.length;
-    if (here + regimentsComing(tile) >= muster.regimentWait.regiments) continue;
+    const wait = muster.regimentWait;
+    const coming = marchWaitsFor({ x: tile.x, y: tile.y, mode: muster.mode, regimentWait: wait, regiments: muster.regiments })?.coming;
     const key = `${tile.x},${tile.y}`;
-    const target = `${muster.regimentWait.x},${muster.regimentWait.y}`;
+    const told = `${wait.x},${wait.y}${coming ? ":coming" : ""}`;
     still.add(key);
-    if (toldWaits.get(key) === target) continue;
-    toldWaits.set(key, target);
+    if (toldWaits.get(key) === told) continue;
+    toldWaits.set(key, told);
     waiting = {
-      until: undefined,
-      notice: { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(muster.regimentWait)} regiments, ${here} here`, detail: "Tap to call more or change its effort", tone: "lost" }
+      flag: key, until: undefined,
+      notice: coming
+        ? { x: wait.x, y: wait.y, title: "Army at the gates", line: `${here} here, ${coming} more on the way`, detail: "Attacks when they arrive · tap to attack sooner", tone: "won" }
+        : { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(wait)} regiments, ${here} here`, detail: "Tap to call more or change its effort", tone: "lost" }
     };
   }
   for (const key of toldWaits.keys()) if (!still.has(key)) toldWaits.delete(key);
-  if (waiting && !still.has(`${waiting.notice.x},${waiting.notice.y}`)) waiting = undefined;
+  if (waiting && !still.has(waiting.flag)) waiting = undefined;
 };
 
 /** The notice to show now, a loss before a wait. */

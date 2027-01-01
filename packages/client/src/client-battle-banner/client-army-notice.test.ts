@@ -71,6 +71,17 @@ describe("an army that waits for regiments", () => {
     expect(shown()).toBeUndefined();
   });
 
+  // Six-player playtest 2027-01-02 (pt-warlord): "nothing on the map says it's waiting; you have to open the flag".
+  it("says who is still on the way, and its tap shows the target", () => {
+    const now = Date.now();
+    const training = (id: string) => ({ id, homeX: 1, homeY: 1, size: 100, status: "TRAINING" as const, readyAt: now + 30_000, forFlagX: 5, forFlagY: 6 });
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: now, regiments: [training("t1"), training("t2")] });
+    watchWaitingArmies(world());
+    syncBattleBanner(document, true, 1_000);
+    expect(shown()).toContain("Army at the gates1 here, 2 more on the way");
+    expect(document.querySelector<HTMLElement>("#battle-banner button")?.dataset.hudV2FocusX).toBe("6");
+  });
+
   it("goes as soon as the army moves on", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
     watchWaitingArmies(world());

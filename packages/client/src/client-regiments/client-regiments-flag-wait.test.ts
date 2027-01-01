@@ -23,6 +23,24 @@ describe("a flag waiting for regiments", () => {
     expect(musterStatusText(waitingFlag, 1_000)).toBe("Needs 6–8 regiments for (6, 5), defended. 3 here — call more or lower the effort.");
   });
 
+  // Six-player playtest 2027-01-02 (pt-predator): "Needs 12–16 regiments, 6 here, 2 coming — call more" from a march that
+  // was about to attack with all eight.
+  it("says when a march attacks once the rest are on their way", () => {
+    const now = Date.now();
+    const flag = { ...waitingFlag, mode: "MARCH" as const, nextActionAt: now + 9_000, regimentWait: { x: 6, y: 5, regiments: 12, upTo: 16, defence: "DEFENDED" as const }, regiments: Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, homeX: 5, homeY: 5, size: 100 })) };
+    const coming = (count: number) => applyRegimentsMessage({
+      type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: now,
+      regiments: Array.from({ length: count }, (_, i) => ({ id: `t${i}`, homeX: 5, homeY: 5, size: 100, status: "TRAINING" as const, readyAt: now + 40_000, forFlagX: 5, forFlagY: 5 }))
+    }, now);
+    coming(2);
+    expect(musterStatusText(flag, now)).toMatch(/^6 here, 2 more coming\. Attacks \(6, 5\) in about \d+s\.$/);
+    coming(0);
+    expect(musterStatusText(flag, now)).toMatch(/^Needs 12–16 regiments/);
+    // Too few to beat what may stand there: still the player's call.
+    coming(1);
+    expect(musterStatusText({ ...flag, regiments: flag.regiments.slice(0, 2) }, now)).toMatch(/^Needs 12–16 regiments/);
+  });
+
   it("keeps the old line for a flag the server sent no regiment wait", () => {
     expect(musterStatusText({ ...waitingFlag, regimentWait: undefined }, 1_000)).toMatch(/^Not enough manpower for the nearest target/);
   });
