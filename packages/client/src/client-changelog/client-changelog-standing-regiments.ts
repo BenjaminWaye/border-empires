@@ -259,6 +259,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march on a rival's open land brings as many of your ready regiments as the effort says: 1, 2, 3 or 4",
     "A worn army's badge turns red and its ring shows the strength left; a notice says how many fresh regiments wait at home",
     "The Regiments screen starts with your counts and one next step: the nearest enemy and a March button, no flag to raise first",
+    "No enemy in sight? Send your army a stage of the way to the nearest rival, from the Regiments screen or Attack",
+    "The nearest rival's distance keeps up as you claim land towards it",
     "On the staging server only, to try it out"
   ]
 };

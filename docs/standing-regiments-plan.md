@@ -750,6 +750,14 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   garrisoned town, reached over its own or nobody's land (playtest round 15:
   drones flew out from the base into the sea, and a war found no town). Shown on the Regiments page, the
   Attack banner and an idle army's tracker row.
+  **A stage of the way** (playtest round 18: three players beat the only camp
+  in reach and sent the army home): the push adds `toward`, empty land up to 12
+  tiles along the route and never the last 2 before the rival. With no enemy in
+  reach, the Regiments page's one button and a row on the Attack banner march
+  the army there. An ordinary march: it pays for its land, and its sight
+  uncovers the way. It tells a little more than way and distance, since the
+  route bends round mountains. A House whose land changed size is looked up
+  again after 30 seconds.
 - **Column caught:** columns don't fight on the march. A column only moves
   through land its House can route through, and stops if cut off (§5.3).
 

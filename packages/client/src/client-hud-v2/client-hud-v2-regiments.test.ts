@@ -107,6 +107,19 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([town, afc, fort]).next)).toMatch(/^Next Fort · Lanternholt \d+ tiles Too far to march Show ›$/);
     });
 
+    // Six-player playtest round 18 (pt-predator): "Go to border" led to a tile, and there was nothing to do there.
+    it("sends the army a stage of the way to a rival nobody has seen", () => {
+      told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
+      const { next } = nextWith([town, afc]);
+      expect(words(next)).toBe("Next Mateo 43 tiles Northwest · not in sight yet March 12 tiles that way");
+      expect((elementOf(next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "30,30", targetKey: "18,18" });
+      // Too far from the regiments' home: from the border tile it was measured from.
+      told({ playerId: "near", direction: "east", tiles: 43, from: { x: 55, y: 30 }, toward: { x: 65, y: 30 } });
+      expect((elementOf(nextWith([town, afc]).next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "55,30", targetKey: "65,30" });
+      // No flag free: the border, as before.
+      expect(words(nextWith([town, afc], { musterFlagLimit: 0 }).next)).toContain("Go to border");
+    });
+
     it("says when the rival is too far, across water, or nobody is known", () => {
       told({ playerId: "foe", direction: "northwest", tiles: 53, from: { x: 28, y: 28 } });
       expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest · too far to march");

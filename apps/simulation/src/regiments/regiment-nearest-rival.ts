@@ -6,13 +6,25 @@
 // playtest 2027-01-06, pt-predator and pt-warlord).
 //
 // Measured over land from the House's own border, as a march walks; with no rival that way, the nearest base as the
-// crow flies, marked as across water. Cached per House for RIVAL_CACHE_MS, one entry per House asked about.
+// crow flies, marked as across water. Cached per House for RIVAL_CACHE_MS, one entry per House asked about; looked up
+// again sooner when its land grew or shrank, since the border it is measured from moved ("29 tiles" and "Go to border"
+// stayed at the start of a strip the player had just claimed; six-player playtest round 18, pt-predator).
+//
+// `toward` is a stage of the way there: empty land up to RIVAL_STAGE_TILES along the route, never the last
+// RIVAL_STAGE_SHORT tiles before the rival. An army can march into unexplored land, and nothing offered it: three players
+// beat the one camp in reach and then had nobody to fight (round 18, pt-warlord, pt-predator).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { compassDirection, WORLD_HEIGHT, WORLD_WIDTH, wrappedChebyshevDistance, type NearestRival } from "@border-empires/shared";
 import { isHostileTileOwner } from "../runtime-player-factory.js";
 import { isPlanetaryDefenseId } from "../scout-drone/scout-drone-worlds.js";
 
 export const RIVAL_CACHE_MS = 5 * 60_000;
+/** How soon it is looked up again once the House's land changed size. */
+export const RIVAL_LAND_CHANGED_MS = 30_000;
+export const RIVAL_STAGE_TILES = 12;
+const RIVAL_STAGE_SHORT = 2;
+/** A shorter stage than this isn't worth an order. */
+const RIVAL_STAGE_MIN = 3;
 /** Tiles looked at over land at most (about 60 steps each way from one tile). */
 const RIVAL_SEARCH_MAX_TILES = 15_000;
 
@@ -31,6 +43,7 @@ export type NearestRivals = {
 };
 
 const totals = { land: 0, water: 0, none: 0 };
+let landChanged = 0;
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
@@ -46,7 +59,15 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
     const direction = compassDirection(from, to, WORLD_WIDTH, WORLD_HEIGHT);
     return direction && { playerId: house.id, ...(house.name ? { name: house.name } : {}), direction, tiles: distance };
   };
-  type Step = { x: number; y: number; start: { x: number; y: number }; steps: number };
+  type Step = { x: number; y: number; start: { x: number; y: number }; steps: number; via?: Step };
+  /** The stage of the route that ends at `last`, the tile beside the rival. */
+  const stageOf = (last: Step): { x: number; y: number } | undefined => {
+    const furthest = Math.min(RIVAL_STAGE_TILES, last.steps - RIVAL_STAGE_SHORT);
+    for (let at: Step | undefined = last; at && at.steps >= RIVAL_STAGE_MIN; at = at.via) {
+      if (at.steps <= furthest && !tiles.get(`${at.x},${at.y}`)?.ownerId) return { x: at.x, y: at.y };
+    }
+    return undefined;
+  };
   const queue: Step[] = [];
   const seen = new Set<number>();
   for (const key of deps.territoryTileKeys(player.id)) {
@@ -72,7 +93,8 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
         if (house && !found) {
           const nearest = named(house, at.start, tile, at.steps + 1);
           if (!nearest) return undefined;
-          found = { house, from: at.start, rival: { ...nearest, from: { x: at.start.x, y: at.start.y } } };
+          const toward = stageOf(at);
+          found = { house, from: at.start, rival: { ...nearest, from: { x: at.start.x, y: at.start.y }, ...(toward ? { toward } : {}) } };
         }
         // Past the first border only that House's land and nobody's is walked, for its nearest town.
         if (house && house.id !== found?.house.id) continue;
@@ -80,7 +102,7 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
           const direction = compassDirection(found.from, tile, WORLD_WIDTH, WORLD_HEIGHT);
           return direction ? { ...found.rival, town: { direction, tiles: at.steps + 1 } } : found.rival;
         }
-        queue.push({ x, y, start: at.start, steps: at.steps + 1 });
+        queue.push({ x, y, start: at.start, steps: at.steps + 1, via: at });
       }
     }
   }
@@ -107,16 +129,26 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
 };
 
 const same = (a: NearestRival | undefined, b: NearestRival | undefined): boolean =>
-  a?.playerId === b?.playerId && a?.direction === b?.direction && a?.tiles === b?.tiles && a?.overWater === b?.overWater && a?.from?.x === b?.from?.x && a?.from?.y === b?.from?.y && a?.town?.direction === b?.town?.direction && a?.town?.tiles === b?.town?.tiles;
+  a?.playerId === b?.playerId && a?.direction === b?.direction && a?.tiles === b?.tiles && a?.overWater === b?.overWater && a?.from?.x === b?.from?.x && a?.from?.y === b?.from?.y && a?.town?.direction === b?.town?.direction && a?.town?.tiles === b?.town?.tiles && a?.toward?.x === b?.toward?.x && a?.toward?.y === b?.toward?.y;
 
 export const createNearestRivals = (deps: NearestRivalDeps): NearestRivals => {
-  const known = new Map<string, { at: number; rival: NearestRival | undefined }>();
+  const known = new Map<string, { at: number; landCheckedAt: number; land: number; rival: NearestRival | undefined }>();
+  const landOf = (playerId: string): number => {
+    let count = 0;
+    for (const _key of deps.territoryTileKeys(playerId)) count += 1;
+    return count;
+  };
   const look = (player: DomainPlayer, nowMs: number): boolean => {
     const before = known.get(player.id);
-    if (before && nowMs - before.at < RIVAL_CACHE_MS) return false;
+    if (before && nowMs - before.at < RIVAL_CACHE_MS) {
+      if (nowMs - before.landCheckedAt < RIVAL_LAND_CHANGED_MS) return false;
+      before.landCheckedAt = nowMs;
+      if (landOf(player.id) === before.land) return false;
+      landChanged += 1;
+    }
     const rival = findNearestRival(deps, player);
     totals[!rival ? "none" : rival.overWater ? "water" : "land"] += 1;
-    known.set(player.id, { at: nowMs, rival });
+    known.set(player.id, { at: nowMs, landCheckedAt: nowMs, land: landOf(player.id), rival });
     return before !== undefined && !same(before.rival, rival);
   };
   return {
@@ -131,5 +163,7 @@ export const createNearestRivals = (deps: NearestRivalDeps): NearestRivals => {
 /** Lines for /metrics; monotonic across a runtime rebuild. */
 export const renderNearestRivalPrometheusLines = (): string[] => [
   "# TYPE sim_regiment_nearest_rival_lookups_total counter",
-  ...Object.entries(totals).map(([found, count]) => `sim_regiment_nearest_rival_lookups_total{found="${found}"} ${count}`)
+  ...Object.entries(totals).map(([found, count]) => `sim_regiment_nearest_rival_lookups_total{found="${found}"} ${count}`),
+  "# TYPE sim_regiment_nearest_rival_land_changed_total counter",
+  `sim_regiment_nearest_rival_land_changed_total ${landChanged}`
 ];

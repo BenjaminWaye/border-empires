@@ -1,6 +1,6 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
-import { createNearestRivals, findNearestRival, RIVAL_CACHE_MS, type NearestRivalDeps } from "./regiment-nearest-rival.js";
+import { createNearestRivals, findNearestRival, RIVAL_CACHE_MS, RIVAL_LAND_CHANGED_MS, RIVAL_STAGE_TILES, type NearestRivalDeps } from "./regiment-nearest-rival.js";
 
 const house = (id: string, extra: Partial<DomainPlayer> = {}): DomainPlayer => ({ id, name: `House ${id}`, isAi: id !== "me", points: 0, manpower: 0, techIds: new Set(), allies: new Set(), ...extra }) as DomainPlayer;
 
@@ -17,7 +17,7 @@ const world = (owners: Record<number, string>, options: { length?: number; sea?:
 describe("the nearest rival", () => {
   it("is the first House over land, past Insurgents, with its way and distance from the border", () => {
     const { deps, me } = world({ 10: "me", 12: "me", 15: "barbarian-1", 23: "near", 40: "far" });
-    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11, from: { x: 12, y: 50 } });
+    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11, from: { x: 12, y: 50 }, toward: { x: 20, y: 50 } });
   });
 
   // Six-player playtest 2027-01-06 (pt-warlord): "the war had no prize": beacons and sand, and never a town to march on.
@@ -56,5 +56,28 @@ describe("the nearest rival", () => {
     expect(rivals.of(me, RIVAL_CACHE_MS - 1)?.playerId).toBe("near");
     expect(rivals.changed(me, RIVAL_CACHE_MS)).toBe(true);
     expect(rivals.of(me, RIVAL_CACHE_MS)?.playerId).toBe("far");
+  });
+
+  // Round 18 (pt-predator): a strip claimed towards the rival, and the page still measured from where it began.
+  it("is looked up again soon once the House's own land changed size", () => {
+    const { deps, me, tiles } = world({ 10: "me", 30: "near" });
+    const rivals = createNearestRivals(deps);
+    expect(rivals.of(me, 0)).toMatchObject({ tiles: 20, from: { x: 10, y: 50 } });
+    tiles.set("11,50", { x: 11, y: 50, terrain: "LAND", ownerId: "me" } as DomainTileState);
+    expect(rivals.changed(me, RIVAL_LAND_CHANGED_MS - 1)).toBe(false);
+    expect(rivals.changed(me, RIVAL_LAND_CHANGED_MS)).toBe(true);
+    expect(rivals.of(me, RIVAL_LAND_CHANGED_MS)).toMatchObject({ tiles: 19, from: { x: 11, y: 50 } });
+  });
+
+  it("gives an army a stage of the way: empty land, never beside the rival, none when it is close or across water", () => {
+    const toward = (owners: Record<number, string>, sea?: number) => {
+      const { deps, me } = world(owners, sea === undefined ? {} : { sea });
+      return findNearestRival(deps, me)?.toward;
+    };
+    expect(toward({ 10: "me", 45: "near" })).toEqual({ x: 10 + RIVAL_STAGE_TILES, y: 50 });
+    expect(toward({ 10: "me", 18: "near" })).toEqual({ x: 15, y: 50 });
+    expect(toward({ 10: "me", 18: "near", 15: "barbarian-1" })).toEqual({ x: 14, y: 50 });
+    expect(toward({ 10: "me", 14: "near" })).toBeUndefined();
+    expect(toward({ 10: "me", 30: "near" }, 20)).toBeUndefined();
   });
 });

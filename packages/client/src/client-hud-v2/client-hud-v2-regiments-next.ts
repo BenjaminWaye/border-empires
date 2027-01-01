@@ -4,7 +4,7 @@
 import { REGIMENT_SIZE, type RegimentState } from "@border-empires/shared";
 import { marchTargetsCached, nearestFartherTarget, unreachableTargetCached, targetRewardText, type MarchTarget } from "../client-march-targets/client-march-targets.js";
 import { targetOddsText } from "../client-march-targets/client-target-odds.js";
-import { nearestRival, nearestRivalTooFar } from "../client-regiments/client-regiments-rival.js";
+import { nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
 import { esc, type Home, type OwnFlag, type Overview, type RegimentsScreenState } from "./client-hud-v2-regiments-overview.js";
 
 type Point = { x: number; y: number };
@@ -27,10 +27,13 @@ export const marchFrom = (all: Overview): { idle: OwnFlag | undefined; home: Hom
 
 const showButton = (at: Point, text: string): string => `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-show="${at.x},${at.y}">${text}</button>`;
 
+/** A flag stands there already, or one more may be raised. */
+const hasFlagFor = (state: RegimentsScreenState, all: Overview, at: Point): boolean =>
+  all.flags.some((flag) => flag.x === at.x && flag.y === at.y) || all.flags.length < (state.musterFlagLimit ?? Number.POSITIVE_INFINITY);
+
 /** March opens the march card from there; with every flag in use it can only show the target. */
 const marchButton = (state: RegimentsScreenState, all: Overview, from: Point, target: Point, wide = ""): string => {
-  const standing = all.flags.some((flag) => flag.x === from.x && flag.y === from.y);
-  return standing || all.flags.length < (state.musterFlagLimit ?? Number.POSITIVE_INFINITY)
+  return hasFlagFor(state, all, from)
     ? `<button type="button" class="v2r-btn v2r-btn-gold${wide}" data-v2-regiments-march="${from.x},${from.y}" data-target-key="${target.x},${target.y}">March</button>`
     : `<button type="button" class="v2r-btn${wide}" data-v2-regiments-show="${target.x},${target.y}">Show ›</button>`;
 };
@@ -45,11 +48,25 @@ const factsOf = (state: RegimentsScreenState, from: Point, target: MarchTarget, 
   return [odds ? `Win ${odds}` : "", targetRewardText(state, target), target.arrival].filter(Boolean).join(" · ");
 };
 
-const rivalBox = (state: RegimentsScreenState): string => {
+/** Where an army would set off for a stage of the way to the rival: the page's own start when in range, else the border. */
+const stageFrom = (state: RegimentsScreenState, from: Point | undefined, border: Point | undefined): { start: Point; stage: NonNullable<ReturnType<typeof rivalStage>> } | undefined => {
+  for (const start of from ? [from, border] : []) {
+    const stage = start && rivalStage(state, start);
+    if (start && stage) return { start, stage };
+  }
+  return undefined;
+};
+
+const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | undefined): string => {
   const rival = nearestRival(state);
   if (!rival) return "";
   const where = capital(rival.direction);
   if (rival.overWater) return box(rival.name, "", `${where} · across water`, "");
+  const way = stageFrom(state, from, rival.from);
+  if (way && hasFlagFor(state, all, way.start)) {
+    const { start, stage } = way;
+    return box(rival.name, tilesText(rival.tiles), `${where} · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
+  }
   return box(rival.name, tilesText(rival.tiles), `${where} · ${nearestRivalTooFar() ? "too far to march" : "not in sight yet"}`, rival.from ? showButton(rival.from, "Go to border ›") : "");
 };
 
@@ -81,7 +98,7 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;
   if (blocked) return { next: box(blocked.label, tilesText(blocked.tiles), "No land route", showButton(blocked, "Show ›")), also };
-  const unseen = rivalBox(state);
+  const unseen = rivalBox(state, all, from);
   if (unseen) return { next: unseen, also };
   const farther = from && view ? nearestFartherTarget(view, from, nowMs) : undefined;
   if (farther) return { next: box(farther.label, tilesText(farther.tiles), "Too far to march", showButton(farther, "Show ›")), also };

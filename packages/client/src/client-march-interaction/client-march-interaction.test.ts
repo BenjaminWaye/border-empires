@@ -4,6 +4,8 @@ import type { ResourceSupplyAgreementStatus } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { noteHouseDirections } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage } from "../client-regiments/client-regiments-state.js";
 import { installMarchInteraction, marchHintText, marchTargetDrag, MARCH_HINT_ID, resetMarchInteractionForTest, syncMarchInteraction } from "./client-march-interaction.js";
 
 const marchingFlag: Tile = {
@@ -56,6 +58,28 @@ describe("March To targeting banner", () => {
     expect(marchHintText(state, 0)).not.toContain("Pellbrook");
     noteHouseDirections({});
     expect(marchHintText(state, 0)).toContain("within 30 tiles. Tap a tile");
+  });
+
+  // Six-player playtest round 18 (pt-warlord, pt-predator): one camp beaten, then "No enemy in sight" and the army went home.
+  it("with no enemy in sight, offers a stage of the way to the nearest rival", () => {
+    const state = makeState();
+    const told = (nearestRival?: Record<string, unknown>): void =>
+      void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [], ...(nearestRival ? { nearestRival } : {}) }, 0);
+    told({ playerId: "rival", direction: "east", tiles: 43, from: { x: 12, y: 10 }, toward: { x: 24, y: 10 } });
+    const pickTarget = vi.fn();
+    installMarchInteraction({ state, sendGameMessage: vi.fn(), renderHud: vi.fn(), pickTarget });
+    state.musterMarchTargeting = { active: true, originX: 10, originY: 10 };
+    expect(marchHintText(state, 0)).toBe("No enemy in sight. March that way, or tap a tile");
+    syncMarchInteraction(0);
+    const button = document.querySelector<HTMLButtonElement>("[data-march-target]");
+    expect(button?.textContent).toContain("Towards House Rival");
+    expect(button?.textContent).toContain("14 tiles");
+    button!.click();
+    expect(pickTarget).toHaveBeenCalledWith(24, 10);
+    // Out of march range from here: the words say where the rival lies, as before.
+    told({ playerId: "rival", direction: "east", tiles: 60, toward: { x: 60, y: 10 } });
+    expect(marchHintText(state, 0)).toContain("Nearest rival: House Rival, 60 tiles east");
+    told();
   });
 
   it("lists the targets in range, and sends the flag at the one tapped", () => {

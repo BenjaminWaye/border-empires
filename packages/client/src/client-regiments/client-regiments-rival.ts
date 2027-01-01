@@ -1,7 +1,7 @@
 // Which way the nearest rival House lies, from the REGIMENTS push (sim regiment-nearest-rival.ts): an army with no enemy in
 // reach had nowhere to go, with a rival 11 tiles off that nobody had scouted (six-player playtest 2027-01-04, pt-warlord,
 // pt-predator, pt-oldphone). A direction and a distance, never the place.
-import { MUSTER_MARCH_MAX_DISTANCE_TILES, type NearestRival } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles, type NearestRival } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { clientRegiments } from "./client-regiments-state.js";
@@ -26,6 +26,17 @@ export const nearestRivalText = (state: RivalState, detail?: "town"): string => 
 export const nearestRival = (state: RivalState): (NearestRival & { name: string }) | undefined => {
   const rival = clientRegiments()?.nearestRival;
   return rival && !state.allies?.includes(rival.playerId) ? { ...rival, name: state.playerNames?.get(rival.playerId) ?? rival.name ?? "A rival" } : undefined;
+};
+
+/**
+ * A stage of the way to the nearest rival that a march from `from` can be sent at, with the rival's name; undefined when
+ * there is none in range. Three players beat the only camp in reach and sent the army home (six-player playtest round 18).
+ */
+export const rivalStage = (state: RivalState, from: { x: number; y: number }): { x: number; y: number; tiles: number; name: string } | undefined => {
+  const rival = nearestRival(state);
+  if (!rival?.toward) return undefined;
+  const tiles = musterMarchDistanceTiles(from.x, from.y, rival.toward.x, rival.toward.y);
+  return tiles > 0 && tiles <= MUSTER_MARCH_MAX_DISTANCE_TILES ? { ...rival.toward, tiles, name: rival.name } : undefined;
 };
 
 /** Farther than a march goes: "scout that way" sent a player's drones to the end of their range, with the rival 53 tiles off (six-player playtest 2027-01-07, pt-predator). */

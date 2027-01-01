@@ -10,7 +10,7 @@
 // and true-3D (client-map-3d-arrow-overlay.ts) renderers already read every
 // frame, so the preview shows in either renderer.
 
-import { nearestRivalText } from "../client-regiments/client-regiments-rival.js";
+import { nearestRivalText, rivalStage } from "../client-regiments/client-regiments-rival.js";
 import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { showBreakPactSheet } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
@@ -22,6 +22,7 @@ import { canMoveArmy } from "../client-army-move/client-army-move.js";
 import { findMarchOriginsForTarget } from "../client-muster-march-targeting.js";
 import { marchTargetsCached, marchTargetsHtml, unreachableTargetText, type MarchTarget, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
+import { marchArrivalText } from "../client-march-arrival/client-march-arrival.js";
 import "../client-march-targets/client-march-targets.css";
 import { musterSiegeReason, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 
@@ -63,6 +64,15 @@ const offeredTargets = (state: MarchState, nowMs: number): MarchTarget[] => {
   return !drag && t.active && !state.pendingArrowGestureConfirm ? marchTargetsCached(state, { x: t.originX, y: t.originY }, nowMs) : [];
 };
 
+/** With nothing to attack: a stage of the way to the nearest rival, offered as a row of its own. */
+const offeredStage = (state: MarchState, nowMs: number): MarchTarget[] => {
+  const t = state.musterMarchTargeting;
+  if (drag || !t.active || state.pendingArrowGestureConfirm || offeredTargets(state, nowMs).length > 0) return [];
+  const from = { x: t.originX, y: t.originY };
+  const stage = rivalStage(state, from);
+  return stage ? [{ x: stage.x, y: stage.y, tiles: stage.tiles, label: `Towards ${stage.name}`, arrival: marchArrivalText(state, from, stage, nowMs) }] : [];
+};
+
 /** Houses the banner names when no enemy is in sight. */
 const HOUSES_TOLD_MAX = 2;
 /**
@@ -88,6 +98,7 @@ export const marchHintText = (state: MarchState, nowMs: number, dragging = drag)
   const targets = offeredTargets(state, nowMs);
   const army = canMoveArmy(state, { x: t.originX, y: t.originY });
   if (targets.length > 0) return army ? "Pick a target, or tap your own land to move there" : "Pick a target, or tap a tile";
+  if (offeredStage(state, nowMs).length > 0 && !unreachableTargetText(state, { x: t.originX, y: t.originY }, nowMs)) return "No enemy in sight. March that way, or tap a tile";
   const head = `${unreachableTargetText(state, { x: t.originX, y: t.originY }, nowMs) || `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.`}${toldDirections(state)} Tap a tile to march the flag at (${t.originX}, ${t.originY}) there${army ? ", or your own land to move the army" : ""}`;
   const hover = state.hover;
   if (!hover || (hover.x === t.originX && hover.y === t.originY)) return head;
@@ -171,9 +182,10 @@ export const syncMarchInteraction = (nowMs: number): void => {
   const offered = offeredTargets(state, nowMs);
   const from = { x: t.originX, y: t.originY };
   requestTargetOdds(from, offered, deps.sendGameMessage, nowMs);
-  const listKey = `${from.x},${from.y}>${offered.map((target) => `${target.x},${target.y}`).join("|")}`;
+  const rows = offered.length > 0 ? offered : offeredStage(state, nowMs);
+  const listKey = `${from.x},${from.y}>${rows.map((target) => `${target.x},${target.y}`).join("|")}`;
   if (listHtml?.key !== listKey || Math.abs(nowMs - listHtml.at) >= LIST_REFRESH_MS) {
-    listHtml = { key: listKey, at: nowMs, html: marchTargetsHtml(offered, (target) => targetOddsText(state, from, target, nowMs)) };
+    listHtml = { key: listKey, at: nowMs, html: marchTargetsHtml(rows, (target) => (offered.length > 0 ? targetOddsText(state, from, target, nowMs) : "")) };
   }
   const { html } = listHtml;
   if (list && list.dataset.html !== html) {
