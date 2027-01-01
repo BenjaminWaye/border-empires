@@ -6,6 +6,6 @@ export const AI_BREAKS_OUT_ENTRY: ClientChangelogEntry = {
   title: "Cut-off AI Houses come looking for you",
   why: "An AI House with no free land and no neighbour touching it sat on a full army and never fought.",
   changes: [
-    "An AI House with nobody on its border and manpower to spare now claims a short strip of open land, up to 5 tiles past its reach, until it meets a rival."
+    "An AI House with nobody on its border and manpower to spare now claims a few narrow strips of open land, up to 5 tiles past its reach, until it meets a rival."
   ]
 };

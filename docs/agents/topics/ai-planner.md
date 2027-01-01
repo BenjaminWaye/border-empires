@@ -414,14 +414,20 @@ consolidation, planning cadence), not deletion.
   Production ai-4 House Emberwick sat on a full 9,046 manpower for six days:
   all land in reach taken, FOOD full, and House Pellbrook three unclaimed
   tiles past its reach, which the reach gate above kept it from crossing.
-  `reach-strip-claim.ts` turns a WAIT into one EXPAND past reach when no other
-  owner touches the House and its pool is at least half full. The strip runs
-  at most `REACH_STRIP_MAX_TILES` (5, one beacon's reach) and stops as soon as
-  it touches another owner, truced Houses included; ATTACK/MUSTER take over
-  from there. It reads only the terrain of ground it can't see, never its
-  owner: the worker's `tilesByKey` is shared by every AI, so it holds tiles
-  the House has no sight of. Shown as `reachStripClaim` in
-  `/admin/debug/ai/decisions` and counted in `sim_ai_reach_strip_claim_total`.
+  `reach-strip-claim.ts` turns a settled WAIT (not a busy build slot, a
+  refused action or a cooldown) into one EXPAND past reach when no other owner
+  is in contact (dock links and truced Houses included), at most
+  `REACH_STRIP_MAX_LEFTOVER_TILES` (5) unclaimed tiles in reach still touch the
+  House, and its pool is at least half full. Claims form narrow strips: each
+  step goes one tile further out without forking, up to `REACH_STRIP_MAX_TILES`
+  (5, one beacon's reach); strips start that far apart; and a House holding
+  `REACH_STRIP_MAX_HELD_TILES` (25) frontier tiles past its reach adds no more,
+  so open land can't be ringed. Contact ends it and ATTACK/MUSTER take over.
+  It reads only the terrain of ground it can't see, never its owner: the
+  worker's `tilesByKey` is shared by every AI, so it holds tiles the House has
+  no sight of. The diagnostic keeps `utilityWinner: WAIT` and adds
+  `reachStripClaim` (`/admin/debug/ai/decisions`), counted in
+  `sim_ai_reach_strip_claim_total`.
   Regression coverage: `reach-strip-claim.test.ts`.
 
 - **Beacons must be able to bridge the AI's own out-of-reach frontier.** EXPAND

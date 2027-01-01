@@ -5,11 +5,12 @@
  * past that reach. The planner reach-gated every claim, so it never met a rival.
  */
 import { describe, expect, it } from "vitest";
+import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 
 import { planAutomationCommand } from "./automation-command-planner.js";
 import type { AutomationPlannerInput, AutomationPlannerTile } from "./automation-command-planner-types.js";
 import { actionAdmissionKey } from "./ai-rejection-cooldown.js";
-import { REACH_STRIP_MAX_TILES } from "./reach-strip-claim.js";
+import { REACH_STRIP_MAX_HELD_TILES, REACH_STRIP_MAX_TILES } from "./reach-strip-claim.js";
 
 type Input = AutomationPlannerInput<AutomationPlannerTile>;
 
@@ -53,12 +54,25 @@ const buildIsland = (gap: number, rivalId: string | null = "ai-2"): Input => {
   };
 };
 
+/** The same House on open land, 12 tiles of it on every side. */
+const buildOpenLand = (): Input => {
+  const input = buildIsland(0, null);
+  const tiles = input.tilesByKey as Map<string, AutomationPlannerTile>;
+  for (let y = -2; y <= 32; y += 1) {
+    for (let x = -2; x <= 32; x += 1) {
+      const [wx, wy] = [wrapX(x, WORLD_WIDTH), wrapY(y, WORLD_HEIGHT)];
+      if (!tiles.get(`${wx},${wy}`)?.ownerId) tiles.set(`${wx},${wy}`, { x: wx, y: wy, terrain: "LAND" });
+    }
+  }
+  return input;
+};
+
 /** Plans, applies each EXPAND to the map, and returns the tiles claimed until the planner stops claiming. */
 const claimUntilDone = (input: Input): string[] => {
   const tiles = input.tilesByKey as Map<string, AutomationPlannerTile>;
   const claimed: string[] = [];
   let ownedTiles = [...input.ownedTiles];
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 200; i += 1) {
     const { command } = planAutomationCommand({ ...input, ownedTiles, frontierTiles: ownedTiles.filter((tile) => tile.ownershipState === "FRONTIER") });
     if (command?.type !== "EXPAND") return claimed;
     const { toX, toY } = JSON.parse(command.payloadJson) as { toX: number; toY: number };
@@ -71,13 +85,59 @@ const claimUntilDone = (input: Input): string[] => {
 };
 
 describe("reach strip claim", () => {
-  it("walks across three unclaimed tiles to a rival, then stops claiming", () => {
-    expect(claimUntilDone(buildIsland(3))).toEqual(["21,15", "22,15", "23,15"]);
+  it("walks across three unclaimed tiles to a rival, then arms against it", () => {
+    const input = buildIsland(3);
+    expect(claimUntilDone(input)).toEqual(["21,15", "22,15", "23,15"]);
+    const ownedTiles = [...input.tilesByKey.values()].filter((tile) => tile.ownerId === "ai-1");
+    const { command } = planAutomationCommand({ ...input, ownedTiles, frontierTiles: ownedTiles.filter((tile) => tile.ownershipState === "FRONTIER") });
+    expect(["ATTACK", "SET_MUSTER"]).toContain(command?.type);
+  });
+
+  it("sends out a few separate strips on open land instead of ringing the House", () => {
+    const claimed = claimUntilDone(buildOpenLand()).map((key) => key.split(",").map(Number) as [number, number]);
+    expect(claimed.length).toBeGreaterThan(REACH_STRIP_MAX_TILES);
+    expect(claimed.length).toBeLessThanOrEqual(REACH_STRIP_MAX_HELD_TILES);
+    const past = claimed.map(([x, y]) => Math.max(10 - x, x - 20, 10 - y, y - 20));
+    // Each claim is one further out than the last, or starts a new strip.
+    past.forEach((distance, i) => expect(distance === 1 || distance === past[i - 1]! + 1).toBe(true));
+  });
+
+  it("uses up the land in reach first", () => {
+    const input = buildOpenLand();
+    const inReach = input.reachLookup!.isInReach;
+    const reachLookup = { isInReach: (playerId: string, x: number, y: number) => inReach(playerId, x, y) || (x === 9 && y >= 10 && y <= 20) };
+    expect(planAutomationCommand({ ...input, reachLookup }).diagnostic.reachStripClaim).toBeUndefined();
+    // The same when that land lies outside the planner's current focus.
+    expect(planAutomationCommand({ ...input, reachLookup, spatialFocusFront: new Set(["20,15"]) }).diagnostic.reachStripClaim).toBeUndefined();
+  });
+
+  it("waits while a build slot is busy or a refused action is cooling down", () => {
+    expect(planAutomationCommand({ ...buildIsland(3), activeDevelopmentProcessCount: 3 }).diagnostic.reachStripClaim).toBeUndefined();
+    expect(planAutomationCommand({ ...buildIsland(3), decisionCooldowns: { BUILD_ECONOMY: true } }).diagnostic.reachStripClaim).toBeUndefined();
+  });
+
+  it("stays put while a dock link already reaches another House", () => {
+    const input = buildIsland(3);
+    const tiles = input.tilesByKey as Map<string, AutomationPlannerTile>;
+    Object.assign(tiles.get("10,10")!, { dockId: "dock-a" });
+    tiles.set("35,15", { x: 35, y: 15, terrain: "LAND", ownerId: "ai-3", ownershipState: "FRONTIER", dockId: "dock-b" });
+    const dockLinksByDockTileKey = new Map([["10,10", ["35,15"]]]);
+    const plan = (focus?: Set<string>) =>
+      planAutomationCommand({ ...input, dockLinksByDockTileKey, nonHostilePlayerIds: new Set(["ai-3"]), ...(focus ? { spatialFocusFront: focus } : {}) });
+    expect(plan().diagnostic.reachStripClaim).toBeUndefined();
+    expect(plan(new Set(["20,15"])).diagnostic.reachStripClaim).toBeUndefined();
+  });
+
+  it("pays the distance price, and waits when it can't", () => {
+    const expandPriceAnchors = [{ x: 15, y: 15 }] as unknown as NonNullable<Input["expandPriceAnchors"]>;
+    expect(planAutomationCommand({ ...buildIsland(3), expandPriceAnchors }).diagnostic.reachStripClaim).toBe("21,15");
+    const far = [{ x: 15, y: 200 }] as unknown as NonNullable<Input["expandPriceAnchors"]>;
+    expect(planAutomationCommand({ ...buildIsland(3), manpower: 600, manpowerCapacity: 1_000, expandPriceAnchors: far }).diagnostic.reachStripClaim).toBeUndefined();
   });
 
   it("reports the claim in the decision diagnostic", () => {
     const { diagnostic } = planAutomationCommand(buildIsland(3));
-    expect(diagnostic).toMatchObject({ utilityWinner: "EXPAND", reachStripClaim: "21,15" });
+    expect(diagnostic).toMatchObject({ utilityWinner: "WAIT", reachStripClaim: "21,15" });
     expect(diagnostic.noCommandReason).toBeUndefined();
   });
 
@@ -116,9 +176,9 @@ describe("reach strip claim", () => {
   });
 
   it("skips a claim the server just refused", () => {
-    const input = { ...buildIsland(3), blockedActionKeys: new Map<string, string>() };
+    const input = buildIsland(3);
     const refused = planAutomationCommand(input).command!;
-    const key = actionAdmissionKey(refused);
-    expect(planAutomationCommand({ ...input, blockedActionKeys: new Map([[key, "LOCKED"]]) }).command).not.toMatchObject({ payloadJson: refused.payloadJson });
+    const blockedActionKeys = new Map([[actionAdmissionKey(refused), "EXPAND_TARGET_OWNED"]]);
+    expect(planAutomationCommand({ ...input, blockedActionKeys }).command).toBeUndefined();
   });
 });
