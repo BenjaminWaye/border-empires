@@ -40,6 +40,16 @@ describe("the map while the player's own fight is on it", () => {
     expect(watchingOwnFight(strikes(false, 0), now + FIGHT_RESULT_READ_MS + 1_000)).toBe(false);
   });
 
+  // Six-player playtest round 18 (pt-oldphone): a tip over the target list over the guide's card; the tap on the camp was lost.
+  it("counts ordering an army: picking its target or its start, and reading the march card", () => {
+    const idle = { ...strikes(false, 0), musterMarchTargeting: { active: false }, marchOriginPicking: { active: false }, pendingArrowGestureConfirm: undefined };
+    const watching = (extra: Record<string, unknown>) => watchingOwnFight({ ...idle, ...extra } as unknown as ClientState, 1_000);
+    expect(watching({})).toBe(false);
+    expect(watching({ musterMarchTargeting: { active: true } })).toBe(true);
+    expect(watching({ marchOriginPicking: { active: true } })).toBe(true);
+    expect(watching({ pendingArrowGestureConfirm: {} })).toBe(true);
+  });
+
   it("hides the guide's card meanwhile, and brings it back", () => {
     document.body.innerHTML = '<div id="tutorial-guide-root"></div>';
     const hidden = () => document.getElementById("tutorial-guide-root")!.classList.contains(GUIDE_ALERT_YIELD_CLASS);

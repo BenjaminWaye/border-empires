@@ -19,5 +19,14 @@ const ownArmyRegroups = (state: Partial<Pick<ClientState, "tiles" | "me">> | und
   });
 };
 
-export const watchingOwnFight = (state: Partial<Pick<ClientState, "outgoingMusterAttacksByTile" | "tiles" | "me">> | undefined, nowMs = Date.now()): boolean =>
-  (state?.outgoingMusterAttacksByTile !== undefined && ownFightUnderWay({ outgoingMusterAttacksByTile: state.outgoingMusterAttacksByTile }, nowMs)) || fightResultShowing(nowMs) || ownArmyRegroups(state, nowMs);
+type WatchedState = Partial<Pick<ClientState, "outgoingMusterAttacksByTile" | "tiles" | "me" | "musterMarchTargeting" | "marchOriginPicking" | "pendingArrowGestureConfirm">>;
+
+/**
+ * Picking where the army goes, or reading its march card: a tip lay over the targets, which lay over the guide's card, and
+ * the first tap on the camp was lost (six-player playtest round 18, pt-oldphone, pt-warlord, pt-predator).
+ */
+const orderingArmy = (state: WatchedState | undefined): boolean =>
+  Boolean(state?.musterMarchTargeting?.active || state?.marchOriginPicking?.active || state?.pendingArrowGestureConfirm);
+
+export const watchingOwnFight = (state: WatchedState | undefined, nowMs = Date.now()): boolean =>
+  orderingArmy(state) || (state?.outgoingMusterAttacksByTile !== undefined && ownFightUnderWay({ outgoingMusterAttacksByTile: state.outgoingMusterAttacksByTile }, nowMs)) || fightResultShowing(nowMs) || ownArmyRegroups(state, nowMs);
