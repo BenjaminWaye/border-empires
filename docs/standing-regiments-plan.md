@@ -617,10 +617,11 @@ whether the FOOD share should rise with count.
   while its attack is fought.
 - **Keeping together on a march** (2027-01-01, `regiment-flag-rest.ts`,
   `muster-regiment-sizing.ts`): on a march a regiment leaves to rest below 50,
-  or below 30 when the target is a camp or open land (70 on a posted flag). At
-  its target, with fewer regiments than the effort asks for, an army attacks
-  with the most it has: at a camp unless more are walking to it, at a House's
-  land never below 2:1 and only when no more can be had.
+  or below 30 when the target is a camp or open land (70 on a posted flag). A
+  march trains what its target still takes as soon as it is ordered, if the
+  pool also covers 10 a tile for the way. At its target it waits for those;
+  when no more can be had it attacks with the most it has, at a House's land
+  never below 2:1.
 - **Restarts** (2027-01-01): the REGIMENTS message is logged and replayed, with
   the manpower pool, for Houses that are away too
   (`event-recovery-player-messages.ts`). AI Houses' regiments still come back

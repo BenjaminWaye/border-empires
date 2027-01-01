@@ -34,7 +34,7 @@ const markMusterStageExplained = (authEmail: string | null | undefined): void =>
 /** What staging a flag does, one short line each. */
 export const stageMusterConsequences = (flagCap: number): string[] => flagsFillFromRegimentsOnly() ? [
   "Holds the regiments you call or train for it. Takes nothing from your pool.",
-  "Disband Flag sends them home.",
+  "Send All Home walks them back and takes the flag down.",
   "Tap the flag, then Attack… or Orders to fight with them."
 ] : [
   `Moves up to ${flagCap} manpower from your pool onto this tile over time.`,

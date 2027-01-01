@@ -28,6 +28,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "On a phone, the button that sends a deal stays in view while you scroll",
     "Cross the sea on far land is only offered when it lands you nearer than the land you hold",
     "On a phone, a drone report you have read goes away when you open a tile; it kept coming back over the map",
-    "Tips no longer cover what a tile you tapped says about itself"
+    "Tips no longer cover what a tile you tapped says about itself",
+    "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
   ]
 };

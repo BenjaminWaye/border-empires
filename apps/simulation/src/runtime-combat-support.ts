@@ -1,4 +1,6 @@
 import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
+import { afcPlanetaryDefenseBounty } from "./afc-capture-plunder/afc-capture-plunder.js";
+import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import { recordSeasonTileLoss } from "./deadliest-tiles/season-tile-player-losses.js";
 import { targetHasActiveFortFor } from "./runtime-combat-target-fort/runtime-combat-target-fort.js";
 import { breakthroughTileCount, pickBreakthroughTargets } from "./afc-specializations/afc-battle-effects.js";
@@ -265,6 +267,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     : combat.openLandCost !== undefined ? Math.min(lock.manpowerCost, combat.openLandCost)
     : lock.manpowerCost;
   if (manpowerLoss > 0) {
+    const attacker = ctx.players.get(lock.playerId);
     const defenseVariant = targetHasActiveFortFor(ctx, previousTarget, defenderOwnerId, lock.targetKey) ? defendingFortVariant(previousTarget?.fort) : undefined;
     recordSeasonTileLoss(ctx.manpowerLossByTileKey, lock.targetKey, lock.playerId, manpowerLoss);
     ctx.recordCombatManpowerLoss?.({
@@ -275,7 +278,9 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
       x: lock.targetX,
       y: lock.targetY,
       at: ctx.now(),
-      pillagedGold: plunder?.gold ?? 0,
+      // With the upgrades' bounty for a camp, as the fight's own result says: "+35 coin" on the banner was "+10" on the
+      // "I'm done" screen (six-player playtest 2027-01-01, pt-predator).
+      pillagedGold: (plunder?.gold ?? 0) + (attacker ? afcPlanetaryDefenseBounty({ attackerWon: combat.attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0),
       defenderGoldLoss: plunder?.defenderGoldLoss ?? 0,
       targetWasSettled,
       originX: lock.originX,

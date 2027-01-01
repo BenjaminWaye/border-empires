@@ -3,6 +3,7 @@
 // (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
 import { marchArrivalText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
+import { campCoin } from "../client-attack-sheet-notes/client-camp-reward-note.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -60,6 +61,24 @@ export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date
     if (arrival) out.push({ x: tile.x, y: tile.y, label, tiles, arrival });
   }
   return out;
+};
+
+/** The nearest camp, town or other place of an enemy's the player has seen past march range; undefined with none. */
+export const nearestFartherTarget = (state: MarchTargetsState, from: Point, nowMs = Date.now()): Omit<MarchTarget, "arrival"> | undefined => {
+  let best: { tile: Tile; what: string; tiles: number } | undefined;
+  for (const tile of state.tiles.values()) {
+    const what = isEnemy(state, tile, nowMs) ? prize(tile) : undefined;
+    if (!what) continue;
+    const tiles = musterMarchDistanceTiles(from.x, from.y, tile.x, tile.y);
+    if (tiles > MUSTER_MARCH_MAX_DISTANCE_TILES && (!best || tiles < best.tiles)) best = { tile, what, tiles };
+  }
+  return best && { x: best.tile.x, y: best.tile.y, label: owned(state, best.tile, best.what), tiles: best.tiles };
+};
+
+/** "+10 coin" for a camp: two of six asked whether the fight was worth it (six-player playtest 2027-01-01, pt-techtree). */
+export const targetRewardText = (state: Pick<MarchTargetsState, "tiles"> & Partial<Pick<ClientState, "domainIds">>, target: Point): string => {
+  const coin = campCoin(state, state.tiles.get(`${target.x},${target.y}`));
+  return coin > 0 ? `+${coin} coin` : "";
 };
 
 let cached: { key: string; at: number; targets: MarchTarget[] } | undefined;

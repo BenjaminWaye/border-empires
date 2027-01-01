@@ -72,7 +72,7 @@ describe("the Regiments screen", () => {
     expect(near).toContain('data-v2-regiments-show="30,34"');
     expect(near).toContain("4 tiles from AFC");
     resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles");
+    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles. Scout drones find them.");
     push([]);
     expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
   });

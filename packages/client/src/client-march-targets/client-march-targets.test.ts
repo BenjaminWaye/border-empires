@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { marchTargets, marchTargetsHtml, resetMarchTargetsForTest, type MarchTargetsState } from "./client-march-targets.js";
+import { marchTargets, marchTargetsHtml, nearestFartherTarget, targetRewardText, resetMarchTargetsForTest, type MarchTargetsState } from "./client-march-targets.js";
 
 const NOW = 1_000_000;
 const world = (enemies: Array<Partial<Tile> & { x: number; y: number }>, more: Partial<MarchTargetsState> = {}): MarchTargetsState => {
@@ -31,6 +31,20 @@ describe("marchTargets", () => {
     expect(marchTargets(world(enemy, { allies: ["ai-1"] }), { x: 5, y: 10 }, NOW)).toEqual([]);
     expect(marchTargets(world(enemy, { activeTruces: [{ otherPlayerId: "ai-1", endsAt: NOW + 1 }] as never }), { x: 5, y: 10 }, NOW)).toEqual([]);
     expect(marchTargets(world([{ x: 40, y: 10, ...town("Too far") }]), { x: 5, y: 10 }, NOW)).toEqual([]);
+  });
+
+  // Six-player playtest 2027-01-01 (pt-predator): eight regiments and "No enemy you have seen within 30 tiles".
+  it("knows the nearest place past march range", () => {
+    const state = world([{ x: 44, y: 10, ...town("Farthest") }, { x: 40, y: 10, ...town("Too far") }, { x: 12, y: 10, ...town("Near") }]);
+    expect(nearestFartherTarget(state, { x: 5, y: 10 }, NOW)).toEqual({ x: 40, y: 10, label: "Too far · House Saltmarsh", tiles: 35 });
+    expect(nearestFartherTarget(world([]), { x: 5, y: 10 }, NOW)).toBeUndefined();
+  });
+
+  it("says what a camp pays, and nothing for a town", () => {
+    const state = world([{ x: 12, y: 10, ownerId: "barbarian-1" }, { x: 14, y: 10, ...town("Near") }]);
+    expect(targetRewardText(state, { x: 12, y: 10 })).toBe("+10 coin");
+    expect(targetRewardText({ ...state, domainIds: ["afc-vanguard-1"] }, { x: 12, y: 10 })).toBe("+35 coin");
+    expect(targetRewardText(state, { x: 14, y: 10 })).toBe("");
   });
 
   it("escapes names", () => {

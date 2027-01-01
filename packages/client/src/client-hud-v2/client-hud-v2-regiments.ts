@@ -12,7 +12,7 @@ import { REGIMENT_RANKS_NOTE, regimentRecordsHtml } from "../client-regiments/cl
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { marchTargetsCached, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import { marchTargetsCached, nearestFartherTarget, targetRewardText, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { NORMAL_RATIO, requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { openMarchTo } from "../client-march-interaction/client-march-interaction.js";
 import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -174,11 +174,16 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
   const targets = marchTargetsCached({ ...state, playerNames: state.playerNames }, from, nowMs);
   const rows = targets.map((t) => {
     const odds = targetOddsText(state, from, t, nowMs);
+    const reward = targetRewardText(state, t);
     const far = `${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}`;
     const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
-    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${far}</span>${march}</div></li>`;
+    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${reward ? `${reward} · ` : ""}${far}</span>${march}</div></li>`;
   }).join("");
-  return rows || `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles</span></li>`;
+  if (rows) return rows;
+  // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
+  // (six-player playtest 2027-01-01, pt-predator with eight regiments, pt-oldphone).
+  const farther = nearestFartherTarget({ ...state, playerNames: state.playerNames }, from, nowMs);
+  return `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles${farther ? ". Nearest:" : ". Scout drones find them."}</span>${farther ? place(farther.x, farther.y, farther.label, `${farther.tiles} tiles`) : ""}</li>`;
 };
 
 /** The odds on the "In range" rows come from the server; its answer redraws the page. */

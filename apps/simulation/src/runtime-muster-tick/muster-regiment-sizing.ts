@@ -81,10 +81,10 @@ const flagEffortRatio = (input: RegimentSizingDeps, musterTile: DomainTileState,
 const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): FlagGround => flagGroundFor(playerId, musterTile, input.tiles, input.isInReach(playerId, musterTile.x, musterTile.y));
 
 /**
- * The effort a march falls back to at its target when it came with fewer regiments than ordered and no more are on the
- * way: the most it can field. At a House's land never below Normal, and only once a replacement can't be paid for; a
- * camp bites about once a minute, so there it doesn't wait for one to train. Two of three regiments stood beside a camp
- * "Needs 3 regiments" until both were destroyed (six-player playtest 2027-01-01, pt-oldphone).
+ * The effort a march falls back to at its target when it came with fewer regiments than ordered and no more can be had:
+ * the most it can field, at a House's land never below Normal. Two of three regiments stood beside a camp "Needs 3
+ * regiments" until both were destroyed (six-player playtest 2027-01-01, pt-oldphone). While more are coming or can be
+ * paid for it waits: one went in at 50% where the card had promised three at 75% (the next round, pt-grandparent).
  */
 const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState, ordered: number, fit: readonly FlagRegiment[] | undefined): number | undefined => {
   const muster = musterTile.muster;
@@ -93,7 +93,9 @@ const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, p
   const battle = isHouseBattleGround(target);
   const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, musterTile.x, musterTile.y));
   const ready = (player.regiments ?? []).some((r) => r.status === "STATIONED" && r.forFlagX === undefined && r.size >= REGIMENT_SIZE && regimentHomeAt(input.tiles.get(simulationTileKey(r.homeX, r.homeY)), playerId)?.kind !== "fort");
-  if (ready || (battle ? bound.length > 0 || player.manpower >= REGIMENT_SIZE : bound.some((r) => r.status !== "TRAINING"))) return undefined;
+  // A hurt one refilling at home takes long, and a camp bites about once a minute: nothing there waits for it.
+  const coming = battle ? bound.length > 0 : bound.some((r) => r.status !== "STATIONED" || r.size >= REGIMENT_SIZE);
+  if (ready || coming || (player.manpower >= REGIMENT_SIZE && muster.supplyFull !== true)) return undefined;
   for (let ratio = ordered - 1; ratio >= (battle ? regimentEffortRatio(undefined) : 1); ratio -= 1) {
     const need = regimentTileNeed(input, target, playerId, ratio);
     const commit = need.inRegiments ? commitFromFlag(need, fit) : undefined;

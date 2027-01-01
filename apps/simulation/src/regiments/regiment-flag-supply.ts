@@ -11,14 +11,15 @@
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
 //  - a flag marching on a target asks for every regiment that target takes (at least the low end of its rough size) at
 //    once, waiting ones first and the last one too: the player named the fight. The ready ones set off when the march
-//    is ordered (regiment-march-call.ts), the rest train once it is beside its target. It works from an empty flag as well
+//    is ordered (regiment-march-call.ts) and the rest train then too, as far as the pool covers the land on the way;
+//    otherwise once it is beside its target. It works from an empty flag as well
 //    (six-player playtest 2026-12-29: a march from a new flag was accepted and nobody ever came).
 // Forts are never emptied or used as a base for it. A flag awaiting orders, or whose House can't pay its regiments,
 // asks for nothing. AI Houses send regiments with their own planner (ai-regiment-send-planner.ts).
 // Cost: each player's few flags once a second; the search for a home (all its tiles) runs only for a flag that is
 // short with the pool able to pay, and not again for NO_HOME_RETRY_MS once none was found.
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { nextRegimentNumber, MUSTER_STALE_MS, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentQueueEnd, regimentsAtTown, type FlagRegiment, type MusterState, type RegimentState } from "@border-empires/shared";
+import { EXPAND_MANPOWER_COST, nextRegimentNumber, MUSTER_STALE_MS, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentQueueEnd, regimentsAtTown, wrappedChebyshevDistance, type FlagRegiment, type MusterState, type RegimentState } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { noteAwayFlagDraw } from "../welcome-back/welcome-back-ledger.js";
 import { takeRegimentOffFlag } from "./flag-regiments-home.js";
@@ -29,6 +30,10 @@ const NO_HOME_RETRY_MS = 30_000;
 
 /** Regiments a march asks for at once: what its next tile takes, by the rough size the flag reports. */
 const marchNeeds = (muster: MusterState): number => (muster.mode === "MARCH" && muster.supplyFull !== true ? muster.regimentWait?.regiments ?? 0 : 0);
+
+/** What the open land to the march's end can cost at most: a tile a step. */
+const marchLandCost = (muster: MusterState, x: number, y: number): number =>
+  wrappedChebyshevDistance(x, y, muster.targetX ?? x, muster.targetY ?? y) * EXPAND_MANPOWER_COST;
 
 const outcomes = { trained: 0, called: 0, called_early: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
 
@@ -172,6 +177,14 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       if (early > 0 && !deps.unpaid(player) && callReady(player, x, y, early)) {
         done.regiments = true;
         continue;
+      }
+      // The missing ones train while the army walks, once the pool covers the land on the way too.
+      if (early > 0 && !deps.unpaid(player)) {
+        deps.applyManpowerRegen(player);
+        if (player.manpower - marchLandCost(muster, x, y) >= REGIMENT_SIZE && sendOneMore(player, x, y, nowMs, true)) {
+          done.regiments = done.paid = true;
+          continue;
+        }
       }
       if (keep === 0 && wanted === 0) continue;
       const ground = flagGroundFor(player.id, tile, deps.tiles(), deps.isInReach(player.id, x, y));

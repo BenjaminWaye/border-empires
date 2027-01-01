@@ -215,7 +215,8 @@ export const buildMusterActions = (
     const sendsHome = flagRegimentsDisband(tile.muster?.regiments, staged);
     out.push({
       id: "muster_clear",
-      label: "Disband Flag",
+      // "I thought it would dissolve my regiments" (six-player playtest 2027-01-01, pt-oldphone).
+      label: sendsHome ? "Send All Home" : "Disband Flag",
       cost: sendsHome?.cost ?? musterDisbandCostText(staged, refund),
       detail: sendsHome?.detail ?? musterDisbandDetailText(staged, refund),
       flagMenu: true,

@@ -5,11 +5,15 @@ import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js"
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
+/** What taking this tile's camp pays, the player's upgrades included; 0 when it is no camp. */
+export const campCoin = (state: Partial<Pick<ClientState, "domainIds">>, tile: Pick<Tile, "ownerId" | "ownershipState"> | undefined): number => {
+  if (!isPlanetaryDefenseOwnerId(tile?.ownerId) || tile?.ownershipState !== "SETTLED") return 0;
+  const upgrades: readonly AfcSpecialization[] = AFC_SPECIALIZATIONS;
+  return BARBARIAN_CAPTURE_PLUNDER_GOLD + upgrades.reduce((sum, afc) => sum + (state.domainIds?.includes(afc.id) ? afc.effects.barbarianCaptureCoinBonus ?? 0 : 0), 0);
+};
+
 /** "Camp taken: +10 coin", or "" when no target is a camp. */
 export const campRewardNote = (state: Partial<Pick<ClientState, "domainIds">>, targets: ReadonlyArray<Pick<Tile, "ownerId" | "ownershipState"> | undefined>): string => {
-  const camps = targets.filter((tile) => isPlanetaryDefenseOwnerId(tile?.ownerId) && tile?.ownershipState === "SETTLED").length;
-  if (camps === 0) return "";
-  const upgrades: readonly AfcSpecialization[] = AFC_SPECIALIZATIONS;
-  const bounty = upgrades.reduce((sum, afc) => sum + (state.domainIds?.includes(afc.id) ? afc.effects.barbarianCaptureCoinBonus ?? 0 : 0), 0);
-  return `${camps === 1 ? "Camp" : `${camps} camps`} taken: +${camps * (BARBARIAN_CAPTURE_PLUNDER_GOLD + bounty)} coin`;
+  const pays = targets.map((tile) => campCoin(state, tile)).filter((coin) => coin > 0);
+  return pays.length === 0 ? "" : `${pays.length === 1 ? "Camp" : `${pays.length} camps`} taken: +${pays.reduce((sum, coin) => sum + coin, 0)} coin`;
 };

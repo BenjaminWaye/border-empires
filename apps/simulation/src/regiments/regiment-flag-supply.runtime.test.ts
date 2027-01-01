@@ -105,13 +105,16 @@ describe("a flag left alone", () => {
   });
 
   // Six-player playtest 2026-12-30 (Jay): the sheet said "calls 1 regiment"; the flag kept one while two waited at home.
-  it("a march calls the ready regiments its target takes while it is still on the way, and leaves the training for later", () => {
+  it("a march calls the ready regiments its target takes while it is still on the way, and trains the rest then only with manpower over for the land", () => {
     const open = (x: number) => (x < FLAG.x + 8 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined);
-    const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 8, targetY: FLAG.y, regiments: onFlag(1), commitManpower: 240 }, regiments: [waiting("a"), waiting("b")], rival: open });
+    const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 8, targetY: FLAG.y, regiments: onFlag(1), commitManpower: 240 }, regiments: [waiting("a"), waiting("b")], rival: open, manpower: 150 });
     w.pass(3);
     expect(w.attacks()).toBe(0);
     expect(w.house().regiments?.filter((r) => r.targetX === FLAG.x || r.forFlagX === FLAG.x).map((r) => r.id)).toEqual(["a", "b"]);
     expect(w.house().regiments?.some((r) => r.status === "TRAINING")).toBe(false);
+    const rich = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 8, targetY: FLAG.y, regiments: onFlag(1), commitManpower: 240 }, regiments: [waiting("a"), waiting("b")], rival: open });
+    rich.pass(5);
+    expect(rich.house().regiments?.filter((r) => r.status === "TRAINING" && r.forFlagX === rich.flags()[0]!.x)).toHaveLength(1);
   });
 
   // Six-player playtest 2026-12-29: "Calls 2", then a third regiment trained for 100 manpower nobody had agreed to. The

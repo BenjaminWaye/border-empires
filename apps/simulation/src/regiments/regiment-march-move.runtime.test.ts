@@ -139,6 +139,15 @@ describe("a marching army stands on what it takes", () => {
       until(w, strikes(w), 200);
       expect(only(w).muster.regiments).toHaveLength(2);
     });
+
+    // The next round (pt-grandparent): "Win chance 75%", "trains 2 for 200 MP", and one regiment went in at 50%.
+    it("waits for the regiments its order trains, and strikes with all of them", () => {
+      const w = leaveHouse({ flag: { ...march(5, onFlag(1)), commitManpower: 90 }, rival: wilds });
+      w.pass(4);
+      expect(w.house().regiments?.filter((r) => r.status === "TRAINING")).toHaveLength(2);
+      until(w, strikes(w), 400);
+      expect(only(w).muster.regiments).toHaveLength(3);
+    });
   });
 
   it("is followed by the regiments on their way, training or refilling for it", () => {
