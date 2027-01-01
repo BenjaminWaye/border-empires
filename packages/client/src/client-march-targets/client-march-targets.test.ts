@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
 import { marchTargets, marchTargetsHtml, nearestFartherTarget, targetRewardText, resetMarchTargetsForTest, type MarchTargetsState } from "./client-march-targets.js";
@@ -14,6 +15,15 @@ const town = (name: string): Partial<Tile> => ({ town: { name, populationTier: "
 // Six-player playtest 2026-12-29, pt-warlord: "What do I attack?" with a neighbour 12 tiles away.
 describe("marchTargets", () => {
   beforeEach(resetMarchTargetsForTest);
+
+  // Six-player playtest 2027-01-01 (pt-oldphone): the camp's button ran off the right edge of a 375-wide screen.
+  it("lets a long target wrap inside the screen", () => {
+    const css = readFileSync(new URL("./client-march-targets.css", import.meta.url), "utf8");
+    expect(css).not.toContain("nowrap");
+    expect(css).toContain("#placement-overlay .march-target { white-space: normal; }");
+    expect(css).toMatch(/\.march-target \{[^}]*flex-wrap: wrap/);
+    expect(css).toMatch(/\.march-targets \{[^}]*minmax\(0, 1fr\)/);
+  });
 
   it("names the nearest places first, with the way there", () => {
     const targets = marchTargets(world([{ x: 7, y: 10 }, { x: 20, y: 10, ...town("Far") }, { x: 12, y: 10, ...town("Near") }]), { x: 5, y: 10 }, NOW);

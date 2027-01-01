@@ -1,5 +1,7 @@
 /* The march banner's targets (client-march-targets.ts). */
-.march-targets { flex: 1 1 100%; display: grid; gap: 6px; }
+.march-targets { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .march-targets:empty { display: none; }
-.march-target { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; text-align: left; }
-.march-target small { white-space: nowrap; opacity: 0.8; }
+.march-target { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 12px; width: 100%; box-sizing: border-box; min-height: 44px; text-align: left; }
+.march-target small { min-width: 0; opacity: 0.8; }
+/* Over the placement banner's own one-line buttons (client-placement-overlay-style.css). */
+#placement-overlay .march-target { white-space: normal; }
