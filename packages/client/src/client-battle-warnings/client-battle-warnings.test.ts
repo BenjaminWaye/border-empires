@@ -109,6 +109,7 @@ describe("battle warning banner", () => {
     recordOwnTileLosses(store, state, losses, NOW);
     recordOwnTileLosses(store, state, [{ x: 30, y: 9, newOwnerId: "barbarian-1" }], NOW + 5_000);
     expect(battleWarningView(store, state, NOW + 5_000)).toEqual({
+      attackerId: "barbarian-1",
       title: "Under attack",
       detail: "Insurgents · 9 tiles lost",
       focusX: 30,
@@ -138,7 +139,7 @@ describe("battle warning banner", () => {
     const state = stateFor();
     state.incomingAttacksByTile.set("7,8", { attackerName: "House Vale", attackerId: "rival", resolvesAt: NOW + 10_000 });
     syncIncomingAttacks(store, state, NOW);
-    expect(battleWarningView(store, state, NOW)).toEqual({ title: "Under attack", detail: "House Vale · 1 incoming", focusX: 7, focusY: 8 });
+    expect(battleWarningView(store, state, NOW)).toEqual({ title: "Under attack", detail: "House Vale · 1 incoming", focusX: 7, focusY: 8, attackerId: "rival" });
     dismissBattleWarning(store);
     syncIncomingAttacks(store, state, NOW + 1_000);
     expect(battleWarningView(store, state, NOW + 1_000)).toBeUndefined();

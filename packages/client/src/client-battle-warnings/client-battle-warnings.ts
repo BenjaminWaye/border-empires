@@ -53,7 +53,7 @@ export type BattleWarningStore = {
   seenIncoming: Map<string, number>;
 };
 
-export type BattleWarningView = { title: string; detail: string; focusX: number; focusY: number };
+export type BattleWarningView = { title: string; detail: string; focusX: number; focusY: number; attackerId?: string };
 
 export type OwnTileLoss = { x: number; y: number; newOwnerId: string; townName?: string };
 
@@ -233,7 +233,7 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   if (batch.takenCount > 0) parts.push(batch.takenTowns.size > 0 ? `${townsAndTiles([...batch.takenTowns.values()], batch.takenCount - batch.townsRetaken)} taken` : `${batch.takenCount} taken`);
   if (batch.lostCount > 0) parts.push(lostText(batch));
   if (incoming > 0) parts.push(`${incoming} incoming`);
-  return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY };
+  return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY, ...(latest ? { attackerId: latest.id } : {}) };
 };
 
 /** Hides the banner until the next loss or new incoming attack (tapping it jumps to the fight). */
