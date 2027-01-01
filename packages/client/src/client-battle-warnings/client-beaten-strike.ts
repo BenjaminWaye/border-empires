@@ -3,9 +3,12 @@
 // pt-grandparent: "Did I win?").
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { campCoin } from "../client-attack-sheet-notes/client-camp-reward-note.js";
+import { noteBattleEnd } from "../client-battle-banner/client-battle-banner.js";
+import { battlePlace } from "../client-battle-banner/client-battle-place.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import type { BattleWarningStore } from "./client-battle-warnings.js";
+import { dismissBattleWarning, type BattleWarningStore } from "./client-battle-warnings.js";
 
 /** A failed strike's tile changes hands this soon after the strike resolves, or it is some other fight. */
 const SETTLE_GRACE_MS = 20_000;
@@ -27,7 +30,12 @@ export const announceBeatenStrikes = (
     const previous = previousAt(x, y);
     if (!store.strikeOrigins.has(`${x},${y}`) || !previous?.ownerId || previous.ownerId === me || currentOwnerAt(x, y) !== me) continue;
     store.strikeOrigins.delete(`${x},${y}`);
-    const coin = campCoin(state, { ownerId: previous.ownerId, ...(previous.ownershipState ? { ownershipState: previous.ownershipState } : {}) });
+    const tile: Tile = { x, y, terrain: "LAND", ownerId: previous.ownerId, ...(previous.ownershipState ? { ownershipState: previous.ownershipState } : {}) };
+    const coin = campCoin(state, tile);
     showActionMarker(x, y, coin > 0 ? `Attack beaten · Camp taken · +${coin} coin` : "Attack beaten", nowMs, 0, true);
+    if (coin === 0 || !flagsFillFromRegimentsOnly()) continue;
+    // The same "Victory" as a camp the player attacked, in place of the strip above it.
+    noteBattleEnd({ x, y, end: "won", place: battlePlace(tile), loss: 0, coin, note: "Their attack failed" }, nowMs);
+    if (store.batch?.lostCount === 0) dismissBattleWarning(store);
   }
 };

@@ -3,7 +3,7 @@ import { dropUncoveredAttackOrders } from "../client-waypoint-attack-approval/cl
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { createNextFrontierCommandIdentity } from "../client-frontier-command/client-frontier-command.js";
-import { parkedAttackStep, stalledAttackText } from "../client-regiments/client-regiments-parked-attack.js";
+import { parkedAttackStep, parkedTargetStands, stalledAttackText } from "../client-regiments/client-regiments-parked-attack.js";
 import { findClosestMuster, isDockCrossingBetween, isPendingAttackFundedFromOrigin } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
@@ -430,7 +430,7 @@ export const processPendingMusterAttacks = (
     const targetKey = deps.keyFor(entry.targetX, entry.targetY);
     const target = state.tiles.get(targetKey);
     // Drop if target is gone or captured.
-    if (!target || target.ownerId === state.me || !target.ownerId) continue;
+    if (!parkedTargetStands(state, entry, target, deps.pushFeed)) continue;
 
     // Check for any muster closest to the target — a different muster may have
     // filled first, or the player may have placed a new flag closer to the front.

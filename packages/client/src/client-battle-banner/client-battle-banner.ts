@@ -29,6 +29,8 @@ export type BannerBattle = {
   /** Strength the other side lost, once the battle's report says. */
   theirs?: number | undefined;
   coin: number;
+  /** Said in place of the losses, when the player did not attack: "Their attack failed". */
+  note?: string | undefined;
   /** The player's own chance before the dice. */
   odds?: number | undefined;
 };
@@ -140,7 +142,8 @@ export const battleBannerText = (list: readonly BannerBattle[], ranks: readonly 
   const loss = list.reduce((sum, b) => sum + b.loss, 0);
   const coin = list.reduce((sum, b) => sum + b.coin, 0);
   const theirs = list.reduce((sum, b) => sum + (b.theirs ?? 0), 0);
-  const paid = [loss >= 1 ? `your regiments lost ${Math.round(loss)}` : "no losses", theirs >= 1 ? `theirs ${Math.round(theirs)}` : "", coin > 0 ? `+${coin} coin` : "", ...ranks];
+  const note = list.length === 1 ? last.note : undefined;
+  const paid = [loss < 1 && note ? note : loss >= 1 ? `your regiments lost ${Math.round(loss)}` : "no losses", theirs >= 1 ? `theirs ${Math.round(theirs)}` : "", coin > 0 ? `+${coin} coin` : "", ...ranks];
   const join = (parts: string[]): string => {
     const text = parts.filter(Boolean).join(" · ");
     return text.charAt(0).toUpperCase() + text.slice(1);

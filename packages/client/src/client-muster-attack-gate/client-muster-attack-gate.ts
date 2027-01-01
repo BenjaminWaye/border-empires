@@ -357,7 +357,7 @@ export const dropStuckPendingMusterAttack = (
     return false;
   }
   deps.pushFeed(
-    `Couldn't stage a flag near (${entry.targetX}, ${entry.targetY}) — attack cancelled. Check your muster flags (max ${state.musterFlagLimit}).`,
+    `The flag for (${entry.targetX}, ${entry.targetY}) didn't go up in time · attack called off. Order it again.`,
     "combat",
     "error"
   );

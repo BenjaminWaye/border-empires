@@ -144,6 +144,16 @@ export const parkedAttackStep = (
   return holdUnfundedPendingMusterAttack(state, entry, attack.required, deps) ? "drop" : "wait";
 };
 
+/**
+ * Whether the target is still somebody else's. It used to be dropped without a word: the regiments reached the flag and
+ * "then nothing happened" (six-player playtest 2027-01-01, pt-explorer).
+ */
+export const parkedTargetStands = (state: Pick<ClientState, "me">, entry: ParkedAttack, target: Tile | undefined, pushFeed: Deps["pushFeed"]): target is Tile => {
+  if (target?.ownerId && target.ownerId !== state.me) return true;
+  if (target?.ownerId !== state.me) pushFeed(`Nobody holds (${entry.targetX}, ${entry.targetY}) any more · attack called off`, "combat", "info");
+  return false;
+};
+
 /** What the feed says when a parked attack gives up after five minutes without progress. */
 export const stalledAttackText = (entry: { targetX: number; targetY: number }): string =>
   `Attack on (${entry.targetX}, ${entry.targetY}) ${flagsFillFromRegimentsOnly() ? "got no regiments" : "stopped staging manpower"} — cancelled after 5 minutes without progress. Try again.`;

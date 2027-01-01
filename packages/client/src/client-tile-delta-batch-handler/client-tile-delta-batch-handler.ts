@@ -28,7 +28,7 @@ import { detectWaystationOpenings, recordWaystationOpenings } from "../client-wa
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { emitSalvageDeliveries } from "../client-salvage-delivery-fx/client-salvage-delivery-detect.js";
 import { announceBeatenStrikes } from "../client-battle-warnings/client-beaten-strike.js";
-import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
+import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesCutOff, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
 import { snapshotSalvageLoadsShipped } from "../client-salvage-delivery-fx/client-salvage-delivery-fx.js";
 import { confirmMusterOrdersFromTiles } from "../client-action-feedback/client-muster-confirm.js";
 import { opensNewFlag } from "../client-regiments/client-regiments-new-flag.js";
@@ -215,6 +215,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     if (tileLosses.length > 0) recordOwnTileLosses(battleWarnings, state, tileLosses, nowMs);
     announceBeatenStrikes(battleWarnings, state, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId, nowMs);
     recordTilesTakenBack(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
+    recordTilesCutOff(battleWarnings, state.me, tileUpdates, (x, y) => state.tiles.get(keyFor(x, y)));
     if (waystationOpenings.length) recordWaystationOpenings(state, waystationOpenings, keyFor, nowMs);
     emitSalvageDeliveries({ state, tileUpdates, previousShippedByKey, keyFor, nowEpochMs: Date.now() });
     const afcDeliveries = detectAfcModuleDeliveries({ tileUpdates, previousAfcModulesByKey, tiles: state.tiles, me: state.me, keyFor, nowMs: performance.now() });

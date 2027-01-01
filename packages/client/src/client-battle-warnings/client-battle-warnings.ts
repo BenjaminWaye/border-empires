@@ -39,6 +39,8 @@ export type BattleWarningBatch = {
   takenTowns: Map<string, string>;
   townsEverTaken: Set<string>;
   townsRetaken: number;
+  /** Own tiles the attack cut off from their supply, by key, with the name of a town among them: they go within a minute. */
+  cutOff: Map<string, string | undefined>;
   focusX: number;
   focusY: number;
   lastEventAt: number;
@@ -84,7 +86,7 @@ const resetForPlayer = (store: BattleWarningStore, me: string | undefined): void
 
 const noteEvent = (store: BattleWarningStore, attacker: BattleAttacker, x: number, y: number, nowMs: number): BattleWarningBatch => {
   const current = store.batch && nowMs - store.batch.lastEventAt <= BATTLE_WARNING_HOLD_MS ? store.batch : undefined;
-  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, lostTowns: new Map(), takenCount: 0, takenTowns: new Map(), townsEverTaken: new Set(), townsRetaken: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
+  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, lostTowns: new Map(), takenCount: 0, takenTowns: new Map(), townsEverTaken: new Set(), townsRetaken: 0, cutOff: new Map(), focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
   // Latest attacker first, so the banner names whoever is hitting you now.
   batch.attackers = [attacker, ...batch.attackers.filter((entry) => entry.id !== attacker.id)];
   batch.focusX = x;
@@ -176,6 +178,31 @@ export const recordTilesTakenBack = (
   }
 };
 
+/**
+ * Counts the player's tiles this attack cut off while the warning is up: one tile taken out of a line took nine more and a
+ * town with it, and the banner said "1 tile lost" (six-player playtest 2027-01-01, pt-explorer).
+ */
+export const recordTilesCutOff = (
+  store: BattleWarningStore,
+  me: string | undefined,
+  updates: ReadonlyArray<{ x: number; y: number }>,
+  currentAt: (x: number, y: number) => { ownerId?: string | undefined; frontierDecayKind?: string | undefined; town?: { name?: string | undefined } | undefined } | undefined
+): void => {
+  const batch = store.batch;
+  if (!batch || batch.lostCount === 0 || !me || store.me !== me) return;
+  for (const { x, y } of updates) {
+    const tile = currentAt(x, y);
+    // One that ran out stays counted; one won back, rejoined or captured does not.
+    if (tile?.ownerId === me && tile.frontierDecayKind === "ENCIRCLEMENT") batch.cutOff.set(`${x},${y}`, tile.town ? tile.town.name || "a town" : undefined);
+    else if (tile?.ownerId) batch.cutOff.delete(`${x},${y}`);
+  }
+};
+
+const cutOffText = (batch: BattleWarningBatch): string => {
+  const towns = [...batch.cutOff.values()].filter((name): name is string => name !== undefined);
+  return `${towns.length > 0 ? townsAndTiles(towns, batch.cutOff.size) : tilesText(batch.cutOff.size)} cut off`;
+};
+
 const parseTileKey = (key: string): { x: number; y: number } | undefined => {
   const [xs, ys] = key.split(",");
   const x = Number(xs);
@@ -237,6 +264,7 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   const parts = [who];
   if (batch.takenCount > 0) parts.push(batch.takenTowns.size > 0 ? `${townsAndTiles([...batch.takenTowns.values()], batch.takenCount - batch.townsRetaken)} taken` : `${batch.takenCount} taken`);
   if (batch.lostCount > 0) parts.push(lostText(batch));
+  if (batch.cutOff.size > 0) parts.push(cutOffText(batch));
   if (incoming > 0) parts.push(`${incoming} incoming`);
   // Their strike failed and its ground fell to the player: "Under attack · 1 taken" in red read as a loss, at the moment of a
   // first victory (six-player playtest 2027-01-01, pt-grandparent).

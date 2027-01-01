@@ -11,6 +11,7 @@ import {
   detectOwnTileLosses,
   dismissBattleWarning,
   recordOwnTileLosses,
+  recordTilesCutOff,
   recordTilesTakenBack,
   syncIncomingAttacks
 } from "./client-battle-warnings.js";
@@ -67,6 +68,21 @@ describe("battle warning banner", () => {
     taken("me", 5);
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 3 taken · 1 lost");
     expect(battleWarningView(store, state, NOW + BATTLE_WARNING_HOLD_MS + 1)).toBeUndefined();
+  });
+
+  // Six-player playtest 2027-01-01, pt-explorer: nine tiles and a town went with the one that was taken.
+  it("counts what the attack cut off", () => {
+    const store = createBattleWarningStore();
+    const state = stateFor();
+    recordOwnTileLosses(store, state, [{ x: 5, y: 5, newOwnerId: "rival" }], NOW);
+    const cut = (decay: string | undefined, ownerId: string | undefined, ...xs: number[]) => recordTilesCutOff(store, "me", xs.map((x) => ({ x, y: 4 })), (x) => ({ ownerId, frontierDecayKind: decay, ...(x === 2 ? { town: { name: "Brasserbarrow" } } : {}) }));
+    cut("ENCIRCLEMENT", "me", 1, 3);
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 1 tile lost · 2 tiles cut off");
+    cut("ENCIRCLEMENT", "me", 2);
+    cut(undefined, undefined, 1);
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 1 tile lost · Brasserbarrow and 2 tiles cut off");
+    cut(undefined, "me", 1, 2, 3);
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 1 tile lost");
   });
 
   // Fast playtest run 9, pt-explorer: a town won and retaken 21 seconds later was "1 tile lost".

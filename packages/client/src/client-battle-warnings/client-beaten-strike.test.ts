@@ -1,5 +1,9 @@
+// @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { dismissBattleBanner, syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import { announceBeatenStrikes } from "./client-beaten-strike.js";
 import { battleWarningView, createBattleWarningStore, recordTilesTakenBack, syncIncomingAttacks } from "./client-battle-warnings.js";
@@ -32,6 +36,19 @@ describe("a strike on the player that fails", () => {
     fall(store, { x: 10, y: 6 }, NOW + 15_000);
     expect(pendingActionMarkers().map((m) => [m.label, m.win])).toEqual([["Attack beaten · Camp taken · +10 coin", true]]);
     expect(battleWarningView(store, state, NOW + 15_000)).toMatchObject({ title: "Attack beaten", won: true, detail: "Insurgents · 1 taken" });
+  });
+
+  it("gets the Victory banner of a camp attacked, with regiments on", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [] });
+    document.body.innerHTML = '<div><div id="hud-v2-bar"></div></div>';
+    const { state, store } = struck();
+    state.incomingAttacksByTile.clear();
+    fall(store, { x: 10, y: 6 }, NOW + 15_000);
+    syncBattleBanner(document, true, NOW + 15_000);
+    expect(document.getElementById("battle-banner")?.textContent).toMatch(/^VictoryInsurgent camp takenTheir attack failed · \+10 coin$/);
+    expect(battleWarningView(store, state, NOW + 15_000)).toBeUndefined();
+    dismissBattleBanner();
+    resetClientRegiments();
   });
 
   it("says nothing of other tiles won, or of ones won long after", () => {
