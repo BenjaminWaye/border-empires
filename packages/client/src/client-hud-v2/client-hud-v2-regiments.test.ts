@@ -94,7 +94,7 @@ describe("the Regiments screen", () => {
     rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 2, regiments: 4, winChance: 0.74 }] });
     const html = regimentsScreenParts(world, NOW).targets;
     expect(html).toContain("Win 74% at 2:1 · 4 tiles from your flag");
-    const marchState = { musterMarchTargeting: { active: false, originX: 0, originY: 0 } };
+    const marchState = { ...world, musterMarchTargeting: { active: false, originX: 0, originY: 0 } };
     const pickTarget = vi.fn();
     installMarchInteraction({ state: marchState, sendGameMessage, renderHud: vi.fn(), pickTarget } as unknown as MarchInteractionDeps);
     const close = vi.fn();

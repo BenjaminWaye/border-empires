@@ -26,7 +26,7 @@ const emptyFlagRow = (flag: { x: number; y: number; amount: number; exposed?: tr
 import { regimentNeedText } from "@border-empires/shared";
 import type { TrackerWaypoint } from "./client-hud-v2-waypoint-status.js";
 
-export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number };
+export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number; opens?: "regiments" };
 
 export type TrackerInput = {
   /** Development slots in use (builds, garrisons) out of the limit. */
@@ -86,6 +86,9 @@ export const formatRemaining = (ms: number): string => {
 export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "manpowerCap">): TrackerNeed[] => {
   const needs: TrackerNeed[] = [];
   const awaiting: TrackerNeed[] = [];
+  // The Regiments page lists what one idle army can be sent at, with its odds: "a button for the next target" (six-player
+  // playtest 2027-01-01, pt-warlord). With several waiting, each row shows its own flag.
+  const idleArmies = input.flags.filter((flag) => flag.mode === "HOLD" && flag.awaitingOrders && flag.regiments?.length).length;
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });
   for (const flag of input.flags) {
     // A flag saving up (insufficientManpower) keeps filling from the pool, and a fighting flag is busy: neither needs you.
@@ -98,7 +101,8 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     // Listed after the other flag rows (below), so a stalled flag isn't pushed out of the capped group.
     if (flag.mode === "HOLD" && flag.awaitingOrders) {
       const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
-      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${reached}New orders or Clear`, ...at });
+      const nextTarget = idleArmies === 1 && Boolean(flag.regiments?.length) && flagsFillFromRegimentsOnly();
+      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: nextTarget ? `${reached}Pick the next target` : `${reached}New orders or Clear`, ...at, ...(nextTarget ? { opens: "regiments" as const } : {}) });
       continue;
     }
     // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing
@@ -209,8 +213,9 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
   if (needs.length > 0) {
     parts.push(`<div class="hud-v2-tracker-head hud-v2-tracker-head-needs"><span>Needs you · ${needs.length}</span></div>`);
     parts.push(capped(needs, (n) => {
-      const open = n.kind === "afc" ? ` data-hud-v2-open="afc"` : "";
-      return `<button type="button" class="hud-v2-tracker-row hud-v2-need-${n.kind}"${focusAttrs(n.x, n.y)}${open}><span class="hud-v2-tracker-title">${esc(n.title)}</span>${n.sub ? `<span class="hud-v2-tracker-sub">${esc(n.sub)}</span>` : ""}</button>`;
+      const screen = n.kind === "afc" ? "afc" : n.opens;
+      const open = screen ? ` data-hud-v2-open="${screen}"` : focusAttrs(n.x, n.y);
+      return `<button type="button" class="hud-v2-tracker-row hud-v2-need-${n.kind}"${open}><span class="hud-v2-tracker-title">${esc(n.title)}</span>${n.sub ? `<span class="hud-v2-tracker-sub">${esc(n.sub)}</span>` : ""}</button>`;
     }));
   }
   parts.push(buildSlotsHtml(input.buildSlots, input.slotsOpen, input.slotsPulse));
