@@ -303,6 +303,8 @@ export type AutomationPlannerDiagnostic = {
   /** Debug-only: that pick's raw newCoverage.score — see decisions.ts's
    *  scoreBuildBeacon graduated consideration and RELAY_BEACON_SITE_VALUE_FLOOR/CEILING. */
   relayBeaconSiteValue?: number;
+  /** "x,y" of the tile an isolated House claims past its reach instead of waiting (reach-strip-claim.ts); feeds sim_ai_reach_strip_claim_total. */
+  reachStripClaim?: string;
   /** Exploration-only beacon candidates the spacing rule turned away this
    *  tick (relay-beacon-site-rules.ts); feeds
    *  sim_ai_relay_beacon_site_skipped_total. Omitted when nothing was skipped. */

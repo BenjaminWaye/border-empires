@@ -25,6 +25,7 @@ import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { PLOTS_FULL_ENTRY } from "./client-changelog-plots-full.js";
+import { AI_BREAKS_OUT_ENTRY } from "./client-changelog-ai-breaks-out.js";
 import { WEAPONS_GROUND_ENTRY } from "./client-changelog-weapons-ground.js";
 import { BUILDING_GROUND_ENTRY } from "./client-changelog-building-ground.js";
 import { TOWN_UPKEEP_ENTRY } from "./client-changelog-town-upkeep.js";
@@ -283,5 +284,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   RUN13_MESSAGES_ENTRY,
   TOWN_UPKEEP_ENTRY,
   BUILDING_GROUND_ENTRY,
-  WEAPONS_GROUND_ENTRY
+  WEAPONS_GROUND_ENTRY,
+  AI_BREAKS_OUT_ENTRY
 ];
