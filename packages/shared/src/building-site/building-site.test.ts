@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { isCoastalLandAt, landBiomeAt, setWorldSeed, terrainAt } from "../worldgen/worldgen.js";
 import { isHillsTileAt } from "../hills-terrain/hills-terrain.js";
-import { bestSitePlot, farmSiteBonus, groundSuits, siteStrength, townSiteTotals, type BuildingSite } from "./building-site.js";
+import { bestSitePlot, farmSiteBonus, groundSuits, siteStrength, townArsenalTotals, townSiteTotals, type BuildingSite } from "./building-site.js";
 
 const none = (): undefined => undefined;
 const at = (x: number, y: number, type = "MANUFACTORY"): BuildingSite => ({ x, y, type });
@@ -37,6 +37,24 @@ describe("building sites", () => {
     // Another kind of building beside it is no neighbour.
     expect(siteStrength(block[0]!, [block[0]!, at(poor.x + 1, poor.y, "FARM_PLOT")], none)).toBe(1);
     expect(siteStrength(at(poor.x, poor.y, "CENSUS_HALL"), block, none)).toBe(1);
+  });
+
+  // Owner rule 2026-12-31, in place of 15% for every other one in the town.
+  it("gives a Weapons Factory half more on hills or beside a mountain, and 15% for every one of either kind it touches", () => {
+    const [T, U] = ["TITANIUM_WEAPONS_FACTORY", "UMBRITE_WEAPONS_FACTORY"] as const;
+    const hill = find((x, y) => isHillsTileAt(x, y));
+    const foot = find((x, y) => terrainAt(x + 1, y) === "MOUNTAIN");
+    const desert = find((x, y) => landBiomeAt(x, y) === "SAND" && !groundSuits("rock", x, y, none));
+    expect(siteStrength(at(hill.x, hill.y, T), [], none)).toBe(1.5);
+    expect(siteStrength(at(foot.x, foot.y, U), [], none)).toBe(1.5);
+    expect(siteStrength(at(desert.x, desert.y, U), [], none)).toBe(1);
+    const poor = find((x, y) => [0, 1, 2].every((dx) => [0, 1].every((dy) => !groundSuits("rock", x + dx, y + dy, none))));
+    const block = [at(poor.x, poor.y, T), at(poor.x + 1, poor.y, U), at(poor.x, poor.y + 1, U), at(poor.x + 1, poor.y + 1, U)];
+    // Three neighbours each, all counted.
+    expect(townArsenalTotals(block, none).titanium).toBeCloseTo(1.45, 9);
+    expect(townArsenalTotals(block, none).umbrite).toBeCloseTo(4.35, 9);
+    // Two in the same town that do not touch lift nothing.
+    expect(townArsenalTotals([block[0]!, at(poor.x + 2, poor.y, T)], none)).toEqual({ titanium: 2, umbrite: 0 });
   });
 
   it("pays a Trade Nexus for the shore and for Manufactories beside it", () => {

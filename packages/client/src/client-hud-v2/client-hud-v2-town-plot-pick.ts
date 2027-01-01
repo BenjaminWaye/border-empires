@@ -20,9 +20,11 @@ import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, to
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { bestCandidate, tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { plainEffectFigure } from "./client-hud-v2-build-effects.js";
 import { plotEffectIsWarning } from "./client-hud-v2-town-plot-effect.js";
 import { plotBuildLimit, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickEffectText, pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
+import { foodReachOn, isFoodReachType } from "../client-food-reach/client-food-reach.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
 
@@ -126,7 +128,7 @@ const onPlotTap = (deps: HudV2Deps) => (x: number, y: number): boolean => {
  */
 export const startTownPlotPick = (deps: HudV2Deps, actionId: string, opts: { many?: boolean } = {}): boolean => {
   const type = structureTypeForTileAction(actionId as TileActionDef["id"]);
-  if (!opts.many && !isCompact() && !(type && siteGroundFor(type))) return false;
+  if (!opts.many && !isCompact() && !(type && (siteGroundFor(type) || isFoodReachType(type))) && !plainEffectFigure(actionId as TileActionDef["id"])) return false;
   const town = openTown(deps);
   if (!town || !plotAction(deps, town, actionId)) return false;
   const plots = townPlotCandidates(deps, town, actionId as TileActionDef["id"]);
@@ -138,7 +140,8 @@ export const startTownPlotPick = (deps: HudV2Deps, actionId: string, opts: { man
   }
   screen.townBuildSelection = actionId;
   installTownPlotCountBinding(deps);
-  const pick: TownPlotPlacement = { townKey: keyOf(town), actionId, candidates, chosenKey: keyOf(best) };
+  const pick: TownPlotPlacement = { townKey: keyOf(town), actionId, candidates, chosenKey: keyOf(best),
+    ...(isFoodReachType(type) ? { reaches: new Map(foodReachOn(deps.state, type, candidates).map(({ key, reached }) => [key, reached])) } : {}) };
   setTownPlotPlacement(opts.many ? { ...pick, count: pickMaxCount(deps.state, pick) } : pick, onPlotTap(deps));
   renderBar(deps);
   deps.renderHud();

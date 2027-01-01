@@ -42,7 +42,7 @@ both renderers through the shared AFC effects layer.
 | --- | --- | --- | --- |
 | I `afc-bastion-1` | **Citadel Reserves** | Towns keep growing during nearby war (skip the `NEARBY_WAR_PAUSE_MS` pause); +25% defense on garrisoned towns with an active Palisade or Fort. | Trained reserves and protected supply stores keep the town working and reinforce its garrison. |
 | II `afc-bastion-2` | **Fortification Patterns** | Forts buildable without the Titanium Forge Module; the first three Forts built cost no manpower (`freeFortCount`, counted in `afcCampaign.freeFortsUsed`) and three keep no TITANIUM slot; later Forts −50% manpower. A cancelled free Fort returns its allowance. | Prefabricated plans and starter stores make the first defensive works cheap and light on crews. |
-| III `afc-bastion-3` | **Armour Production Mandate** | Double the defense contributed by Titanium and Umbrite Weapons Factories, including the Arsenal concentration multiplier. | The headquarters prioritizes protective equipment. |
+| III `afc-bastion-3` | **Armour Production Mandate** | Double the defense contributed by Titanium and Umbrite Weapons Factories, including what their ground and neighbours add. | The headquarters prioritizes protective equipment. |
 | IV `afc-bastion-4` | **Defensive Depth** | Attacks against active owned forts require ×2 MP commitment (odds baseline too; no doubled casualties). | Layered obstacles require a larger assault force. |
 | V `afc-bastion-5` | **Ablative Ward Network** | First otherwise successful attack on each ready fort is blocked; attacker spends its full commitment; 24h recharge that survives rebuilding/transfer. | A sacrificial aether ward absorbs one breach. |
 

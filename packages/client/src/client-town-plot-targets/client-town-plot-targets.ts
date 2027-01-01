@@ -41,7 +41,7 @@ export const townPlotOpen = (state: TownPlotState, town: Tile, tile: Tile): bool
 };
 
 /** The town's support-ring tiles in ring order, before any check. */
-export const townRingTiles = (state: Pick<ClientState, "tiles">, town: Tile): Tile[] =>
+export const townRingTiles = (state: { tiles: ReadonlyMap<string, Tile> }, town: Tile): Tile[] =>
   supportRingCandidates(state.tiles, town.x, town.y, supportRingRadiusForTier(town.town?.populationTier)).map(({ tile }) => tile);
 
 /** Why an open plot of this town can't take `type` (a resource tile), or undefined when it can. */

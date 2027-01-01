@@ -93,11 +93,13 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
   ],
   build_titanium_weapons_factory: () => [
     fx("defense", `+${pct(TITANIUM_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING)} defense`),
-    fx("attack", `+${pct(TITANIUM_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING)} attack`)
+    fx("attack", `+${pct(TITANIUM_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING)} attack`),
+    fx("defense", "More on hills or by mountains, side by side")
   ],
   build_umbrite_weapons_factory: () => [
     fx("attack", `+${pct(UMBRITE_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING)} attack`),
-    fx("defense", `+${pct(UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING)} defense`)
+    fx("defense", `+${pct(UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING)} defense`),
+    fx("attack", "More on hills or by mountains, side by side")
   ],
   build_umbrite_works: () => [fx("other", "+1 UMBRITE slot"), fx("coin", `−${UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
   build_titanium_works: () => [fx("other", "+1 TITANIUM slot"), fx("coin", `−${TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
@@ -118,6 +120,16 @@ export const buildEffects = (id: TileActionDef["id"], context: BuildEffectContex
 
 export const effectChipHtml = (effect: BuildEffect): string =>
   `<span class="v2t-fx v2t-fx-${effect.icon}">${effectIconHtml(effect.icon)}${esc(effect.text)}</span>`;
+
+/**
+ * The figure a building gives by itself, wherever it stands ("+600" of "+600 manpower cap"); undefined when its worth
+ * hangs on other buildings or towns, or is no number at all.
+ */
+export const plainEffectFigure = (actionId: TileActionDef["id"]): { icon: EffectIcon; text: string } | undefined => {
+  const first = buildEffects(actionId)[0];
+  const figure = first && !/linked|nearby|per (?!refill)/i.test(first.text) ? /^\+([\d.,]+%?)(?= )/.exec(first.text)?.[1] : undefined;
+  return first && figure ? { icon: first.icon, text: figure } : undefined;
+};
 
 /** The row's chips. A build that garrisons its frontier tile first says so (frontierBuildDetailSuffix): it changes the cost. */
 export const buildEffectsHtml = (b: Pick<TileActionDef, "id" | "detail">, context: BuildEffectContext = {}): string => {

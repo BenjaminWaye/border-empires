@@ -45,6 +45,7 @@ try {
     const parts = await load("client-tile-action-monument-parts/client-tile-action-monument-parts.ts");
     const perimeter = await load("client-fort-perimeter/client-fort-perimeter.ts");
     const consts = await load("client-constants.ts");
+    const chips = await load("client-hud-v2/client-hud-v2-build-effects.ts");
     const art = (id) => {
       const url = icons.buildActionArtUrl(id);
       return url ? { url: url.split("?")[0], crop: crops.BUILD_MENU_ART_CROP[url] ?? null } : null;
@@ -122,6 +123,12 @@ try {
     }
     // What the cost line adds after "cost • time". The row's own text says what a building gives (owner, 2026-12-29).
     const effects = { MONUMENT_FINAL: "build 3 parts first" };
+    // What hovers over a town's plots for a building that gives the same on each (plainEffectFigure), and its whole line.
+    const figures = {};
+    for (const id of all) {
+      const figure = actions[id].structure && S.structureRequiresTownOrSupportTile(actions[id].structure) ? chips.plainEffectFigure(id) : undefined;
+      if (figure) figures[id] = { ...figure, line: chips.buildEffects(id)[0].text };
+    }
     // What a standing building gives (structureModifiersFor; the town screen's Built-here "Gives").
     const modifiers = {};
     for (const type of [...Object.keys(structures), "FORT", "OBSERVATORY", "SIEGE_BATTERY"]) {
@@ -131,7 +138,7 @@ try {
       } catch { /* not a modifier structure */ }
     }
     return {
-      modifiers,
+      modifiers, figures,
       categoryOrder: category.BUILDING_CATEGORY_ORDER,
       categoryLabels: Object.fromEntries(Object.entries(category.BUILDING_CATEGORY_LABELS).map(([k, v]) => [k, v.replace(/­/g, "")])),
       actions, variants, structures, fortTiers, siegeTiers, networks, effects,

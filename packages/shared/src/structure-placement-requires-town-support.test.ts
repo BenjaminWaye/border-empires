@@ -4,7 +4,7 @@ import { isTownSupportPlacementStructure, structureRequiresTownOrSupportTile } f
 describe("structureRequiresTownOrSupportTile", () => {
   it("is true for one-per-town support-ring structures", () => {
     expect(structureRequiresTownOrSupportTile("TRADE_NEXUS")).toBe(true);
-    for (const type of ["TITANIUM_SMELTER", "UMBRITE_DISTILLERY", "CRYSTAL_CUTTER"] as const) {
+    for (const type of ["TITANIUM_SMELTER", "UMBRITE_DISTILLERY", "CRYSTAL_CUTTER", "HYDROWORKS", "MINISTRY_HALL"] as const) {
       expect(structureRequiresTownOrSupportTile(type)).toBe(true);
       expect(isTownSupportPlacementStructure(type)).toBe(true);
     }
@@ -21,7 +21,7 @@ describe("structureRequiresTownOrSupportTile", () => {
   });
 
   it("is false for structures buildable on any owned settled tile", () => {
-    for (const type of ["OBSERVATORY", "RELAY_BEACON", "HYDROWORKS", "SKY_DOCK", "MINISTRY_HALL"] as const) {
+    for (const type of ["OBSERVATORY", "RELAY_BEACON", "SKY_DOCK"] as const) {
       expect(structureRequiresTownOrSupportTile(type)).toBe(false);
     }
   });

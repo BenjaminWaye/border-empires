@@ -3,20 +3,14 @@ import {
   FORT_PERIMETER_BY_VARIANT,
   isFortDefending,
   SETTLED_DEFENSE_NEAR_FORT_RADIUS,
-  wrappedChebyshevDistance,
-  TECH_REQUIREMENTS_BY_STRUCTURE,
-  structureCostDefinition,
-  structureSlotRequirements,
-  type SlotResource
+  wrappedChebyshevDistance
 } from "@border-empires/shared";
-import { MINISTRY_HALL_RADIUS } from "@border-empires/game-domain";
-import { freeSlotsOf, resourceSlotReasonText } from "../client-tile-action-logic/client-resource-slot-reason.js";
+import { HYDROWORKS_RADIUS, MINISTRY_HALL_RADIUS } from "@border-empires/game-domain";
 import { debugTileLog, tileMatchesDebugKey, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import type { TileOverviewModifier } from "../client-tile-overview-modifiers/client-tile-overview-modifiers.js";
 import type { DomainInfo, Tile } from "../client-types.js";
 import { fortRingMult, fortWallMult } from "../client-regiments/client-regiments-fort-copy.js";
 
-export const HYDROWORKS_RADIUS = 10;
 const SKY_DOCK_BOMBARD_RADIUS = 30;
 const RESONANCE_GRID_RADIUS = 30;
 
@@ -166,71 +160,6 @@ export const structureAreaPreviewForTile = (tile: Tile): StructureAreaPreview | 
     };
   }
   return undefined;
-};
-
-// Ore Refinery (the other radius placement) was removed with town refineries.
-export type PlacementStructureType = "HYDROWORKS";
-
-export type PlacementPreviewResult = StructureAreaPreview & { valid: boolean };
-
-export const placementPreviewForStructure = (
-  _structureType: PlacementStructureType,
-  valid: boolean
-): PlacementPreviewResult => {
-  return {
-    radius: HYDROWORKS_RADIUS,
-    strokeStyle: valid ? "rgba(72, 212, 180, 0.7)" : "rgba(220, 80, 80, 0.6)",
-    fillStyle: valid ? "rgba(72, 212, 180, 0.12)" : "rgba(220, 80, 80, 0.08)",
-    lineDash: [10, 8],
-    valid
-  };
-};
-
-export const placementRadius = (_structureType: PlacementStructureType): number => HYDROWORKS_RADIUS;
-
-export type PlacementAvailability = { available: true } | { available: false; reason: string };
-
-// Resource slots: FOOD/TITANIUM/
-// CRYSTAL/UMBRITE build-time stockpile spend was retired server-side (Step 5
-// item 4 Slice A) -- structureCostDefinition's resourceCost field for these
-// four keys is stale. structureSlotRequirements is the real gate now,
-// matching hasFreeResourceSlots (runtime-structure-command-handlers.ts).
-export const canBuildPlacementStructure = (
-  structureType: PlacementStructureType,
-  tile: Tile,
-  me: string,
-  gold: number,
-  techIds: string[],
-  resourceSlots?: { supply: Record<SlotResource, number>; demand: Record<SlotResource, number> }
-): PlacementAvailability => {
-  if (tile.siegeBattery || tile.observatory || tile.economicStructure)
-    return { available: false, reason: "Tile already has structure" };
-  if (tile.ownerId !== me) return { available: false, reason: "Not your tile" };
-
-  const requiredTech = TECH_REQUIREMENTS_BY_STRUCTURE[structureType];
-  if (requiredTech && !techIds.includes(requiredTech))
-    return { available: false, reason: `Requires ${requiredTech}` };
-
-  const costDef = structureCostDefinition(structureType);
-  if (gold < costDef.baseGoldCost)
-    return { available: false, reason: `Need ${costDef.baseGoldCost} coin` };
-
-  for (const requirement of structureSlotRequirements(structureType)) {
-    const free = freeSlotsOf(resourceSlots, requirement.resource);
-    if (free < requirement.count)
-      return { available: false, reason: resourceSlotReasonText(requirement.resource, requirement.count, free) };
-  }
-
-  return { available: true };
-};
-
-export const placementBeneficiaryStructureType = (_structureType: PlacementStructureType): "HYDROGARDEN" => "HYDROGARDEN";
-
-export const tileIsPlacementBeneficiary = (tile: Tile, structureType: PlacementStructureType, ownerId: string): boolean => {
-  const structure = tile.economicStructure;
-  if (!structure || structure.status !== "active") return false;
-  if (structure.ownerId !== ownerId) return false;
-  return structure.type === placementBeneficiaryStructureType(structureType);
 };
 
 // Strongest fort perimeter (packages/shared fort-perimeter.ts) covering this

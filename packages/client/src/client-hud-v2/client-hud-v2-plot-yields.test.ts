@@ -41,6 +41,39 @@ describe("figures over the plots while placing a building", () => {
     expect(plotYields(state, { townKey: `${hub.x},${hub.y}`, actionId: "build_manufactory", candidates: [beside] })[0]?.text).toBe("4.5");
   });
 
+  // Regression 2026-12-31 (owner report): placing a Weapons Factory showed the same figure everywhere and nothing over the plots.
+  it("shows a Weapons Factory's percent on each plot, more by mountains and beside another", () => {
+    const hub = find((x, y) => groundSuits("rock", x + 1, y, none) && terrainAt(x + 1, y) === "LAND" && !groundSuits("rock", x - 1, y, none) && terrainAt(x - 1, y) === "LAND");
+    const good = `${hub.x + 1},${hub.y}`, poor = `${hub.x - 1},${hub.y}`, key = `${hub.x},${hub.y}`;
+    const tiles = [town(hub.x, hub.y), land(hub.x + 1, hub.y), land(hub.x - 1, hub.y)];
+    const seen = (state: ReturnType<typeof stateOf>, actionId: string, candidates: string[]) =>
+      plotYields(state, { townKey: key, actionId, candidates } as Parameters<typeof plotYields>[1]).map(({ icon, text, best }) => ({ icon, text, best }));
+    expect(seen(stateOf(tiles), "build_umbrite_weapons_factory", [poor, good])).toEqual([{ icon: "attack", text: "3%", best: false }, { icon: "attack", text: "4.5%", best: true }]);
+    expect(plotBuildEffectText(stateOf(tiles), tiles[0]!, "UMBRITE_WEAPONS_FACTORY", 1, [good])).toBe("Empire attack +4.5% · Empire defense +2.3%");
+    // Both lift each other: 1.15 of its own and 0.15 for the one beside it.
+    const standing = land(hub.x - 1, hub.y - 1, { economicStructure: { ownerId: "me", type: "UMBRITE_WEAPONS_FACTORY", status: "active" } });
+    expect(seen(stateOf([...tiles, standing]), "build_umbrite_weapons_factory", [poor])[0]?.text).toBe("3.9%");
+  });
+
+  it("shows the FOOD a Hydroworks would bring from each plot, the one reaching most as best", () => {
+    const garden = land(121, 100, { economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "active" } });
+    const state = stateOf([town(100, 100), land(99, 100), land(101, 100), garden]);
+    const yields = plotYields(state, { townKey: "100,100", actionId: "build_hydroworks", candidates: ["99,100", "101,100"] });
+    expect(yields.map(({ icon, text, best }) => ({ icon, text, best }))).toEqual([{ icon: "food", text: "0", best: false }, { icon: "food", text: "2", best: true }]);
+    expect(plotBuildEffectText(state, state.tiles.get("100,100")!, "HYDROWORKS", 1, ["101,100"])).toBe("+2 food · 1 Hydrogarden in reach");
+  });
+
+  it("shows a building that gives the same everywhere its own figure on every plot, with no best", () => {
+    const hub = find((x, y) => [-1, 1].every((dx) => terrainAt(x + dx, y) === "LAND"));
+    const candidates = [`${hub.x - 1},${hub.y}`, `${hub.x + 1},${hub.y}`];
+    const state = stateOf([town(hub.x, hub.y), land(hub.x - 1, hub.y), land(hub.x + 1, hub.y)]);
+    const seen = (actionId: string) => plotYields(state, { townKey: `${hub.x},${hub.y}`, actionId, candidates } as Parameters<typeof plotYields>[1]).map(({ icon, text, best }) => [icon, text, best]);
+    expect(seen("build_ancillary_depot")).toEqual([["manpower", "600", false], ["manpower", "600", false]]);
+    expect(seen("build_incubation_engine")[0]).toEqual(["growth", "50,000", false]);
+    // Its worth hangs on the Manufactories linked to it.
+    expect(seen("build_clearing_house")).toEqual([]);
+  });
+
   // Regression, fast playtest run 17 (pt-oldphone): with the first still going up the plots said +16 and the bar "0 → 14/day (+14)".
   it("counts a Manufactory going up or just ordered as there, so the next one shows only what it adds", () => {
     const hub = find((x, y) => [-1, 0, 1].every((dx) => !groundSuits("ore", x + dx, y - 1, none) && terrainAt(x + dx, y - 1) === "LAND"));

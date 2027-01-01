@@ -331,7 +331,7 @@ Derived from `packages/game-domain/src/structure-modifier-catalog/structure-modi
 | `ANCILLARY_FACTORY` | `MANPOWER_THROUGHPUT: 0.5` | +0.05 MP/min — see §13.1 |
 | `NEURAL_WORKS` | `MANPOWER_THROUGHPUT: 0.7` | +0.1/min per networked guild; `requiresOwned: { ANCILLARY_FACTORY: 2 }` |
 | `HYDROGARDEN` | `FOOD_SLOTS: 0.8` | +1 own-tile slot; `RESOURCE_TILE: [FARM, FISH]` |
-| `HYDROWORKS` | `FOOD_SLOTS: 0.9` | +2 per Hydrogarden in a 10-tile radius |
+| `HYDROWORKS` | `FOOD_SLOTS: 0.9` | +2 per Hydrogarden in a 20-tile radius |
 | `MINISTRY_HALL` | `FOOD_SLOTS: 0.5, GOLD: 0.2` | waives food demand by tier step |
 | `MINE` | `TITANIUM_SLOTS: 0.8` / `CRYSTAL_SLOTS: 0.8` | by tile resource |
 | `ORE_REFINERY` | `TITANIUM_SLOTS: 0.7, CRYSTAL_SLOTS: 0.7` | doubles mines in a 5-tile radius |
@@ -918,8 +918,8 @@ source of truth the client's own tooltips read from) — not guessed:
 
 | Type | needKey | Placement |
 | --- | --- | --- |
-| HYDROWORKS | FOOD_SLOTS | any open garrisoned tile |
-| MINISTRY_HALL | FOOD_SLOTS | any open garrisoned tile |
+| HYDROWORKS | FOOD_SLOTS | town plot, one per town |
+| MINISTRY_HALL | FOOD_SLOTS | town plot, one per town |
 | ANCILLARY_DEPOT | MANPOWER_CEILING | town-support neighbor |
 | ANCILLARY_FACTORY | MANPOWER_THROUGHPUT | town-support neighbor |
 | TRADE_NEXUS | GOLD | town-support neighbor |

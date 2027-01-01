@@ -22,6 +22,8 @@ export type TownPlotPlacement = {
   readonly ordered?: readonly string[];
   /** How many to build at once (the bar's slider); the chosen plot and its nearest open neighbours are framed. */
   readonly count?: number;
+  /** For a building that works at a distance (Hydroworks, Ministry Hall): the tiles it would reach from each plot, lit up with it. */
+  readonly reaches?: ReadonlyMap<string, readonly string[]>;
 };
 
 const parseKey = (key: string): [number, number] => {
@@ -61,7 +63,11 @@ export const townPlotPlacement = (): TownPlotPlacement | undefined => active;
 
 const syncView = (): void => {
   setRefineryPickerHighlight(active
-    ? buildRefineryHighlight([{ keys: active.candidates, tone: "eligible" }, { keys: townPlotPickSelection(active), tone: "site" }])
+    ? buildRefineryHighlight([
+      { keys: active.candidates, tone: "eligible" },
+      { keys: active.reaches?.get(active.chosenKey) ?? [], tone: "focus" },
+      { keys: townPlotPickSelection(active), tone: "site" }
+    ])
     : undefined);
   if (typeof document !== "undefined") document.body?.classList.toggle(TOWN_PLOT_PICK_BODY_CLASS, Boolean(active));
 };

@@ -19,7 +19,7 @@ import {
   townModifierTotalsFromCounts,
   UPKEEP_MINUTES_PER_DAY
 } from "@border-empires/game-domain";
-import { arsenalMultiplierForFactoryCount, townSiteTotals, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinRatios, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
+import { townSiteTotals, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinRatios, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
 import {
   buildConnectedTownNetworkForPlayer,
   enrichTownWithConnectedNetwork,
@@ -40,7 +40,7 @@ import {
   townFoodUpkeepPerMinute,
   townPopulationMultiplier
 } from "./snapshot-economy-helpers.js";
-import { wireTownCoinSites } from "./building-site/town-building-sites.js";
+import { wireTownArsenal, wireTownCoinSites } from "./building-site/town-building-sites.js";
 import { censusHallDiscountFor, supportTileBelongsToTown } from "./live-support-tile-assignment.js";
 
 export { supportTileBelongsToTown };
@@ -410,20 +410,18 @@ export const buildTownSummary = (
     tile.ownerId && tile.ownershipState === "SETTLED" && !isSettlement
       ? townModifierTotalsForTown(tileKey, tile.ownerId, tilesByKey, dormantEconomicStructureKeys, clearingHouseActive, converterSupport.countsByType, economyPlayer ? multiplicativeEffectForPlayer(economyPlayer, "clearingHouseUpliftMult") : 1, sites.manufactoryStrength)
       : undefined;
-  const titaniumFactoryCount = tile.ownerId ? countSupportedStructures(tileKey, tile.ownerId, "TITANIUM_WEAPONS_FACTORY", tilesByKey, dormantEconomicStructureKeys) : 0;
-  const umbriteFactoryCount = tile.ownerId ? countSupportedStructures(tileKey, tile.ownerId, "UMBRITE_WEAPONS_FACTORY", tilesByKey, dormantEconomicStructureKeys) : 0;
-  const arsenalFactoryCount = titaniumFactoryCount + umbriteFactoryCount;
+  const arsenal = tile.ownerId ? wireTownArsenal(tile.ownerId, tile, tilesByKey, dormantEconomicStructureKeys) : undefined;
+  const arsenalFactoryCount = arsenal ? arsenal.counts.titanium + arsenal.counts.umbrite : 0;
   return {
     ...(townPartial.name ? { name: townPartial.name } : {}),
     type: townType!,
     terrainProfile: terrain.id,
     ...(terrain.coastal ? { coastal: true } : {}),
-    ...(arsenalFactoryCount > 0 ? {
+    ...(arsenal && arsenalFactoryCount > 0 ? {
       arsenalFactoryCount,
-      arsenalTitaniumFactoryCount: titaniumFactoryCount,
-      arsenalUmbriteFactoryCount: umbriteFactoryCount,
-      arsenalMultiplier: arsenalMultiplierForFactoryCount(arsenalFactoryCount),
-      arsenalNextMultiplier: arsenalMultiplierForFactoryCount(arsenalFactoryCount + 1)
+      arsenalTitaniumFactoryCount: arsenal.counts.titanium,
+      arsenalUmbriteFactoryCount: arsenal.counts.umbrite,
+      arsenalMultiplier: (arsenal.strength.titanium + arsenal.strength.umbrite) / arsenalFactoryCount
     } : {}),
     baseGoldPerMinute: Number(baseGoldPerMinute.toFixed(4)),
     supportCurrent: support.supportCurrent,

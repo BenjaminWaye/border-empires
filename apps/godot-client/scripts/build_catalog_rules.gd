@@ -34,6 +34,8 @@ const FACTORIES := [
 ]
 const MANPOWER_SUPPORT := [
 	["build_ancillary_depot", "ANCILLARY_DEPOT", "Build Ancillary Depot"],
+	["build_ministry_hall", "MINISTRY_HALL", "Build Ministry Hall"],
+	["build_hydroworks", "HYDROWORKS", "Build Hydroworks"],
 	["build_vivarium", "VIVARIUM", "Build Vivarium"],
 ]
 
@@ -172,13 +174,9 @@ func rows() -> Array:
 		for entry: Array in MONUMENTS:
 			if shows(entry[1]):
 				out.append(_monument_row(entry[0], entry[1], entry[2]))
-		if shows("MINISTRY_HALL"):
-			out.append(_plain_row("build_ministry_hall", "MINISTRY_HALL", "Build Ministry Hall", effect("MINISTRY_HALL")))
-		if shows("HYDROWORKS"):
-			out.append(_hydroworks_row())
 		for entry: Array in MANPOWER_SUPPORT:
 			if shows(entry[1]):
-				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), "", _no_plot()))
+				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), "", _no_plot(entry[1], entry[2])))
 		for entry: Array in FACTORIES:
 			if shows(entry[1]):
 				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1])))
@@ -208,8 +206,11 @@ func _plain_row(id: String, type: String, label: String, effect_text: String, no
 	return row(id, label, detail(id) + suffix(), chained(type, ok, why, line(type, effect_text, note)))
 
 
-## On a grown town of ours: why none of its plots is open, "" when one is.
-func _no_plot() -> String:
+## Why no plot can take `type`: on a grown town of ours none is open, or the town has its one Hydroworks or Ministry
+## Hall. "" when one can.
+func _no_plot(type: String, label: String) -> String:
+	if FoodReach.handles(type) and st.town_has(BuildCatalogTown.new(self).source(), [type]):
+		return "Nearby town already has %s" % label.trim_prefix("Build ")
 	var town := st.tier_of(tile) not in ["", "SETTLEMENT"] and String(tile.get("ownershipState", "")) == "SETTLED"
 	return BuildCatalogTown.open_plot_reason(st, index) if town else ""
 
@@ -224,23 +225,6 @@ func _monument_row(id: String, type: String, name: String) -> Dictionary:
 	var ok := st.has_build_tech(tech) and parts >= 3 and not built and not occupied() and st.has_slots(type)
 	var why := "Requires %s" % name if not st.has_build_tech(tech) else ("%s already built" % name if built else ("Build 3 %s parts first" % name if parts < 3 else ("Tile already has structure" if occupied() else _slot_or(type))))
 	return row(id, "Build %s" % name, detail(id) + suffix(), chained(type, ok, why, line(type, effect("MONUMENT_FINAL")), 0))
-
-
-func _hydroworks_row() -> Dictionary:
-	var type := "HYDROWORKS"
-	var tech := String(BuildCatalogState.action("build_hydroworks").get("tech", ""))
-	var why := ""
-	if occupied() or has("economicStructure"):
-		why = "Tile already has structure"
-	elif tech != "" and not st.researched(tech):
-		why = "Requires %s" % tech
-	elif st.gold() < float(BuildCatalogState.structure(type).get("gold", {}).get("base", 0)):
-		why = "Need %d coin" % int(BuildCatalogState.structure(type).get("gold", {}).get("base", 0))
-	elif st.slot_reason(type) != "":
-		why = st.slot_reason(type)
-	elif st.manpower() < st.manpower_cost(type):
-		why = "Need %d manpower" % st.manpower_cost(type)
-	return row("build_hydroworks", "Build Hydroworks", detail("build_hydroworks") + suffix(), chained(type, why == "", why if why != "" else "Unavailable", line(type, effect(type))))
 
 
 ## buildAfcActionForTile: with no AFC left, the replacement call-down.

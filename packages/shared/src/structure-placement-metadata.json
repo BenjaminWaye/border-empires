@@ -53,8 +53,8 @@
     "excludesResourceTiles": true
   },
   "HYDROWORKS": {
-    "showOn": ["settled", "resource", "town", "support", "dock"],
-    "placementMode": "same_tile",
+    "showOn": ["town", "support"],
+    "placementMode": "town_support",
     "sortGroup": "support"
   },
   "TITANIUM_REFINERY": {
@@ -183,8 +183,8 @@
     "sortGroup": "support"
   },
   "MINISTRY_HALL": {
-    "showOn": ["settled", "resource", "town", "support", "dock"],
-    "placementMode": "same_tile",
+    "showOn": ["town", "support"],
+    "placementMode": "town_support",
     "sortGroup": "general"
   },
   "RESONANCE_GRID": {

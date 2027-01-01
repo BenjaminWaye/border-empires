@@ -53,7 +53,6 @@ import { finishSingleTileActions } from "./client-single-tile-action-extras.js";
 import { fortTierOptionsForTile, tierRowAvailability } from "./client-structure-tier-options.js";
 import { siegeCampAction } from "./client-tile-action-siege-camp.js";
 import { frontierBuildDetailSuffix, manpowerSupportBuildActions } from "./client-tile-action-manpower-support.js";
-import { canBuildPlacementStructure } from "../client-structure-effects/client-structure-effects.js";
 import { hasFreeResourceSlotsForRelayBeacon, missingRelayBeaconSlotReason, ownedRelayBeaconCount } from "../client-relay-beacon-food-slot/client-relay-beacon-food-slot.js";
 import { buildDurationMsForState, buildManpowerCostForState, buildTimeLabel, relayBeaconBuildTimeLabel } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { resolveMyReachCached } from "../client-reach-authoritative/client-reach-authoritative.js";
@@ -815,47 +814,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
           )
         });
       }
-      if (buildShowsOnTile("MINISTRY_HALL", tile, supportedTowns.length, supportedDocks.length)) {
-        out.push({
-          id: "build_ministry_hall",
-          label: "Build Ministry Hall",
-          detail: (deps.buildDetailTextForAction("build_ministry_hall", tile) ?? "") + frontierBuildDetailSuffix(tile),
-          ...tileActionAvailability(
-            ...chainedBuildAvailability(
-              "MINISTRY_HALL",
-              hasBuildTech(state, "civil-service") && hasFreeResourceSlots(state, "MINISTRY_HALL") && !tile.siegeBattery && !tile.observatory,
-              !hasBuildTech(state, "civil-service")
-                ? "Requires Bureaucratic Reform"
-                : tile.siegeBattery || tile.observatory
-                  ? "Tile already has structure"
-                  : missingResourceSlotReason(state, "MINISTRY_HALL") ?? "Unavailable",
-              `${deps.structureCostText("MINISTRY_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "MINISTRY_HALL"))}${upkeepSuffixFor("MINISTRY_HALL")}`
-            )
-          )
-        });
-      }
-      if (buildShowsOnTile("HYDROWORKS", tile, supportedTowns.length, supportedDocks.length)) {
-        const hydroworksAvail = canBuildPlacementStructure("HYDROWORKS", tile, state.me, state.gold, state.techIds, state.resourceSlots);
-        const hydroworksHasManpower = state.manpower >= buildManpowerCostForState(state, "HYDROWORKS");
-        out.push({
-          id: "build_hydroworks",
-          label: "Build Hydroworks",
-          detail: (deps.buildDetailTextForAction("build_hydroworks", tile) ?? "") + frontierBuildDetailSuffix(tile),
-          ...tileActionAvailability(
-            ...chainedBuildAvailability(
-              "HYDROWORKS",
-              hydroworksAvail.available && hydroworksHasManpower,
-              !hydroworksAvail.available
-                ? hydroworksAvail.reason
-                : !hydroworksHasManpower
-                  ? `Need ${buildManpowerCostForState(state, "HYDROWORKS")} manpower`
-                  : missingResourceSlotReason(state, "HYDROWORKS") ?? "Unavailable",
-              `${deps.structureCostText("HYDROWORKS")} • ${buildTimeLabel(economicBuildMsForState(state, "HYDROWORKS"))}${upkeepSuffixFor("HYDROWORKS")}`
-            )
-          )
-        });
-      }
-      out.push(...manpowerSupportBuildActions(state, tile, deps, chainedBuildAvailability, supportedTowns.length, supportedDocks.length, supportBlockedReason));
+      out.push(...manpowerSupportBuildActions(state, tile, deps, chainedBuildAvailability, supportedTowns.length, supportedDocks.length, supportBlockedReason, townBuildSource));
       // WEAPONS_WORKSHOP is retired (replaced by the two structures below) —
       // no build clause for it, so it stops appearing in any build menu.
       // Legacy copies a player already owns keep functioning; see

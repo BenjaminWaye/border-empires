@@ -38,12 +38,9 @@
 import type { EconomicStructureType } from "@border-empires/shared";
 import type { NeedKey, NeedVector } from "./build-need-vector.js";
 
-export type EconomicCatalogPlacement = "open_settled" | "town_support";
-
 export type EconomicCatalogEntry = {
   type: EconomicStructureType;
   needKey: NeedKey;
-  placement: EconomicCatalogPlacement;
   /**
    * Score when needKey's deficit is fully acute (needVector value = 1),
    * scaling linearly down to 0 as the deficit closes. Calibrated to sit
@@ -55,20 +52,19 @@ export type EconomicCatalogEntry = {
 };
 
 export const ECONOMIC_STRUCTURE_CATALOG: readonly EconomicCatalogEntry[] = [
-  // Same-tile, any open settled land (no resource/town requirement) —
-  // structure-placement-metadata.json's "settled" surface.
-  { type: "HYDROWORKS", needKey: "FOOD_SLOTS", placement: "open_settled", maxScore: 150 },
-  { type: "MINISTRY_HALL", needKey: "FOOD_SLOTS", placement: "open_settled", maxScore: 130 },
+  // On a town's plots since 2026-12-31; Hydroworks only where it reaches a garden (hydroworks-placement.ts).
+  { type: "HYDROWORKS", needKey: "FOOD_SLOTS", maxScore: 150 },
+  { type: "MINISTRY_HALL", needKey: "FOOD_SLOTS", maxScore: 130 },
 
   // Town-support neighbor tile — same placement mechanism already used for
   // MANUFACTORY/INCUBATION_ENGINE (openTownSupportNeighborTiles).
   // No ANCILLARY_DEPOT: the AI has no use for more manpower cap (see
   // economic-synergy-scoring.ts manpowerCandidates).
-  { type: "ANCILLARY_FACTORY", needKey: "MANPOWER_THROUGHPUT", placement: "town_support", maxScore: 160 },
-  { type: "TRADE_NEXUS", needKey: "GOLD", placement: "town_support", maxScore: 120 },
-  { type: "UMBRITE_WORKS", needKey: "UMBRITE_SLOTS", placement: "town_support", maxScore: 150 },
-  { type: "TITANIUM_WORKS", needKey: "TITANIUM_SLOTS", placement: "town_support", maxScore: 150 },
-  { type: "AETHER_CONDENSER", needKey: "CRYSTAL_SLOTS", placement: "town_support", maxScore: 150 }
+  { type: "ANCILLARY_FACTORY", needKey: "MANPOWER_THROUGHPUT", maxScore: 160 },
+  { type: "TRADE_NEXUS", needKey: "GOLD", maxScore: 120 },
+  { type: "UMBRITE_WORKS", needKey: "UMBRITE_SLOTS", maxScore: 150 },
+  { type: "TITANIUM_WORKS", needKey: "TITANIUM_SLOTS", maxScore: 150 },
+  { type: "AETHER_CONDENSER", needKey: "CRYSTAL_SLOTS", maxScore: 150 }
 ] as const;
 
 export const economicCatalogScore = (entry: EconomicCatalogEntry, needVector: NeedVector): number =>

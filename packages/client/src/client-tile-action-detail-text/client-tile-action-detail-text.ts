@@ -23,7 +23,7 @@ import { manufactoryGoldProductionMultiplier, MANUFACTORY_FLAT_GOLD_BONUS_PER_MI
 import { converterStructureDetailText } from "../client-converter-menu.js";
 import { observatoryToggleDetailText } from "../client-observatory-toggle/client-observatory-toggle.js";
 import { economicStructureName } from "../client-map-display.js";
-import { HYDROWORKS_RADIUS } from "../client-structure-effects/client-structure-effects.js";
+import { HYDROWORKS_RADIUS } from "@border-empires/game-domain";
 import type { Tile } from "../client-types.js";
 
 const structureNameForTile = (tile: Tile): string | undefined => {
@@ -62,8 +62,8 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_hydrogarden") return tile.resource === "FISH" ? "No effect on fish." : `+${TILE_SLOT_BOOST_STRUCTURES.HYDROGARDEN} FOOD slots.`;
   if (actionId === "build_farm_plot") return `+${FARM_PLOT_FOOD_SLOT_SUPPLY.FARM_PLOT} FOOD slot. More on grass, side by side.`;
   if (actionId === "build_hydrogarden_plot") return `${FARM_PLOT_FOOD_SLOT_SUPPLY.HYDROGARDEN_PLOT} FOOD slots in all, +${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} near Hydroworks.`;
-  if (actionId === "build_titanium_weapons_factory") return "+1.5% attack, +3% defense, empire-wide.";
-  if (actionId === "build_umbrite_weapons_factory") return "+3% attack, +1.5% defense, empire-wide.";
+  if (actionId === "build_titanium_weapons_factory") return "+1.5% attack, +3% defense, empire-wide. More on hills or by mountains, side by side.";
+  if (actionId === "build_umbrite_weapons_factory") return "+3% attack, +1.5% defense, empire-wide. More on hills or by mountains, side by side.";
   if (actionId === "build_manufactory") {
     // manufactory-stacking task: this describes what THIS one Manufactory will add
     // (stacks additively with any other Manufactory already supporting the
@@ -88,9 +88,6 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
     return `Linked towns boost each other's coin. +${TRADE_NEXUS_SHORE_COIN_PER_DAY} coin/day by water, more by Manufactories.`;
   }
   if (actionId === "build_hydroworks") {
-    // Hydroworks is not support-ring-only (structure-placement-metadata.json), so
-    // the copy must not say "support tile". Effect first, and placement worded so
-    // it still reads right on frontier tiles (" • garrisons this tile first").
     return `+${HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS} FOOD slots per Hydrogarden within ${HYDROWORKS_RADIUS} tiles.`;
   }
   if (actionId === "build_census_hall") {

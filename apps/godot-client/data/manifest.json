@@ -252,7 +252,7 @@
   "unlockSiegeTower": "Unlocks Siege Tower",
   "unlockThunderBastion": "Unlocks Thunder Bastion",
   "unlockDreadTower": "Unlocks Dread Tower",
-  "unlockHydroworksUpgrade": "Unlocks Hydroworks (every Hydrogarden within 10 tiles gains +2 FOOD slots)",
+  "unlockHydroworksUpgrade": "Unlocks Hydroworks (every Hydrogarden within 20 tiles gains +2 FOOD slots)",
   "unlockNeuralWorks": "Unlocks Neural Works",
   "unlockTerrainShaping": "Unlocks terrain works · cast from an Aether Tower",
   "unlockAncillaryFactory": "Unlocks Ancillary Factory",

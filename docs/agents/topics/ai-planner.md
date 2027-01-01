@@ -567,7 +567,8 @@ consolidation, planning cadence), not deletion.
     FOOD has a slot to spare (`food-slot-relief-surplus.ts`).
   - *Hydroworks placement*: scored on FOOD need alone; 33/34 AI Hydroworks
     boosted no new Hydrogarden. `build/hydroworks-placement.ts` requires an own
-    garden in `HYDROWORKS_RADIUS` that no existing Hydroworks reaches.
+    garden within `HYDROWORKS_RADIUS` − 2 of the town that no existing
+    Hydroworks reaches (it goes on town plots since 2026-12-31).
   - *No FOOD buying*: resource supply trades (`resource-supply-trades/`) let
     Houses export spare FOOD, and an AI accepts a fair offer, but no AI ever
     asked. `apps/realtime-gateway/src/proactive-ai-resource-trade/` now runs on
