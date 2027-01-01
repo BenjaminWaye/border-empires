@@ -1,3 +1,4 @@
+import { BATTLE_FIRST_ENTRY } from "./client-changelog-battle-first.js";
 import { NEW_HOUSE_PEACE_ENTRY } from "./client-changelog-new-house-peace.js";
 import { POPUP_TAPS_ENTRY } from "./client-changelog-popup-taps.js";
 import { WAYSTATION_BOTH_FINDS_ENTRY } from "./client-changelog-waystation-both-finds.js";
@@ -287,5 +288,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   TOWN_UPKEEP_ENTRY,
   BUILDING_GROUND_ENTRY,
   WEAPONS_GROUND_ENTRY,
-  NEW_HOUSE_PEACE_ENTRY
+  NEW_HOUSE_PEACE_ENTRY,
+  BATTLE_FIRST_ENTRY
 ];

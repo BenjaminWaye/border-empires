@@ -4,7 +4,7 @@
 // never be seen or changed, and preset efforts showed no cost.
 import { describe, expect, it } from "vitest";
 import { battlePreviewHtml, sheetNotes, type BattlePreviewInput } from "./client-hud-v2-battle.js";
-import { sheetFlagOrders, sheetFlagSpots } from "./client-hud-v2-battle-runtime.js";
+import { sheetFlagOrders, sheetFlagSpots } from "./client-hud-v2-battle-sheet.js";
 
 const side = { id: "me", name: "Me", color: undefined, role: "YOU", sub: "" };
 const input = (extra: Partial<BattlePreviewInput>): BattlePreviewInput => ({

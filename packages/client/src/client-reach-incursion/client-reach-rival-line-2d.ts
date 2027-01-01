@@ -1,7 +1,7 @@
 import { isSeaTerrain } from "@border-empires/shared";
 
 import { reachEmphasisStyle } from "../client-reach-border-emphasis/client-reach-border-emphasis.js";
-import type { IncursionDeps, IncursionEdges, IncursionTile } from "./client-reach-incursion.js";
+import type { ReachTile, ReachTileDeps } from "./client-reach-incursion.js";
 
 // 2D canvas twin of the 3D rival reach pylons (client-reach-overlay-3d-multi.ts):
 // a thin line in a rival's colour along the edge of its reach. The 2D map
@@ -11,17 +11,20 @@ import type { IncursionDeps, IncursionEdges, IncursionTile } from "./client-reac
 // server-resolved reachOwnerId, skips barbarians and water, and is drawn only
 // on visible tiles.
 
-const isWater = (tile: IncursionTile): boolean => tile.terrain !== undefined && isSeaTerrain(tile.terrain);
+/** Which sides of a tile the reach line runs along. */
+type ReachLineEdges = { readonly north: boolean; readonly east: boolean; readonly south: boolean; readonly west: boolean };
+
+const isWater = (tile: ReachTile): boolean => tile.terrain !== undefined && isSeaTerrain(tile.terrain);
 
 /** Same owner test as computeReachSetsByOwnerFromWire + filterReachToLand. */
-const rivalReachOwner = (tile: IncursionTile | undefined, me: string): string | undefined => {
+const rivalReachOwner = (tile: ReachTile | undefined, me: string): string | undefined => {
   const owner = tile?.reachOwnerId;
   if (!owner || owner === me || owner.startsWith("barbarian-")) return undefined;
   return tile && isWater(tile) ? undefined : owner;
 };
 
 /** Sides of this tile on a rival's reach edge, or undefined when it isn't inside a rival's reach. */
-export const rivalReachEdges = (tile: IncursionTile, wx: number, wy: number, me: string, deps: IncursionDeps): { ownerId: string; edges: IncursionEdges } | undefined => {
+export const rivalReachEdges = (tile: ReachTile, wx: number, wy: number, me: string, deps: ReachTileDeps): { ownerId: string; edges: ReachLineEdges } | undefined => {
   const ownerId = rivalReachOwner(tile, me);
   if (!ownerId) return undefined;
   // An unloaded neighbour counts as outside, as in the 3D trace (its set comes from loaded tiles only).
@@ -36,7 +39,7 @@ export const rivalReachEdges = (tile: IncursionTile, wx: number, wy: number, me:
 /** Strokes the rival reach edges of one visible tile, de-emphasised like the 3D rival pylons. */
 export const drawRivalReachLine2D = (
   ctx: CanvasRenderingContext2D,
-  edges: IncursionEdges,
+  edges: ReachLineEdges,
   color: string,
   px: number,
   py: number,

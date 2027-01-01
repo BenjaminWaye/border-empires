@@ -7,6 +7,7 @@
 // feature is on.
 import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomeIdleReason, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
+import { trainingNowText } from "../client-regiments/client-regiments-training-now.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import { PENNANT, regimentBarHtml } from "../client-regiments/client-regiments-roster.js";
@@ -70,12 +71,13 @@ export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me">, 
  * in the town and found "not a word about the regiment standing in it" (six-player playtest 2027-01-01, pt-oldphone and
  * pt-warlord); the card among the town's figures is scrolled past on a phone.
  */
-export const townArmyLinkHtml = (state: Pick<ClientState, "me">, town: Tile): string => {
+export const townArmyLinkHtml = (state: Pick<ClientState, "me">, town: Tile, nowMs = Date.now()): string => {
   const store = clientRegiments();
   if (!store || !regimentHomeAt(town, state.me)) return "";
   const ready = regimentsAtTown(store.regiments, town.x, town.y).filter((regiment) => regiment.status === "STATIONED").length;
-  if (ready === 0) return "";
-  return `<button type="button" class="v2t-army" data-hud-v2-open="regiments"><span>${PENNANT}${ready} regiment${ready === 1 ? "" : "s"} here</span><span>Where to ›</span></button>`;
+  const training = trainingNowText(`${town.x},${town.y}`, nowMs);
+  if (ready === 0 && !training) return "";
+  return `<button type="button" class="v2t-army" data-hud-v2-open="regiments"><span>${PENNANT}${[ready > 0 ? `${ready} regiment${ready === 1 ? "" : "s"} here` : "", training].filter(Boolean).join(" · ")}</span><span>Where to ›</span></button>`;
 };
 
 /** Handles a Send press on the Regiments card; false when `target` isn't one. */

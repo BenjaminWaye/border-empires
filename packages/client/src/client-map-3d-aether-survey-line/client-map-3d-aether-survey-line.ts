@@ -45,7 +45,6 @@ import { normalizeColorForThree } from "../client-three-color/client-three-color
 import { createPoolDropCounter } from "../client-map-3d-pool-drop-counter/client-map-3d-pool-drop-counter.js";
 import { createQuadMesh, tileQuadCorners, VERTS_PER_TILE, writeQuad, type Vec3Like } from "../client-map-3d-quad-fill/client-map-3d-quad-fill.js";
 import { createSurveyLineSegmentPool } from "./client-map-3d-aether-survey-line-segments.js";
-import { createIncursionOverlay3D, type IncursionOverlay3D } from "../client-map-3d-incursion-overlay/client-map-3d-incursion-overlay.js";
 import { reachEmphasisStyle, type ReachBorderEmphasis } from "../client-reach-border-emphasis/client-reach-border-emphasis.js";
 
 const BRASS = "#b08d55";
@@ -170,9 +169,6 @@ export type ReachOverlay3D = {
   ) => void;
   /** Adds a "this used to be surveyed, now abandoned" dim/dark pylon stub -- no glow, no ring, no line. */
   readonly addDormantFrontierTile: (x: number, z: number, surfaceY: number, size: number) => void;
-  /** Hatches a rival-held tile inside the viewer's reach and outlines its pocket edges -- see client-reach-incursion.ts. */
-  readonly addIncursionTile: IncursionOverlay3D["addTile"];
-  readonly extendIncursionOntoShore: IncursionOverlay3D["extendOntoShore"];
   /** Uploads this frame's live pylon/line pool. Call every frame, paired with clearPylons. */
   readonly commitPylons: () => void;
   /** Uploads the dead-pylon/dormant-frontier tile overlays. Call only from the throttled rebuild, paired with clearTileOverlays. */
@@ -305,7 +301,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
   group.add(dormant.mesh);
   let dormantVertCount = 0;
   let dormantIndexCount = 0;
-  const incursion = createIncursionOverlay3D(group, maxTiles);
 
   // Split in two so the live pylon/line pool -- which needs a full
   // clear+re-add+commit every frame to animate the rise/sink/laser
@@ -326,7 +321,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
     deadCursor = 0;
     dormantVertCount = 0;
     dormantIndexCount = 0;
-    incursion.clear();
   };
 
   const addPylon = (
@@ -417,7 +411,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
     }
     lastNowMs = nowMs;
     segments.update(nowMs);
-    incursion.update(nowMs);
   };
 
   const commitPylons = (): void => {
@@ -442,7 +435,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
     dormantIndex.addUpdateRange(0, dormantIndexCount);
     dormantIndex.needsUpdate = true;
     dormant.geometry.setDrawRange(0, dormantIndexCount);
-    incursion.commit();
   };
 
   const dispose = (): void => {
@@ -463,7 +455,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
     materials.deadMetal.dispose();
     for (const pylon of livePool) pylon.coreMaterial?.dispose();
     segments.dispose();
-    incursion.dispose();
   };
 
   return {
@@ -475,8 +466,6 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
     addPylon,
     addLineSegment,
     addDormantFrontierTile,
-    addIncursionTile: incursion.addTile,
-    extendIncursionOntoShore: incursion.extendOntoShore,
     commitPylons,
     commitTileOverlays,
     update,

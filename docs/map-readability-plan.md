@@ -113,6 +113,8 @@ their own (`#fabebe` beside `#f7b6d2`, CIEDE2000 9.4).
 
 ### 3. 3D reach and ownership overlay (client, 3D first). Partly implemented
 
+Removed 2027-01-01 at the owner's request: the two-colour hatch and spiked front line on tiles held inside another House's reach (2D and 3D). Such a tile shows its owner's ordinary frontier or settled look.
+
 Status: rival-reach hatching (3D only) and the "Inside <player>'s reach" / "Owned by <player>" tile header are implemented, with the Storybook story `3D Library/RivalReachHatch` for sign-off. Still to do: the own-territory border and the clash-seam rework. Own tiles keep the more informative "Your frontier" / "Your garrisoned land" labels instead of a bare "Yours".
 
 The visual rule: **color is for ownership; line style and pattern are for

@@ -3,7 +3,7 @@
 // battle screen too, or the connected-region attack could not be reached from the HUD v2 bar.
 import { afterEach, describe, expect, it } from "vitest";
 import { battlePreviewHtml, type BattlePreviewInput } from "./client-hud-v2-battle.js";
-import { sheetScopes } from "./client-hud-v2-battle-runtime.js";
+import { sheetScopes } from "./client-hud-v2-battle-sheet.js";
 import { hideEffortConfirmSheet, showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 
 const side = { id: "me", name: "Me", color: undefined, role: "YOU", sub: "" };

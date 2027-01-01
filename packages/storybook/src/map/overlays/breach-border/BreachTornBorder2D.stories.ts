@@ -183,7 +183,7 @@ const renderSingleTile = (args: Args): HTMLElement => {
 };
 
 const meta: Meta<Args> = {
-  title: "Map/Overlays/Incursion Breach/2D Torn Border",
+  title: "Map/Overlays/Breach Border/2D Torn Border",
   argTypes: {
     tileSize: { control: { type: "range", min: 24, max: 160, step: 4 } },
     columns: { control: { type: "range", min: 2, max: 12, step: 1 } },

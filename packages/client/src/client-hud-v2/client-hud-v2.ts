@@ -17,7 +17,7 @@ import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upg
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import { ownMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
-import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
+import { battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { escapeOpensSettings } from "./client-hud-v2-escape.js";
@@ -421,11 +421,10 @@ export const installHudV2 = (deps: HudV2Deps): void => {
       return townOnMenuView(deps, view, tileKey, tapPress);
     },
     onMenuHidden: (byMapPress) => townOnMenuHidden(byMapPress),
-    onBarAction: (id, view, tileKey) => {
+    onBarAction: (id, _view, tileKey) => {
       // Relay Beacon toward here: placement on a beacon site in reach toward this tile, centred (client-relay-beacon-toward.ts).
       const [x, y] = tileKey.split(",").map(Number);
       if (id === RELAY_BEACON_TOWARD_ACTION_ID && Number.isFinite(x) && Number.isFinite(y)) startRelayBeaconPlacement(deps, { x: x!, y: y! });
-      battleOnBarAction(id, view, tileKey);
     }
   });
   installBattleWatch(deps);

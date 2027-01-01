@@ -110,7 +110,7 @@ import { createReachOverlay3D } from "../client-map-3d-aether-survey-line/client
 import { reachCacheKey, resolveMyReachCached } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { filterReachToLand, samplePerimeterPylons, traceReachBoundaryEdgeLoops } from "../client-reach-overlay/client-reach-overlay.js";
 import { ARRIVE_STAGGER_MS, createTransitionTracker, diffTransitions } from "../client-reach-overlay/client-reach-overlay-transitions.js";
-import { addReachTileOverlays3D, createIncursionHillDrape, computeOtherOwnersReachPylons, reachEmphasisFor, type OwnedPylonPoint, type OwnedPylonSegment } from "../client-reach-overlay-3d-multi/client-reach-overlay-3d-multi.js";
+import { addReachTileOverlays3D, computeOtherOwnersReachPylons, reachEmphasisFor, type OwnedPylonPoint, type OwnedPylonSegment } from "../client-reach-overlay-3d-multi/client-reach-overlay-3d-multi.js";
 import { createBorderDustFxLayer } from "../client-map-3d-border-dust-fx/client-map-3d-border-dust-fx.js";
 import { borderContactSeamsToDustSeams, computeBorderContactRenderState, resolveBorderContactVisual, pointKey, splitSegmentByContact, EMPTY_BORDER_CONTACT_STATE, BORDER_CONTACT_BEAM_COLOR, BORDER_CONTACT_OPACITY_MULT, type BorderContactRenderState } from "../client-map-3d-border-contact-render/client-map-3d-border-contact-render.js";
 import { createTileIntelOverlays3D } from "../client-map-3d-tile-intel/client-map-3d-tile-intel.js";
@@ -158,7 +158,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
   const mountainMassifs = createMountainMassifs(scene, MAX_VISIBLE_TILES, { isMountainAt: (x, y) => terrainForWorldTile(x, y) === "MOUNTAIN", isWhitePeakAt: (_x, y) => isWhitePolarPeakAt(y, WORLD_HEIGHT), isColdAt: (x, y) => { const k = heightfieldKindAt(x, y); return k === "TUNDRA" || k === "SNOW"; }, wrapX: deps.wrapX, wrapY: deps.wrapY }); // lambdas: both lookups are declared further down
   const hillTerrain = createHillTerrain(scene, MAX_VISIBLE_TILES, heightfield.material);
   const { waterSurface, riverOverlay } = createMapWater(scene, MAX_VISIBLE_TILES, { heightfield, mountainLookup: mountainMassifs.lookup, wrapX: deps.wrapX, wrapY: deps.wrapY, terrainAt: (x, y) => terrainForWorldTile(x, y), // server tile first: season worldgen's carved 1-tile channels are SEA only there
-    onShoreFringe: (fringe) => extendMapShoreOverlays(fringe, ownershipOverlay, fogOverlays, reachOverlay3D)
+    onShoreFringe: (fringe) => extendMapShoreOverlays(fringe, ownershipOverlay, fogOverlays)
   });
   const villageEffects = createVillageEffects(scene);
   const captureAftermathFx = createCaptureAftermathFx3D(scene, villageEffects, atmosphere.buildingEnvironmentTexture, (wx, wy) => terrainForWorldTile(wx, wy));
@@ -642,20 +642,6 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     // true-3D renderer is actually active.
     const reach3DActive = isTrue3DRendererActive() && !deps.state.showResourceOverlay; // the Resources lens hides borders
     const reach3DDeps = { tiles: deps.state.tiles, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY };
-    // Per-tile reach overlays below (dormant frontier + rival incursions); the incursion hatch drapes over hills.
-    const reachTileDeps3D = {
-      ...reach3DDeps,
-      me: deps.state.me,
-      ownerColor: deps.effectiveOverlayColor,
-      hillDrapeAt: createIncursionHillDrape({
-        cornerYAt: (x, y) => heightfield.cornerYAt(x, y),
-        isHillsAt: isHillsTile,
-        wrapX: deps.wrapX,
-        wrapY: deps.wrapY,
-        hillCutAt,
-        rise: OVERLAY_RISE_ABOVE_HEIGHTFIELD
-      })
-    };
     if (reach3DActive) {
       const reach3DKey = reachCacheKey(deps.state); // other owners' reach comes from tile.reachOwnerId, already covered by tilesRevision
       if (reach3DCacheRevision !== reach3DKey) {
@@ -847,7 +833,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
         if (ownerColor && selectedCoord && wx === selectedCoord.x && wy === selectedCoord.y && selectedOwnershipDebug) {
           selectedOwnershipDebug = { ...selectedOwnershipDebug, renderedOwnershipLayer: true, renderedOwnershipColor: `#${ownerColor.getHexString()}` };
         }
-        // Aether Survey Line 3D overlay: dormant-frontier fill and the incursion hatch are
+        // Aether Survey Line 3D overlay: dormant-frontier fill is
         // per-tile (mirrors the 2D path's conditions in
         // client-runtime-loop.ts exactly). The sparse pylons + connecting
         // chords themselves are NOT rendered per-tile here -- they're
@@ -856,7 +842,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
         // pylon only exists every ~10-15 boundary tiles and iterating the
         // full visible-tile grid is the wrong loop shape for that.
         if (reach3DActive && reach3DCache && tile && visibility === "visible") {
-          addReachTileOverlays3D(reachOverlay3D, tile, wx, wy, { x, z, y: flatOverlayY }, reach3DCache, reachTileDeps3D, activeFrontierAttackClaimKeys.has(tileKey));
+          addReachTileOverlays3D(reachOverlay3D, tile, { x, z, y: flatOverlayY }, deps.state.me, activeFrontierAttackClaimKeys.has(tileKey));
         }
         tileIntel3D.addTile(tile, visibility, x, z, flatOverlayY);
         if (deps.state.crystalTargeting.active && tile && visibility !== "unexplored" && deps.state.crystalTargeting.validTargets.has(tileKey)) {

@@ -14,7 +14,6 @@ import { DISCORD_INVITE_URL } from "../client-season-lobby-panel.js";
 import { autoSettleSettingsFieldHtml } from "../client-auto-settle-prompt/client-auto-settle-settings-ui.js";
 import { lightingTunerCardHtml } from "../client-lighting-tuner/client-lighting-tuner-ui.js";
 import { rendererSettingsFieldHtml } from "../client-renderer-switch/client-renderer-settings-ui.js";
-import { incursionBreachSettingsFieldHtml } from "../client-reach-incursion/client-incursion-breach-settings-ui.js";
 import { effectiveFogDisabled, mapRevealAvailable } from "../client-map-reveal/client-map-reveal.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { escapeHtml } from "../client-duke-panel/client-duke-escape.js";
@@ -175,7 +174,6 @@ export const settingsAdminPageHtml = (
     <div class="card auth-settings-card">${mapRevealCardHtml(state)}</div>
     <div class="card auth-settings-card">${alertsFeedAdminCardHtml()}</div>
     <div class="card auth-settings-card">${lightingTunerCardHtml()}</div>
-    <div class="card auth-settings-card">${incursionBreachSettingsFieldHtml()}</div>
   `;
 };
 

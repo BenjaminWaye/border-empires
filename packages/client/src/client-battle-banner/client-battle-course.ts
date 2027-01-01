@@ -23,6 +23,8 @@ export type FightLook = { mine: number; theirs: number; mineShare: number; their
 const SETTLE_MS = 1_500;
 /** How far the line of a fight without rounds swings on its way, at most. */
 const SWING = 0.16;
+/** A lead smaller than this is anyone's fight. */
+const EVEN_LEAD = 0.1;
 const LINE_WON = 0.94;
 const LINE_LOST = 0.06;
 
@@ -55,6 +57,23 @@ export const fightLookHtml = (look: FightLook | undefined): string => {
   if (!look) return "";
   if ("line" in look) return `<span class="battle-fight is-line" aria-hidden="true"><span class="battle-fight-mine"><i></i></span></span>`;
   return `<span class="battle-fight"><span class="battle-fight-count">Yours <b data-battle-mine></b></span><span class="battle-fight-mine" aria-hidden="true"><i></i></span><span class="battle-fight-theirs" aria-hidden="true"><i></i></span><span class="battle-fight-count"><b data-battle-theirs></b> theirs</span></span>`;
+};
+
+/** Who has the upper hand, in a word: bars alone left "how is it going?" unanswered (owner 2027-01-01). */
+export const fightStanding = (look: FightLook): "Winning" | "Even" | "Losing" => {
+  const lead = "line" in look ? look.line - 0.5 : look.mineShare - look.theirsShare;
+  return lead > EVEN_LEAD ? "Winning" : lead < -EVEN_LEAD ? "Losing" : "Even";
+};
+
+/** The fight for a panel that is rewritten as it ticks: the same bars with their widths, marked for the in-place sync. */
+export const fightPanelHtml = (look: FightLook): string => {
+  const bar = (side: "mine" | "theirs", share: number): string =>
+    `<span class="battle-fight-${side}" aria-hidden="true"><i data-v2-progress-live="fill" style="width:${Math.round(Math.min(1, Math.max(0, share)) * 100)}%"></i></span>`;
+  const count = (label: string, strength: number): string => `<span class="battle-fight-count">${label} <b data-v2-progress-live="strength">${Math.round(strength)}</b></span>`;
+  const standing = `<strong class="battle-fight-standing" data-v2-progress-live="standing">${fightStanding(look)}</strong>`;
+  return "line" in look
+    ? `${standing}<span class="battle-fight is-line">${bar("mine", look.line)}</span>`
+    : `${standing}<span class="battle-fight">${count("Yours", look.mine)}${bar("mine", look.mineShare)}${bar("theirs", look.theirsShare)}${count("Theirs", look.theirs)}</span>`;
 };
 
 const width = (host: Element, selector: string, share: number): void => {

@@ -5,7 +5,6 @@ import { activeFrontierAttackClaimTargetKeys } from "../client-map-3d-frontier-c
 import { craterForestKey } from "../client-scorch-marks/crater-forest.js";
 import { serverReachKey } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { diplomacyOverlayKey } from "../client-diplomacy-overlay/client-diplomacy-overlay.js";
-import { DEFAULT_INCURSION_BREACH_STYLE, incursionBreachStyle } from "../client-reach-incursion/client-incursion-breach-style.js";
 import {
   aetherProtectionField,
   aetherProtectionFieldKey,
@@ -25,9 +24,6 @@ export type Map3DRebuildTriggers = {
   frontierAttackClaimKeys: string;
   // See reach3DRebuildKey.
   reachKey: string;
-  // Admin pocket-edge style switch (client-incursion-breach-style.ts): redraws
-  // the incursion outlines as soon as it changes, without waiting for a pan.
-  incursionBreachStyle: string;
   // See aetherProtectionRebuildKey.
   aetherProtectionKey: string;
   // Prospect clues retire when their resource is revealed by tech; the
@@ -50,13 +46,13 @@ export type Map3DRebuildTriggers = {
   craterForestKey?: string;
 };
 
-export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", incursionBreachStyle: DEFAULT_INCURSION_BREACH_STYLE, aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
+export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
 
 const retiredProspectClues = createRetiredProspectCluesLookup();
 
 /**
- * What the 3D reach overlay (survey-line pylons/walls, dormant-frontier and
- * rival-incursion tints) was last built from. rebuildVisibleTerrain only
+ * What the 3D reach overlay (survey-line pylons/walls and dormant-frontier
+ * tints) was last built from. rebuildVisibleTerrain only
  * computes reach3DCache while the true-3D renderer is active, so this must
  * change when:
  * - the renderer becomes active. The very first rebuild runs during renderer
@@ -117,7 +113,6 @@ export const captureMap3DRebuildTriggers = (
   relicHintsRevision: state.relicMapHintsRevision ?? 0,
   frontierAttackClaimKeys: frontierAttackClaimRebuildSnapshot(state, keyFor),
   reachKey: reach3DRebuildKey(reach3DActive, state),
-  incursionBreachStyle: incursionBreachStyle(),
   aetherProtectionKey: aetherProtectionRebuildKey(state, keyFor),
   retiredProspectCluesKey: [...retiredProspectClues(state.techIds, state.techCatalog)].join(","),
   diplomacyOverlayKey: diplomacyOverlayKey(state),
@@ -133,7 +128,6 @@ export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Ma
   built.crystalTargetingActive !== now.crystalTargetingActive ||
   built.frontierAttackClaimKeys !== now.frontierAttackClaimKeys ||
   built.reachKey !== now.reachKey ||
-  built.incursionBreachStyle !== now.incursionBreachStyle ||
   built.aetherProtectionKey !== now.aetherProtectionKey ||
   built.retiredProspectCluesKey !== now.retiredProspectCluesKey ||
   built.diplomacyOverlayKey !== now.diplomacyOverlayKey ||

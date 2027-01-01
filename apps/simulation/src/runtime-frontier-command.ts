@@ -455,7 +455,7 @@ export const handleFrontierCommandImpl = (
   });
   const defenderOwnerId = combatResolution?.result.defenderOwnerId;
   if (actionType === "ATTACK" && defenderOwnerId && defenderOwnerId !== command.playerId) {
-    ctx.emitEvent(attackAlertEvent({ command, defenderOwnerId, attackerName: attackAlertDisplayName(command.playerId, actor.name), origin: validation.origin, target: validation.target, resolvesAt, winChance: combatResolution?.result.winChance, transitEndsAt }));
+    ctx.emitEvent(attackAlertEvent({ command, defenderOwnerId, attackerName: attackAlertDisplayName(command.playerId, actor.name), origin: validation.origin, target: validation.target, resolvesAt, winChance: combatResolution?.result.winChance, transitEndsAt, battle: ctx.players.get(defenderOwnerId)?.isAi === false ? combatResolution?.regimentBattle : undefined }));
   }
   ctx.scheduleLockResolution(lock);
   if (campOrigin && campRoute && transitEndsAt !== undefined) {

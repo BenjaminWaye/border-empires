@@ -1,3 +1,4 @@
+import { flagFoldHtml, paintFlagFold } from "./client-effort-flag-fold.js";
 import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./client-effort-scope-section.js";
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
@@ -46,7 +47,7 @@ export type EffortConfirmSheetOptions = {
   /** Second live line, for how long the attack's muster flag takes to fill (client-muster-fill-eta.ts); hidden when empty. */
   note?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /** Lines behind a "Details" button: the march card was eight lines of small print (six-player playtest 2027-01-01, pt-oldphone and pt-grandparent). */
-  details?: (commitManpower: number) => string;
+  details?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /**
    * Why Go is held for this choice, if it is (client-effort-go-gate-section.ts): no land route, or a draw above
    * the pool that needs the player's explicit override. Re-run on every change and refresh.
@@ -114,8 +115,6 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     <h3 class="effort-confirm-title">${escapeHtml(options.title)}</h3>
     ${options.subtitle ? `<p class="effort-confirm-subtitle">${escapeHtml(options.subtitle)}</p>` : ""}
     ${options.targetScope ? renderScopeSection(options.targetScope) : ""}
-    ${options.flagSpots ? renderFlagSpotSection(options.flagSpots) : ""}
-    ${options.flagOrders ? renderFlagOrderSection(options.flagOrders) : ""}
     ${
       options.mode === "none"
         ? ""
@@ -142,6 +141,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     <p class="effort-confirm-info" data-effort-info></p>
     ${options.note ? `<p class="effort-confirm-fill" data-effort-fill hidden></p>` : ""}
     ${options.details ? `<button type="button" class="effort-confirm-details" data-effort-details aria-expanded="false" hidden>Details ▸</button><p class="effort-confirm-fill" data-effort-details-lines hidden></p>` : ""}
+    ${flagFoldHtml(`${options.flagSpots ? renderFlagSpotSection(options.flagSpots) : ""}${options.flagOrders ? renderFlagOrderSection(options.flagOrders) : ""}`)}
     ${options.goGate ? renderGoGateSection() : ""}
     <div class="effort-confirm-actions">
       <button type="button" class="effort-confirm-cancel" data-effort-cancel>Cancel</button>
@@ -167,6 +167,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   const gate = options.goGate ? wireGoGateSection(card, goBtn, () => refresh()) : undefined;
 
   const refresh = (): void => {
+    paintFlagFold(card);
     if (slider) {
       slider.value = String(commitManpower);
       // Drives the brass fill left of the thumb (WebKit has no ::-range-progress).
@@ -185,7 +186,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
       fillEl.hidden = note === "";
     }
     if (detailsBtn && detailsEl && options.details) {
-      const details = options.details(commitManpower);
+      const details = options.details(commitManpower, preset);
       detailsEl.innerHTML = noteHtml(details);
       detailsEl.hidden = details === "" || !detailsOpen;
       detailsBtn.hidden = details === "";

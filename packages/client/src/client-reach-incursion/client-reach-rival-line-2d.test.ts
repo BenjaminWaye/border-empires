@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import type { IncursionTile } from "./client-reach-incursion.js";
+import type { ReachTile } from "./client-reach-incursion.js";
 import { drawRivalReachLine2D, rivalReachEdges } from "./client-reach-rival-line-2d.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
-const depsFor = (tiles: Record<string, IncursionTile>) => ({ tiles: new Map(Object.entries(tiles)), keyFor, wrapX: (x: number) => x, wrapY: (y: number) => y });
+const depsFor = (tiles: Record<string, ReachTile>) => ({ tiles: new Map(Object.entries(tiles)), keyFor, wrapX: (x: number) => x, wrapY: (y: number) => y });
 
 // Playtest 2026-11-13 (pt-strategist): a neighbour whose land was out of sight
 // showed only an "Inside Linnea Reach" label; the 3D map drew rival reach
 // pylons but the 2D map drew no rival reach line at all.
 describe("rival reach line on the 2D map", () => {
   it("marks the sides of a rival's reach that face ground outside it", () => {
-    const tiles: Record<string, IncursionTile> = { "5,5": { terrain: "LAND", ownerId: "me", reachOwnerId: "ai-2" }, "6,5": { terrain: "LAND", reachOwnerId: "ai-2" }, "4,5": { terrain: "LAND", reachOwnerId: "me" } };
+    const tiles: Record<string, ReachTile> = { "5,5": { terrain: "LAND", ownerId: "me", reachOwnerId: "ai-2" }, "6,5": { terrain: "LAND", reachOwnerId: "ai-2" }, "4,5": { terrain: "LAND", reachOwnerId: "me" } };
     expect(rivalReachEdges(tiles["5,5"]!, 5, 5, "me", depsFor(tiles))).toEqual({ ownerId: "ai-2", edges: { north: true, east: false, south: true, west: true } });
   });
 
@@ -19,7 +19,7 @@ describe("rival reach line on the 2D map", () => {
     expect(rivalReachEdges({ terrain: "LAND", reachOwnerId: "me" }, 0, 0, "me", depsFor({}))).toBeUndefined();
     expect(rivalReachEdges({ terrain: "LAND", reachOwnerId: "barbarian-1" }, 0, 0, "me", depsFor({}))).toBeUndefined();
     expect(rivalReachEdges({ terrain: "SEA", reachOwnerId: "ai-2" }, 0, 0, "me", depsFor({}))).toBeUndefined();
-    const inner: IncursionTile = { terrain: "LAND", reachOwnerId: "ai-2" };
+    const inner: ReachTile = { terrain: "LAND", reachOwnerId: "ai-2" };
     const tiles = { "1,0": inner, "-1,0": inner, "0,1": inner, "0,-1": inner };
     expect(rivalReachEdges(inner, 0, 0, "me", depsFor(tiles))).toBeUndefined();
   });

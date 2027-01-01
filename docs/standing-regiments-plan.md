@@ -682,6 +682,13 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   the order that waits for its first attack (`flagOrderName`). A camp's odds count
   the men in worn regiments, not a whole effort step less, and its card names the
   town it holds.
+- **After the owner's own play (2027-01-01):** Train confirms the press and shows
+  what trains, its time left and the queue (`client-regiments-training-now.ts`).
+  A tile with a fight on it leads with the fight; a battle's rounds now also go to
+  a human defender in `ATTACK_ALERT` (`battleCourse`, `factors`), so both sides
+  watch it. Likely losses name their worst two factors (`client-odds-reason.ts`),
+  freshly captured ground says when it falls without a fight, and the attack card
+  folds its costs and flag choices.
 - **Attack Region** quotes how many regiments the region takes and how many
   tiles they are enough for, and calls or trains more as it goes. The follow-up
   lives in the page: a reload drops it.

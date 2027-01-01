@@ -428,7 +428,7 @@ Status: **ported** / **partly** (what is missing) / **missing**. Godot files are
 | M43 | `client-map-3d-observatory-cooldown-badge-overlay/` | Bobbing hourglass over own tower | `tile.observatory.cooldownUntil` | - | `ambient_badges.gd` (built) |
 | M44 | `client-map-3d-prospect-clue/` | Per-clue props on a tile | `tile.prospectSignature` | - | `ambient_prospect_clue.gd` (built) |
 | M45 | `client-relic-overlay/relic-hints-3d.ts` | Survey signatures on unexplored ground | `state.relicMapHints` | - | `ambient_relic_hints.gd` (built; canvas-painted Ti/Cr/Um plates) |
-| M46 | `client-map-3d-incursion-overlay/` | Two-colour hatch on rival-held reach | `tile.reachOwnerId` | `reach_border_tiles.gd`, `reach_border_hatch.gdshader`, `reach_incursion_front.gd` | ported: hatch + spiked front line (breach FX beyond the default spikes style not ported: ember/ink/veil are admin-only) |
+| M46 | `client-map-3d-incursion-overlay/` (removed from the web client 2027-01-01 at the owner's request) | Two-colour hatch on rival-held reach | `tile.reachOwnerId` | `reach_border_tiles.gd`, `reach_border_hatch.gdshader`, `reach_incursion_front.gd` | ported: hatch + spiked front line (breach FX beyond the default spikes style not ported: ember/ink/veil are admin-only) |
 | M47 | `client-map-3d-insurgent-insignia-overlay.ts` | Raised-fist mark on Insurgent frontier | Insurgent FRONTIER tiles | `combat_map_insignia.gd` | built, partly verified |
 | M48 | `client-map-3d-frontier-supply-overlay.ts` | Supply ribbons, cut-tile rings | frontier supply model | `combat_map_supply.gd`, `combat_map_supply_model.gd` | ported (cut ring seen; ribbon is faint at rest as on the web) |
 | M49 | `client-map-3d-defensibility-overlay.ts`, `-tile-intel/` | Weak-tile planes and pips | "Show weak tiles" | `weak_overlay.gd` | ported |
@@ -525,7 +525,7 @@ NOT dead although unreachable from `main.ts` (separate entries): `client-account
 | Legacy "feed" / "Alerts" panel | admin accounts only | |
 | `client-space-cards/*` | Refutes the candidate. It is NOT behind a URL flag: `space-cards-flag.ts` reads `be.spaceCards` and returns true unless it is "0"; `?space=legacy` turns the cards off, `?space=cards` turns them back on. Mounted by `client-space-view/client-space-view.ts`. | Live for planet owners. Do not delete. The older panel-only Space View is the part behind the URL switch. |
 | 2D canvas renderer | fallback when 3D fails, or by player choice | Live. Listed because a Godot port will not need it. |
-| URL-only debug params: `photo`, `photoX/Y/Zoom`, `reveal`, `towndemo`, `fortdemo`, `structuredemo`, `siegetower`, `breachedge`, `tilebudget`, `backend`, `devPlayerId` | typed by hand | Dev tools. Do not port. |
+| URL-only debug params: `photo`, `photoX/Y/Zoom`, `reveal`, `towndemo`, `fortdemo`, `structuredemo`, `siegetower`, `tilebudget`, `backend`, `devPlayerId` | typed by hand | Dev tools. Do not port. |
 
 ### 4d. Do not port from these even though they render something
 - Storybook stories in `packages/storybook/src` (town district, siege installations, refinery world, Duke buttons, fleet hulls) use fixtures, not player data.

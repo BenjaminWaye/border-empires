@@ -8,6 +8,7 @@ import { REGIMENT_COIN_PER_DAY, REGIMENT_GARRISON_RADIUS_TILES, REGIMENT_SIZE, R
 import { ownFlagRegiments } from "./client-regiments-on-flag.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { Tile, TileActionDef } from "../client-types.js";
+import { noteTrainPress } from "./client-regiments-training-now.js";
 import { clientRegiments } from "./client-regiments-state.js";
 
 export const TRAIN_REGIMENT_ACTION = "train_regiment" as const;
@@ -56,6 +57,6 @@ export const regimentBuildPlace = (
 ): boolean => {
   if (actionId !== TRAIN_REGIMENT_ACTION) return false;
   const [x, y] = (targetKey ?? "").split(",").map(Number);
-  if (Number.isInteger(x) && Number.isInteger(y)) sendGameMessage({ type: "TRAIN_REGIMENT", x, y }, "Finish sign-in before training regiments.");
+  if (Number.isInteger(x) && Number.isInteger(y) && sendGameMessage({ type: "TRAIN_REGIMENT", x, y }, "Finish sign-in before training regiments.")) noteTrainPress(`${x},${y}`);
   return true;
 };

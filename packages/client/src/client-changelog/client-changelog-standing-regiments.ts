@@ -253,6 +253,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A new flag names the order it follows after the first attack, such as \"Take towns after this attack\"",
     "A march on an Insurgent camp shows what each worn regiment adds to your odds, and names the town you would win",
     "The Regiments screen says \"Also near\" for the closest House when another one is already in range",
+    "Train confirms your order and shows what is training, its time left and what is queued",
+    "The tile and the battle screen show a battle as it goes: each side's strength, and who is winning",
     "On the staging server only, to try it out"
   ]
 };

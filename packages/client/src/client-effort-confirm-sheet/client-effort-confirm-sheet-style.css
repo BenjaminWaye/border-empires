@@ -260,3 +260,7 @@ body.hud-v2-compact .muster-orders { gap: 4px; }
 .effort-confirm-override.is-active { border-color: #e8705a; color: #e8705a; }
 .effort-confirm-card .effort-confirm-go:disabled,
 .effort-confirm-card .effort-confirm-go:disabled:hover { background: var(--v2-well, #16130e); border-color: var(--v2-line, #3a3125); color: var(--v2-soft, #bda880); cursor: not-allowed; }
+.effort-flag-fold > summary { min-height: 40px; display: flex; align-items: center; color: var(--v2-gold-hi, #f3d07a); font-size: 13px; cursor: pointer; }
+.effort-flag-fold > summary::after { content: "▸"; margin-left: 6px; }
+.effort-flag-fold[open] > summary::after { content: "▾"; }
+.effort-seg-item small:empty { display: none; }

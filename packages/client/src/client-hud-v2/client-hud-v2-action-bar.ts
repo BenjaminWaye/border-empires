@@ -16,9 +16,10 @@ import { detailLinesBeyondFacts } from "./client-hud-v2-tile-details.js";
 import { TILE_VIEW_PANELS, TILE_VIEW_TITLE, type TileViewPanel } from "./client-hud-v2-tile-views.js";
 import { isAttackEnRouteRow } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 import { firstSightCostAttr, firstSightLabelAttr } from "../client-hud-explain/client-hud-explain-terms.js";
+import { isLiveBattle } from "../client-battle-progress/client-tracked-battle-progress.js";
 import { barButtonText, minorButtonLabel } from "./client-hud-v2-deep-attack.js";
 
-export type BarPanel = "aether" | "build" | "details" | "flag" | "progress" | "status" | TileViewPanel;
+export type BarPanel = "actions" | "aether" | "build" | "details" | "flag" | "progress" | "status" | TileViewPanel;
 
 export type BarButton =
   | { kind: "action"; action: TileActionDef; primary: boolean; displaced?: true }
@@ -247,7 +248,7 @@ const actionButtonHtml = (b: Extract<BarButton, { kind: "action" }>): string => 
 const minorRowHtml = (view: TileMenuView, buttons: readonly BarButton[], panel?: BarPanel): string => {
   const minor = moreActions(view, buttons).map((a) => minorActionButtonHtml(a, targets(a), [a.warning, a.cost, a.detail].filter(Boolean).join(" · "), minorButtonLabel(a)));
   if (view.afcUpgradesReady === 0 && !buttons.some((b) => b.kind === "afc")) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-open="afc">AFC upgrades ▸</button>`);
-  if (view.progress) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="progress" aria-expanded="${panel === "progress"}">Progress ${panel === "progress" ? "▾" : "▸"}</button>`);
+  if (view.progress && !isLiveBattle(view.progress)) minor.push(`<button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="progress" aria-expanded="${panel === "progress"}">Progress ${panel === "progress" ? "▾" : "▸"}</button>`);
   // One link per sidebar view, each named for what it opens: a muster flag carries both Attack commitment
   // and Combat reports, and a single link labelled "Reports" used to open the commitment tab (2026-11-16 playtest).
   const hasFlagMenu = buttons.some((b) => b.kind === "panel" && b.panel === "flag");
@@ -296,6 +297,9 @@ const factsHtml = (facts: readonly TileFact[]): string =>
 const statusHelpHtml = (view: Pick<TileMenuView, "statusText" | "statusHelpText">): string =>
   `<div class="hud-v2-pop hud-v2-details hud-v2-status-help" role="region" aria-label="Status"><div class="hud-v2-detail-line tile-overview-line"><strong>${esc(view.statusText ?? "")}:</strong> ${esc(view.statusHelpText ?? "")}</div></div>`;
 
+const moreButtonHtml = (folded: boolean): string =>
+  `<div class="hud-v2-minor-row"><button type="button" class="hud-v2-minor hud-v2-minor-link" data-hud-v2-panel="actions" aria-expanded="${!folded}">Other actions ${folded ? "▸" : "▾"}</button></div>`;
+
 /** ownerTagHtml: trusted markup shown before the owner's name (the stance tag). flagRosterHtml: the flag's regiments, above its menu. */
 export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: readonly TileFact[] = [], ownerTagHtml = "", flagRosterHtml = ""): string => {
   // Details never repeats the fact strip; with nothing else to say it has no button.
@@ -315,12 +319,16 @@ export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: r
   const recommendedBuild = barBuildings(view, mainBarAction(buttons)).find((b) => b.recommended);
   const panelExtra = (b: Extract<BarButton, { kind: "panel" }>): { attr: string; star: string } =>
     b.panel === "build" && recommendedBuild ? { attr: ` data-v2-build-recommended="${esc(recommendedBuild.id)}"`, star: "★ " } : { attr: "", star: "" };
-  const row = buttons.map((b) => (b.kind === "action"
+  // A fight on the tile is why it was tapped: it leads, and what has nothing to do with it waits behind one button (owner 2027-01-01).
+  const fighting = isLiveBattle(view.progress);
+  const folded = fighting && panel !== "actions";
+  const shownButtons = folded ? buttons.filter((b) => b.kind === "panel" && (b.panel === "flag" || b.panel === "aether")) : buttons;
+  const row = shownButtons.map((b) => (b.kind === "action"
     ? actionButtonHtml(b)
     : b.kind === "afc" ? `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""}" data-hud-v2-open="afc">${(view.afcUpgradesReady ?? 0) > 0 ? `AFC upgrades · ${view.afcUpgradesReady} ready` : "AFC upgrades"}</button>`
     : `<button type="button" class="hud-v2-act${b.primary ? " hud-v2-act-primary" : ""} hud-v2-act-${b.panel}${b.panel === panel ? " hud-v2-act-open" : ""}" data-hud-v2-panel="${b.panel}"${panelExtra(b).attr} aria-expanded="${b.panel === panel}">${b.note === undefined ? `${panelExtra(b).star}${esc(b.label)}` : `<span class="hud-v2-act-label">${esc(b.label)} ${b.panel === panel ? "▾" : "▸"}</span><span class="hud-v2-act-cost">${esc(b.note)}</span>`}</button>`)).join("");
   const autoSettle = mainBarAction(buttons)?.autoSettleOption;
   // A Garrison checkbox belongs with whichever Garrison button is showing (main or minor row).
   const garrisonOption = autoSettle ?? moreActions(view, buttons).find((a) => a.autoSettleOption)?.autoSettleOption;
-  return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view, flagRosterHtml) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;
+  return `${head}${factsHtml(facts)}${fighting ? tileProgressHtml(view.progress) : ""}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" && !fighting ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view, flagRosterHtml) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${fighting ? moreButtonHtml(folded) : ""}${folded ? "" : minorRowHtml(view, buttons, panel)}${garrisonOption && !folded ? autoSettleOptionHtml(garrisonOption) : ""}`;
 };

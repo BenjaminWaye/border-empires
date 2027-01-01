@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { takeAttackSheetTarget } from "./client-attack-sheet-target.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defendingFortVariant, requiredMusterForFort } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
@@ -103,17 +104,39 @@ describe("Launch Attack effort sheet", () => {
   });
 
   // Playtest Run 6 (pt-warlord, pt-predator): players attacked without knowing what it cost.
-  it("says what the attack spends, the nearby towns it may stall and the launch tile at risk, before Go", () => {
+  it("warns of the launch tile at risk before Go, and keeps what it spends and may stall behind Details", () => {
     const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
     state.tiles.set("0,2", { x: 0, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET" } } as Tile);
     const tile = state.tiles.get("1,0")!;
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
     const notes = (): string[] => (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
-    expect(notes().slice(0, 2)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "⚠ If beaten back, you lose (0, 0) · a fort there prevents it"]);
-    expect(notes().at(-1)).toMatch(/May pause growth 1h in 1 of your towns$/);
-    expect(Array.from(document.querySelectorAll(".effort-confirm-warning")).map((el) => el.textContent)).toEqual([notes()[1]]);
+    const details = (): string => document.querySelector("[data-effort-details-lines]")?.textContent ?? "";
+    expect(notes()).toEqual(["⚠ If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    expect(document.querySelector<HTMLElement>("[data-effort-details-lines]")?.hidden).toBe(true);
+    expect(details()).toContain(`Spends ${floorOf(tile)} MP win or lose`);
+    expect(details()).toMatch(/May pause growth 1h in 1 of your towns$/);
+    expect(Array.from(document.querySelectorAll(".effort-confirm-warning")).map((el) => el.textContent)).toEqual([notes()[0]]);
     click('[data-effort-preset="double"]');
-    expect(notes()[0]).toBe(`Spends ${floorOf(tile) * 2} MP win or lose`);
+    expect(details()).toContain(`Spends ${floorOf(tile) * 2} MP win or lose`);
+  });
+
+  // Owner 2027-01-01: 19% against ground its taker would leave 19 seconds later, and not a word about waiting.
+  it("says when freshly captured ground falls without a fight", () => {
+    const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "FRONTIER", captureHoldUntil: Date.now() + 19_000 }]);
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(document.querySelector("[data-effort-fill]")?.textContent).toContain("Their troops leave in 19s. Wait, and it falls without a fight");
+  });
+
+  // Owner 2027-01-01: the bare sheet came up with no battle screen; only the tile panel's own button named its tile.
+  it("names the tile its sheet is for, however the attack was asked for", () => {
+    const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }, { x: 1, y: 1, ownershipState: "SETTLED" }]);
+    for (const scope of ["single", "region"] as const) {
+      launchAttacksWithEffort(state, { targetKeys: scope === "single" ? ["1,0"] : ["1,0", "1,1"], scope, selected: state.tiles.get("1,0") }, deps);
+      expect(takeAttackSheetTarget()).toBe("1,0");
+      expect(takeAttackSheetTarget()).toBeUndefined();
+    }
+    launchAttacksWithEffort(state, { targetKeys: ["1,0", "1,1"], scope: "bulk", selected: undefined }, deps);
+    expect(takeAttackSheetTarget()).toBeUndefined();
   });
 
   // Fast playtest runs 9 and 10: the sheet never named the marching flag it would drain, nor the launch land lost under it.

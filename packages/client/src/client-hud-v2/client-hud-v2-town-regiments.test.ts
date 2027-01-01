@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { buildPlaceHtml } from "./client-hud-v2-build-list.js";
+import { regimentBuildPlace, TRAIN_REGIMENT_ACTION } from "../client-regiments/client-regiments-build-action.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
@@ -33,11 +35,29 @@ describe("town Regiments card", () => {
   // Six-player playtest 2027-01-01: two players looked for their army in the town and found nothing.
   it("leads to the Regiments page from the top of a town where some wait", () => {
     push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 }]);
-    expect(townArmyLinkHtml(state(), town)).toBe("");
+    expect(townArmyLinkHtml(state(), town, NOW)).toContain("Training · ready in 1m 00s");
     push(["a", "b"].map((id) => ({ id, homeX: 10, homeY: 10, size: 100, status: "STATIONED" as const })));
     expect(townArmyLinkHtml(state(), town)).toContain('data-hud-v2-open="regiments"');
     expect(townArmyLinkHtml(state(), town)).toContain("2 regiments here");
     expect(townArmyLinkHtml({ me: "them" }, town)).toBe("");
+  });
+
+  // Owner 2027-01-01: "Nothing happens when I press train in town".
+  it("says beside the Train button that the order went, and what trains, full or not", () => {
+    vi.useFakeTimers({ now: NOW });
+    push([]);
+    const row = { id: TRAIN_REGIMENT_ACTION, label: "Regiment", targetKey: "10,10" };
+    const html = (disabled?: string): string => buildPlaceHtml({
+      buildings: [disabled ? { ...row, disabled: true, disabledReason: disabled } : row], selection: TRAIN_REGIMENT_ACTION, targetKey: "10,10", placeLabel: "Train in town"
+    });
+    expect(html()).toContain(">Train in town</button>");
+    regimentBuildPlace(() => true, TRAIN_REGIMENT_ACTION, "10,10");
+    expect(html()).toContain("✓ Ordered");
+    vi.setSystemTime(NOW + 5_000);
+    push([60_000, 120_000].map((ms, i) => ({ id: `t${i}`, homeX: 10, homeY: 10, size: 100, status: "TRAINING" as const, readyAt: NOW + 5_000 + ms })));
+    expect(html()).toContain("· 1 queued");
+    expect(html("Town is full · 2 of 2")).toMatch(/Training · ready in .* · 1 queued · Town is full · 2 of 2/);
+    vi.useRealTimers();
   });
 
   it("marks a regiment waiting behind another as Queued", () => {

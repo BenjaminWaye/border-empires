@@ -11,7 +11,7 @@ import { attackCommitForTarget } from "../client-attack-commit/client-attack-com
 import { attackOddsAtCommit } from "../client-attack-odds/client-attack-odds.js";
 import { hideEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import { battlePreviewHtml } from "../client-hud-v2/client-hud-v2-battle.js";
-import { sheetEfforts } from "../client-hud-v2/client-hud-v2-battle-runtime.js";
+import { sheetEfforts } from "../client-hud-v2/client-hud-v2-battle-sheet.js";
 import { tileFactsFor } from "../client-hud-v2/client-hud-v2-tile-facts.js";
 import { launchAttacksWithEffort, type AttackLaunchDeps } from "../client-launch-attack-effort/client-launch-attack-effort.js";
 import { orderPreview } from "../client-muster-orders/client-muster-order-preview.js";

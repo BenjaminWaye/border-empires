@@ -1,3 +1,4 @@
+import type { WatchedFight } from "./client-battle-banner/client-battle-course.js";
 import type { MusterReportsView } from "./client-muster-combat-reports/client-muster-combat-reports-ui.js";
 // Tile action menu view types -- split out of client-types.ts (which is
 // already over the repo's 500-line file-growth cap) so this cluster can grow
@@ -16,6 +17,8 @@ export type TileMenuProgressView = {
   remainingLabel: string;
   progress: number;
   note: string;
+  /** A fight under way, to draw as it goes (client-battle-course.ts). */
+  fight?: WatchedFight;
   cancelLabel?: string;
   cancelActionId?:
     | "cancel_structure_build"

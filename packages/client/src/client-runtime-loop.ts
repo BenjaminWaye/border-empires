@@ -37,7 +37,7 @@ import { drawCrystalTargetingLine2D } from "./client-crystal-targeting-2d-line.j
 import { drawTileOwnershipAndBreachBorder } from "./client-tile-borders/client-tile-borders.js";
 import { resolveMyReachCached } from "./client-reach-authoritative/client-reach-authoritative.js";
 import { drawReachBoundary2D, reachBoundaryFrame2D } from "./client-reach-expand-plan-2d/client-reach-expand-plan-2d.js";
-import { drawReachTileTreatments2D } from "./client-reach-incursion/client-reach-incursion-2d.js";
+import { drawReachTileTreatments2D } from "./client-reach-incursion/client-reach-tile-treatments-2d.js";
 import { createPersistentAlertsFrame } from "./client-persistent-alerts/client-persistent-alerts-frame.js"; import { showCaptureTimeoutAlert } from "./client-alerts/client-alerts.js"; import { drawMapGuideOverlays } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { drawTileFeatureOverlays2D } from "./client-map-2d-tile-feature-overlays.js";
 import { drawTownSupportPlot2D } from "./client-map-2d-town-support-tile-overlay.js";
@@ -389,7 +389,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       // Fixed-borders-via-reach overlay. Boundary renders over fogged tiles
       // too (a fixed claim, not fog-dependent) but stays hidden over unexplored.
       if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
-        if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
+        if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, reachTileDeps2D); // dormant frontier + rival reach line -- client-reach-tile-treatments-2d.ts
         drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D); // own border; over unowned land too while planning Expand To
       }
       drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);
@@ -599,7 +599,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
 
         // Fixed-borders-via-reach overlay -- see the main pass above.
         if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
-          if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
+          if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, reachTileDeps2D); // dormant frontier + rival reach line -- client-reach-tile-treatments-2d.ts
           drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D);
         }
         drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);

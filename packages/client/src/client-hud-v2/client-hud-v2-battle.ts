@@ -6,6 +6,7 @@
 import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { CrestCosmeticId, FrontierCombatSideBreakdown } from "@border-empires/shared";
 import { emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import { fightPanelHtml, type FightLook } from "../client-battle-banner/client-battle-course.js";
 import type { TileCombatBreakdown } from "../client-types.js";
 
 export type BattleSide = { id: string; name: string; color: string | undefined; crest?: CrestCosmeticId | undefined; role: string; sub: string };
@@ -19,6 +20,10 @@ export type BattleScope = { index: string; label: string; detail: string; active
 export type BattleFlagSpot = { index: string; label: string; detail: string; tone: string; hint: string; active: boolean };
 /** One choice of the sheet's "Then the flag" row: what a new muster flag does after the attack. */
 export type BattleFlagOrder = { index: string; label: string; hint: string; active: boolean };
+
+/** A part of the sheet folded behind one button. */
+export type BattleFold = { label: string; open: boolean } | undefined;
+export type BattleFolds = { details: BattleFold; flag: BattleFold };
 
 export type BattlePreviewInput = {
   title: string;
@@ -37,6 +42,7 @@ export type BattlePreviewInput = {
   scopes?: BattleScope[] | undefined;
   /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
   notes?: readonly string[] | undefined;
+  folds?: BattleFolds | undefined;
   /** The sheet holds Go; the last note says why. */
   held?: boolean | undefined;
   /** Why there are no odds; "Reading the odds…" when they are only on their way. */
@@ -50,6 +56,8 @@ export type BattleLiveInput = {
   them: BattleSide;
   breakdown: TileCombatBreakdown | undefined;
   winPct: number | undefined;
+  /** How the fight stands right now, when the server said how it goes. */
+  look?: FightLook | undefined;
   secondsLeft: number;
   totalSeconds: number;
 };
@@ -137,10 +145,14 @@ const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>
         <div class="v2b-efforts" role="radiogroup" aria-label="Which tiles to attack">${scopes.map((s) => `<button type="button" role="radio" aria-checked="${s.active}" class="v2b-effort${s.active ? " v2b-effort-on" : ""}" data-v2-battle-scope="${esc(s.index)}"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></button>`).join("")}</div></div>`
     : "";
 
+const foldHtml = (key: keyof BattleFolds, fold: BattleFold): string =>
+  fold ? `<button type="button" class="v2b-fold" data-v2-battle-fold="${key}" aria-expanded="${fold.open}">${esc(fold.label.replace(/\s*[▸▾]\s*$/, ""))} ${fold.open ? "▾" : "▸"}</button>` : "";
+
 export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   const pct = input.winPct ?? (input.breakdown ? Math.round(input.breakdown.winChance * 100) : undefined);
   const efforts = input.efforts.map((e) => `<button type="button" role="radio" aria-checked="${e.active}" class="v2b-effort${e.active ? " v2b-effort-on" : ""}" data-v2-battle-effort="${esc(e.key)}"><b>${esc(e.label)}</b><span>${esc(e.note || `${e.amount} MP`)}</span></button>`).join("");
   // Launch Attack's presets have no slider readout; the chosen preset's amount is the cost.
+  const flagFold = input.folds?.flag;
   const commit = input.commit ?? input.efforts.find((e) => e.active)?.amount;
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
     ${sideHtml(input.you, input.breakdown?.attacker, true, input.noOdds)}
@@ -151,10 +163,9 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>
         ${commit !== undefined && !input.notes?.length ? `<span class="v2b-cost">Cost <b>${commit} MP</b></span>` : ""}</div>
       </div>
-      ${notesHtml(input.notes)}
+      ${notesHtml(input.notes)}${foldHtml("details", input.folds?.details)}
       ${scopesHtml(input.scopes)}
-      ${flagSpotsHtml(input.flagSpots)}
-      ${flagOrdersHtml(input.flagOrders)}
+      ${foldHtml("flag", flagFold)}${flagFold?.open === false ? "" : `${flagSpotsHtml(input.flagSpots)}${flagOrdersHtml(input.flagOrders)}`}
       <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go${input.held ? " disabled" : ""}>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
     </div>`;
 };
@@ -168,6 +179,7 @@ export const battleLiveHtml = (input: BattleLiveInput): string => {
       <div class="v2b-panel-top">
         ${ring(pct, "#d06a5a", `<b>${input.secondsLeft}s</b><small>of ${input.totalSeconds}</small>`, `${input.secondsLeft} seconds until the battle resolves`)}
         <div class="v2b-panel-main"><span class="v2b-panel-title">Battle in progress</span>
+          ${input.look ? fightPanelHtml(input.look) : ""}
           <span class="v2b-facts">${input.winPct !== undefined ? `<span>Odds <b>${input.winPct}%</b></span>` : ""}</span></div>
       </div>
       <div class="v2b-panel-actions"><button type="button" class="v2s-btn" data-v2-close>Back to map</button><button type="button" class="v2s-btn v2s-btn-danger" data-v2-battle-abort>Cancel attack</button></div>

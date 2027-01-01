@@ -6,10 +6,15 @@
 import { trackedBattleProgressView } from "./client-tracked-battle-progress.js";
 import { EXPAND_MANPOWER_COST, rushBuyPriceGold } from "@border-empires/shared";
 import { battleOddsDetail, battleOddsView, defenderBattleOddsDetail, defenderBattleOddsView, liveBattleOdds, type LiveWinChance } from "./client-battle-odds.js";
+import { attackOddsReason, defenceOddsReason } from "./client-odds-reason.js";
+import { ownFightWatchedAt } from "../client-battle-banner/client-own-fight.js";
+import type { WatchedFight } from "../client-battle-banner/client-battle-course.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileMenuProgressView } from "../client-types.js";
 import { incomingAttackCombatStartAt } from "../client-incoming-frontier-claim/client-incoming-frontier-claim.js";
 import { frontierAttackIsUndefended } from "../client-capture-hold/client-capture-hold.js";
+
+const fightField = (fight: WatchedFight | undefined): { fight?: WatchedFight } => (fight ? { fight } : {});
 
 export const captureAttackProgressView = (
   state: ClientState,
@@ -32,15 +37,14 @@ export const captureAttackProgressView = (
       : liveBattleOdds(state, tile, liveWinChance);
     return {
       title: "Battle in progress",
-      detail: battle
-        ? battleOddsDetail(battle)
-        : "",
+      detail: battle ? attackOddsReason(snapshot?.breakdown, battle.attackerShare) || battleOddsDetail(battle) : "",
       remainingLabel: formatCountdownClock(remainingMs),
       progress,
       note: "",
       cancelLabel: "Cancel attack",
       cancelActionId: "cancel_capture" as const,
-      ...(battle ? { battle } : {})
+      ...(battle ? { battle } : {}),
+      ...fightField(ownFightWatchedAt(tile.x, tile.y, nowMs))
     };
   }
   return {
@@ -95,12 +99,13 @@ export const incomingAttackProgressView = (
       }
     : {
         title: marching ? "Attack incoming" : "Under attack",
-        detail: odds ? `${marchingDetail}${defenderBattleOddsDetail(odds)}` : `${marchingDetail}${name} is attacking this tile.`,
+        detail: odds ? `${marchingDetail}${defenceOddsReason(incoming.factors, incoming.winChance) || defenderBattleOddsDetail(odds)}` : `${marchingDetail}${name} is attacking this tile.`,
         remainingLabel: formatCountdownClock(remainingMs),
         progress,
         note: holdingGround
           ? "Your troops still hold it, so it fights back."
           : "",
-        ...(odds ? { battle: odds } : {})
+        ...(odds ? { battle: odds } : {}),
+        ...fightField(incoming.course ? { x: tile.x, y: tile.y, startsAt: incoming.transitEndsAt, endsAt: incoming.resolvesAt, course: incoming.course } : undefined)
       };
 };

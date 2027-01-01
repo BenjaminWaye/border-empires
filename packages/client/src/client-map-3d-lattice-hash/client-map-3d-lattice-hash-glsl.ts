@@ -1,6 +1,6 @@
 // Exact integer hash for value-noise lattice corners, shared by every 3D
 // shader that runs value noise over a lattice (the unexplored storm, roads,
-// the beach band, natural wonders, incursion breaches, marble, relics).
+// the beach band, natural wonders, marble, relics).
 //
 // Why integers: the usual fract(sin(dot(p, k)) * 43758.5) hash -- and the
 // fract(p * vec2(123.34, 456.21)) cascade -- amplify float rounding by orders

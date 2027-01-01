@@ -79,7 +79,8 @@ describe("the Attack sheet with regiments on", () => {
     expect(presets.every((text) => /MP$/.test(text ?? ""))).toBe(true);
     // No Light without regiments: it would commit less than the tile's own cost.
     expect(presets).toHaveLength(3);
-    expect(notes.some((line) => /from your pool/.test(line))).toBe(true);
+    expect(notes.join()).not.toMatch(/from your pool/);
+    expect(document.querySelector("[data-effort-details-lines]")?.textContent).toMatch(/from your pool/);
   });
 
   it("drops the pool line, since a flag never draws from the pool", () => {

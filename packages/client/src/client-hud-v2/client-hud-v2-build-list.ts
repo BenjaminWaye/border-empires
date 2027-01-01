@@ -1,3 +1,4 @@
+import { trainJustPressed, trainingNowText } from "../client-regiments/client-regiments-training-now.js";
 import { TRAIN_REGIMENT_ACTION } from "../client-regiments/client-regiments-build-action.js";
 import { PENNANT } from "../client-regiments/client-regiments-roster.js";
 import { autoImproveOptionHtml, isResourceImprovementAction, type AutoImproveOption } from "./client-resource-improvement-action.js";
@@ -122,11 +123,17 @@ export const buildListHtml = (input: BuildListInput): string => {
 };
 
 /** The Place button's brief confirmation after a press (see buildPlacedPresses); it stays pressable for the next one. */
-const PLACED_LABELS: Record<BuildPlacedOutcome, string> = { started: "✓ Placed", queued: "✓ Queued" };
+const PLACED_LABELS: Record<BuildPlacedOutcome | "trained", string> = { started: "✓ Placed", queued: "✓ Queued", trained: "✓ Ordered" };
 
 /** The picked building's Place button: a box of its own, or `docked` at the foot of the build panel (the town screen). */
 /** A regiment is trained, not placed; a screen with words of its own ("Train in town") keeps them. */
 const placeWord = (id: TileActionDef["id"], label: string): string => (id === TRAIN_REGIMENT_ACTION && label === "Place" ? "Train" : label);
+
+/** What trains at the home right now, above its Train button; with why no more can, once it is full. */
+const trainingHtml = (homeKey: string, full: string | undefined): string => {
+  const text = [trainingNowText(homeKey), full].filter(Boolean).join(" · ");
+  return trainingNowText(homeKey) ? `<span class="v2t-training-now">${esc(text)}</span>` : "";
+};
 
 export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "selection" | "targetKey" | "placeLabel"> & {
   docked?: boolean;
@@ -136,10 +143,14 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   /** The picked building can go on several of the town's plots: offer the plot pick with its slider (client-hud-v2-town-plot-pick.ts). */
   placeMany?: (actionId: TileActionDef["id"]) => boolean;
 }): string => {
-  const sel = input.buildings.find((b) => b.id === input.selection && !b.disabled);
-  if (!sel) return "";
+  const picked = input.buildings.find((b) => b.id === input.selection);
+  const homeKey = picked?.id === TRAIN_REGIMENT_ACTION ? picked.targetKey ?? input.targetKey : undefined;
+  const training = homeKey ? trainingHtml(homeKey, picked?.disabled ? picked.disabledReason : undefined) : "";
+  const sel = picked?.disabled ? undefined : picked;
+  if (!sel) return training && `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}">${training}</div>`;
+  const placed = homeKey && trainJustPressed(homeKey) ? "trained" : input.placed;
   const target = ` data-target-key="${esc(sel.targetKey ?? input.targetKey)}"${sel.originKey ? ` data-origin-key="${esc(sel.originKey)}"` : ""}`;
   const fill = input.placeMany?.(sel.id) ? `<button type="button" class="v2s-btn v2t-place-all" data-v2-place-many="${esc(sel.id)}">Place several…</button>` : "";
   const bulk = (input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "") + fill;
-  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : placeWord(sel.id, input.placeLabel))}</button>${bulk}</div>`;
+  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}">${training}<span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(placed ? PLACED_LABELS[placed] : placeWord(sel.id, input.placeLabel))}</button>${bulk}</div>`;
 };

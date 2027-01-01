@@ -4,10 +4,27 @@ import type { ClientState } from "../client-state/client-state.js";
 import { trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { noteFightStart } from "./client-battle-banner.js";
-import { battleCourseFrom } from "./client-battle-course.js";
+import { battleCourseFrom, type WatchedFight } from "./client-battle-course.js";
 import { battlePlace } from "./client-battle-place.js";
 
 const finite = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+/** The player's own fights under way, by target tile, for the tile panel and the battle screen. The oldest go first. */
+const WATCHED_KEPT = 64;
+const watched = new Map<string, WatchedFight>();
+
+/** The player's own fight at a tile while it lasts. */
+export const ownFightWatchedAt = (x: number, y: number, nowMs = Date.now()): WatchedFight | undefined => {
+  const fight = watched.get(`${x},${y}`);
+  return fight && nowMs < fight.endsAt ? fight : undefined;
+};
+
+const watch = (fight: WatchedFight): void => {
+  const key = `${fight.x},${fight.y}`;
+  watched.delete(key);
+  watched.set(key, fight);
+  if (watched.size > WATCHED_KEPT) watched.delete(watched.keys().next().value as string);
+};
 
 export const noteOwnFight = (state: Pick<ClientState, "tiles">, msg: Record<string, unknown>): void => {
   const target = msg.target as { x: number; y: number } | undefined;
@@ -16,11 +33,13 @@ export const noteOwnFight = (state: Pick<ClientState, "tiles">, msg: Record<stri
   const ground = state.tiles.get(`${target.x},${target.y}`);
   const result = msg.result as { winChance?: unknown; attackerWon?: unknown; battleCourse?: unknown } | undefined;
   const course = battleCourseFrom(result?.battleCourse);
+  const odds = finite(result?.winChance);
+  const won = typeof result?.attackerWon === "boolean" ? result.attackerWon : undefined;
+  const fight: WatchedFight = { x: target.x, y: target.y, odds, startsAt: finite(msg.transitEndsAt), endsAt, course, won };
+  // Certain odds without rounds are empty ground walked onto, not a fight.
+  if (course || (odds !== undefined && odds < 1)) watch(fight);
   if (!ground?.ownerId || (ground.ownershipState !== "SETTLED" && !course)) return;
-  noteFightStart({
-    x: target.x, y: target.y, place: battlePlace(ground), odds: finite(result?.winChance), startsAt: finite(msg.transitEndsAt), endsAt, course,
-    won: typeof result?.attackerWon === "boolean" ? result.attackerWon : undefined
-  });
+  noteFightStart({ ...fight, place: battlePlace(ground) });
 };
 
 /** A COMBAT_START: the fight goes on the banner, and its flag's report begins. */

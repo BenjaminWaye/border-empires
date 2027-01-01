@@ -44,7 +44,9 @@ import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
 import { plainTileRegimentLine, regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
-import { followRegionAttack } from "../client-region-attack/client-region-attack.js";
+import { attackOddsReason, waitOutHoldLine } from "../client-battle-progress/client-odds-reason.js";
+import { noteAttackSheetTarget } from "./client-attack-sheet-target.js";
+import { queueAndReport } from "./client-launch-attack-queue.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
 export type AttackLaunchScope = "single" | "bulk" | "region";
@@ -138,8 +140,9 @@ export const promptAttackEffortForTarget = (
     floor,
     cap: Math.max(floor, state.manpowerCap),
     // The same slider the March sheet has (Playtest Run 7, PR 5): presets alone
-    // stopped at Double (45%) while the flag sheet's slider reached 88%.
-    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
+    // stopped at Double (45%) while the flag sheet's slider reached 88%. Not with regiments on (owner 2027-01-01: too much).
+    mode: flagsFillFromRegimentsOnly() ? "presets" : "slider",
+    ...(inRegiments ? { presetNote: regimentAttackPresetNote } : {}),
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
     preset: options.preset ?? (inRegiments ? openingRegimentPreset(callAt) : undefined),
     // Regiments nothing can raise would leave the attack waiting for good.
@@ -152,23 +155,27 @@ export const promptAttackEffortForTarget = (
       return winChance ? `Win ${winChance}${siege}` : "";
     },
     // In regiments the sheet says one thing: how many go, or which are called and when they are here (owner 2026-12-27);
-    // then only what makes the attack pointless: no launch land left, or land that can't be garrisoned.
-    note: (commitManpower) => inRegiments
-      ? attackSheetNotes({ lead: leadOf(callFor(commitManpower), state, origin, tile, regimentAttackRatio(commitManpower, floor)), warnings: [lostLaunchLand()], facts: [rivalReachLandNote(state, [tile])] })
-      : attackSheetNotes({
-        lead: [attackSpendLine([commitManpower]), rivalReachLandNote(state, [tile])],
-        warnings: [
-          lostLaunchLand() || launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
-          marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]),
-          integrityAfterCaptureLine(state, [tile])
-        ],
-        facts: [
+    // then why it is likely lost and what makes it pointless. The rest waits behind Details (owner 2027-01-01).
+    note: (commitManpower) => attackSheetNotes({
+      lead: [waitOutHoldLine(tile), ...(inRegiments ? leadOf(callFor(commitManpower), state, origin, tile, regimentAttackRatio(commitManpower, floor)) : [])],
+      warnings: [
+        attackOddsReason(attackPreviewBreakdownForTarget(state, tile, deps), winChanceAt(commitManpower)),
+        lostLaunchLand() || (inRegiments ? "" : launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower))),
+        ...(inRegiments ? [] : [marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]), integrityAfterCaptureLine(state, [tile])])
+      ]
+    }),
+    details: (commitManpower) => attackSheetNotes({
+      lead: [
+        rivalReachLandNote(state, [tile]),
+        ...(inRegiments ? [] : [
+          attackSpendLine([commitManpower]),
           campRewardNote(state, [tile]),
           attackFlagFillNote(state, origin, tile, commitManpower),
           attackFlagHoldsNote(state, origin, tile, commitManpower),
           nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor)
-        ]
-      }),
+        ])
+      ]
+    }),
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
@@ -191,33 +198,6 @@ const enemyTargetKeys = (state: EffortState & AttackEnRouteState, targetKeys: st
     const t = state.tiles.get(k);
     return Boolean(t && t.terrain === "LAND" && t.ownerId && t.ownerId !== state.me && !deps.isTileOwnedByAlly(t) && !hasOwnAttackEnRoute(state, t.x, t.y));
   });
-
-const queueAndReport = (
-  state: ClientState,
-  enemyKeys: string[],
-  request: { scope: AttackLaunchScope; selected: Tile | undefined },
-  deps: AttackLaunchDeps,
-  effort: number
-): void => {
-  // Battles first: open land would wear down the regiments they need.
-  const isBattle = (key: string): boolean => { const tile = state.tiles.get(key); return tile !== undefined && regimentSizedAttackTarget(state.me, tile); };
-  const out = deps.queueSpecificTargets([...enemyKeys.filter(isBattle), ...enemyKeys.filter((key) => !isBattle(key))]);
-  if (out.queued > 0) {
-    deps.processActionQueue();
-    followRegionAttack(state, { targetKeys: enemyKeys, queuedKeys: out.queuedKeys, effort }, deps);
-    const where = request.scope === "region" ? " across the connected region" : "";
-    deps.pushFeed(`Queued ${out.queued} attacks${where}${out.skipped > 0 ? ` (${out.skipped} more once you reach them)` : ""}.`, "combat", "info");
-    return;
-  }
-  const failureMessage =
-    request.scope !== "bulk" && request.selected
-      ? deps.attackQueueFailureReason(request.selected)
-      : request.scope === "region"
-        ? "Cannot attack this connected region right now."
-        : "Cannot launch attack for one or more selected tiles.";
-  deps.showCaptureAlert(request.scope === "region" ? "Connected region attack failed" : "Attack failed", failureMessage, "warn");
-  deps.pushFeed(failureMessage, "combat", "error");
-};
 
 /**
  * Multi-target sheet: presets only, each eligible target gets its own floor
@@ -281,25 +261,27 @@ const promptBulkEffort = (
     confirmLabel: "Attack",
     describe: (_commit, preset) => weakestOddsText(weakestAt(preset ?? "normal")),
     note: (_commit, preset) => {
+      const at = preset ?? "normal";
+      const spends = spendsFor(at);
       if (focus && flagsFillFromRegimentsOnly()) {
-        const at = preset ?? "normal";
-        const commits = spendsFor(at);
-        return attackSheetNotes({ lead: [regionRegimentsLine(state, fillOrigin, targets.map((tile, i) => ({ tile, commit: commits[i]! })))], warnings: [lostLaunchLand()], facts: [reachLine] });
+        return attackSheetNotes({ lead: [regionRegimentsLine(state, fillOrigin, targets.map((tile, i) => ({ tile, commit: spends[i]! })))], warnings: [lostLaunchLand()] });
       }
-      const weakest = weakestAt(preset ?? "normal").weakest;
+      const weakest = weakestAt(at).weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
-      const spends = spendsFor(preset ?? "normal");
       return attackSheetNotes({
-        lead: [attackSpendLine(spends), reachLine],
         warnings: [
           lostLaunchLand() || launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance),
           attackShortfallLine(state, spends),
           focus ? marchingFlagDrainNote(state, strikesFor(targets, spends, focus.deps)) : ""
-        ],
-        facts: [...fillNotes(preset ?? "normal"), campRewardNote(state, targets), growthLine]
+        ]
       });
     },
+    details: (_commit, preset) => attackSheetNotes({
+      lead: focus && flagsFillFromRegimentsOnly()
+        ? [reachLine]
+        : [attackSpendLine(spendsFor(preset ?? "normal")), reachLine, ...fillNotes(preset ?? "normal"), campRewardNote(state, targets), growthLine]
+    }),
     onConfirm: (_commit, preset) => {
       sheetTargetKey = undefined;
       placement?.apply();
@@ -339,6 +321,7 @@ const launchWithEffort = (
   deps: AttackLaunchDeps,
   preset?: MusterCommitPreset
 ): void => {
+  if (request.scope !== "bulk" && request.selected) noteAttackSheetTarget(deps.keyFor(request.selected.x, request.selected.y));
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
   // Asked last, with the odds seen: asked first, it had to be answered blind (playtest 2026-12-31, pt-grandparent).
@@ -414,6 +397,7 @@ const promptPlainAttackConfirm = (
   const growthLine = nearbyWarGrowthLine(state, fightPoints(targets, deps), deps.keyFor);
   const reachLine = rivalReachLandNote(state, targets);
   const lostLaunchLand = launchLandWatch(targets, deps.pickOriginForTarget);
+  const spends = (): number[] => targets.map((tile) => attackEffortFloorForTarget(tile, state));
   if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
@@ -429,27 +413,31 @@ const promptPlainAttackConfirm = (
       if (flagsFillFromRegimentsOnly()) {
         const costs = targets.map((tile) => ({ tile, commit: attackEffortFloorForTarget(tile, state) }));
         const line = only ? plainTileRegimentLine(state, origin, costs[0]!) : regionRegimentsLine(state, origin, costs);
-        return attackSheetNotes({ lead: [line], warnings: [lostLaunchLand()], facts: [reachLine] });
+        return attackSheetNotes({ lead: [line], warnings: [only ? attackOddsReason(attackPreviewBreakdownForTarget(state, only, deps), odds().weakest?.winChance) : "", lostLaunchLand()] });
       }
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
-      const spends = targets.map((tile) => attackEffortFloorForTarget(tile, state));
       return attackSheetNotes({
-        lead: [attackSpendLine(spends), reachLine],
         warnings: [
           lostLaunchLand(),
-          targets.length > 1 ? attackShortfallLine(state, spends) : "",
+          targets.length > 1 ? attackShortfallLine(state, spends()) : "",
           launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
-          marchingFlagDrainNote(state, strikesFor(targets, spends, deps))
-        ],
-        facts: [
-          campRewardNote(state, targets),
-          first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
-          first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
-          growthLine
+          marchingFlagDrainNote(state, strikesFor(targets, spends(), deps))
         ]
       });
     },
+    details: () => attackSheetNotes({
+      lead: flagsFillFromRegimentsOnly()
+        ? [reachLine]
+        : [
+            attackSpendLine(spends()),
+            reachLine,
+            campRewardNote(state, targets),
+            first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+            first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+            growthLine
+          ]
+    }),
     onConfirm: () => {
       sheetTargetKey = undefined;
       placement?.apply();
@@ -483,8 +471,8 @@ const scopeSwitch = (
   const regionKeys = enemyTargetKeys(state, deps.regionKeysFor(focus), deps);
   if (regionKeys.length < 2 || !regionKeys.includes(focusKey)) return undefined;
   const choices: Array<{ scope: AttackLaunchScope; keys: string[]; label: string; detail: string }> = [
-    { scope: "single", keys: [focusKey], label: "This tile", detail: `(${focus.x}, ${focus.y})` },
-    { scope: "region", keys: regionKeys, label: `All ${regionKeys.length} connected`, detail: `${regionKeys.length} tiles` }
+    { scope: "single", keys: [focusKey], label: "This tile", detail: "" },
+    { scope: "region", keys: regionKeys, label: `All ${regionKeys.length} connected`, detail: "" }
   ];
   return {
     choices,

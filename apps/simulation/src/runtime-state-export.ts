@@ -46,7 +46,7 @@ export type { RuntimePlayerDebugSnapshot } from "./runtime-player-debug-snapshot
 // once per export so every tile agrees on the same border, and it feeds
 // reachOwnerId below: reveal-map / season-end / spectator snapshots are built
 // from this full-world export, and clients need reachOwnerId for rival reach
-// borders and incursion hatching.
+// borders.
 type RuntimeExportInput = { supplyStateForPlayer?: (id: string) => import("@border-empires/shared").ResourceSupplyPlayerState } & Omit<SnapshotExportInput, "recordedEventsByCommandId"> & {
   terrainEpoch: number;
   tileDeltaStringifyCache: TileDeltaStringifyCache;

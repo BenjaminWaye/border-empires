@@ -10,12 +10,16 @@
 // only opens for garrisoned targets and fights that can be lost, such as an
 // Insurgent camp (plain confirm, no effort choice).
 
+import { fightLookAt, type FightLook } from "../client-battle-banner/client-battle-course.js";
+import { ownFightWatchedAt } from "../client-battle-banner/client-own-fight.js";
+import { takeAttackSheetTarget } from "../client-launch-attack-effort/client-attack-sheet-target.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { latestOwnFight, ownFightAt } from "../client-detached-attacks/client-detached-attacks.js";
 import type { ClientState } from "../client-state/client-state.js";
-import type { CaptureCombatSnapshot, Tile, TileActionDef, TileCombatBreakdown, TileMenuView } from "../client-types.js";
-import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, sheetNotes, type BattleEffort, type BattleFlagOrder, type BattleFlagSpot, type BattleScope, type BattleSide } from "./client-hud-v2-battle.js";
+import type { CaptureCombatSnapshot, Tile, TileCombatBreakdown, TileMenuView } from "../client-types.js";
+import { battleLiveHtml, battlePreviewHtml, battleResultHtml, parseWinPct, sheetNotes, type BattleEffort, type BattleSide } from "./client-hud-v2-battle.js";
+import { SHEET, sheetEfforts, sheetFlagOrders, sheetFlagSpots, sheetFolds, sheetScopes } from "./client-hud-v2-battle-sheet.js";
 import { BATTLE_ZOOM, closeUpOn, endCloseUp } from "./client-hud-v2-camera.js";
 import { clearScreen, focusCamera, screen, setScreen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { captureIsBattle } from "./client-hud-v2-tracker.js";
@@ -107,6 +111,11 @@ export const liveBattleBreakdown = (snapshot: CaptureCombatSnapshot | undefined,
   return inRegiments ? locked : breakdownMatchingOdds(locked);
 };
 
+const watchedLook = ({ x, y }: { x: number; y: number }, nowMs: number): FightLook | undefined => {
+  const fight = ownFightWatchedAt(x, y, nowMs);
+  return fight && fightLookAt(fight, nowMs);
+};
+
 const isPreset = (key: string): key is MusterCommitPreset => Object.prototype.hasOwnProperty.call(MUSTER_COMMIT_PRESET_MULTIPLIERS, key);
 
 /**
@@ -133,12 +142,9 @@ export const battleRowPlan = (screenId: string | null, shownTileKey: string | un
 
 export const shownBattleTileKey = (): string | undefined => battle?.tileKey;
 
-const ATTACK_CONTEXT_TTL_MS = 4_000;
 /** How long after the capture clears to wait for its result before closing quietly. */
 const SETTLE_TIMEOUT_MS = 4_000;
-const SHEET = ".effort-confirm-overlay";
 
-let attack: { tileKey: string; view: TileMenuView; at: number } | undefined;
 let battle: Battle | undefined;
 let battleDeps: HudV2Deps | undefined;
 /** Set when the sheet was confirmed (its Go button or Enter), so closing it means "launched", not "backed out". */
@@ -149,13 +155,8 @@ const stripCoords = (title: string): string => title.replace(/\s*\(-?\d+,\s*-?\d
 
 const BATTLE_SKELETON = `<div class="v2b-vignette" aria-hidden="true"></div><div class="v2b-stage" id="v2b-stage"></div>`;
 
-export const battleOnBarAction = (actionId: TileActionDef["id"], view: TileMenuView, tileKey: string): void => {
-  if (actionId === "launch_attack") attack = { tileKey, view, at: Date.now() };
-};
-
 /** The attack preview arrives after the first render; keep the latest odds for the open battle. */
 export const battleOnMenuView = (view: TileMenuView, tileKey: string): void => {
-  if (attack?.tileKey === tileKey) attack.view = view;
   if (battle?.tileKey === tileKey && view.combatBreakdown) battle.breakdown = view.combatBreakdown;
 };
 
@@ -213,21 +214,21 @@ const onSheetOpened = (deps: HudV2Deps): void => {
     return;
   }
   sheetSwap = false;
-  if (!attack || Date.now() - attack.at > ATTACK_CONTEXT_TTL_MS) return;
-  if (screen.id !== null && screen.id !== "battle") return;
-  const tile: Tile | undefined = deps.state.tiles.get(attack.tileKey);
+  const tileKey = takeAttackSheetTarget();
+  if (!tileKey || (screen.id !== null && screen.id !== "battle")) return;
+  const tile: Tile | undefined = deps.state.tiles.get(tileKey);
   if (!tile?.ownerId) return;
+  const view = deps.actionFlow.tileMenuViewForTile(tile);
   battle = {
     mode: "preview",
-    tileKey: attack.tileKey,
+    tileKey,
     coords: { x: tile.x, y: tile.y },
-    title: stripCoords(attack.view.title),
+    title: stripCoords(view.title),
     defenderId: tile.ownerId,
-    breakdown: attack.view.combatBreakdown,
+    breakdown: view.combatBreakdown,
     since: Date.now(),
     winPct: undefined
   };
-  attack = undefined;
   confirmed = false;
   closeUpOn(deps, tile.x, tile.y, BATTLE_ZOOM);
   setScreen("battle", BATTLE_SKELETON);
@@ -261,45 +262,6 @@ export const installBattleWatch = (deps: HudV2Deps): void => {
     }
   }).observe(document.body, { childList: true });
 };
-
-/** The sheet's effort buttons, with the line under each. */
-export const sheetEfforts = (root: ParentNode = document): BattleEffort[] =>
-  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-effort-preset]`)).map((btn) => ({
-    key: btn.dataset.effortPreset ?? "",
-    label: btn.querySelector("span")?.textContent ?? btn.dataset.effortPreset ?? "",
-    amount: Number(btn.dataset.effortAmount ?? 0),
-    note: btn.querySelector("small")?.textContent ?? "",
-    active: btn.classList.contains("is-active")
-  }));
-
-/** The sheet's This tile / All N connected switch (only there when the target has a connected region). */
-export const sheetScopes = (root: ParentNode = document): BattleScope[] =>
-  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-target-scope]`)).map((btn) => ({
-    index: btn.dataset.targetScope ?? "",
-    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
-    detail: btn.querySelector("small")?.textContent ?? "",
-    active: btn.classList.contains("is-active")
-  }));
-
-/** The sheet's Flag distance switch (only there when the attack raises a new flag). */
-export const sheetFlagSpots = (root: ParentNode = document): BattleFlagSpot[] =>
-  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-flag-spot]`)).map((btn) => ({
-    index: btn.dataset.flagSpot ?? "",
-    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
-    detail: btn.querySelector("small")?.textContent ?? "",
-    tone: btn.dataset.tone ?? "",
-    hint: btn.title,
-    active: btn.classList.contains("is-active")
-  }));
-
-/** The sheet's "Then the flag" row (only there when the attack raises a new flag). */
-export const sheetFlagOrders = (root: ParentNode = document): BattleFlagOrder[] =>
-  Array.from(root.querySelectorAll<HTMLButtonElement>(`${SHEET} [data-flag-order]`)).map((btn) => ({
-    index: btn.dataset.flagOrder ?? "",
-    label: btn.querySelector(".effort-seg-name")?.textContent?.trim() ?? "",
-    hint: btn.title,
-    active: btn.classList.contains("is-active")
-  }));
 
 // The fight on the battle screen's tile: the attack in the dispatch slot, or
 // one that already left it once the server locked it (several attacks can
@@ -355,8 +317,8 @@ export const renderBattle = (deps: HudV2Deps): void => {
     const breakdown = inRegiments ? b.breakdown : breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
     // Why the sheet holds Go (regiments nothing can raise) reads here too, with Confirm held.
     const held = document.querySelector<HTMLButtonElement>(`${SHEET} [data-effort-go]`)?.disabled === true;
-    const notes = sheetNotes([`${SHEET} [data-effort-fill]`, `${SHEET} [data-effort-gate]:not([hidden])`].map((selector) => document.querySelector(selector)?.textContent).filter(Boolean).join("\n"));
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held, noOdds: noOddsReason(deps.state, b.tileKey) }));
+    const notes = sheetNotes([`${SHEET} [data-effort-fill]`, `${SHEET} [data-effort-details-lines]:not([hidden])`, `${SHEET} [data-effort-gate]:not([hidden])`].map((selector) => document.querySelector(selector)?.textContent).filter(Boolean).join("\n"));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, folds: sheetFolds(), held, noOdds: noOddsReason(deps.state, b.tileKey) }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {
@@ -372,7 +334,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     const c = fightFor(deps, b);
     const total = c ? Math.max(1, Math.round((c.resolvesAt - c.startAt) / 1000)) : 1;
     const left = c ? Math.max(0, Math.ceil((c.resolvesAt - now) / 1000)) : 0;
-    writeHtml("v2b-stage", battleLiveHtml({ ...base, winPct: b.winPct, secondsLeft: left, totalSeconds: total }));
+    writeHtml("v2b-stage", battleLiveHtml({ ...base, look: watchedLook(b.coords, now), winPct: b.winPct, secondsLeft: left, totalSeconds: total }));
     return;
   }
   writeHtml("v2b-stage", battleResultHtml({ ...base, won: b.won ?? false, headline: b.headline ?? "", detail: b.detail ?? "", manpowerLoss: b.manpowerLoss }));
@@ -447,6 +409,14 @@ export const battleClick = (deps: HudV2Deps, target: Element): boolean => {
     return true;
   }
   if (scope) return true;
+  const fold = target.closest<HTMLElement>("[data-v2-battle-fold]")?.dataset.v2BattleFold;
+  if (fold) {
+    const flag = document.querySelector<HTMLDetailsElement>(`${SHEET} [data-effort-flag-fold]`);
+    if (fold === "details") clickSheet("[data-effort-details]");
+    else if (flag) flag.open = !flag.open;
+    renderBattle(deps);
+    return true;
+  }
   const spot = target.closest<HTMLElement>("[data-v2-battle-flag-spot]");
   if (spot) {
     clickSheet(`[data-flag-spot="${spot.dataset.v2BattleFlagSpot ?? ""}"]`);
