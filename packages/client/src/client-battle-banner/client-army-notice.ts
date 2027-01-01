@@ -40,7 +40,7 @@ const lossNotice = (): ArmyNotice | undefined => {
   return {
     x: last.x, y: last.y, title: losses.length > 1 ? `${losses.length} armies destroyed` : "Army destroyed",
     line: `${count(total)} ${last.cutOff ? "cut off" : "lost"}${last.by ? ` ${last.cutOff ? "by" : "to"} ${last.by}` : ""}`,
-    detail: `At (${last.x}, ${last.y}) · tap to see where`, tone: "lost"
+    detail: last.cutOff ? `At (${last.x}, ${last.y}) · tap to see where` : `They struck it at (${last.x}, ${last.y}) · a bigger army holds better`, tone: "lost"
   };
 };
 

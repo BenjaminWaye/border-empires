@@ -36,6 +36,13 @@ const recordingCtx = () => {
 };
 
 describe("drawPlanetaryDefenseOverlay (2D fallback)", () => {
+  it("keeps the outpost of a camp out of sight, without its soldiers", () => {
+    const { ctx, helmets, fills } = recordingCtx();
+    drawPlanetaryDefenseOverlay(ctx, { ...camp, fogged: true } as Tile, 0, 0, 64, 3, 4, 1_000);
+    expect(fills.length).toBeGreaterThan(0);
+    expect(helmets).toEqual([]);
+  });
+
   it("draws two dark-grey-armored soldiers on a camp tile", () => {
     const { ctx, helmets, fills } = recordingCtx();
     drawPlanetaryDefenseOverlay(ctx, camp, 0, 0, 64, 3, 4, 1000);

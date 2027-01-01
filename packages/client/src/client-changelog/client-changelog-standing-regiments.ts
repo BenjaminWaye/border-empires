@@ -201,6 +201,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army that stands waiting for more regiments tells you",
     "Expand To says how many regiments its hardest fight needs, and whether you can raise them",
     "The march card is shorter: what decides the order comes first, the rest is under Details, and it says when a fight pauses a town's growth",
+    "An army holds the tile it stands on with its full strength against Insurgents: two full regiments were as easy to overrun as one",
+    "Losing an army shows \"Army destroyed\" alone, no longer under a gold card with the tiles it had won",
+    "Tap the regiment count on a town's label to open the Regiments page",
     "On the staging server only, to try it out"
   ]
 };

@@ -7,6 +7,7 @@ let threeActive = false;
 vi.mock("../client-renderer-mode.js", () => ({ isTrue3DRendererActive: () => threeActive }));
 const showCaptureCard = vi.hoisted(() => vi.fn());
 vi.mock("../client-town-capture/client-town-capture.js", () => ({ showTownCaptureOverlay: showCaptureCard }));
+import { installPanelLinks } from "../client-hud-v2/client-hud-v2-panel-links.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 const { createTownNameplates, markerLabelBox, placeNameplates } = await import("./client-town-nameplates.js");
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -43,6 +44,14 @@ describe("createTownNameplates (2D path)", () => {
       expect(counts).toEqual([["1,0", "2"], ["5,0", undefined]]);
     }
     threeActive = false;
+    // A tap on the count opens the Regiments page, and never reaches the tile under it.
+    const opened: string[] = [];
+    installPanelLinks(document, (target) => opened.push(target));
+    const underneath = vi.fn();
+    host.addEventListener("click", underneath);
+    host.querySelector<HTMLElement>(".town-plate-regiments")!.click();
+    expect(opened).toEqual(["regiments"]);
+    expect(underneath).not.toHaveBeenCalled();
     resetClientRegiments();
     plates.render([at(townTile(1), 100, 200)], { size: 40, project });
     expect(host.querySelector(".town-plate-regiments")).toBeNull();

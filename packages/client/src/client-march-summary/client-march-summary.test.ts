@@ -108,6 +108,16 @@ describe("a march's result", () => {
     expect(state.captureAlert).toMatchObject({ title: "Lost your flag at (4, 5)", detail: "Its march on (7, 5) is over.", tone: "warn" });
   });
 
+  // Six-player playtest 2027-01-01 (pt-grandparent): "+4 tiles, +4 score" in gold covered "Army destroyed".
+  it("leaves an army lost with its flag to the army's own notice, and keeps the feed line", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile({ ...marching, regiments: [{ id: "a", strength: 100 }] } as never));
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "enemy", ownershipState: "FRONTIER", musterJson: "" }] }, batchDeps(state));
+    expect(state.captureAlert).toBeUndefined();
+    expect(state.feed[0]).toMatchObject({ title: "Lost your flag at (4, 5)" });
+  });
+
   it("reports the flag lost when the capture's update leaves the flag field out", () => {
     const state = createInitialState();
     state.me = "p1";

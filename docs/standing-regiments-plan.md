@@ -692,6 +692,11 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   regiments are destroyed. Built 2026-12-27 (the owner left the choice to us):
   the captor gains only the manpower that was in no regiment, so losing an
   army doesn't also pay for the enemy's next one.
+- **Struck by Insurgents:** their attack is one roll without a commitment, so
+  an army's whole strength divides its odds on the tile it stands on (1 +
+  strength ÷ the tile's attack floor): about 12% against one full regiment on
+  open ground, 7% against two. Built 2027-01-01: it was 50% whatever stood
+  there, and two regiments fell a tile short of a camp before they had struck.
 - **Cut off:** land an army stands on counts as supplied for as long as it
   stands there, so the army and the frontier joined to it stay when the trail
   home is cut, and the march goes on. Built 2027-01-01: Insurgents took one

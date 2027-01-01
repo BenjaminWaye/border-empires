@@ -29,6 +29,8 @@ export type MarchingFlag = {
   reachedAt: number | undefined;
   /** Who held the flag's tile: a flag may stand on an ally's land, so a change of hands, not "not mine", loses it. */
   tileOwnerBefore: string | undefined;
+  /** An army lost with its flag has its own notice (client-army-notice.ts), so no card covers it. */
+  army?: boolean;
 };
 
 /** The player's flags marching on any of `tileKeys`, read before a tile update is applied. */
@@ -40,7 +42,7 @@ export const marchingFlagsAmong = (state: TallyState, tileKeys: Iterable<string>
     if (!tile || muster?.ownerId !== state.me || muster.mode !== "MARCH") continue;
     marching.set(key, {
       x: tile.x, y: tile.y, targetX: muster.targetX, targetY: muster.targetY,
-      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at, tileOwnerBefore: tile.ownerId
+      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at, tileOwnerBefore: tile.ownerId, ...(muster.regiments?.length ? { army: true } : {})
     });
   }
   return marching;
@@ -178,7 +180,7 @@ export const announceEndedMarches = (
       const finish = (): void => {
         const at = Date.now();
         const late = reportMarch(state, flag, heldTally, heldTally.flagLost ? "flagLost" : end, at);
-        if (late?.tone === "warn") showOneMarchCard(state, [late], at);
+        if (late?.tone === "warn" && !(flag.army && heldTally.flagLost)) showOneMarchCard(state, [late], at);
         // Once the message being handled is fully applied, so the redraw never shows half of it.
         if (afterHeld) queueMicrotask(afterHeld);
       };
@@ -186,7 +188,8 @@ export const announceEndedMarches = (
       continue;
     }
     const summary = reportMarch(state, flag, tally, end, nowMs);
-    if (summary?.tone === "warn") bad.push(summary);
+    // "Lost your flag · +4 tiles · +4 score" in gold read as good news over a lost army (playtest 2027-01-01, pt-grandparent).
+    if (summary?.tone === "warn" && !(flag.army && end === "flagLost")) bad.push(summary);
   }
   showOneMarchCard(state, bad, nowMs);
 };

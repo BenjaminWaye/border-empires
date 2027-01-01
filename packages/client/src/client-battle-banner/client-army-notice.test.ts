@@ -28,7 +28,7 @@ describe("an army that was destroyed", () => {
     syncBattleBanner(document, false, 2_000);
     expect(shown()).toBeUndefined();
     syncBattleBanner(document, true, 60 * 60_000);
-    expect(shown()).toBe("Army destroyed3 regiments lost to InsurgentsAt (107, 144) · tap to see where");
+    expect(shown()).toBe("Army destroyed3 regiments lost to InsurgentsThey struck it at (107, 144) · a bigger army holds better");
     expect(document.querySelector<HTMLElement>("#battle-banner button")?.dataset.hudV2FocusX).toBe("107");
     const now = 2 * 60 * 60_000;
     noteBattleEnd({ x: 5, y: 6, end: "won", place: "Insurgent camp", loss: 1, coin: 0 }, now);

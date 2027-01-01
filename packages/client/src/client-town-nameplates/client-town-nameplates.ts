@@ -10,6 +10,7 @@ import { foodFixLabel, requestFoodFix } from "../client-food-fix/client-food-fix
 import { forgetUnreadTownCapture, hasUnreadTownCapture, openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
 import { regimentsAtHomeByTile } from "../client-regiments/client-regiments-at-home.js";
+import { openHudTarget } from "../client-hud-v2/client-hud-v2-panel-links.js";
 import { PENNANT } from "../client-regiments/client-regiments-roster.js";
 import "./client-town-nameplates.css";
 
@@ -140,7 +141,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const population = plate.population === undefined
     ? ""
     : `<span class="town-plate-pop"${plate.growth ? ` data-growth="${plate.growth}"` : ""}>${formatPlatePopulation(plate.population)}${growth}</span>`;
-  const regiments = plate.regiments ? `<span class="town-plate-regiments">${PENNANT}${plate.regiments}</span>` : "";
+  const regiments = plate.regiments ? `<button type="button" class="town-plate-regiments" tabindex="-1" data-town-plate-regiments aria-label="Regiments">${PENNANT}${plate.regiments}</button>` : "";
   const fix = unfedFix(plate);
   const tag = mark === "tag" ? `<button type="button" class="town-plate-tag town-plate-capture-tag" ${captureAttrs}>${UNGARRISONED_TAG} ›</button>`
     : plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
@@ -174,10 +175,14 @@ export function createTownNameplates(
   const onFix = (event: Event): void => {
     if (!(event.target instanceof Element)) return;
     const capture = event.target.closest("[data-town-plate-capture]");
-    if (!capture && !event.target.closest("[data-town-plate-fix]")) return;
+    // Two regiments ready and "no idea what to do with them": the count opens the Regiments page, with what is in
+    // range (six-player playtest 2027-01-01, pt-warlord).
+    const regiments = event.target.closest("[data-town-plate-regiments]");
+    if (!capture && !regiments && !event.target.closest("[data-town-plate-fix]")) return;
     if (!event.type.startsWith("touch")) event.preventDefault();
     event.stopPropagation();
     if (event.type !== "click") return;
+    if (regiments) { openHudTarget("regiments"); return; }
     if (!capture) { requestFoodFix(); return; }
     const key = capture.closest<HTMLElement>("[data-town-plate-key]")?.dataset.townPlateKey;
     // Already opened elsewhere (the Towns list): leave the plate as is; the next render drops the button.

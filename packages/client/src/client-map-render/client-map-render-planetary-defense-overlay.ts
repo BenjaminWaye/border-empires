@@ -110,6 +110,15 @@ export const drawPlanetaryDefenseOverlay = (
   }
   if (size < 10) return;
   const kind = planetaryDefenseCampKind(tile);
+  // A camp seen earlier keeps its outpost, as on the 3D map; nobody knows where its soldiers are. It was "just a
+  // slightly paler grey square" once the drone had gone (six-player playtest 2027-01-01, pt-oldphone).
+  if (tile.fogged) {
+    ctx.save();
+    ctx.globalAlpha = 0.65;
+    drawPlanetaryDefenseCamp2D(ctx, kind, px, py, size);
+    ctx.restore();
+    return;
+  }
   drawPlanetaryDefenseCamp2D(ctx, kind, px, py, size);
   const area = patrolAreaForCamp(kind);
   const h = Math.max(5, size * 0.34);

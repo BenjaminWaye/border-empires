@@ -21,6 +21,7 @@ import { targetFortPerimeterVariantFor, targetHasActiveFortFor, targetTownBesieg
 import { dockAttackMultiplierForOrigin } from "../runtime-natural-wonders.js";
 import { activeRelicTiles, fieldGeneratorForTarget } from "../runtime-relics.js";
 import { findShieldForDefender, shieldMatchAmount } from "../runtime-shield-flags.js";
+import { regimentStandMultiplier } from "../regiments/regiment-stand.js";
 import { regimentTacticsModifiers } from "../regiments/regiment-tactics-runtime.js";
 import { multiplicativeEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import {
@@ -179,7 +180,7 @@ export const attackCombatFor = (
   return {
     target,
     modifiers,
-    oddsScale: commitMultiplier / shieldMultiplier,
+    oddsScale: commitMultiplier / shieldMultiplier / regimentStandMultiplier(attack.playerId, previousTarget, base),
     base,
     commitEligible: isCommitEligible,
     targetHasActiveFort,

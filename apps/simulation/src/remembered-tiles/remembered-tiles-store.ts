@@ -79,9 +79,12 @@ const hasStructure = (tile: Partial<DomainTileState>): boolean => {
 /** True when the fog would draw something on this tile beyond bare ground. */
 export const hasRememberableContent = (tile: Partial<DomainTileState>): boolean => Boolean(tile.resource) || hasStructure(tile);
 
-/** Another House's land, garrisoned or claimed: its border is drawn on. Insurgents have no border to keep. */
+/**
+ * Another House's land, garrisoned or claimed: its border is drawn on. Of the Insurgents' land only a camp (garrisoned):
+ * a scouted one was "last seen unclaimed" after a reload, with a regiment trained for it (playtest 2027-01-01, pt-oldphone).
+ */
 const isRivalTerritory = (tile: Partial<DomainTileState>, viewerId: string): boolean =>
-  Boolean(tile.ownershipState && tile.ownerId) && tile.ownerId !== viewerId && !isBarbarianOwner(tile.ownerId!);
+  Boolean(tile.ownershipState && tile.ownerId) && tile.ownerId !== viewerId && (!isBarbarianOwner(tile.ownerId!) || tile.ownershipState === "SETTLED");
 
 const isRememberable = (tile: Partial<DomainTileState>, viewerId: string): boolean => hasRememberableContent(tile) || isRivalTerritory(tile, viewerId);
 

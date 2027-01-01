@@ -370,7 +370,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         deps.drawStartingExpansionArrow(px, py, size, startingArrow.dx, startingArrow.dy);
       }
 
-      if (!isTrue3DRendererActive() && t && vis === "visible" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
+      if (!isTrue3DRendererActive() && t && vis !== "unexplored" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
 
       drawTileOwnershipAndBreachBorder(t, vis, px, py, size, {
         ctx: deps.ctx,
@@ -581,7 +581,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           deps.drawStartingExpansionArrow(px, py, size, startingArrow.dx, startingArrow.dy);
         }
 
-        if (!isTrue3DRendererActive() && t && vis === "visible" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
+        if (!isTrue3DRendererActive() && t && vis !== "unexplored" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
 
         drawTileOwnershipAndBreachBorder(t, vis, px, py, size, {
           ctx: deps.ctx,
