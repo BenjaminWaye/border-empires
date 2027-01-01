@@ -20,7 +20,7 @@ import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
-import { aboutTimeText, marchArrivalMs, marchLaunchTile } from "./client-march-arrival/client-march-arrival.js";
+import { UNEXPLORED_ON_THE_WAY, aboutTimeText, marchArrivalMs, marchCrossesUnexplored, marchLaunchTile } from "./client-march-arrival/client-march-arrival.js";
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchStrikeNote, marchTravel, type MarchStep } from "./client-march-attack-actions/client-march-time.js";
@@ -143,6 +143,7 @@ export const showArrowGestureConfirmSheet = (
   };
   // The walk itself, after the wait for a flag that stands empty (playtest 2026-12-29: "at the flag" read as the fight).
   const walkMs = marchArrivalMs({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const unexplored = inRegiments && marchCrossesUnexplored(state, origin, target) ? ` · ${UNEXPLORED_ON_THE_WAY}` : "";
   const reachLineFor = (plan: RegimentCallPlan | undefined): string => {
     if (walkMs === undefined) return "";
     // Seen in play 2026-12-29: "in ~2 min" with 13 manpower for 260 of land. The march stands still until the pool pays.
@@ -154,7 +155,7 @@ export const showArrowGestureConfirmSheet = (
       return wait === undefined ? `Stops on the way until your manpower covers it · ${aboutTimeText(march)} of marching` : `Stops on the way for manpower · reaches (${target.x}, ${target.y}) in ${aboutTimeText(wait + march)}`;
     }
     const ready = plan?.readyInMs ?? 0;
-    return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
+    return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}${unexplored}`;
   };
   const marchTarget = state.tiles.get(keyFor(target.x, target.y));
   const movesLine = marchTarget?.ownerId && marchTarget.ownerId !== state.me && marchTarget.ownershipState !== "FRONTIER" ? REGIMENT_MARCH_MOVES_LINE : "";

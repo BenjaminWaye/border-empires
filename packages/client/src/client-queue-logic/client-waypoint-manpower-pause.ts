@@ -88,8 +88,8 @@ const pauseWaypointForUnapprovedAttack = (
 ): boolean => {
   const blocked = !target.alreadySent && !waypointStepApproved(waypoint, firstStep, target.ownerId);
   if (blocked && !waypoint.pausedForAttack) {
-    const whose = target.ownerName ? ` on ${target.ownerName}` : "";
-    pushFeed(`Waypoint waiting at ${target.townName ? `${target.townName} ` : ""}(${firstStep.target.x}, ${firstStep.target.y}): it needs another attack${whose}. Approve or cancel it on its tile.`, "combat", "warn");
+    const who = target.ownerName ?? "An enemy";
+    pushFeed(`Expand To stopped: ${who} now holds ${target.townName ? `${target.townName} ` : ""}(${firstStep.target.x}, ${firstStep.target.y}) on the way. Tap the goal to approve the attack or cancel.`, "combat", "warn");
   }
   if (blocked) waypoint.pausedForAttack = true;
   else if (waypoint.pausedForAttack) waypoint.pausedForAttack = false;

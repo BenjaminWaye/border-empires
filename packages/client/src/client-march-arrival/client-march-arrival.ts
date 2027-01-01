@@ -2,7 +2,7 @@
 // 6s") and took it for the fight (six-player playtest 2026-12-29: Mark waited three minutes on it, Jay sent most of
 // his manpower not knowing when it lands). The server walks a march tile by tile (runtime-muster-march.ts): each
 // step is the walk from the flag to the tile before it (musterTransitMs) plus that tile's own claim or fight. An army of
-// regiments takes its flag along: it regroups on each tile it won in battle and walks on from there (2026-12-31).
+// regiments takes its flag along onto every tile it takes, and regroups on those it won in battle (2026-12-31).
 import { COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
 import { marchRoutePath } from "../client-march-attack-actions/client-march-route.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
@@ -31,10 +31,10 @@ export const marchPathMs = (path: readonly Point[], me: string, tileAt: (x: numb
     const tile = tileAt(step.x, step.y);
     if (tile?.ownerId === me) return;
     total += walkMs + NEXT_STEP_MS + (tile?.ownerId ? COMBAT_LOCK_MS : frontierClaimDurationMsAt(step.x, step.y));
-    // Open land, a rival's too, is walked over without a stop.
-    if (!regroups || !tile?.ownerId || tile.ownershipState === "FRONTIER") return;
-    total += REGIMENT_REGROUP_MS;
+    if (!regroups) return;
     flagAt = index;
+    // Open land, a rival's too, is walked over without a stop.
+    if (tile?.ownerId && tile.ownershipState !== "FRONTIER") total += REGIMENT_REGROUP_MS;
   });
   return total;
 };
@@ -44,6 +44,17 @@ export const marchArrivalMs = (state: MarchArrivalState, flag: Point, target: Po
   const path = marchRoutePath({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, flag, target, nowMs);
   return path && path.length > 0 ? marchPathMs(path, state.me, (x, y) => state.tiles.get(`${x},${y}`)) : undefined;
 };
+
+/** Follows an arrival time when nobody has seen part of the way: mountains there send the march round. */
+export const UNEXPLORED_ON_THE_WAY = "unexplored land on the way";
+
+/**
+ * True when the march's way crosses land the player never saw. The route takes it for open ground, so its time and
+ * tiles went up as the army met a ridge ("~8 min, 16 tiles", then "~8 min, 20 tiles" eight minutes on: six-player
+ * playtest 2027-01-01, pt-predator).
+ */
+export const marchCrossesUnexplored = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): boolean =>
+  marchRoutePath({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, flag, target, nowMs)?.some(({ x, y }) => !state.tiles.has(`${x},${y}`)) ?? false;
 
 /** The tile the march's last fight is launched from: the one before the target on its way. */
 export const marchLaunchTile = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): Point | undefined => {
@@ -61,7 +72,7 @@ export const aboutTimeText = (ms: number): string => {
 };
 
 const CACHE_MS = 5_000;
-let cached = new Map<string, { at: number; ms: number | undefined; claims: number }>();
+let cached = new Map<string, { at: number; ms: number | undefined; claims: number; unexplored: boolean }>();
 
 /** Ends the time when the pool can't pay for the land on the way, and when it could isn't known (six-player playtest 2026-12-30, Mark: "Reaches (20, 60) in ~2 min" with 7 manpower for 210 of land). It replaced the time at first, and then nobody could tell when the fight would be (the same round, Jay). */
 export const MARCH_SHORT_OF_MANPOWER = " or more";
@@ -82,14 +93,15 @@ export const marchArrivalText = (state: MarchArrivalState, flag: Point & { regro
   if (!entry || nowMs - entry.at >= CACHE_MS || nowMs < entry.at) {
     // Marches that ended leave with the entries nobody asked for lately.
     cached = new Map([...cached].filter(([, e]) => nowMs - e.at < CACHE_MS * 4));
-    entry = { at: nowMs, ms: marchArrivalMs(state, flag, target, nowMs), claims: claimsCost(state, flag, target) };
+    entry = { at: nowMs, ms: marchArrivalMs(state, flag, target, nowMs), claims: claimsCost(state, flag, target), unexplored: marchCrossesUnexplored(state, flag, target, nowMs) };
     cached.set(key, entry);
   }
   if (entry.ms === undefined) return "";
   const wait = marchManpowerWaitMs(state, entry.claims, nowMs);
   const about = aboutTimeText(entry.ms + Math.max(0, (flag.regroupUntil ?? 0) - nowMs) + (wait ?? 0));
   if (wait === undefined) return `${about}${MARCH_SHORT_OF_MANPOWER}`;
-  return wait > 0 ? `${about}${MARCH_WAITS_FOR_MANPOWER}` : about;
+  if (wait > 0) return `${about}${MARCH_WAITS_FOR_MANPOWER}`;
+  return entry.unexplored ? `${about}, ${UNEXPLORED_ON_THE_WAY}` : about;
 };
 
 type MarchingFlag = Point & { mode: string; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined; regroupUntil?: number | undefined };

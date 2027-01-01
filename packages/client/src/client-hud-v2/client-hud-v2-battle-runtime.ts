@@ -23,6 +23,7 @@ import { breakdownMatchingOdds } from "./client-hud-v2-battle-odds.js";
 import { winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
 import { regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { PREVIEW_TIMED_OUT } from "../client-queue-logic/client-attack-preview-logic.js";
 import { TARGET_OUT_OF_SIGHT } from "../client-queue-logic/client-queue-target-selection.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
@@ -200,7 +201,7 @@ export const battleSides = (deps: SidesDeps, b: Pick<Battle, "tileKey" | "defend
 
 /** Why the cards have no odds; undefined while they are only on their way. */
 export const noOddsReason = (state: Pick<SidesDeps["state"], "tiles" | "attackPreview">, tileKey: string): string | undefined =>
-  state.tiles.get(tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : state.attackPreview?.toKey === tileKey && !state.attackPreview.valid ? NO_ODDS : undefined;
+  state.tiles.get(tileKey)?.fogged ? TARGET_OUT_OF_SIGHT : state.attackPreview?.toKey === tileKey && !state.attackPreview.valid && state.attackPreview.reason !== PREVIEW_TIMED_OUT ? NO_ODDS : undefined;
 
 // Set while the scope switch swaps one effort sheet for another (closed, then reopened at once).
 let sheetSwap = false;

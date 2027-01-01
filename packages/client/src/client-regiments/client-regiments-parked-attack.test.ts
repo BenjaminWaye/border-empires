@@ -10,7 +10,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { regimentBattleOddsFor, rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
 import { regimentCallGate, regimentCallLine, regimentCallPlan } from "./client-regiments-call-plan.js";
-import { CALL_RETRY_MS, ODDS_WAIT_MS, resetParkedAttackCalls } from "./client-regiments-parked-attack.js";
+import { CALL_LOST_MS, CALL_RETRY_MS, ODDS_WAIT_MS, resetParkedAttackCalls } from "./client-regiments-parked-attack.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
 const NOW = 1_000_000;
@@ -77,6 +77,21 @@ describe("an attack waiting on its flag", () => {
     }
     expect(sent("TRAIN_REGIMENT")).toHaveLength(3);
     expect(state.pendingMusterAttacks).toHaveLength(1);
+  });
+
+  // Six-player playtest 2027-01-01 (pt-explorer): "trains 1 for 100 MP" trained seven while the server was slow.
+  it("orders nothing twice while the server hasn't answered, and again once the order must be lost", () => {
+    push([]);
+    rememberRegimentBattleOdds("6,0", battle(0.8));
+    const { tick, sent } = world(3);
+    for (let i = 0; i < 8; i += 1) {
+      tick();
+      vi.advanceTimersByTime(CALL_RETRY_MS);
+    }
+    expect(sent("TRAIN_REGIMENT")).toHaveLength(1);
+    vi.advanceTimersByTime(CALL_LOST_MS);
+    tick();
+    expect(sent("TRAIN_REGIMENT")).toHaveLength(2);
   });
 
   it("attacks only when all of them have arrived", () => {

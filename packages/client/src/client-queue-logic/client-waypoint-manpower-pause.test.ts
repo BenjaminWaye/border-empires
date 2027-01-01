@@ -41,7 +41,7 @@ describe("unapproved attack on a re-planned route", () => {
     expect(pauseWaypointForManpowerIfNeeded(waypoint, attack, 1_000, pushFeed)).toBe(true);
     expect(pauseWaypointForManpowerIfNeeded(waypoint, attack, 1_000, pushFeed)).toBe(true);
     expect(pushFeed).toHaveBeenCalledTimes(1);
-    expect(pushFeed).toHaveBeenCalledWith(expect.stringContaining("needs another attack"), "combat", "warn");
+    expect(pushFeed).toHaveBeenCalledWith(expect.stringContaining("Expand To stopped"), "combat", "warn");
     expect(pauseWaypointForManpowerIfNeeded(waypoint, expandStep(10), 1_000, pushFeed)).toBe(false);
     expect(waypoint.pausedForAttack).toBe(false);
   });

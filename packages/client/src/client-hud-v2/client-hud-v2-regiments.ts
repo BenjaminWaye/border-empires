@@ -3,7 +3,7 @@
 // where, resting or marching, with a button to send them"). Opened from the tracker's Regiments row and the Manpower
 // panel. Its lists come from the server's REGIMENTS push and the map; Send and Train are the commands the town's own
 // card and Build list send.
-import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type FlagRegiment, type RegimentState } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type FlagRegiment, type RegimentState } from "@border-empires/shared";
 import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
@@ -12,11 +12,12 @@ import { REGIMENT_RANKS_NOTE, regimentRecordsHtml } from "../client-regiments/cl
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { marchTargetsCached, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import "./client-hud-v2-regiments.css";
 
-type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach">>;
+type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach"> & MarchTargetsState>;
 
 /**
  * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"
@@ -153,12 +154,27 @@ const movingHtml = (all: Overview, homes: ReadonlyMap<string, string>, serverNow
   ].join("");
 };
 
+/**
+ * What the army can be sent at from where it stands: an idle flag's regiments first, else the home with the most ready.
+ * Three of six players had an army and no idea where it could fight, or never used it (six-player playtest 2027-01-01).
+ * Only what the player's own map shows, as the march banner lists it.
+ */
+const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number): string => {
+  const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).sort((a, b) => b.regiments.length - a.regiments.length)[0];
+  const home = [...all.homes].map((entry) => ({ entry, ready: entry.here.filter(isReady).length })).filter(({ ready }) => ready > 0).sort((a, b) => b.ready - a.ready)[0]?.entry;
+  const from = idle ?? home;
+  if (!from || !state.playerNames) return "";
+  const targets = marchTargetsCached({ ...state, playerNames: state.playerNames }, from, nowMs);
+  const rows = targets.map((t) => `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival)}<span class="v2r-to">${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}</span></li>`).join("");
+  return rows || `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles</span></li>`;
+};
+
 const section = (title: string, rows: string): string => (rows ? `<h3 class="v2r-h">${title}</h3><ul class="v2r-list">${rows}</ul>` : "");
 
-/** The screen's three parts, each rewritten only when it changed, so a countdown never replaces a button under a finger. */
-export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.now()): { head: string; flags: string; moving: string; homes: string } => {
+/** The screen's parts, each rewritten only when it changed, so a countdown never replaces a button under a finger. */
+export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.now()): { head: string; flags: string; targets: string; moving: string; homes: string } => {
   const all = regimentsOverview(state);
-  if (!all) return { head: "", flags: "", moving: "", homes: `<p class="v2r-empty">No regiments here</p>` };
+  if (!all) return { head: "", flags: "", targets: "", moving: "", homes: `<p class="v2r-empty">No regiments here</p>` };
   const names = new Map(all.homes.map((home) => [`${home.x},${home.y}`, home.label] as const));
   const lead = all.capacity === 0
     ? `<p class="v2r-empty">Grow a Settlement to a Town to raise regiments.</p>`
@@ -170,6 +186,7 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
   return {
     head: `<strong>${all.total}</strong> of ${all.capacity} · ${regimentsSummaryText(all)}`,
     flags: section("On flags", all.flags.map((flag) => flagHtml(flag, state.serverReach)).join("")),
+    targets: section("In range", targetsHtml(state, all, nowMs)),
     moving: section("On the move", movingHtml(all, names, nowMs + (clientRegiments()?.clockOffsetMs ?? 0))),
     homes: `${lead}${section("At home", all.homes.map((home) => homeHtml(home, all, state.manpower)).join(""))}${all.total > 0 ? `<p class="v2r-empty">${REGIMENT_RANKS_NOTE}</p>` : ""}`
   };
@@ -177,13 +194,14 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
 
 // "On the move" comes last: a regiment put in training adds a row there, and above the homes that moved the next
 // Train button away from the finger (playtest 2026-12-30, pt-predator trained one at the wrong home).
-const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-homes"></div><div id="v2r-moving"></div></div>`;
+const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-homes"></div><div id="v2r-targets"></div><div id="v2r-moving"></div></div>`;
 
 export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state">): void => {
   const parts = regimentsScreenParts(deps.state);
   writeHtml("v2s-body", BODY);
   writeHtml("v2s-head-right", `<span class="v2r-head">${parts.head}</span>`);
   writeHtml("v2r-flags", parts.flags);
+  writeHtml("v2r-targets", parts.targets);
   writeHtml("v2r-moving", parts.moving);
   writeHtml("v2r-homes", parts.homes);
 };

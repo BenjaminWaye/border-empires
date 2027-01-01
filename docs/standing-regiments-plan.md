@@ -521,7 +521,9 @@ whether the FOOD share should rise with count.
   regiments move onto the captured tile. They attack nothing on the march for
   `REGIMENT_REGROUP_MS` (60 s, a starting value; `MusterState.regroupUntil`,
   which new orders don't shorten), then it goes on by itself from there.
-  - Open land, a rival's too, is walked over without a stop. The end of the march
+  - Open land, a rival's too, is walked over without a stop, and the flag goes along
+    (2027-01-01): while it stayed behind, every tile was walked out to from there, 40
+    seconds each, and nobody saw a battle in a session. The end of the march
     is where the army stays, won or claimed: it awaits orders on it and defends it
     and the garrisoned land within 3 tiles.
   - Regiments marching to the flag, training or refilling for it follow it; its

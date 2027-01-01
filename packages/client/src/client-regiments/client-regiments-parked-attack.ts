@@ -21,22 +21,29 @@ type Deps = Parameters<typeof holdUnfundedPendingMusterAttack>[3];
 
 /** The server answers a call with a REGIMENTS push well within this; asking sooner would order the same ones twice. */
 export const CALL_RETRY_MS = 5_000;
+/**
+ * How long the regiments ordered may stay unseen before they count as refused and are ordered again. Every 5 s was too
+ * soon on a slow server: an attack that said "trains 1 for 100 MP" trained seven (six-player playtest 2027-01-01, pt-explorer).
+ */
+export const CALL_LOST_MS = 60_000;
 /** How long an attack waits for the odds of a battle it hasn't sized yet, before it goes by the garrison alone. */
 export const ODDS_WAIT_MS = 10_000;
 /** The odds may fall this much while the regiments come before the player is asked again. */
 export const ODDS_DROP = 0.1;
 
-/** When each flag last called regiments. Bounded: entries past the retry time go on every call. */
-const calledAt = new Map<string, number>();
+/** When each flag last called regiments, and how many it has once they are on the way. Bounded: old entries go on every call. */
+const called = new Map<string, { at: number; expected: number }>();
 
-/** Calls and trains what `flag` lacks of `need` regiments, at most once per CALL_RETRY_MS; returns the plan it followed. */
+/** Calls and trains what `flag` lacks of `need` regiments, at most once per CALL_RETRY_MS and never again while the last order is unanswered; returns the plan it followed. */
 export const callRegimentsToFlag = (state: ClientState, flag: Tile, need: number, sendGameMessage: ((payload: unknown) => boolean) | undefined, nowMs: number): RegimentCallPlan => {
   const plan = regimentCallPlan(state, flag, need);
   if (plan.call.length === 0 && plan.train.length === 0) return plan;
   const flagKey = `${flag.x},${flag.y}`;
-  for (const [key, at] of calledAt) if (nowMs - at >= CALL_RETRY_MS) calledAt.delete(key);
-  if (calledAt.has(flagKey)) return plan;
-  calledAt.set(flagKey, nowMs);
+  for (const [key, { at }] of called) if (nowMs - at >= CALL_LOST_MS) called.delete(key);
+  const last = called.get(flagKey);
+  const have = plan.here + plan.bound;
+  if (last && (nowMs - last.at < CALL_RETRY_MS || have < last.expected)) return plan;
+  called.set(flagKey, { at: nowMs, expected: have + plan.call.length + plan.train.length });
   for (const regiment of plan.call) sendGameMessage?.({ type: "SEND_REGIMENT", regimentId: regiment.id, x: flag.x, y: flag.y });
   for (const home of plan.train) sendGameMessage?.({ type: "TRAIN_REGIMENT", x: home.x, y: home.y, flagX: flag.x, flagY: flag.y });
   attackSyncLog("called-regiments", { flag: flagKey, need: plan.need, here: plan.here, called: plan.call.length, trained: plan.train.length, missing: plan.missing });
@@ -142,4 +149,4 @@ export const stalledAttackText = (entry: { targetX: number; targetY: number }): 
   `Attack on (${entry.targetX}, ${entry.targetY}) ${flagsFillFromRegimentsOnly() ? "got no regiments" : "stopped staging manpower"} — cancelled after 5 minutes without progress. Try again.`;
 
 /** Test seam. */
-export const resetParkedAttackCalls = (): void => calledAt.clear();
+export const resetParkedAttackCalls = (): void => called.clear();

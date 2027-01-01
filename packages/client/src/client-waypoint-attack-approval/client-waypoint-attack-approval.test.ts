@@ -68,7 +68,7 @@ describe("a march attacks only what was approved", () => {
     topUpFromWaypoint(state, keyFor, feed);
     expect(drain(state)).toEqual([]);
     expect(state.waypoint[0]!.pausedForAttack).toBe(true);
-    expect(feed).toHaveBeenCalledWith(expect.stringMatching(/\(12, 10\): it needs another attack on .*Approve or cancel/), "combat", "warn");
+    expect(feed).toHaveBeenCalledWith(expect.stringMatching(/^Expand To stopped: .+ now holds \(12, 10\) on the way\. .*approve the attack or cancel/), "combat", "warn");
   });
 
   it("waits when a fight is beaten back and costs the launch tile", () => {

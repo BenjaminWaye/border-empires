@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
+import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
 import { regimentsClick, renderRegimentsScreen, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
 
 const NOW = 5_000_000;
@@ -30,7 +31,7 @@ describe("the Regiments screen", () => {
     push([]);
     document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
     renderRegimentsScreen({ state: state([town, afc]) } as unknown as HudV2Deps);
-    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-flags", "v2r-homes", "v2r-moving"]);
+    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-flags", "v2r-homes", "v2r-targets", "v2r-moving"]);
   });
 
   it("counts every regiment and says where each is", () => {
@@ -49,6 +50,23 @@ describe("the Regiments screen", () => {
     expect(parts.moving).toContain("Training at AFC");
     expect(parts.homes).toContain("Hobble");
     expect(parts.homes).toContain("1 of 2");
+  });
+
+  // Six-player playtest 2027-01-01: three of six had an army and no idea where it could fight, or never used it.
+  it("lists what the army can reach from its home, or says there is nothing it knows of", () => {
+    push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
+    const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
+    const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
+    const names = { playerNames: new Map([["foe", "Lanternholt"]]) };
+    resetMarchTargetsForTest();
+    const near = regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...names }, NOW).targets;
+    expect(near).toContain("Ironelford · Lanternholt");
+    expect(near).toContain('data-v2-regiments-show="30,34"');
+    expect(near).toContain("4 tiles from AFC");
+    resetMarchTargetsForTest();
+    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles");
+    push([]);
+    expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
   });
 
   it("sends one or all from a home to a flag, and trains where there is room", () => {

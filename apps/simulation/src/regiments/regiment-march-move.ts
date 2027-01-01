@@ -5,7 +5,9 @@
 //
 // When a player's MARCH flag with regiments wins a fight, the flag and everything on it move to the captured tile and
 // regroup there for REGIMENT_REGROUP_MS before the march goes on (muster-march-wait.ts marchRegroups). Open land on the
-// way is walked over without a stop; the end of the march is where the army stays, won or claimed. Regiments still on
+// way is walked over without a stop, and the army goes along: while its flag stayed behind, the regiments walked out from
+// it again for every tile, 40 seconds each, and a rival 16 tiles away was never reached in an evening's session
+// (six-player playtest 2027-01-01, Jay). The end of the march is where the army stays, won or claimed. Regiments still on
 // their way to the flag, or training or refilling for it, follow it. ADVANCE and HOLD flags stay on their post, and so
 // do AI Houses' flags: their planner places them.
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
@@ -25,7 +27,7 @@ export type MarchMoveContext = {
   readonly tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
 };
 
-const moves = { won: 0, arrived: 0 };
+const moves = { won: 0, walked: 0, arrived: 0 };
 
 /** The flag's other fights are paid from it where it stands now. */
 const fightsFollowFlag = (context: MarchMoveContext, fromKey: string, toKey: string): void => {
@@ -73,7 +75,7 @@ export const moveMarchToCapture = (context: MarchMoveContext, lock: LockRecord, 
   const now = context.now();
   const arrived = muster.targetX === to.x && muster.targetY === to.y;
   // Already regrouping: a second fight that ends meanwhile doesn't pull the army sideways.
-  if (!arrived && (!fought || (muster.regroupUntil ?? 0) > now)) return false;
+  if (!arrived && (muster.regroupUntil ?? 0) > now) return false;
 
   const regroupUntil = fought ? now + REGIMENT_REGROUP_MS : undefined;
   const left: DomainTileState = { ...from, muster: undefined };
@@ -85,7 +87,7 @@ export const moveMarchToCapture = (context: MarchMoveContext, lock: LockRecord, 
   regimentsFollowFlag(player, from, to);
   context.replaceTileState(fromKey, left, lock.commandId);
   context.replaceTileState(lock.targetKey, reached, lock.commandId);
-  moves[arrived ? "arrived" : "won"] += 1;
+  moves[arrived ? "arrived" : fought ? "won" : "walked"] += 1;
   // The new tile comes before the old one empties: the client follows the flag there (client-march-follow.ts).
   const own: SimulationTileWireDelta[] = [
     { ...context.tileDeltaFromState(reached), forceVisibleForPlayerId: player.id },

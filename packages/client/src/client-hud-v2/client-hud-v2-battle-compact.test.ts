@@ -76,5 +76,7 @@ describe("no odds on the battle screen", () => {
     expect(noOddsReason(state({ fromKey: "1,1", toKey: "4,5", valid: false }), "4,5")).toBe("No odds from here.");
     expect(noOddsReason(state({ fromKey: "1,1", toKey: "9,9", valid: false }), "4,5")).toBeUndefined();
     expect(noOddsReason(state(undefined), "4,5")).toBeUndefined();
+    // A slow server is not a "no" (six-player playtest 2027-01-01, pt-explorer): they are asked for again.
+    expect(noOddsReason(state({ fromKey: "1,1", toKey: "4,5", valid: false, reason: "preview unavailable" }), "4,5")).toBeUndefined();
   });
 });

@@ -13,6 +13,9 @@ import type { CaptureCombatSnapshot, Tile, TileCombatBreakdown } from "../client
 const ATTACK_PREVIEW_CACHE_TTL_MS = 5_000;
 const ATTACK_PREVIEW_PENDING_TIMEOUT_MS = 4_000;
 
+/** No answer in time. It is asked for again every second while the sheet is open, so it never means "no odds". */
+export const PREVIEW_TIMED_OUT = "preview unavailable";
+
 type AttackPreview = NonNullable<ClientState["attackPreview"]>;
 
 const attackPreviewKey = (fromKey: string, toKey: string): string => `${fromKey}->${toKey}`;
@@ -91,7 +94,7 @@ const requestAttackPreview = (
       fromKey: args.fromKey,
       toKey: args.toKey,
       valid: false,
-      reason: "preview unavailable",
+      reason: PREVIEW_TIMED_OUT,
       receivedAt: Date.now()
     };
     state.attackPreviewPendingKey = "";

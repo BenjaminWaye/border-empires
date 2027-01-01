@@ -52,12 +52,16 @@ describe("a marching army stands on what it takes", () => {
     expect(flag.muster.regiments?.length).toBeGreaterThan(0);
   });
 
-  it("walks over open land without a stop and stands at the end of the march", () => {
+  it("goes along over open land without a stop and stands at the end of the march", () => {
     const open = (x: number) => (x <= FLAG.x + 4 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined);
     const w = leaveHouse({ flag: march(3, onFlag(2)), rival: open });
     until(w, () => w.tileAt(FLAG.x + 1, FLAG.y)?.ownerId === "p1");
-    expect(only(w).x).toBe(FLAG.x);
+    // It stayed at FLAG and walked out again for every tile (six-player playtest 2027-01-01, pt-predator).
+    expect(only(w)).toMatchObject({ x: FLAG.x + 1, muster: { mode: "MARCH", regiments: [{ id: "f0" }, { id: "f1" }] } });
+    expect(only(w).muster.regroupUntil).toBeUndefined();
+    const start = w.now();
     until(w, () => w.tileAt(FLAG.x + 3, FLAG.y)?.ownerId === "p1");
+    expect(w.now() - start).toBeLessThan(30_000);
     w.pass(2);
     expect(only(w)).toMatchObject({ x: FLAG.x + 3, muster: { mode: "HOLD" } });
     expect(only(w).muster.regroupUntil).toBeUndefined();
