@@ -79,16 +79,16 @@ let shownFrom: number | undefined;
 const bannerMs = (): number => (battles.some((b) => b.end !== "held" && b.place) ? PLACE_TAKEN_BANNER_MS : BATTLE_BANNER_MS);
 
 /** A flag's fight under way. A march takes minutes and its fight 15 seconds, so players missed their own battle (six-player playtest 2026-12-31: three of six). */
-export type BannerFight = WatchedFight & { place: string };
+export type BannerFight = WatchedFight & { place: string; /** The player ordered this attack themselves. */ ordered?: boolean };
 let fight: BannerFight | undefined;
 let fightNotedAt = -Infinity;
-/** Plain garrisoned tiles fall one after another on a march: only the first of a sweep is announced. */
+/** Plain garrisoned tiles fall one after another on a march: only the first of a sweep is announced. An attack the player ordered always is (six-player playtest 2027-01-01, pt-predator: no card for a war's fights). */
 export const FIGHT_SWEEP_MS = 2 * 60_000;
 
 export const noteFightStart = (next: BannerFight, nowMs = Date.now()): void => {
   const sweeping = nowMs - fightNotedAt < FIGHT_SWEEP_MS;
   fightNotedAt = nowMs;
-  if (!next.place && sweeping) return;
+  if (!next.place && sweeping && !next.ordered) return;
   fight = next;
 };
 let rankUps: string[] = [];

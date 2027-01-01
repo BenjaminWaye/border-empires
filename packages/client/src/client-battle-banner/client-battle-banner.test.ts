@@ -203,6 +203,24 @@ describe("the battle banner", () => {
       expect(document.querySelector("#battle-banner .battle-fight.is-line")).not.toBeNull();
     });
 
+    // Jay, six-player playtest 2027-01-01: fights with a House at high odds showed no card, only a bubble on the map.
+    it("shows every attack the player orders, also right after another, while a march's sweep stays quiet", () => {
+      const now = Date.now();
+      const state = createInitialState();
+      state.me = "me";
+      for (const x of [5, 6, 7]) state.tiles.set(`${x},6`, { x, y: 6, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED" } as Tile);
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+      const start = (commandId: string, x: number): void =>
+        trackOwnFightStart(state, { commandId, target: { x, y: 6 }, origin: { x: 4, y: 6 }, resolvesAt: now + 15_000, result: { winChance: 0.99, attackerWon: true } });
+      start("mine-1", 5);
+      start("territory-auto:muster-march:2", 6);
+      syncBattleBanner(document, true, now + 100);
+      expect(shown()).toContain("(5, 6)");
+      start("mine-2", 7);
+      syncBattleBanner(document, true, now + 200);
+      expect(shown()).toContain("(7, 6)");
+    });
+
     it("ignores rounds it can't read", () => {
       expect(battleCourseFrom([[200, 50]])).toBeUndefined();
       expect(battleCourseFrom([[200, 50], [1, "x"]])).toBeUndefined();

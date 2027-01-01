@@ -26,6 +26,9 @@ const watch = (fight: WatchedFight): void => {
   if (watched.size > WATCHED_KEPT) watched.delete(watched.keys().next().value as string);
 };
 
+/** How the server names the attacks a flag makes by itself. */
+const AUTO_PREFIX = "territory-auto:";
+
 export const noteOwnFight = (state: Pick<ClientState, "tiles">, msg: Record<string, unknown>): void => {
   const target = msg.target as { x: number; y: number } | undefined;
   const endsAt = finite(msg.resolvesAt);
@@ -39,7 +42,7 @@ export const noteOwnFight = (state: Pick<ClientState, "tiles">, msg: Record<stri
   // Certain odds without rounds are empty ground walked onto, not a fight.
   if (course || (odds !== undefined && odds < 1)) watch(fight);
   if (!ground?.ownerId || (ground.ownershipState !== "SETTLED" && !course)) return;
-  noteFightStart({ ...fight, place: battlePlace(ground) });
+  noteFightStart({ ...fight, place: battlePlace(ground), ordered: !String(msg.commandId ?? AUTO_PREFIX).startsWith(AUTO_PREFIX) });
 };
 
 /** A COMBAT_START: the fight goes on the banner, and its flag's report begins. */

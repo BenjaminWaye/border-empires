@@ -255,6 +255,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments screen says \"Also near\" for the closest House when another one is already in range",
     "Train confirms your order and shows what is training, its time left and what is queued",
     "The tile and the battle screen show a battle as it goes: each side's strength, and who is winning",
+    "Every attack you order on garrisoned land shows its battle, with both sides' strength moving as they fight",
     "On the staging server only, to try it out"
   ]
 };
