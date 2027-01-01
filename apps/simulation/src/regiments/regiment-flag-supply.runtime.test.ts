@@ -117,6 +117,19 @@ describe("a flag left alone", () => {
     expect(rich.house().regiments?.filter((r) => r.status === "TRAINING" && r.forFlagX === rich.flags()[0]!.x)).toHaveLength(1);
   });
 
+  // Six-player playtest 2027-01-01 (pt-warlord): Normal and Double both called 1, and one regiment fought the war alone.
+  it("a march on a rival's open land calls as many of the ready regiments as its effort says, and trains none", () => {
+    const open = (x: number) => (x < FLAG.x + 8 ? { ownerId: undefined as never, ownershipState: undefined as never } : { ownershipState: "FRONTIER" as const });
+    const calledAt = (commitManpower: number): number => {
+      const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 8, targetY: FLAG.y, regiments: onFlag(1), commitManpower }, regiments: [waiting("a"), waiting("b"), waiting("c"), waiting("d")], rival: open });
+      w.pass(3);
+      expect(w.house().regiments?.some((r) => r.status === "TRAINING")).toBe(false);
+      return w.house().regiments?.filter((r) => r.forFlagX !== undefined || r.status === "MARCHING").length ?? 0;
+    };
+    // The frontier's own cost is 15, which Normal (2:1) sends: Light, Normal, Extra, Double.
+    expect([7.5, 15, 22.5, 30].map(calledAt)).toEqual([0, 1, 2, 3]);
+  });
+
   // Six-player playtest 2027-01-02 (pt-warlord): the card said "calls 4, trains 4"; four came, the flag stood a tile from
   // the town on "Needs 4-8 regiments, 4 here", and the rest were trained one after another.
   it("a march brings the number its card counted, whether or not its House still sees the land", () => {

@@ -6,6 +6,7 @@ import type { Tile } from "../client-types.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { regimentsForAttack } from "./client-regiments-attack-sheet.js";
+import { freshAtHome } from "./client-regiments-worn.js";
 import { regimentCallPlan, type RegimentCallPlan, type RegimentCallState } from "./client-regiments-call-plan.js";
 
 type Point = { x: number; y: number };
@@ -43,8 +44,11 @@ export const regimentMarchCall = (state: RegimentCallState, origin: Point, targe
   // Open hostile land keeps its own cost, but somebody has to walk there: "Win chance 100%, reaches in ~5s" from a flag
   // with no regiments (six-player playtest 2027-01-01, pt-grandparent).
   const hostile = tile?.ownerId !== undefined && tile.ownerId !== state.me;
-  const standing = state.tiles.get(keyFor(origin.x, origin.y))?.muster?.regiments?.length ?? 0;
-  return hostile && standing === 0 ? regimentCallPlan(state, origin, 1) : undefined;
+  if (!hostile) return undefined;
+  // The effort brings that many of the ones standing ready, as the server calls them (sim regiment-march-call.ts); none trains for it.
+  const one = regimentCallPlan(state, origin, 1);
+  const canCome = one.here + one.bound + freshAtHome(state, origin);
+  return { ...regimentCallPlan(state, origin, Math.max(1, Math.min(ratio, canCome))), open: true };
 };
 
 /** The effort a sheet opens on: Normal, or Light when only Light's regiments can be raised. */

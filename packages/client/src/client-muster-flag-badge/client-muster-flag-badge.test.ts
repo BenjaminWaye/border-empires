@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REGIMENTS_MESSAGE_TYPE, musterFlagCap, type MusterState } from "@border-empires/shared";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
@@ -175,5 +175,18 @@ describe("the badge over an army", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] });
     expect(text({ ...march, regroupUntil: Date.now() + 41_500 })).toMatch(/^4[12]s$/);
     expect(text({ ...march, regroupUntil: Date.now() - 1 })).toBe("2");
+  });
+});
+
+// One regiment fought a war down to 10 of 100 under a badge that read "1" (six-player playtest 2027-01-01, pt-warlord).
+describe("a worn army's badge", () => {
+  const army = (...sizes: number[]) => badgeAt(stateWithFlag({ amount: sizes.reduce((a, b) => a + b, 0), regiments: sizes.map((size, i) => ({ id: `r${i}`, homeX: 5, homeY: 5, size })) }));
+  beforeEach(() => void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: [] }));
+  afterEach(() => resetClientRegiments());
+
+  it("turns red with a mark once the army is low, and its ring shows the strength left", () => {
+    expect(army(10)).toMatchObject({ kind: "worn", text: "1!", ratio: 0.1 });
+    expect(army(100, 60)).toMatchObject({ kind: "attack", text: "2", ratio: 0.8 });
+    expect(army(100, 100)).toMatchObject({ kind: "attack", text: "2", ratio: 1 });
   });
 });

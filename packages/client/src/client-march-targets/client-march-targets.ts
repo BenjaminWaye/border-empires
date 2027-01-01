@@ -115,6 +115,9 @@ export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs:
 export const WATER_CROSSING_HINT = `Armies cross water at docks or by Aether Bridge (${AETHER_BRIDGE_NEEDS}).`;
 
 /** "Land · House Sterncastle has no land route. Armies cross water at docks…", "" when a march reaches an enemy or none is near. */
+/** The nearest enemy in range that no route reaches, from the same look as the targets. */
+export const unreachableTargetCached = (state: MarchTargetsState, flag: Point, nowMs: number): Omit<MarchTarget, "arrival"> | undefined => look(state, flag, nowMs).unreachable;
+
 export const unreachableTargetText = (state: MarchTargetsState, flag: Point, nowMs: number): string => {
   const near = look(state, flag, nowMs).unreachable;
   return near ? `${near.label}, ${near.tiles} tiles away: no land route. ${WATER_CROSSING_HINT}` : "";

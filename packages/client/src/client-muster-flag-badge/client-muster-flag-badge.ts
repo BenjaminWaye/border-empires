@@ -1,5 +1,6 @@
 import { REGIMENT_REGROUP_MS, flagCommitForTarget } from "@border-empires/shared";
 import { flagsFillFromRegimentsOnly, ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
+import { WORN_BELOW, armyStrengthShare } from "../client-regiments/client-regiments-worn.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { musterFillCeiling, predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -24,7 +25,8 @@ import { noteDrawnBadge, startBadgePass } from "./client-army-badge-tap.js";
 // (client-map-3d-muster-progress-badge.ts), the 2D map paints it straight onto
 // the canvas (drawMusterBadges2D below).
 
-export type MusterBadgeKind = "attack" | "capacity";
+/** "worn": an army low on strength; its ring shows what is left. */
+export type MusterBadgeKind = "attack" | "capacity" | "worn";
 export type MusterBadgeInfo = { ratio: number; kind: MusterBadgeKind; staged: number; required: number; text?: string };
 
 type MusterBadgeState = Pick<
@@ -57,7 +59,9 @@ const armyBadge = (muster: NonNullable<Tile["muster"]>, nowMs: number): MusterBa
   const regroup = muster.mode === "MARCH" ? Math.min(REGIMENT_REGROUP_MS, (muster.regroupUntil ?? 0) - nowMs) : 0;
   if (regroup > 0) return { ratio: 1 - regroup / REGIMENT_REGROUP_MS, kind: "capacity", staged: here, required: here, text: `${Math.ceil(regroup / 1_000)}s` };
   const needed = muster.insufficientManpower ? Math.max(here, muster.regimentWait?.regiments ?? here) : here;
-  return { ratio: here / needed, kind: "attack", staged: here, required: needed, text: needed > here ? `${here}/${needed}` : `${here}` };
+  if (needed > here) return { ratio: here / needed, kind: "attack", staged: here, required: needed, text: `${here}/${needed}` };
+  const share = armyStrengthShare(muster.regiments);
+  return { ratio: share, kind: share < WORN_BELOW ? "worn" : "attack", staged: here, required: here, text: share < WORN_BELOW ? `${here}!` : `${here}` };
 };
 
 /** What the badge reads. */
@@ -140,7 +144,7 @@ export const musterBadgeLookup = (
 /** Whole percent shown on the badge. Floors, so it never reads 100% early. */
 export const musterBadgePercent = (ratio: number): number => Math.max(0, Math.min(100, Math.floor(ratio * 100)));
 
-const RING_COLOR: Record<MusterBadgeKind, string> = { attack: "#d9ad52", capacity: "#7fb8a4" };
+const RING_COLOR: Record<MusterBadgeKind, string> = { attack: "#d9ad52", capacity: "#7fb8a4", worn: "#e0543f" };
 
 /**
  * Paints the badge -- a dark enamel disc with a brass rim, a progress ring

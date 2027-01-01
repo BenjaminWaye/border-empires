@@ -256,6 +256,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Train confirms your order and shows what is training, its time left and what is queued",
     "The tile and the battle screen show a battle as it goes: each side's strength, and who is winning",
     "Every attack you order on garrisoned land shows its battle, with both sides' strength moving as they fight",
+    "A march on a rival's open land brings as many of your ready regiments as the effort says: 1, 2, 3 or 4",
+    "A worn army's badge turns red and its ring shows the strength left; a notice says how many fresh regiments wait at home",
+    "The Regiments screen starts with your counts and one next step: the nearest enemy and a March button, no flag to raise first",
     "On the staging server only, to try it out"
   ]
 };

@@ -12,13 +12,18 @@
 // the tracker promised an attack in 30 seconds (six-player playtest 2027-01-05, pt-predator).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { requiredMusterForTarget } from "../runtime-combat-resolution.js";
-import { emptyMarchWait, marchTileNeed } from "../runtime-muster-tick/muster-regiment-sizing.js";
+import { emptyMarchWait, marchTileEffort, marchTileNeed } from "../runtime-muster-tick/muster-regiment-sizing.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 type MarchCallState = { readonly players: Map<string, DomainPlayer>; readonly tiles: Map<string, DomainTileState> };
 
-/** Regiments the tile a march waits at takes, or else its target; 0 when the flag isn't on a march or needs none there. */
-export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: string, flag: DomainTileState): number => {
+/**
+ * Regiments the tile a march waits at takes, or else its target; 0 when the flag isn't on a march or needs none there.
+ * `ready`: what the flag calls of the ones standing ready. On a House's open land one regiment is enough, but the effort
+ * brings as many as it says: Normal and Double both called 1, and a player fought a war with one regiment, down to 10
+ * strength, while six stood at home (six-player playtest 2027-01-01, pt-warlord). None is trained for it.
+ */
+export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: string, flag: DomainTileState, ready = false): number => {
   const { players, tiles } = state();
   const muster = flag.muster;
   if (muster?.mode !== "MARCH" || muster.targetX === undefined || muster.targetY === undefined) return 0;
@@ -31,5 +36,6 @@ export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: 
     requiredMusterForTarget: (tile: DomainTileState, attackerId?: string) => requiredMusterForTarget(tile, attackerId ? players.get(attackerId) : undefined, tile.ownerId ? players.get(tile.ownerId) : undefined)
   };
   const low = emptyMarchWait(input, flag, playerId, target)?.regiments ?? 0;
-  return low > 0 ? Math.max(low, marchTileNeed(input, flag, playerId, target)) : low;
+  if (low <= 0) return low;
+  return Math.max(low, marchTileNeed(input, flag, playerId, target), ready ? marchTileEffort(input, flag, playerId) : 0);
 };

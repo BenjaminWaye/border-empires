@@ -46,8 +46,8 @@ export type FlagSupplyDeps = {
   readonly flagAttacking: (tileKey: string) => boolean;
   readonly applyManpowerRegen: (player: DomainPlayer) => void;
   readonly unpaid: (player: DomainPlayer) => boolean;
-  /** Regiments the tile a march waits at takes, or the end of it before the flag is beside that (regiment-march-call.ts). */
-  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState) => number;
+  /** Regiments the tile a march waits at takes, or the end of it before the flag is beside that (regiment-march-call.ts); `ready`: how many of the ready ones come along. */
+  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState, ready?: boolean) => number;
   /** Writes the flag's tile and tells its House. */
   readonly writeFlag: (playerId: string, tileKey: string, tile: DomainTileState) => void;
 };
@@ -173,8 +173,10 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const keep = muster.keepRegiments ?? 0;
       const wanted = marchAsks(muster) ? deps.marchTargetRegiments(player.id, tile) : 0;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
-      const early = wanted === 0 && muster.mode === "MARCH" && muster.regimentWait === undefined ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
-      if (early > 0 && !deps.unpaid(player) && callReady(player, x, y, early)) {
+      const walking = wanted === 0 && muster.mode === "MARCH" && muster.regimentWait === undefined;
+      const early = walking ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
+      const alongToo = walking ? deps.marchTargetRegiments(player.id, tile, true) - held - bound : 0;
+      if (alongToo > 0 && !deps.unpaid(player) && callReady(player, x, y, alongToo)) {
         done.regiments = true;
         continue;
       }

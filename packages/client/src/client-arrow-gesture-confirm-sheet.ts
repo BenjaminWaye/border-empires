@@ -18,6 +18,7 @@ import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio, re
 import { regimentBattleWinChanceAt, regimentWinCostLine } from "./client-regiments/client-regiments-battle-odds.js";
 import { marchAgainstLine, openingMarchPreset, shortHandedGate, shortHandedOddsLine } from "./client-regiments/client-regiments-march-short.js";
 import { regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
+import { freshAtHome, wornWithFresh } from "./client-regiments/client-regiments-worn.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
@@ -174,7 +175,7 @@ export const showArrowGestureConfirmSheet = (
   // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
   const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y))) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", plan ? leaving || wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   const regimentDetails = (plan: RegimentCallPlan | undefined): string =>
     sheetNoteLines(supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read

@@ -35,12 +35,25 @@ afterEach(() => {
 // where, resting or marching, with a button to send them."
 describe("the Regiments screen", () => {
   // Six-player playtest 2026-12-30 (pt-predator): training one pushed the homes down, and the next tap trained at the wrong home.
-  it("lists what is on the move below the homes, so training never moves their buttons", () => {
-    push([]);
+  it("leads with the counts and the next step, and keeps countdowns out of the rows with buttons", () => {
+    push([{ id: "d", homeX: 30, homeY: 30, size: 100, status: "TRAINING", readyAt: NOW + 45_000 }]);
     document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
-    renderRegimentsScreen({ state: state([town, afc]) } as unknown as HudV2Deps);
-    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-flags", "v2r-next", "v2r-homes", "v2r-targets", "v2r-moving"]);
+    const deps = { state: state([town, afc]) } as unknown as HudV2Deps;
+    renderRegimentsScreen(deps, NOW);
+    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-counts", "v2r-alert", "v2r-next", "v2r-flags", "v2r-homes", "v2r-also"]);
+    const train = document.querySelector("[data-v2-regiments-train]");
+    expect(document.getElementById("v2r-homes")?.textContent).toContain("1 training · 45s");
+    renderRegimentsScreen(deps, NOW + 5_000);
+    expect(document.getElementById("v2r-homes")?.textContent).toContain("1 training · 40s");
+    expect(document.getElementById("v2r-counts")?.textContent).toContain("40s");
+    expect(document.querySelector("[data-v2-regiments-train]")).toBe(train);
   });
+
+  const words = (html: string): string => {
+    const host = document.createElement("div");
+    host.innerHTML = html.replace(/<\/(strong|span|small|button|h3|li)>/g, " ");
+    return (host.textContent ?? "").replace(/\s+/g, " ").trim();
+  };
 
   it("counts every regiment and says where each is", () => {
     push([
@@ -51,60 +64,109 @@ describe("the Regiments screen", () => {
     ]);
     const parts = regimentsScreenParts(state([town, afc, flag]), NOW);
     expect(parts.head).toContain("<strong>5</strong> of 8");
-    expect(parts.head).toContain("1 ready · 1 on a flag · 1 marching · 1 training · 1 refilling");
-    expect(parts.flags).toContain("(14, 10)");
-    expect(parts.moving).toContain("AFC → ⚑ (14, 10)");
-    expect(parts.moving).toContain("20s");
-    expect(parts.moving).toContain("Training at AFC");
-    expect(parts.homes).toContain("Hobble");
-    expect(parts.homes).toContain("1 of 2");
+    expect(words(parts.counts)).toBe("1 Ready 2 Out 1 Training 1 Healing");
+    expect(words(parts.flags)).toContain("1 coming ·");
+    expect(words(parts.homes)).toContain("AFC 4/6 › 1 ready · 1 healing · 1 out · 1 training ·");
+    expect(words(parts.homes)).toContain("Hobble 1/2 › 1 out");
+    // Two homes of one name are told apart; others carry no coordinates.
+    expect(parts.homes).not.toContain("(30, 30)");
+    expect(regimentsScreenParts(state([town, afc, { ...afc, x: 40 } as Tile]), NOW).homes).toContain("(30, 30)");
   });
 
-  // Six-player playtest 2027-01-01: three of six had an army and no idea where it could fight, or never used it.
-  it("lists what the army can reach from its home, or says there is nothing it knows of", () => {
-    push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
-    const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
-    const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
-    const names = { playerNames: new Map([["foe", "Lanternholt"]]) };
+  const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
+  const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
+  const names = { playerNames: new Map([["foe", "Lanternholt"], ["near", "Mateo"]]) };
+  const told = (nearestRival: Record<string, unknown> | undefined, regiments = [{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]): void =>
+    void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: regiments.map((r) => ({ ...r, unitId: "LEVY" })), ...(nearestRival ? { nearestRival } : {}) }, NOW);
+  const nextWith = (tiles: Tile[], extra: Record<string, unknown> = {}) => {
     resetMarchTargetsForTest();
-    const near = regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...names }, NOW).targets;
-    expect(near).toContain("Ironelford · Lanternholt");
-    expect(near).toContain('data-v2-regiments-show="30,34"');
-    expect(near).toContain("4 tiles from AFC");
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles. Scout drones find them.");
-    // Six-player playtest 2027-01-04 (pt-warlord): a rival 11 tiles off that nobody had scouted.
-    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId: "foe", direction: "northeast", tiles: 11 } });
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("Nearest rival: Lanternholt, 11 tiles northeast of your border. Not in sight yet: scout that way.");
-    // Six-player playtest 2027-01-07 (pt-predator): 53 tiles off, past the drones' range too.
-    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId: "foe", direction: "northwest", tiles: 53 } });
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("53 tiles northwest of your border. Too far to march: take land that way first.");
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).not.toContain("No enemy you have seen");
-    // Six-player playtest 2027-01-07 (pt-oldphone): "In range: House Umberly", then another House as the nearest rival.
-    const two = { playerNames: new Map([["foe", "Lanternholt"], ["near", "Mateo"]]) };
-    const rivalIs = (playerId: string) => applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId, direction: "northwest", tiles: 12 } });
-    rivalIs("near");
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...two }, NOW).targets).toContain("Also near: Mateo, 12 tiles northwest");
-    rivalIs("foe");
-    resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...two }, NOW).targets).toContain("Nearest rival: Lanternholt, 12 tiles northwest");
+    return regimentsScreenParts({ ...state(tiles), ...names, ...extra }, NOW);
+  };
+
+  describe("the next step", () => {
+    it("marches the ready ones from their home at the nearest target", () => {
+      told(undefined);
+      const { next } = nextWith([town, afc, ...way, enemy]);
+      expect(words(next)).toContain("Ironelford · Lanternholt 4 tiles");
+      expect((elementOf(next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "30,30", targetKey: "30,34" });
+      // With every flag in use a march can't start there.
+      const full = nextWith([town, afc, ...way, enemy], { musterFlagLimit: 0 }).next;
+      expect(full).not.toContain("data-v2-regiments-march");
+      expect(full).toContain('data-v2-regiments-show="30,34"');
+    });
+
+    // Owner 2027-01-01: a fort at 256 tiles over a rival at 16, each called the nearest.
+    it("names one enemy: the rival next door, not a known fort far beyond it", () => {
+      const fort = { x: 200, y: 30, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", fort: { ownerId: "foe", status: "active" } } as unknown as Tile;
+      told({ playerId: "near", direction: "northwest", tiles: 16, from: { x: 28, y: 28 } });
+      const parts = nextWith([town, afc, fort]);
+      expect(words(parts.next)).toBe("Next Mateo 16 tiles Northwest · not in sight yet Go to border ›");
+      expect(parts.next).toContain('data-v2-regiments-show="28,28"');
+      expect(parts.also).toBe("");
+      told(undefined);
+      expect(words(nextWith([town, afc, fort]).next)).toMatch(/^Next Fort · Lanternholt \d+ tiles Too far to march Show ›$/);
+    });
+
+    it("says when the rival is too far, across water, or nobody is known", () => {
+      told({ playerId: "foe", direction: "northwest", tiles: 53, from: { x: 28, y: 28 } });
+      expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest · too far to march");
+      told({ playerId: "foe", direction: "west", tiles: 60, overWater: true });
+      expect(words(nextWith([town, afc]).next)).toBe("Next Lanternholt West · across water");
+      told(undefined);
+      const none = nextWith([town, afc]).next;
+      expect(words(none)).toBe("Next No enemy seen Scout drones find them Go to AFC ›");
+      expect(none).toContain('data-v2-regiments-show="30,30"');
+    });
+
+    // Six-player playtest 2027-01-07 (pt-oldphone): one House in range, another the nearest.
+    it("lists another near House at the foot, and the same one once", () => {
+      told({ playerId: "near", direction: "northwest", tiles: 12, from: { x: 28, y: 28 } });
+      expect(words(nextWith([town, afc, ...way, enemy]).also)).toBe("Also near Mateo northwest 12 tiles");
+      told({ playerId: "foe", direction: "northwest", tiles: 12, from: { x: 28, y: 28 } });
+      expect(nextWith([town, afc, ...way, enemy]).also).toBe("");
+    });
+
+    it("is to train the first regiment, where there is room and manpower, with the rival it is for", () => {
+      told({ playerId: "foe", direction: "northwest", tiles: 16 }, []);
+      const { next, counts } = nextWith([afc]);
+      expect(counts).toBe("");
+      expect(words(next)).toBe("Next Train your first regiment 1 min · 1 coin a day · Lanternholt, 16 tiles northwest Train · 100 MP");
+      const short = elementOf(regimentsScreenParts(state([afc], 40), NOW).next, "[data-v2-regiments-train]") as HTMLButtonElement;
+      expect([short.disabled, short.textContent]).toEqual([true, "Needs 100 MP"]);
+      expect(words(regimentsScreenParts(state([]), NOW).next)).toContain("Needs a Town");
+    });
+
+    it("gives way to the armies while they are out on their orders", () => {
+      told(undefined);
+      const marching = { ...flag, muster: { ...flag.muster, mode: "MARCH", targetX: 20, targetY: 10 } } as unknown as Tile;
+      const parts = nextWith([town, afc, marching, ...way, enemy]);
+      expect(parts.next).toBe("");
+      expect(words(parts.flags)).toContain("Call 1");
+      expect(words(parts.also)).toContain("Ironelford");
+    });
+  });
+
+  it("says what is wrong: no coin, a worn army, one out of supply, one that fights", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [], unpaid: true }, NOW);
+    expect(regimentsScreenParts(state([town]), NOW).alert).toContain("Out of coin · can't attack");
     push([]);
-    expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
-    // The same player looked for that rival seven minutes before training a regiment.
-    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [], nearestRival: { playerId: "foe", direction: "northwest", tiles: 53 } });
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("Nearest rival: Lanternholt, 53 tiles northwest of your border");
+    expect(regimentsScreenParts(state([town]), NOW).alert).toBe("");
+    const army = (size: number, more: Record<string, unknown> = {}) => ({ ...flag, muster: { ...flag.muster, regiments: [{ id: "f", homeX: 10, homeY: 10, size }], ...more } }) as unknown as Tile;
+    const says = (tile: Tile, reach?: Set<string>, others: Tile[] = []) => words(regimentsScreenParts({ ...state([town, tile, ...others]), ...(reach ? { serverReach: reach } : {}) } as Parameters<typeof regimentsScreenParts>[0], NOW).flags);
+    const home = new Set(["14,10"]);
+    expect(says(army(30), home)).toContain("Worn 30% ›");
+    expect(says(army(80), new Set())).toContain("Out of supply ›");
+    expect(says(army(100), new Set())).toContain("Idle ›");
+    const foe = { x: 15, y: 10, terrain: "LAND", ownerId: "foe" } as Tile;
+    expect(says(army(30, { inFlight: true, fightX: 15, fightY: 10 }), home, [foe])).toContain("Fighting ›");
+    // Walking over empty land is no fight.
+    expect(says(army(100, { inFlight: true, fightX: 15, fightY: 10 }), home, [{ ...foe, ownerId: undefined } as unknown as Tile])).not.toContain("Fighting");
   });
 
   // Six-player playtest 2027-01-01: pt-predator wanted the targets with their odds, pt-warlord a button for the next one.
   it("gives each target its odds, and sends an idle flag at one with March", () => {
     push([]);
     const ownFlag = { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 400, mode: "HOLD", regiments: ["f", "g", "h", "i"].map((id) => ({ id, homeX: 10, homeY: 10, size: 100 })) } } as unknown as Tile;
-    const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
-    const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
     const world = { ...state([town, ownFlag, ...way, enemy]), playerNames: new Map([["foe", "Lanternholt"]]) };
     const sendGameMessage = vi.fn(() => true);
     document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
@@ -112,14 +174,14 @@ describe("the Regiments screen", () => {
     renderRegimentsScreen({ state: world, sendGameMessage } as unknown as HudV2Deps, NOW + 1_000);
     expect(sendGameMessage).toHaveBeenCalledTimes(1);
     expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "ATTACK_PREVIEW", toX: 30, toY: 34, march: true }));
-    expect(regimentsScreenParts(world, NOW).targets).not.toContain("Win");
+    expect(regimentsScreenParts(world, NOW).next).not.toContain("Win");
     rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 2, regiments: 4, winChance: 0.74 }] });
-    const html = regimentsScreenParts(world, NOW).targets;
-    expect(html).toContain("Win 74% with 4 · 4 tiles from your flag");
+    const html = regimentsScreenParts(world, NOW).next;
+    expect(html).toContain("Win 74% with 4");
     // Same playtest, pt-predator: "76%" beside a flag of two, for an army of four; the march card then opened at 13%.
     rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 1, regiments: 2, winChance: 0.13 }, { ratio: 2, regiments: 4, winChance: 0.74 }], between: [{ regiments: 3, winChance: 0.47 }] });
     const three = { ...ownFlag, muster: { ...ownFlag.muster, amount: 300, regiments: ownFlag.muster?.regiments?.slice(0, 3) } } as Tile;
-    expect(regimentsScreenParts({ ...world, ...state([town, three, ...way, enemy], 0) }, NOW).targets).toContain("Win 47% with 3 · 4 tiles");
+    expect(regimentsScreenParts({ ...world, ...state([town, three, ...way, enemy], 0) }, NOW).next).toContain("Win 47% with 3");
     const marchState = { ...world, musterMarchTargeting: { active: false, originX: 0, originY: 0 } };
     const pickTarget = vi.fn();
     installMarchInteraction({ state: marchState, sendGameMessage, renderHud: vi.fn(), pickTarget } as unknown as MarchInteractionDeps);
@@ -130,19 +192,19 @@ describe("the Regiments screen", () => {
     expect(pickTarget).toHaveBeenCalledWith(30, 34);
   });
 
-  it("sends one or all from a home to a flag, and trains where there is room", () => {
+  it("calls every ready one to a flag, a fort's guard excepted, and trains where there is room", () => {
     push([
       { id: "a", homeX: 30, homeY: 30, size: 90, status: "STATIONED" },
-      { id: "b", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }
+      { id: "b", homeX: 30, homeY: 30, size: 100, status: "STATIONED" },
+      { id: "guard", homeX: 50, homeY: 50, size: 100, status: "STATIONED" }
     ]);
-    const html = regimentsScreenParts(state([town, afc, flag]), NOW).homes;
+    const fortTile = { x: 50, y: 50, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", fort: { ownerId: "me", status: "active", variant: "FORT" } } as unknown as Tile;
+    const html = Object.values(regimentsScreenParts(state([town, afc, fortTile, flag]), NOW)).join("");
     const sendGameMessage = vi.fn(() => true);
     const deps = { sendGameMessage } as unknown as HudV2Deps;
     const close = vi.fn();
-    expect(regimentsClick(deps, elementOf(html, '[data-v2-regiments-send="b"]'), close)).toBe(true);
-    expect(sendGameMessage.mock.calls.map((call) => (call as unknown[])[0])).toEqual([{ type: "SEND_REGIMENT", regimentId: "b", x: 14, y: 10 }]);
-    regimentsClick(deps, elementOf(html, '[data-v2-regiments-send="b,a"]'), close);
-    expect(sendGameMessage).toHaveBeenCalledTimes(3);
+    expect(regimentsClick(deps, elementOf(html, "[data-v2-regiments-send]"), close)).toBe(true);
+    expect(sendGameMessage.mock.calls.map((call) => (call as unknown[])[0])).toEqual(["b", "a"].map((regimentId) => ({ type: "SEND_REGIMENT", regimentId, x: 14, y: 10 })));
     regimentsClick(deps, elementOf(html, '[data-v2-regiments-train="10,10"]'), close);
     expect((sendGameMessage.mock.lastCall as unknown[])[0]).toEqual({ type: "TRAIN_REGIMENT", x: 10, y: 10 });
     expect(close).not.toHaveBeenCalled();
@@ -166,15 +228,6 @@ describe("the Regiments screen", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("says what to do with no flag or no regiment, and holds Train without the manpower", () => {
-    push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
-    expect(regimentsScreenParts(state([afc]), NOW).homes).toContain("Raise flag");
-    push([]);
-    const html = regimentsScreenParts(state([afc], 40), NOW).homes;
-    expect(html).toContain("Train your first");
-    expect((elementOf(html, "[data-v2-regiments-train]") as HTMLButtonElement).disabled).toBe(true);
   });
 
   // Six-player playtest 2026-12-29: training swapped two rows under the next tap, and two regiments idled unnoticed.

@@ -29,6 +29,8 @@ export type RegimentCallPlan = {
   /** What nothing can raise now: homes full, or manpower short. */
   missing: number;
   shortOfManpower: boolean;
+  /** A rival's open land: nobody fights back, so the card counts who walks. */
+  open?: boolean;
   /** Until the last of them stands on the flag; 0 when enough are there. */
   readyInMs: number;
 };
@@ -90,6 +92,7 @@ const regimentsText = (count: number): string => `${count} regiment${count === 1
 
 /** "2 of 3 regiments fight" (the whole flag walks along, so "Sends 4 of 5" and a marker of 5 read as a mistake: six-player playtest 2027-01-07, pt-predator), or "1 regiment on the flag, calls 1, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
 export const regimentCallLine = (plan: RegimentCallPlan): string => {
+  if (plan.open && plan.here >= plan.need) return `${regimentsText(plan.here)} march${plan.here === 1 ? "es" : ""}`;
   if (plan.here >= plan.need) return `${plan.need} of ${regimentsText(plan.here)} fight${plan.here === 1 ? "s" : ""}`;
   if (plan.missing > 0) return "";
   // The first number says what it counts ("Trains 3 · here in…": three what? — playtest 2026-12-29).

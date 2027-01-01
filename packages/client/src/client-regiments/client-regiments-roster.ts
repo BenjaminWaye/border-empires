@@ -62,11 +62,6 @@ export const regimentRecordsHtml = (regiments: readonly Ranked[]): string =>
         })
         .join("")}</span>`;
 
-/** "3 battles won: Veteran ★, 10% stronger · 8: Elite ★★, 20%". */
-export const REGIMENT_RANKS_NOTE = REGIMENT_RANKS.slice(1)
-  .map((rank, i) => `${rank.wins}${i === 0 ? " battles won" : ""}: ${rank.name} ${"★".repeat(i + 1)}, ${Math.round((rank.mult - 1) * 100)}%${i === 0 ? " stronger" : ""}`)
-  .join(" · ");
-
 const tileHtml = (regiment: Ranked): string => {
   const hurt = wholeSize(regiment) < REGIMENT_SIZE;
   const stars = starsOf(regiment.wins);

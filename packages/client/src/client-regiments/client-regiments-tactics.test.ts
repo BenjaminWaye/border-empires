@@ -6,7 +6,7 @@ import type { Tile } from "../client-types.js";
 import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
 import { guardFacts } from "./client-regiments-guard.js";
 import { resetRegimentPromotions, watchRegimentPromotions } from "./client-regiments-promotions.js";
-import { REGIMENT_RANKS_NOTE, regimentRecordText, regimentRecordsHtml } from "./client-regiments-roster.js";
+import { regimentRecordText, regimentRecordsHtml } from "./client-regiments-roster.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 import { flankLine, goalSupplyLine } from "./client-regiments-tactics.js";
 
@@ -72,7 +72,6 @@ describe("a regiment's record", () => {
     expect(regimentRecordText({ size: 100, no: 3, wins: 4 })).toBe("3rd Regiment · Veteran · 4 battles won, 4 more for Elite · Full strength");
     expect(regimentRecordsHtml([{ size: 100, no: 3, wins: 4 }])).toContain("★");
     expect(regimentRecordsHtml([{ size: 100, no: 1 }])).not.toContain("★");
-    expect(REGIMENT_RANKS_NOTE).toBe("3 battles won: Veteran ★, 10% stronger · 8: Elite ★★, 20%");
   });
 
   it("puts a new rank on the battle's banner, and none on the first look", () => {

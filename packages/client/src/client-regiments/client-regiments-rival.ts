@@ -1,7 +1,7 @@
 // Which way the nearest rival House lies, from the REGIMENTS push (sim regiment-nearest-rival.ts): an army with no enemy in
 // reach had nowhere to go, with a rival 11 tiles off that nobody had scouted (six-player playtest 2027-01-04, pt-warlord,
 // pt-predator, pt-oldphone). A direction and a distance, never the place.
-import { MUSTER_MARCH_MAX_DISTANCE_TILES } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, type NearestRival } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { clientRegiments } from "./client-regiments-state.js";
@@ -22,11 +22,15 @@ export const nearestRivalText = (state: RivalState, detail?: "town"): string => 
   return `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border${from}${town}`;
 };
 
+/** The same rival in parts, for the Regiments screen; undefined when none is known, or it has become an ally. */
+export const nearestRival = (state: RivalState): (NearestRival & { name: string }) | undefined => {
+  const rival = clientRegiments()?.nearestRival;
+  return rival && !state.allies?.includes(rival.playerId) ? { ...rival, name: state.playerNames?.get(rival.playerId) ?? rival.name ?? "A rival" } : undefined;
+};
+
 /** Farther than a march goes: "scout that way" sent a player's drones to the end of their range, with the rival 53 tiles off (six-player playtest 2027-01-07, pt-predator). */
 export const nearestRivalTooFar = (): boolean => (clientRegiments()?.nearestRival?.tiles ?? 0) > MUSTER_MARCH_MAX_DISTANCE_TILES && !clientRegiments()?.nearestRival?.overWater;
 
-/** The tile of the player's border nearest that rival, for "show on map". */
-export const nearestRivalFrom = (): { x: number; y: number } | undefined => clientRegiments()?.nearestRival?.from;
 
 /**
  * Where a House whose land isn't on the map lies, for its profile: "11 tiles northeast of your border" for the nearest

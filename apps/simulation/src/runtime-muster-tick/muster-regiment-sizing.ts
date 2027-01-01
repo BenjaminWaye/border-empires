@@ -198,6 +198,9 @@ export const regimentWaitForTile = (input: RegimentWaitDeps, musterTile: DomainT
 export const emptyMarchWait = (input: RegimentWaitDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState | undefined): RegimentWait | undefined =>
   target && regimentSizingActive(input, playerId) ? regimentWaitForTile(input, musterTile, playerId, target) : undefined;
 
+/** A march's effort as a number of regiments per defending unit, 1 to 4. */
+export const marchTileEffort = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string): number => flagEffortRatio(input, musterTile, playerId);
+
 /** The whole number a march's effort takes at `target`, as its card counts it: for the server's own supply, never told to the player. */
 export const marchTileNeed = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState): number =>
   regimentTileNeed(input, target, playerId, flagEffortRatio(input, musterTile, playerId)).regiments;

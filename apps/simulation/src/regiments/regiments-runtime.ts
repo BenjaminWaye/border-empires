@@ -69,7 +69,7 @@ export type RegimentsRuntimeDeps = {
   /** True inside the House's own reach. */
   readonly isInReach: (playerId: string, x: number, y: number) => boolean;
   /** Regiments the end of a flag's march takes (regiment-march-call.ts). */
-  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState) => number;
+  readonly marchTargetRegiments: (playerId: string, flag: DomainTileState, ready?: boolean) => number;
   /** The House's regiments defending in battles still being fought. */
   readonly defendingRegiments: (playerId: string) => ReadonlySet<string>;
   /** True while an attack this flag launched or paid for is still being fought. */

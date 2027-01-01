@@ -664,8 +664,12 @@ whether the FOOD share should rise with count.
 Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked for 8):
 
 - **Regiments page** (`client-hud-v2-regiments.ts`), from the tracker and the
-  Manpower panel: on flags, on the move, at home, with each one's strength,
-  Train, and Send to the three nearest flags.
+  Manpower panel. Rebuilt 2027-01-01 after the owner's "takes too long time to
+  understand this page" and a UX review: counts (ready, out, training, healing),
+  what is wrong, one next step with one button (`client-hud-v2-regiments-next.ts`),
+  flags with one state each and Call, homes with Train, other targets last. March
+  starts from an idle flag, or from the home with the most ready regiments, where
+  it raises its own flag.
 - **Battle banner** (`client-battle-banner.ts`): a fight over garrisoned ground
   ends on a banner under the top bar with the place, the odds and the losses.
   It goes by itself and covers no control. Frontier land stays quiet, and
@@ -689,6 +693,10 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   watch it. Likely losses name their worst two factors (`client-odds-reason.ts`),
   freshly captured ground says when it falls without a fight, and the attack card
   folds its costs and flag choices.
+- **Who marches on open land (round 17, 2027-01-01):** effort calls that many of
+  the regiments standing ready (`marchTargetRegiments`, `ready`) and trains none.
+  Below 40% strength an army's badge turns red and one notice names the fresh
+  regiments at home (`client-regiments-worn.ts`).
 - **Attack Region** quotes how many regiments the region takes and how many
   tiles they are enough for, and calls or trains more as it goes. The follow-up
   lives in the page: a reload drops it.
