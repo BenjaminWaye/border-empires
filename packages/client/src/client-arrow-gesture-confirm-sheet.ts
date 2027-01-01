@@ -12,7 +12,8 @@ import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confir
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
-import { regimentAttackPresetNote, regimentAttackRatio } from "./client-regiments/client-regiments-attack-sheet.js";
+import { REPLACES_LOSSES_LINE, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
+import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio } from "./client-regiments/client-regiments-attack-sheet.js";
 import { openingRegimentPreset, regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -161,8 +162,15 @@ export const showArrowGestureConfirmSheet = (
   const movesLine = marchTarget?.ownerId && marchTarget.ownerId !== state.me && marchTarget.ownershipState !== "FRONTIER" ? REGIMENT_MARCH_MOVES_LINE : "";
   const flankNote = inRegiments ? flankLine(state, marchLaunchTile(state, origin, target), marchTarget, origin) : "";
   const supplyNote = inRegiments ? goalSupplyLine(state, marchTarget) : "";
+  const wornFor = (plan: RegimentCallPlan): number | undefined => wornStrength(state.tiles.get(keyFor(origin.x, origin.y)), state.me, plan.need);
+  /** A camp's roll goes by the men who are there; a battle's odds come from the server. */
+  const strengthSent = (commitManpower: number): number => {
+    const plan = marchTarget && isRegimentCampTarget(marchTarget) ? callFor(commitManpower) : undefined;
+    const worn = plan && wornFor(plan);
+    return worn === undefined ? commitManpower : Math.min(commitManpower, (commitManpower * worn) / ((plan?.need ?? 1) * REGIMENT_SIZE));
+  };
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", flankNote, reachLineFor(plan), supplyNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", flankNote, reachLineFor(plan), supplyNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -232,7 +240,7 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: budgetFor(commitManpower).leftForTarget, baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: strengthSent(budgetFor(commitManpower).leftForTarget), baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.

@@ -8,6 +8,7 @@
 // and keeps picking, so a mis-tap doesn't throw the order away.
 
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles } from "@border-empires/shared";
+import { moveArmyTo } from "../client-army-move/client-army-move.js";
 import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../client-arrow-gesture-confirm.js";
 import { marchRouteStepsFromTarget } from "../client-march-attack-actions/client-march-route.js";
 import { handleMusterMarchTargetClick } from "../client-muster-march-targeting.js";
@@ -102,7 +103,7 @@ export const handleMarchPickClick = (
     pickMarchOrigin(state, { x: wx, y: wy }, deps);
   } else if (state.musterMarchTargeting.active) {
     const result = handleMusterMarchTargetClick(state, wx, wy, vis, { pushFeed: (msg) => deps.pushFeed(msg, "combat", "info") });
-    if (result.type === "armed") {
+    if (result.type === "armed" && !moveArmyTo(state, { x: result.originX, y: result.originY }, { x: result.targetX, y: result.targetY }, deps)) {
       handleArrowGestureConfirm(state, { x: result.originX, y: result.originY }, { x: result.targetX, y: result.targetY }, deps);
     }
   } else {

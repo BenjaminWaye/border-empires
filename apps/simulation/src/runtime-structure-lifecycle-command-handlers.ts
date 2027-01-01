@@ -20,6 +20,7 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { moveArmy } from "./regiments/regiment-army-move.js";
 import { returnFlagToHouse } from "./regiments/flag-regiments-home.js";
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
@@ -106,6 +107,17 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     // Any terrain: unexplored targets may be impassable; maybeMarchFire stops short.
     if (!marchTarget) {
       rejectCommand(context, command, "MUSTER_INVALID", "march target must be on the map");
+      return;
+    }
+    // To your own land a flag of regiments moves there, however far (regiments/regiment-army-move.ts).
+    const armyMove = moveArmy(context, actor, target, marchTarget, command.commandId);
+    if (armyMove === "moved") {
+      context.emitPlayerStateUpdate(command);
+      resolveCommand(context, command);
+      return;
+    }
+    if (armyMove !== "not-a-move") {
+      rejectCommand(context, command, armyMove.code, armyMove.message);
       return;
     }
     // The client checks this first and shows the same text as plain advice, so

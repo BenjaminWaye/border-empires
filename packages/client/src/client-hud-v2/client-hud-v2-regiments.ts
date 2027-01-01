@@ -214,7 +214,7 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
 
 // "On the move" comes last: a regiment put in training adds a row there, and above the homes that moved the next
 // Train button away from the finger (playtest 2026-12-30, pt-predator trained one at the wrong home).
-const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-homes"></div><div id="v2r-targets"></div><div id="v2r-moving"></div></div>`;
+const BODY = `<div class="v2r" data-v2-scroll="regiments"><div id="v2r-flags"></div><div id="v2r-next"></div><div id="v2r-homes"></div><div id="v2r-targets"></div><div id="v2r-moving"></div></div>`;
 
 export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state" | "sendGameMessage">, nowMs = Date.now()): void => {
   askTargetOdds(deps, nowMs);
@@ -222,7 +222,12 @@ export const renderRegimentsScreen = (deps: Pick<HudV2Deps, "state" | "sendGameM
   writeHtml("v2s-body", BODY);
   writeHtml("v2s-head-right", `<span class="v2r-head">${parts.head}</span>`);
   writeHtml("v2r-flags", parts.flags);
-  writeHtml("v2r-targets", parts.targets);
+  // An idle army's targets come right under it: the tracker's "Pick the next target" opened a page that began with the
+  // homes, and read as the wrong one (six-player playtest 2027-01-01, pt-predator).
+  const all = regimentsOverview(deps.state);
+  const idle = Boolean(all && targetsFrom(all).idle);
+  writeHtml("v2r-next", idle ? parts.targets : "");
+  writeHtml("v2r-targets", idle ? "" : parts.targets);
   writeHtml("v2r-moving", parts.moving);
   writeHtml("v2r-homes", parts.homes);
 };

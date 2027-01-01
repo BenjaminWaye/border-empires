@@ -116,6 +116,31 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regiments?.every((r) => r.size >= 70)).toBe(true);
   });
 
+  // Six-player playtest 2027-01-01 (pt-oldphone): three regiments set out for a camp at 3:1. The land wore one below 70,
+  // it walked home from the tile beside the camp, and the two left waited there for a third until both were destroyed.
+  describe("on its way to an Insurgent camp", () => {
+    const camp = { x: FLAG.x + 5, y: FLAG.y };
+    const wilds = (x: number, y: number) =>
+      x === camp.x && y === camp.y
+        ? { ownerId: "barbarian-1", ownershipState: "SETTLED" as const, town: { type: "MARKET" as const, populationTier: "SETTLEMENT" as const } }
+        : { ownerId: "barbarian-1", ownershipState: "FRONTIER" as const };
+    const strikes = (w: World) => () => w.runtime.exportState().activeLocks.some((lock) => lock.targetKey === `${camp.x},${camp.y}`);
+
+    it("keeps the worn regiment with it and attacks", () => {
+      const w = leaveHouse({ flag: { ...march(5, onFlag(3)), commitManpower: 90 }, rival: wilds });
+      vi.spyOn(w.runtime, "isPlayerTileInReach").mockReturnValue(false);
+      until(w, strikes(w), 200);
+      expect(only(w).muster.regiments).toHaveLength(3);
+      expect(only(w).muster.regiments!.some((r) => r.size < 70)).toBe(true);
+    });
+
+    it("attacks with what it has when the rest can't be had", () => {
+      const w = leaveHouse({ flag: { ...march(5, onFlag(2)), commitManpower: 120 }, rival: wilds, manpower: 20 });
+      until(w, strikes(w), 200);
+      expect(only(w).muster.regiments).toHaveLength(2);
+    });
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

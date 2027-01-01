@@ -39,7 +39,7 @@ describe("the Regiments screen", () => {
     push([]);
     document.body.innerHTML = '<div id="v2s-body"></div><div id="v2s-head-right"></div>';
     renderRegimentsScreen({ state: state([town, afc]) } as unknown as HudV2Deps);
-    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-flags", "v2r-homes", "v2r-targets", "v2r-moving"]);
+    expect(Array.from(document.querySelectorAll("#v2s-body .v2r > div")).map((el) => el.id)).toEqual(["v2r-flags", "v2r-next", "v2r-homes", "v2r-targets", "v2r-moving"]);
   });
 
   it("counts every regiment and says where each is", () => {

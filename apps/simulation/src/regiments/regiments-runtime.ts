@@ -142,13 +142,16 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
   const battlesByPlayer = new Map<string, RegimentBattleReport[]>();
   // Players last told their regiments are unpaid; memory only, the live-subscribe push says it again after a restart.
   const toldUnpaid = new Set<string>();
+  /** Each House's regiments and what they were doing when last looked at. One short string per House. */
+  const loggedRosters = new Map<string, string>();
+  const rosterOf = (player: DomainPlayer): string => (player.regiments ?? []).map((r) => `${r.id}:${r.status}:${r.targetX ?? ""},${r.targetY ?? ""}:${r.forFlagX ?? ""},${r.forFlagY ?? ""}`).join("|");
   const push = (player: DomainPlayer, commandId: string): void => {
     if (!deps.enabled || player.isAi) return;
     const battles = battlesByPlayer.get(player.id);
     const unpaid = isUnpaid(player);
     if (unpaid) toldUnpaid.add(player.id);
     else toldUnpaid.delete(player.id);
-    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []), ...(unpaid ? { unpaid: true as const } : {}), ...(battles?.length ? { battles: structuredClone(battles) } : {}) };
+    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []), ...(unpaid ? { unpaid: true as const } : {}), ...(battles?.length ? { battles: structuredClone(battles) } : {}), manpower: { amount: player.manpower, ...(player.manpowerUpdatedAt !== undefined ? { updatedAt: player.manpowerUpdatedAt } : {}) } };
     deps.emitPlayerMessage({ commandId, playerId: player.id }, payload);
   };
 
@@ -424,8 +427,17 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         const healed = healFlags(player, nowMs, player.isAi ? aiBuildManpowerFloor() : 0);
         if (supplied.paid || healed) deps.emitPlayerStateUpdate({ commandId: `regiment-supply:${playerId}:${nowMs}`, playerId });
         const changed = moved || supplied.regiments;
-        if (!deps.isPlayerSubscribed(playerId)) continue;
-        if (changed || isUnpaid(player) !== toldUnpaid.has(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
+        // The list is also what a restart brings back (event-recovery-player-messages.ts), so one that gained, lost or
+        // moved a regiment is logged for a House that is away too. Sizes alone aren't: a refill would log every step.
+        const roster = rosterOf(player);
+        const logged = loggedRosters.get(playerId);
+        loggedRosters.set(playerId, roster);
+        const moves = logged !== undefined && logged !== roster;
+        if (!deps.isPlayerSubscribed(playerId)) {
+          if (moves) push(player, `regiments:${playerId}:${nowMs}`);
+          continue;
+        }
+        if (changed || moves || isUnpaid(player) !== toldUnpaid.has(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
       }
     },
     applyBattle: ({ attackerId, defenderId, x, y, at, battle, attackerWon }) => {

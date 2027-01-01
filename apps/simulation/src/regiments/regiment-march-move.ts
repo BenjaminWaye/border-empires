@@ -44,7 +44,7 @@ const fightsFollowFlag = (context: MarchMoveContext, fromKey: string, toKey: str
 };
 
 /** Regiments bound for the flag head for its new tile; the ones already walking have the extra way to go. */
-const regimentsFollowFlag = (player: DomainPlayer, from: DomainTileState, to: DomainTileState): void => {
+export const regimentsFollowFlag = (player: DomainPlayer, from: DomainTileState, to: DomainTileState): void => {
   const extraMs = regimentMarchMs(from.x, from.y, to.x, to.y);
   for (const regiment of player.regiments ?? []) {
     if (!regimentBoundForFlag(regiment, from.x, from.y)) continue;
@@ -60,6 +60,24 @@ const regimentsFollowFlag = (player: DomainPlayer, from: DomainTileState, to: Do
 const withoutSearchStatus = (muster: MusterState): MusterState => {
   const { inFlight: _i, inFlightCount: _c, fightX: _x, fightY: _y, noTargetInRange: _n, insufficientManpower: _m, unfundableTarget: _u, blockedByFight: _b, routeBlockedBy: _r, regimentWait: _w, supplyFull: _s, ...rest } = muster;
   return rest;
+};
+
+/** Tells the House its flag stands on `reached` now, and everyone else where it is. */
+export const announceFlagMoved = (context: Pick<MarchMoveContext, "emitEvent" | "tileDeltaFromState">, playerId: string, reached: DomainTileState, left: DomainTileState, commandId: string, now: number): void => {
+  // The new tile comes before the old one empties: the client follows the flag there (client-march-follow.ts).
+  const own: SimulationTileWireDelta[] = [
+    { ...context.tileDeltaFromState(reached), forceVisibleForPlayerId: playerId },
+    { ...context.tileDeltaFromState(left), musterJson: "", forceVisibleForPlayerId: playerId }
+  ];
+  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `${commandId}:flag-moved`, playerId, tileDeltas: own });
+  // Everyone hears that a flag stands there, never what it holds (`glimpse`, as SET_MUSTER).
+  context.emitEvent({
+    eventType: "TILE_DELTA_BATCH", commandId: `${commandId}:flag-moved:bc`, playerId: "__broadcast__",
+    tileDeltas: [
+      { x: reached.x, y: reached.y, ownerId: reached.ownerId, ownershipState: reached.ownershipState, musterJson: JSON.stringify({ ownerId: playerId, mode: reached.muster?.mode, amount: 0, updatedAt: now, glimpse: true }) },
+      { x: left.x, y: left.y, ownerId: left.ownerId, ownershipState: left.ownershipState, musterJson: "" }
+    ]
+  });
 };
 
 /** Called once a capture is applied and the flag has paid for it. `fought`: somebody defended the tile. */
@@ -88,20 +106,7 @@ export const moveMarchToCapture = (context: MarchMoveContext, lock: LockRecord, 
   context.replaceTileState(fromKey, left, lock.commandId);
   context.replaceTileState(lock.targetKey, reached, lock.commandId);
   moves[arrived ? "arrived" : fought ? "won" : "walked"] += 1;
-  // The new tile comes before the old one empties: the client follows the flag there (client-march-follow.ts).
-  const own: SimulationTileWireDelta[] = [
-    { ...context.tileDeltaFromState(reached), forceVisibleForPlayerId: player.id },
-    { ...context.tileDeltaFromState(left), musterJson: "", forceVisibleForPlayerId: player.id }
-  ];
-  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `${lock.commandId}:flag-moved`, playerId: player.id, tileDeltas: own });
-  // Everyone hears that a flag stands there, never what it holds (`glimpse`, as SET_MUSTER).
-  context.emitEvent({
-    eventType: "TILE_DELTA_BATCH", commandId: `${lock.commandId}:flag-moved:bc`, playerId: "__broadcast__",
-    tileDeltas: [
-      { x: reached.x, y: reached.y, ownerId: reached.ownerId, ownershipState: reached.ownershipState, musterJson: JSON.stringify({ ownerId: player.id, mode: muster.mode, amount: 0, updatedAt: now, glimpse: true }) },
-      { x: left.x, y: left.y, ownerId: left.ownerId, ownershipState: left.ownershipState, musterJson: "" }
-    ]
-  });
+  announceFlagMoved(context, player.id, reached, left, lock.commandId, now);
   return true;
 };
 

@@ -14,6 +14,7 @@ import { chebyshevDistanceClient } from "../client-tile-action-support/client-ti
 import type { ClientState } from "../client-state/client-state.js";
 
 type Point = { x: number; y: number };
+type EnemyNearState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "allies" | "activeTruces">>;
 
 /** A flag this many tiles (Chebyshev) or more from hostile ground counts as safe. */
 export const FLAG_SAFE_DISTANCE_TILES = 3;
@@ -60,7 +61,8 @@ export const attackNeedsNewMusterFlag = (state: ClientState, origin: Point, targ
   return flags + new Set(pending.map((p) => `${p.x},${p.y}`)).size < state.musterFlagLimit;
 };
 
-const enemyDistanceAt = (state: ClientState, x: number, y: number, nowMs: number): number | undefined => {
+/** Tiles to the nearest hostile tile, looking no further than FLAG_SAFE_DISTANCE_TILES; undefined when none is that near. */
+export const nearestEnemyWithin = (state: EnemyNearState, x: number, y: number, nowMs: number): number | undefined => {
   for (let ring = 1; ring < FLAG_SAFE_DISTANCE_TILES; ring += 1) {
     for (let dy = -ring; dy <= ring; dy += 1) {
       for (let dx = -ring; dx <= ring; dx += 1) {
@@ -136,7 +138,7 @@ export const musterFlagSpotChoices = (state: ClientState, origin: Point, nowMs =
       candidates.push({
         x: tile.x,
         y: tile.y,
-        enemyDistance: enemyDistanceAt(state, tile.x, tile.y, nowMs),
+        enemyDistance: nearestEnemyWithin(state, tile.x, tile.y, nowMs),
         fromOrigin: Math.max(Math.abs(dx), Math.abs(dy)),
         behind: dx * awayX + dy * awayY,
         offLine: awayX === 0 && awayY === 0 ? dx * dx + dy * dy : Math.abs(dx * awayY - dy * awayX)
@@ -147,7 +149,7 @@ export const musterFlagSpotChoices = (state: ClientState, origin: Point, nowMs =
   const originCandidate: Candidate = {
     x: origin.x,
     y: origin.y,
-    enemyDistance: enemyDistanceAt(state, origin.x, origin.y, nowMs),
+    enemyDistance: nearestEnemyWithin(state, origin.x, origin.y, nowMs),
     fromOrigin: 0,
     behind: 0,
     offLine: 0,

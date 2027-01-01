@@ -22,7 +22,7 @@ import { nextRegimentNumber, MUSTER_STALE_MS, REGIMENT_PLAYER_MAX, REGIMENT_SIZE
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { noteAwayFlagDraw } from "../welcome-back/welcome-back-ledger.js";
 import { takeRegimentOffFlag } from "./flag-regiments-home.js";
-import { needsRest, regimentDueRest } from "./regiment-flag-rest.js";
+import { flagGroundFor, needsRest, regimentDueRest } from "./regiment-flag-rest.js";
 import { nearestHomeWithRoom } from "./regiment-rehome.js";
 
 const NO_HOME_RETRY_MS = 30_000;
@@ -174,10 +174,16 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
         continue;
       }
       if (keep === 0 && wanted === 0) continue;
-      const ground = { playerId: player.id, tiles: deps.tiles(), inReach: deps.isInReach(player.id, x, y) };
+      const ground = flagGroundFor(player.id, tile, deps.tiles(), deps.isInReach(player.id, x, y));
       const worn = muster.regiments?.some((r) => needsRest(r, ground)) === true;
-      if (worn && muster.regiments?.some((r) => !r.resting && needsRest(r, ground))) {
-        muster = { ...muster, regiments: muster.regiments.map((r) => (needsRest(r, ground) ? { ...r, resting: true as const } : r)) };
+      // A march takes a resting regiment along, so it stops resting.
+      if (muster.regiments?.some((r) => (needsRest(r, ground) ? !r.resting : r.resting && ground.marching))) {
+        muster = { ...muster, regiments: muster.regiments.map((r) => {
+          if (needsRest(r, ground)) return { ...r, resting: true as const };
+          if (!r.resting || !ground.marching) return r;
+          const { resting: _resting, ...fit } = r;
+          return fit;
+        }) };
         tile = { ...tile, muster };
         deps.writeFlag(player.id, key, tile);
       }

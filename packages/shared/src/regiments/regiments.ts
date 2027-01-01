@@ -91,6 +91,8 @@ export type RegimentsPayload = {
   unpaid?: true;
   /** The House's latest battles between regiments, newest first (regiment-battle.ts). */
   battles?: RegimentBattleReport[];
+  /** The pool as it stood, for a restart: regiments are paid from it (event-recovery-player-messages.ts). */
+  manpower?: { amount: number; updatedAt?: number };
 };
 
 export const regimentCapacityForTier = (tier: PopulationTier | undefined): number => (tier ? REGIMENT_CAPACITY_BY_TIER[tier] : 0);

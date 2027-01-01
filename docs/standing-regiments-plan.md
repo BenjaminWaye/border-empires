@@ -611,15 +611,29 @@ whether the FOOD share should rise with count.
   regiments home too (`returnFlagToHouse`). **Send Weakest Home** on the flag
   sends one regiment back (SEND_REGIMENT naming a regiment on that flag);
   not while the flag's attack is being fought.
+- **Moving an army** (2027-01-01, `regiments/regiment-army-move.ts`): a flag of
+  regiments ordered to march to its own House's land walks there, however far,
+  and its flag stands at the end; a flag already there takes them in. Refused
+  while its attack is fought.
+- **Keeping together on a march** (2027-01-01, `regiment-flag-rest.ts`,
+  `muster-regiment-sizing.ts`): on a march a regiment leaves to rest below 50,
+  or below 30 when the target is a camp or open land (70 on a posted flag). At
+  its target, with fewer regiments than the effort asks for, an army attacks
+  with the most it has: at a camp unless more are walking to it, at a House's
+  land never below 2:1 and only when no more can be had.
+- **Restarts** (2027-01-01): the REGIMENTS message is logged and replayed, with
+  the manpower pool, for Houses that are away too
+  (`event-recovery-player-messages.ts`). AI Houses' regiments still come back
+  from the last checkpoint only.
 - Review fixes (2026-12-25): an attack in regiments commits the real strength
   of the N regiments it sends, so worn ones still count as whole
   (`commitFromFlag`, shared `flagRegimentsStrength`); a home's capacity and
   REGIMENT_PLAYER_MAX count its regiments on flags (`homedRegimentCount`);
   Disband is refused while a regiment flag's attack is fought; battle losses
   reach defending regiments that moved onto a flag; on restart a player
-  regiment already on a flag is dropped (`regiments-recovery.ts`). Still
-  open: a regiment sent home after the last checkpoint is lost on restart
-  (player regiments are a snapshot value, not event-sourced).
+  regiment already on a flag is dropped (`regiments-recovery.ts`).
+  A regiment sent home after the last checkpoint was lost on restart until
+  2027-01-01 (Restarts, above).
 - Owner 2026-12-26: a regiment sent where no battle is fought (since
   2026-12-27 only an Insurgent camp)
   loses only the tile's own cost, not the whole regiment ("Open land costs

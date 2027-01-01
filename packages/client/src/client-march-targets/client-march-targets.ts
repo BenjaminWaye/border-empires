@@ -2,7 +2,7 @@
 // drone flights looking for an enemy he already had on the map, and Gerald was asked to tap one when there was none
 // (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
-import { marchArrivalMs, aboutTimeText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
+import { marchArrivalText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -54,8 +54,10 @@ export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date
   const out: MarchTarget[] = [];
   for (const { tile, label, tiles } of [...prizes.slice(0, ROUTES_CHECKED), ...(land ? [land] : [])]) {
     if (out.length >= MARCH_TARGETS_SHOWN || (tile === land?.tile && out.length > 0)) break;
-    const ms = marchArrivalMs(state, flag, tile, nowMs);
-    if (ms !== undefined) out.push({ x: tile.x, y: tile.y, label, tiles, arrival: aboutTimeText(ms) });
+    // The march card's own time, the wait for manpower included: the list said "~4 min" and the card "~3 h 47 min"
+    // (six-player playtest 2027-01-01, pt-predator).
+    const arrival = marchArrivalText(state, flag, tile, nowMs);
+    if (arrival) out.push({ x: tile.x, y: tile.y, label, tiles, arrival });
   }
   return out;
 };

@@ -1,11 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
-import { MUSTER_MARCH_MAX_DISTANCE_TILES } from "@border-empires/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 
 vi.mock("../client-arrow-gesture-confirm.js", () => ({ handleArrowGestureConfirm: vi.fn() }));
 
 import { handleArrowGestureConfirm } from "../client-arrow-gesture-confirm.js";
 import { createInitialState, type ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { markMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { buildMarchAttackActions, dispatchMarchAttackAction, injectMarchAttackActions, marchAttackOptions } from "./client-march-attack-actions.js";
 
@@ -46,6 +47,21 @@ describe("marchAttackOptions", () => {
     const options = marchAttackOptions(state, target);
     expect(options.flags).toEqual([]);
     expect(options.newFlag).toEqual({ x: 18, y: 10, distance: 2 });
+  });
+});
+
+// Six-player playtest 2027-01-01 (pt-oldphone): the game raised his flag beside the camp, twice, and the camp took it
+// before his regiments got there.
+describe("where a march raises its flag while regiments fill it", () => {
+  afterEach(() => resetClientRegiments());
+
+  it("is the nearest tile clear of the enemy, else the nearest tile", () => {
+    const row = [19, 18, 17, 16, 15].map((x) => own(x, 10));
+    const state = stateWith([...row, target]);
+    expect(marchAttackOptions(state, target).newFlag).toMatchObject({ x: 19 });
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    expect(marchAttackOptions(state, target).newFlag).toMatchObject({ x: 17 });
+    expect(marchAttackOptions(stateWith([own(19, 10), own(18, 10), target]), target).newFlag).toMatchObject({ x: 19 });
   });
 });
 

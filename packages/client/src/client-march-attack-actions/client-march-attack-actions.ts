@@ -11,6 +11,8 @@ import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles } from "@bord
 import { marchRouteStepsFromTarget, type MarchRouteState } from "./client-march-route.js";
 import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../client-arrow-gesture-confirm.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
+import { nearestEnemyWithin } from "../client-muster-flag-plan/client-muster-flag-spot.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { marchStoppedFlagFor } from "./client-march-stopped.js";
 import { NO_LAND_ROUTE_REASON } from "../client-march-sheet-truth/client-march-sheet-truth.js";
@@ -27,9 +29,15 @@ export type MarchAttackOrigin = { x: number; y: number; distance: number };
 export type MarchAttackOptions = { flags: MarchAttackOrigin[]; newFlag?: MarchAttackOrigin };
 
 type MarchAttackState = MarchRouteState &
-  Pick<ClientState, "musterFlagLimit" | "incomingAttacksByTile" | "authEmail" | "bridgeDebugSeasonId" | "activeTruces">;
+  Pick<ClientState, "musterFlagLimit" | "incomingAttacksByTile" | "authEmail" | "bridgeDebugSeasonId" | "activeTruces"> & Partial<Pick<ClientState, "allies">>;
 
 const originKey = (origin: { x: number; y: number }): string => `${origin.x},${origin.y}`;
+
+/**
+ * How far behind the front a new flag may go up to stand clear of the enemy. Beside an Insurgent camp it was taken twice
+ * before its regiments arrived, and the player had not chosen the spot (six-player playtest 2027-01-01, pt-oldphone).
+ */
+const SAFE_FLAG_EXTRA_TILES = 8;
 
 const byDistance = (a: MarchAttackOrigin, b: MarchAttackOrigin): number => a.distance - b.distance || a.x - b.x || a.y - b.y;
 
@@ -49,6 +57,10 @@ export const marchAttackOptions = (state: MarchAttackState, target: { x: number;
   const canRaiseFlag = flagCount < state.musterFlagLimit;
   const flags: MarchAttackOrigin[] = [];
   let newFlag: MarchAttackOrigin | undefined;
+  // With regiments on, a new flag stands empty until they walk up, so it goes up a little behind the front.
+  const staged = flagsFillFromRegimentsOnly();
+  let safeFlag: MarchAttackOrigin | undefined;
+  const spotSettled = (distance: number): boolean => newFlag !== undefined && (!staged || safeFlag !== undefined || distance > newFlag.distance + SAFE_FLAG_EXTRA_TILES);
   let doneAt: number | undefined;
   marchRouteStepsFromTarget(state, target, nowMs, undefined, {
     reached: (key, distance) => {
@@ -58,14 +70,18 @@ export const marchAttackOptions = (state: MarchAttackState, target: { x: number;
       if (ownTileSiegeAt(state, tile.x, tile.y, nowMs)) return;
       const candidate = { x: tile.x, y: tile.y, distance };
       if (tile.muster?.ownerId === state.me) flags.push(candidate);
-      else if (!newFlag || byDistance(candidate, newFlag) < 0) newFlag = candidate;
+      else {
+        if (!newFlag || byDistance(candidate, newFlag) < 0) newFlag = candidate;
+        if (staged && distance <= newFlag.distance + SAFE_FLAG_EXTRA_TILES && (!safeFlag || byDistance(candidate, safeFlag) < 0) && nearestEnemyWithin(state, tile.x, tile.y, nowMs) === undefined) safeFlag = candidate;
+      }
       // Reached in step order: once every row is filled, finish this level
       // (for a deterministic tiebreak) and stop.
-      if (doneAt === undefined && flags.length >= MARCH_ATTACK_FLAG_ACTION_IDS.length && (newFlag || !canRaiseFlag)) doneAt = distance;
+      if (doneAt === undefined && flags.length >= MARCH_ATTACK_FLAG_ACTION_IDS.length && (spotSettled(distance) || !canRaiseFlag)) doneAt = distance;
     },
     doneAtSteps: () => doneAt
   });
   flags.sort(byDistance);
+  newFlag = safeFlag ?? newFlag;
   return {
     flags: flags.slice(0, MARCH_ATTACK_FLAG_ACTION_IDS.length),
     ...(newFlag && canRaiseFlag ? { newFlag } : {})
