@@ -39,7 +39,12 @@ export const regimentSheetCall = (state: RegimentCallState, origin: Tile | undef
 export const regimentMarchCall = (state: RegimentCallState, origin: Point, target: Point, ratio: number, floor: number, keyFor: (x: number, y: number) => string): RegimentCallPlan | undefined => {
   const tile = state.tiles.get(keyFor(target.x, target.y));
   const need = tile && regimentsForAttack(state.me, tile, ratio, floor);
-  return need === undefined ? undefined : regimentCallPlan(state, origin, need);
+  if (need !== undefined) return regimentCallPlan(state, origin, need);
+  // Open hostile land keeps its own cost, but somebody has to walk there: "Win chance 100%, reaches in ~5s" from a flag
+  // with no regiments (six-player playtest 2027-01-01, pt-grandparent).
+  const hostile = tile?.ownerId !== undefined && tile.ownerId !== state.me;
+  const standing = state.tiles.get(keyFor(origin.x, origin.y))?.muster?.regiments?.length ?? 0;
+  return hostile && standing === 0 ? regimentCallPlan(state, origin, 1) : undefined;
 };
 
 /** The effort a sheet opens on: Normal, or Light when only Light's regiments can be raised. */

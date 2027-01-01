@@ -74,6 +74,8 @@ export type TownScreenInput = {
   refineryStatusOf?: RefineryStatusOf;
   /** The "Build plots" card (client-hud-v2-town-plots.ts); the card is left out when absent. */
   plotsHtml?: string;
+  /** The regiments waiting here, as the way to the Regiments page (client-hud-v2-town-regiments.ts). */
+  armyHtml?: string;
   /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
   canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
   /** Why a building adds nothing to this town yet (client-hud-v2-town-plot-effect.ts). */
@@ -197,7 +199,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
       <span class="v2t-name"><span class="v2t-title">${esc(name)}</span><span class="v2t-sub">${displayTownPopulationTierLabel(town.populationTier)} · ${biota.tagHtml ?? esc(character)}</span></span>
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
-    ${biota.alertHtml ?? ""}
+    ${input.armyHtml ?? ""}${biota.alertHtml ?? ""}
     <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${input.growthBiota && milestone ? `${growthBiotaHtml(milestone.label, input.growthBiota, input.biotaSteps)}` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>

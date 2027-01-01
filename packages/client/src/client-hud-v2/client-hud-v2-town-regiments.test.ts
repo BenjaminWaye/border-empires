@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
-import { townRegimentsCardHtml } from "./client-hud-v2-town-regiments.js";
+import { townArmyLinkHtml, townRegimentsCardHtml } from "./client-hud-v2-town-regiments.js";
 
 const NOW = 5_000_000;
 const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
@@ -28,6 +28,16 @@ describe("town Regiments card", () => {
     expect(html).toContain("0 of 2");
     expect(html).toContain("Train one in Build ▸ Military");
     expect(html).not.toContain("data-v2-regiment-train");
+  });
+
+  // Six-player playtest 2027-01-01: two players looked for their army in the town and found nothing.
+  it("leads to the Regiments page from the top of a town where some wait", () => {
+    push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 }]);
+    expect(townArmyLinkHtml(state(), town)).toBe("");
+    push(["a", "b"].map((id) => ({ id, homeX: 10, homeY: 10, size: 100, status: "STATIONED" as const })));
+    expect(townArmyLinkHtml(state(), town)).toContain('data-hud-v2-open="regiments"');
+    expect(townArmyLinkHtml(state(), town)).toContain("2 regiments here");
+    expect(townArmyLinkHtml({ me: "them" }, town)).toBe("");
   });
 
   it("marks a regiment waiting behind another as Queued", () => {

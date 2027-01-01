@@ -205,6 +205,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Losing an army shows \"Army destroyed\" alone, no longer under a gold card with the tiles it had won",
     "Tap the regiment count on a town's label to open the Regiments page",
     "The badge over an army counts its regiments, \"2\" or \"1/3\" while it waits for more, and counts down while it regroups, \"42s\"",
+    "A town's page opens on the regiments waiting there: \"2 regiments here · Where to\" leads to the Regiments page",
+    "The march card of a flag without regiments says which one it calls or trains, on open hostile land too",
     "On the staging server only, to try it out"
   ]
 };

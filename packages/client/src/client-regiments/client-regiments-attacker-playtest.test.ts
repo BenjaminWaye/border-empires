@@ -189,6 +189,16 @@ describe("a flag's Attack… sheet", () => {
     expect(details()).toContain("Rival land on the way wears your regiments by up to 15");
   });
 
+  // Six-player playtest 2027-01-01 (pt-grandparent): "Win chance 100%, reaches in ~5s", from a flag nobody stood on.
+  it("says an empty flag needs a regiment for open hostile land too", () => {
+    const hostile = { x: 2, y: 0, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "FRONTIER" } as Tile;
+    open((state) => { state.tiles.set("2,0", hostile); state.tiles.set("1,4", flagTile(1, 4, 0)); });
+    expect(document.body.textContent).toContain("Needs 1 regiment. You can raise 0");
+    document.body.innerHTML = "";
+    open((state) => state.tiles.set("2,0", hostile));
+    expect(document.body.textContent).not.toContain("Needs 1 regiment");
+  });
+
   // Six-player playtest 2026-12-31 (pt-predator): "~6 min of marching" for a march that had hours to wait.
   it("says when a march that waits for manpower lands", () => {
     open((state) => Object.assign(state, { manpower: 4, manpowerCap: 5_000, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: 0, nextManpowerBatchAmountAt: Date.now() }));

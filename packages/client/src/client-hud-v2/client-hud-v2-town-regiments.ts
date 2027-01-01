@@ -9,7 +9,7 @@ import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, r
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
-import { regimentBarHtml } from "../client-regiments/client-regiments-roster.js";
+import { PENNANT, regimentBarHtml } from "../client-regiments/client-regiments-roster.js";
 import { regimentDamage } from "../client-regiments/client-regiments-strength.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -63,6 +63,19 @@ export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me">, 
   const flags = ownFlags(state);
   const rows = here.map((regiment) => regimentRow(regiment, here, flags, serverNow)).join("");
   return `<div class="v2t-stat v2t-plots v2t-regiments"><span class="v2t-stat-k">REGIMENTS</span><span class="v2t-stat-v">${here.length + away} of ${capacity}</span>${away > 0 ? `<span class="v2t-stat-n">${away} on ${away === 1 ? "a flag" : "flags"}</span>` : ""}${rows}${hint ? `<span class="v2t-stat-n">${esc(hint)}</span>` : ""}</div>`;
+};
+
+/**
+ * The army waiting here, at the top of the town page: the way to what it can be sent at. Two players looked for theirs
+ * in the town and found "not a word about the regiment standing in it" (six-player playtest 2027-01-01, pt-oldphone and
+ * pt-warlord); the card among the town's figures is scrolled past on a phone.
+ */
+export const townArmyLinkHtml = (state: Pick<ClientState, "me">, town: Tile): string => {
+  const store = clientRegiments();
+  if (!store || !regimentHomeAt(town, state.me)) return "";
+  const ready = regimentsAtTown(store.regiments, town.x, town.y).filter((regiment) => regiment.status === "STATIONED").length;
+  if (ready === 0) return "";
+  return `<button type="button" class="v2t-army" data-hud-v2-open="regiments"><span>${PENNANT}${ready} regiment${ready === 1 ? "" : "s"} here</span><span>Where to ›</span></button>`;
 };
 
 /** Handles a Send press on the Regiments card; false when `target` isn't one. */
