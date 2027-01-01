@@ -30,8 +30,8 @@ const fillCountdowns = (root: ParentNode, serverNow: number): void => {
 };
 
 /** A row that opens its tile. Coordinates only where two share a name. */
-const placeRow = (at: { x: number; y: number }, label: string, twin: boolean, amount: string, warn = false): string =>
-  `<button type="button" class="v2r-place" data-v2-regiments-show="${at.x},${at.y}"><span class="v2r-name">${esc(label)}${twin ? ` <small>(${at.x}, ${at.y})</small>` : ""}</span><span class="v2r-amt${warn ? " v2r-warn" : ""}">${amount} ›</span></button>`;
+const placeRow = (at: { x: number; y: number }, label: string, twin: boolean, amount: string, warn = false, subHtml = ""): string =>
+  `<button type="button" class="v2r-place" data-v2-regiments-show="${at.x},${at.y}"><span class="v2r-name">${esc(label)}${twin ? ` <small>(${at.x}, ${at.y})</small>` : ""}${subHtml ? `<span class="v2r-sub">${subHtml}</span>` : ""}</span><span class="v2r-amt${warn ? " v2r-warn" : ""}">${amount} ›</span></button>`;
 
 const countHtml = (count: number, word: string, note = ""): string => `<div class="v2r-count${count === 0 ? " v2r-count-none" : ""}"><strong>${count}</strong><span>${word}</span><small>${note}</small></div>`;
 
@@ -56,7 +56,7 @@ const homeHtml = (home: Home, all: Overview, manpower: number): string => {
   const twin = all.homes.some((other) => other !== home && other.label === home.label);
   // A whole regiment without a star is only a number: the town's own card lists those.
   const notable = waiting.filter((r) => r.size < REGIMENT_SIZE || (r.wins ?? 0) > 0);
-  return `<li class="v2r-item">${placeRow(home, home.label, twin, `${home.held}/${home.capacity}${full ? " full" : ""}`)}<div class="v2r-send"><span class="v2r-to">${words || (home.active ? "Empty" : "Inactive")}</span>${train}</div>${regimentRecordsHtml(notable)}</li>`;
+  return `<li class="v2r-item"><div class="v2r-send">${placeRow(home, home.label, twin, `${home.held}/${home.capacity}${full ? " full" : ""}`, false, words || (home.active ? "Empty" : "Inactive"))}${train}</div>${regimentRecordsHtml(notable)}</li>`;
 };
 
 /** The one thing to know about an army; the first that holds. */

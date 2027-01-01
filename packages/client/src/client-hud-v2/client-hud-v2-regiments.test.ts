@@ -66,8 +66,8 @@ describe("the Regiments screen", () => {
     expect(parts.head).toContain("<strong>5</strong> of 8");
     expect(words(parts.counts)).toBe("1 Ready 2 Out 1 Training 1 Healing");
     expect(words(parts.flags)).toContain("1 coming ·");
-    expect(words(parts.homes)).toContain("AFC 4/6 › 1 ready · 1 healing · 1 out · 1 training ·");
-    expect(words(parts.homes)).toContain("Hobble 1/2 › 1 out");
+    expect(words(parts.homes)).toContain("AFC1 ready · 1 healing · 1 out · 1 training · 4/6 ›");
+    expect(words(parts.homes)).toContain("Hobble1 out 1/2 ›");
     // Two homes of one name are told apart; others carry no coordinates.
     expect(parts.homes).not.toContain("(30, 30)");
     expect(regimentsScreenParts(state([town, afc, { ...afc, x: 40 } as Tile]), NOW).homes).toContain("(30, 30)");

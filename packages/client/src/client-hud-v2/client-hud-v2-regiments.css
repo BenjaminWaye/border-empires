@@ -35,3 +35,7 @@
 .v2r-next-head .v2r-amt { flex: none; }
 .v2r-btn-wide { width: 100%; margin-top: 4px; font-size: 15px; }
 .v2r-amt.v2r-warn { color: var(--v2-warn, #e8b04a); }
+/* A home is one line: its name over what its regiments do, its room, then Train. */
+.v2r-send .v2r-place { flex: 1; min-width: 0; flex-wrap: nowrap; }
+.v2r-send .v2r-place .v2r-amt { flex: none; }
+.v2r-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--v2-soft); }
