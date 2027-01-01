@@ -524,7 +524,9 @@ whether the FOOD share should rise with count.
   which new orders don't shorten), then it goes on by itself from there.
   - Open land, a rival's too, is walked over without a stop, and the flag goes along
     (2027-01-01): while it stayed behind, every tile was walked out to from there, 40
-    seconds each, and nobody saw a battle in a session. The end of the march
+    seconds each, and nobody saw a battle in a session. The army takes land nobody
+    defends in half the usual time (`ARMY_OPEN_LAND_PACE`, `regiment-march-pace.ts`,
+    round 16); battles and camps keep their 15 s. The end of the march
     is where the army stays, won or claimed: it awaits orders on it and defends it
     and the garrisoned land within 3 tiles.
   - Regiments marching to the flag, training or refilling for it follow it; its
@@ -675,6 +677,11 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   (`client-battle-course.ts`). A camp fights no rounds, so one line moves from
   the odds to the winner. Attacks a player orders themselves get it too
   (`client-own-fight.ts`). The defender only gets the alert, as before.
+- **After round 16:** a region attack calls the ready regiments it can use as soon
+  as it has a flag (`callReadyForRegion`; it trains none for that). A new flag names
+  the order that waits for its first attack (`flagOrderName`). A camp's odds count
+  the men in worn regiments, not a whole effort step less, and its card names the
+  town it holds.
 - **Attack Region** quotes how many regiments the region takes and how many
   tiles they are enough for, and calls or trains more as it goes. The follow-up
   lives in the page: a reload drops it.

@@ -5,11 +5,12 @@
 // card and Build list send.
 import { nearestRivalFrom, nearestRivalText, nearestRivalTooFar } from "../client-regiments/client-regiments-rival.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type FlagRegiment, type RegimentState } from "@border-empires/shared";
-import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
+import { flagOrderName } from "../client-muster-orders/client-muster-order-name.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { REGIMENT_RANKS_NOTE, regimentRecordsHtml } from "../client-regiments/client-regiments-roster.js";
+import { isRegimentCampTarget } from "../client-regiments/client-regiments-attack-sheet.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -22,7 +23,7 @@ import { writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import "./client-hud-v2-regiments.css";
 
-type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach" | "attackPreviewCacheByKey" | "domainIds"> & MarchTargetsState>;
+type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach" | "attackPreviewCacheByKey" | "domainIds" | "launchFlagOrders"> & MarchTargetsState>;
 
 /**
  * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"
@@ -39,14 +40,14 @@ type OwnFlag = { x: number; y: number; order: string; idle: boolean; regiments: 
 type Overview = { homes: Home[]; flags: OwnFlag[]; onFlags: number; ready: number; refilling: number; training: RegimentState[]; marching: RegimentState[]; total: number; capacity: number };
 
 /** Everything the screen and the tracker's row say; undefined while regiments are off. */
-export const regimentsOverview = (state: Pick<RegimentsScreenState, "me" | "tiles">): Overview | undefined => {
+export const regimentsOverview = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders">): Overview | undefined => {
   const store = clientRegiments();
   if (!store) return undefined;
   const onFlags = ownFlagRegiments(state);
   const homes: Home[] = [];
   const flags: OwnFlag[] = [];
   for (const tile of state.tiles.values()) {
-    if (tile.muster?.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, order: musterOrderName(tile.muster.mode, tile.muster.focus), idle: tile.muster.mode === "HOLD" && tile.muster.focus !== "BORDER", regiments: tile.muster.regiments ?? [] });
+    if (tile.muster?.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, order: flagOrderName(state, tile), idle: tile.muster.mode === "HOLD" && tile.muster.focus !== "BORDER", regiments: tile.muster.regiments ?? [] });
     const home = regimentHomeAt(tile, state.me);
     if (!home || home.capacity <= 0) continue;
     const label = home.kind === "town" ? tile.town?.name ?? "Town" : home.kind === "afc" ? "AFC" : "Fort";
@@ -79,7 +80,7 @@ export const regimentsSummaryText = (all: Pick<Overview, "ready" | "refilling" |
         .join(" · ");
 
 /** Where your regiments are, for the Chronicle's "since you left" block; undefined with none. */
-export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">): string | undefined => {
+export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders">): string | undefined => {
   const all = regimentsOverview(state);
   if (!all || all.total === 0) return undefined;
   // Two stood on a flag whose march was over for a day, unnoticed (playtest 2026-12-29).
@@ -88,7 +89,7 @@ export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">)
 };
 
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */
-export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles">, className: string): string => {
+export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders">, className: string): string => {
   const all = regimentsOverview(state);
   if (!all || (all.capacity === 0 && all.total === 0)) return "";
   return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? noRegimentsLeftText() ?? NO_REGIMENTS_YET : regimentsSummaryText(all)}</span></button>`;
@@ -188,7 +189,13 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
     const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
     return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
   }).join("");
-  if (rows) return rows + rivalRow;
+  // "In range: House Umberly" over "Nearest rival: Mateo", 13 and 12 tiles off: "so who is nearest?" (six-player playtest
+  // 2027-01-07, pt-oldphone).
+  const otherHouseListed = targets.some((t) => {
+    const ownerId = state.tiles.get(`${t.x},${t.y}`)?.ownerId;
+    return ownerId !== undefined && !isRegimentCampTarget({ ownerId }) && ownerId !== clientRegiments()?.nearestRival?.playerId;
+  });
+  if (rows) return rows + (otherHouseListed ? rivalRow.replace("Nearest rival:", "Also near:") : rivalRow);
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
   // (six-player playtest 2027-01-01, pt-predator with eight regiments, pt-oldphone).
   const blocked = unreachableTargetText({ ...state, playerNames: state.playerNames }, from, nowMs);

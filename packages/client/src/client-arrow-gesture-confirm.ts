@@ -3,6 +3,7 @@ import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
 import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
+import { armyAt } from "./client-march-follow/client-march-card-army.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
@@ -52,9 +53,12 @@ export const handleArrowGestureConfirm = (
   // the "End supply trades?" confirm before the effort sheet opens.
   const targetOwner = state.tiles.get(deps.keyFor(target.x, target.y))?.ownerId;
   const openSheet = (): void => {
-    state.pendingArrowGestureConfirm = { origin, target, ...(options.newFlag ? { newFlag: true } : {}) };
-    state.arrowGesture = { origin, target };
-    showArrowGestureConfirmSheet(state, origin, target, deps.keyFor, {
+    // Its own copy: the card's start moves along with the army (client-march-card-army.ts).
+    const from = { x: origin.x, y: origin.y };
+    const army = options.newFlag ? undefined : armyAt(state, from);
+    state.pendingArrowGestureConfirm = { origin: from, target, ...(options.newFlag ? { newFlag: true } : {}), ...(army ? { army } : {}) };
+    state.arrowGesture = { origin: from, target };
+    showArrowGestureConfirmSheet(state, from, target, deps.keyFor, {
       sendGameMessage: deps.sendGameMessage,
       // Asked last, with the odds seen: asked first, it had to be answered blind (playtest 2026-12-31, pt-grandparent).
       confirmGo: (go) => confirmProtectionEnd(state, [targetOwner], "March", go, deps.showSupplyTradeSheet),

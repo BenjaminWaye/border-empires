@@ -21,7 +21,7 @@ import { setMusterFlagPlan } from "../client-muster-flag-plan/client-muster-flag
 import { regimentAttackDraw, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { supplyTradeCountWithOwner } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
-import { callRegimentsForRegion } from "./client-region-attack-regiments.js";
+import { callReadyForRegion, callRegimentsForRegion } from "./client-region-attack-regiments.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -69,6 +69,8 @@ type RegionAttack = {
   waitingSince: number | undefined;
   /** It raised a flag of its own already: once is enough, or a full flag limit would refuse tile after tile. */
   raisedFlag: boolean;
+  /** Its ready regiments were called to its flag. */
+  calledReady: boolean;
   deps: RegionAttackDeps;
 };
 
@@ -106,7 +108,7 @@ export const followRegionAttack = (
     for (const ownerId of earlier.tradesEnded) tradesEnded.add(ownerId);
   }
   tracker.attacks = tracker.attacks.filter((attack) => !joined.includes(attack));
-  tracker.attacks.push({ targets, tradesEnded, quietSince: undefined, waitingSince: undefined, raisedFlag: false, deps });
+  tracker.attacks.push({ targets, tradesEnded, quietSince: undefined, waitingSince: undefined, raisedFlag: false, calledReady: false, deps });
   schedule(state, tracker);
 };
 
@@ -202,6 +204,7 @@ const advanceRegionAttack = (state: ClientState, attack: RegionAttack, nowMs: nu
   let busy = false;
   let reserved = 0;
   const unreached: Array<{ tile: Tile; target: RegionTarget }> = [];
+  const fighting: Array<{ tile: Tile; target: RegionTarget }> = [];
   let gaveUp = 0;
   const commitOf = (tile: Tile, target: RegionTarget): number => Math.ceil(attackEffortFloorForTarget(tile, state) * (isAttackEffortEligibleTarget(tile, nowMs) ? target.effort : 1));
   const costOf = (tile: Tile, target: RegionTarget): number => {
@@ -213,6 +216,7 @@ const advanceRegionAttack = (state: ClientState, attack: RegionAttack, nowMs: nu
     if (!tile || tile.ownerId !== target.ownerId) continue;
     if (underWay(state, tile, nowMs)) {
       busy = true;
+      fighting.push({ tile, target });
       target.tried = true;
       reserved += costOf(tile, target);
       continue;
@@ -226,6 +230,11 @@ const advanceRegionAttack = (state: ClientState, attack: RegionAttack, nowMs: nu
     if (pact) why.add(pact);
     else if (origin) next.push({ tile, target, origin });
     else unreached.push({ tile, target });
+  }
+  if (!attack.calledReady && flagsFillFromRegimentsOnly()) {
+    const all = [...fighting, ...next, ...unreached];
+    const from = all[0] && (next[0]?.origin ?? attack.deps.pickOriginForTarget(all[0].tile.x, all[0].tile.y));
+    if (from) attack.calledReady = callReadyForRegion(state, from, all.map(({ tile, target }) => ({ tile, commit: commitOf(tile, target) })), attack.deps.sendGameMessage, nowMs);
   }
   const flags = next.length > 0 ? [...state.tiles.values()].filter((tile) => tile.muster?.ownerId === state.me) : [];
   // Battles first: open land would wear down the regiments they need.

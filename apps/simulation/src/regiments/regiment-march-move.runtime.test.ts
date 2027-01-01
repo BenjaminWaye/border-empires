@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { REGIMENT_REGROUP_MS, type RegimentState } from "@border-empires/shared";
+import { ARMY_OPEN_LAND_PACE, COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, type RegimentState } from "@border-empires/shared";
 
 // Owner 2026-12-31: "the regiments shouldnt start from the flag every time but instead spend some time regrouping on the
 // tile they captured and then continue". Before: Jay's army took a town 25 tiles away while it stood at its flag, and the
@@ -50,6 +50,19 @@ describe("a marching army stands on what it takes", () => {
     expect(flag).toMatchObject({ x: FLAG.x + 1, y: FLAG.y });
     expect(flag.muster).toMatchObject({ mode: "HOLD", awaitingOrders: { x: FLAG.x + 1, y: FLAG.y } });
     expect(flag.muster.regiments?.length).toBeGreaterThan(0);
+  });
+
+  // Six-player playtest 2027-01-07: three of six closed the game with their army a few tiles short of its first battle.
+  it("takes land nobody defends in half the time, and a garrisoned tile in the usual", () => {
+    const taking = (rival: NonNullable<Parameters<typeof leaveHouse>[0]["rival"]>): number => {
+      const w = leaveHouse({ flag: march(3), rival });
+      until(w, () => w.runtime.exportState().activeLocks.length > 0);
+      return w.runtime.exportState().activeLocks[0]!.resolvesAt - w.now();
+    };
+    const garrisoned = taking(() => undefined as never);
+    const open = taking(() => ({ ownershipState: "FRONTIER" }));
+    expect(garrisoned).toBeGreaterThanOrEqual(COMBAT_LOCK_MS);
+    expect(garrisoned - open).toBe(COMBAT_LOCK_MS * (1 - ARMY_OPEN_LAND_PACE));
   });
 
   it("goes along over open land without a stop and stands at the end of the march", () => {

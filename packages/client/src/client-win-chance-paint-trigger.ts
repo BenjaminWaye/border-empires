@@ -96,7 +96,7 @@ const effectiveCommit = (tile: Tile, commit: MarchCommit): TileCommit =>
 export const estimateTileWinChance = (
   state: Pick<ClientState, "tiles" | "me">,
   tile: Tile,
-  commit: { committedManpower: number; baseMusterCost: number },
+  commit: { committedManpower: number; baseMusterCost: number; strength?: number | undefined },
   serverBaseWinChance?: number
 ): number =>
   winChanceForTile(previewTileFor(tile, state), {
@@ -216,7 +216,7 @@ export const describeMarchWinChance = (
   state: Pick<ClientState, "tiles" | "me">,
   target: { x: number; y: number },
   keyFor: (x: number, y: number) => string,
-  commit: { committedManpower: number; baseMusterCost: number },
+  commit: { committedManpower: number; baseMusterCost: number; strength?: number | undefined },
   serverOdds?: MarchServerOdds
 ): string => {
   const tile = state.tiles.get(keyFor(target.x, target.y));

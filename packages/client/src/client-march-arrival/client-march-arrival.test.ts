@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
+import { ARMY_OPEN_LAND_PACE, COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
@@ -32,13 +32,13 @@ describe("march arrival", () => {
     const path = [{ x: 10, y: 11 }, { x: 10, y: 12 }, { x: 10, y: 13 }, { x: 10, y: 14 }];
     const held = (_x: number, y: number) => (y === 12 ? { ownerId: "foe", ownershipState: "SETTLED" as const } : y === 13 ? { ownerId: "foe", ownershipState: "FRONTIER" as const } : { ownerId: "me" });
     // Walks of 1 (to the battle), 1 and 1; one battle, one tile of open land: the army stands on both.
-    expect(marchPathMs(path, "me", held, true)).toBe(3 * MUSTER_TRANSIT_MS_PER_TILE + 2 * (1_000 + COMBAT_LOCK_MS) + REGIMENT_REGROUP_MS);
+    expect(marchPathMs(path, "me", held, true)).toBe(3 * MUSTER_TRANSIT_MS_PER_TILE + 2_000 + COMBAT_LOCK_MS * (1 + ARMY_OPEN_LAND_PACE) + REGIMENT_REGROUP_MS);
   });
 
   // Six-player playtest 2027-01-01 (pt-predator): "~8 min" stayed "~8 min" for eight minutes.
   it("takes the army along over open land, and says when part of the way is unexplored", () => {
     const path = Array.from({ length: 11 }, (_, i) => ({ x: 10, y: 11 + i }));
-    const claims = path.slice(0, -1).reduce((sum, { x, y }) => sum + 1_000 + frontierClaimDurationMsAt(x, y), 0);
+    const claims = path.slice(0, -1).reduce((sum, { x, y }) => sum + 1_000 + Math.round(frontierClaimDurationMsAt(x, y) * ARMY_OPEN_LAND_PACE), 0);
     expect(marchPathMs(path, "me", () => undefined, true)).toBe(11 * MUSTER_TRANSIT_MS_PER_TILE + claims);
     const flag = { mode: "MARCH", x: 10, y: 10, targetX: 10, targetY: 13 };
     const known = strip(4, { 0: "me" });

@@ -5,6 +5,7 @@ import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyGatewayTileDeltaBatch } from "../client-gateway-sync/client-gateway-sync.js";
+import { marchCardFollowsArmy } from "../client-march-follow/client-march-card-army.js";
 import { arrowGestureConfirmInvalidatedByTileDeltaBatch } from "../client-arrow-gesture-confirm-invalidate.js";
 import { hideArrowGestureConfirmSheet } from "../client-arrow-gesture-confirm-sheet.js";
 import { emitTownCaptureIfCaptured } from "../client-town-capture/client-town-capture-detect.js";
@@ -172,6 +173,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
   }
   // F5: dismiss a stale arrow-gesture confirm sheet if this batch reveals the
   // armed origin flag is no longer ours (see client-arrow-gesture-confirm-invalidate.ts).
+  marchCardFollowsArmy(state);
   if (Array.isArray(tileUpdates) && arrowGestureConfirmInvalidatedByTileDeltaBatch(state, tileUpdates, keyFor)) {
     state.pendingArrowGestureConfirm = undefined;
     hideArrowGestureConfirmSheet();

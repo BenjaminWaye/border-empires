@@ -15,7 +15,7 @@ import { musterFillCeiling, predictedMusterAmount } from "./client-muster-predic
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import { openMusterOrders } from "./client-muster-orders/client-muster-orders-flow.js";
-import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
+import { flagOrderName } from "./client-muster-orders/client-muster-order-name.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
@@ -119,7 +119,7 @@ export const buildMusterActions = (
     ClientState,
     | "me" | "authEmail" | "manpowerCap" | "manpower" | "musterAmountRateByTile" | "bridgeDebugSeasonId" | "incomingAttacksByTile" | "tiles"
     | "pendingMusterAttacks" | "dockPairs" | "musterTransitByCommand" | "activeAetherBridges"
-  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit">>,
+  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit" | "launchFlagOrders">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
   // Your land, or an ally's land connected to yours. Your own flag shows its
@@ -175,7 +175,7 @@ export const buildMusterActions = (
     out.push({
       id: "muster_orders",
       label: "Orders",
-      cost: musterOrderName(muster.mode, muster.focus),
+      cost: flagOrderName(state, tile),
       detail: Number.isFinite(cap) ? `${status} (${staged}/${cap} staged)` : status,
       flagMenu: true,
       ...avail()

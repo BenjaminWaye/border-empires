@@ -9,15 +9,12 @@ import { isOwnFlagOnFriendlyGround } from "../client-muster-allied-ground/client
 import type { TileFact } from "./client-hud-v2-tile-facts.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
-import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
-
-// The same name the Orders row and the tracker give it (a HOLD flag reads "Stay", not "Hold").
-const musterOrder = (muster: NonNullable<Tile["muster"]>): string => musterOrderName(muster.mode, muster.focus);
+import { flagOrderName } from "../client-muster-orders/client-muster-order-name.js";
 
 /** Facts for your own muster flag on this tile; empty for anything else. */
 export const musterFactsFor = (
   tile: Tile | undefined,
-  state: Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile"> & Partial<Pick<ClientState, "allies">>
+  state: Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile"> & Partial<Pick<ClientState, "allies" | "launchFlagOrders">>
 ): TileFact[] => {
   // Your flag on your (or an ally's) tile: a flag left on a tile a rival just took, or a stale flag owner, shows nothing.
   if (!tile?.muster || !isOwnFlagOnFriendlyGround(state, tile)) return [];
@@ -26,14 +23,14 @@ export const musterFactsFor = (
     const regiments = tile.muster.regiments;
     return [
       { label: "Flag", value: regimentCountText(regiments), ...(regiments?.length ? {} : { tone: "warn" as const }) },
-      { label: "Order", value: musterOrder(tile.muster) }
+      { label: "Order", value: flagOrderName(state, tile) }
     ];
   }
   const size = musterStagedAndCap(tile, state);
   if (!size) return [];
   return [
     { label: "Muster", value: Number.isFinite(size.cap) ? `${size.staged} / ${size.cap} manpower` : `${size.staged} manpower`, ...(size.staged >= size.cap ? { tone: "good" as const } : {}) },
-    { label: "Order", value: musterOrder(tile.muster) }
+    { label: "Order", value: flagOrderName(state, tile) }
   ];
 };
 

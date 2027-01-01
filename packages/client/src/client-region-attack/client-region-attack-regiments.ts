@@ -82,6 +82,19 @@ export const plainTileRegimentLine = (state: ClientState, origin: Tile | undefin
 };
 
 /**
+ * Calls the regiments that stand ready, as far as the region takes them, as soon as it has a flag: 109 tiles "take about 17
+ * regiments", and one went, the next called only once it was worn out (six-player playtest 2027-01-07, pt-warlord). Nothing
+ * is trained for it. True once it has called, or has no one to call.
+ */
+export const callReadyForRegion = (state: ClientState, origin: Tile, costs: readonly RegionCost[], sendGameMessage: ((payload: unknown) => boolean) | undefined, nowMs: number): boolean => {
+  const need = regimentsForRegion(state, costs);
+  const flag = payingRegimentFlag(state, origin, need);
+  if (!flag || regimentsAreUnpaid()) return false;
+  callRegimentsToFlag(state, flag, need, sendGameMessage, nowMs, false);
+  return true;
+};
+
+/**
  * Gets regiments for tiles no flag can pay for now. "coming": some are on their way, training or healing. "raise": no
  * flag stands near, but one could be filled. "none": nothing more can be raised.
  */

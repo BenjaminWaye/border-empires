@@ -83,6 +83,15 @@ describe("the Regiments screen", () => {
     expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("53 tiles northwest of your border. Too far to march: take land that way first.");
     resetMarchTargetsForTest();
     expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).not.toContain("No enemy you have seen");
+    // Six-player playtest 2027-01-07 (pt-oldphone): "In range: House Umberly", then another House as the nearest rival.
+    const two = { playerNames: new Map([["foe", "Lanternholt"], ["near", "Mateo"]]) };
+    const rivalIs = (playerId: string) => applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId, direction: "northwest", tiles: 12 } });
+    rivalIs("near");
+    resetMarchTargetsForTest();
+    expect(regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...two }, NOW).targets).toContain("Also near: Mateo, 12 tiles northwest");
+    rivalIs("foe");
+    resetMarchTargetsForTest();
+    expect(regimentsScreenParts({ ...state([town, afc, ...way, enemy]), ...two }, NOW).targets).toContain("Nearest rival: Lanternholt, 12 tiles northwest");
     push([]);
     expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
     // The same player looked for that rival seven minutes before training a regiment.

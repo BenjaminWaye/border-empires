@@ -136,6 +136,15 @@ describe("region attack with regiments on", () => {
     stopRegionAttacks(state);
   });
 
+  // Six-player playtest 2027-01-07 (pt-warlord): "takes about 17 regiments", three stood ready, and one went.
+  it("calls the regiments that stand ready as soon as it has a flag, and trains none for it", () => {
+    const { state, messages } = wornFront(100, 500, 20);
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: Date.now(), regiments: ["a", "b"].map((id) => ({ id, unitId: "LEVY", homeX: 5, homeY: 5, size: REGIMENT_SIZE, status: "STATIONED" as const })) });
+    vi.advanceTimersByTime(1_000);
+    expect(messages.map((m) => m.type === "SEND_REGIMENT" ? m.regimentId : m.type).sort()).toEqual(["a", "b"]);
+    stopRegionAttacks(state);
+  });
+
   it("waits for a worn regiment to heal when that is enough", () => {
     const { state, queued, messages } = wornFront(5, 500);
     vi.advanceTimersByTime(8_000);

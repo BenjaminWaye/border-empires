@@ -16,6 +16,7 @@ import {
   frontierClaimDurationMsAt,
   isOpaquePlayerId
 } from "@border-empires/shared";
+import { armyPaceMs } from "./regiments/regiment-march-pace.js";
 import { isFrontierAdjacent } from "./frontier-adjacency/frontier-adjacency.js";
 import { superTileActionTarget } from "./landmark-super-tile/landmark-super-tile.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
@@ -350,12 +351,15 @@ export const handleFrontierCommandImpl = (
   // resolution lock (15s base, per COMBAT_LOCK_MS) — floored so it can never
   // resolve instantly. Does not apply to EXPAND's own claim timer, but a
   // MARCH-issued EXPAND still gets transitMs added on top of it, same as ATTACK.
+  const startedAt = ctx.now();
+  const paceFlag = musterOrigin && ctx.tiles.get(simulationTileKey(musterOrigin.x, musterOrigin.y));
+  const takenAt = startedAt + armyPaceMs(validation.resolvesAt - startedAt, actor, paceFlag, ctx.tiles.get(simulationTileKey(validation.target.x, validation.target.y)));
   let resolvesAt = actionType === "ATTACK"
     ? Math.max(
         ctx.now() + MIN_ATTACK_RESOLVE_MS,
-        validation.resolvesAt - additiveEffectForPlayer(actor, "attackResolveSpeedReduceMs")
+        takenAt - additiveEffectForPlayer(actor, "attackResolveSpeedReduceMs")
       ) + transitMs
-    : validation.resolvesAt + transitMs;
+    : takenAt + transitMs;
   if (actionType === "ATTACK" && ctx.relicContext && ctx.tiles.get(resolvedOriginKey)?.dockId && activeRelicTiles(ctx.relicContext, actor.id, "DEEPWATER_ENGINE").length) {
     resolvesAt = ctx.now() + Math.max(MIN_ATTACK_RESOLVE_MS, Math.round((resolvesAt - ctx.now()) * 0.75));
   }

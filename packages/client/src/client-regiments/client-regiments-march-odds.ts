@@ -6,7 +6,8 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { campRegimentCommit, regimentAttackRatio, regimentBattleAt, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
 
-type Commit = { committedManpower: number; baseMusterCost: number };
+/** `strength`: the men who really go, when some of the regiments are worn. */
+type Commit = { committedManpower: number; baseMusterCost: number; strength?: number | undefined };
 
 /** The scoring inputs that replace a tile's manpower-scaled ones, or undefined where the manpower rule still holds. */
 export const regimentTileOdds = (
@@ -20,5 +21,7 @@ export const regimentTileOdds = (
   const winChance = regimentBattleAt(state.me, tile)?.odds.find((o) => o.ratio === ratio)?.winChance;
   // The battle's odds are final: nothing scales them further, and no shield flag is matched in a battle.
   if (winChance !== undefined) return { committedManpower: floor, baseMusterCost: floor, baseWinChance: winChance, knownShieldAmount: 0 };
-  return { committedManpower: campRegimentCommit(floor, ratio), baseMusterCost: floor };
+  // Scaling the effort down for worn regiments snapped it to a lower one: three read the same 58% as two (six-player
+  // playtest 2027-01-07, pt-grandparent). The server rolls with the men there are.
+  return { committedManpower: commit?.strength ?? campRegimentCommit(floor, ratio), baseMusterCost: floor };
 };

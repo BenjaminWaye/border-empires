@@ -34,9 +34,10 @@ export const ODDS_DROP = 0.1;
 /** When each flag last called regiments, and how many it has once they are on the way. Bounded: old entries go on every call. */
 const called = new Map<string, { at: number; expected: number }>();
 
-/** Calls and trains what `flag` lacks of `need` regiments, at most once per CALL_RETRY_MS and never again while the last order is unanswered; returns the plan it followed. */
-export const callRegimentsToFlag = (state: ClientState, flag: Tile, need: number, sendGameMessage: ((payload: unknown) => boolean) | undefined, nowMs: number): RegimentCallPlan => {
-  const plan = regimentCallPlan(state, flag, need);
+/** Calls and trains what `flag` lacks of `need` regiments, at most once per CALL_RETRY_MS and never again while the last order is unanswered; returns the plan it followed. Without `trains` only those that stand ready are called. */
+export const callRegimentsToFlag = (state: ClientState, flag: Tile, need: number, sendGameMessage: ((payload: unknown) => boolean) | undefined, nowMs: number, trains = true): RegimentCallPlan => {
+  const whole = regimentCallPlan(state, flag, need);
+  const plan = trains ? whole : { ...whole, train: [] };
   if (plan.call.length === 0 && plan.train.length === 0) return plan;
   const flagKey = `${flag.x},${flag.y}`;
   for (const [key, { at }] of called) if (nowMs - at >= CALL_LOST_MS) called.delete(key);

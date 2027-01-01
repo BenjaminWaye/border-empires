@@ -3,7 +3,7 @@
 // his manpower not knowing when it lands). The server walks a march tile by tile (runtime-muster-march.ts): each
 // step is the walk from the flag to the tile before it (musterTransitMs) plus that tile's own claim or fight. An army of
 // regiments takes its flag along onto every tile it takes, and regroups on those it won in battle (2026-12-31).
-import { COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
+import { ARMY_OPEN_LAND_PACE, COMBAT_LOCK_MS, REGIMENT_REGROUP_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
 import { marchRoutePath } from "../client-march-attack-actions/client-march-route.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { marchClaimTiles } from "../client-march-attack-actions/client-march-claim-cost.js";
@@ -30,11 +30,13 @@ export const marchPathMs = (path: readonly Point[], me: string, tileAt: (x: numb
     }
     const tile = tileAt(step.x, step.y);
     if (tile?.ownerId === me) return;
-    total += walkMs + NEXT_STEP_MS + (tile?.ownerId ? COMBAT_LOCK_MS : frontierClaimDurationMsAt(step.x, step.y));
+    // Open land, a rival's too, is walked over without a stop, at twice the pace.
+    const battle = tile?.ownerId !== undefined && tile.ownershipState !== "FRONTIER";
+    const takeMs = tile?.ownerId ? COMBAT_LOCK_MS : frontierClaimDurationMsAt(step.x, step.y);
+    total += walkMs + NEXT_STEP_MS + (regroups && !battle ? Math.round(takeMs * ARMY_OPEN_LAND_PACE) : takeMs);
     if (!regroups) return;
     flagAt = index;
-    // Open land, a rival's too, is walked over without a stop.
-    if (tile?.ownerId && tile.ownershipState !== "FRONTIER") total += REGIMENT_REGROUP_MS;
+    if (battle) total += REGIMENT_REGROUP_MS;
   });
   return total;
 };

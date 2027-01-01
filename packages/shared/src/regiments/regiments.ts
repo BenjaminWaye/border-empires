@@ -35,6 +35,8 @@ export const REGIMENT_FLAG_REFILL_SHARE = 0.5;
 export const REGIMENT_MARCH_MS_PER_TILE = MUSTER_TRANSIT_MS_PER_TILE;
 /** How long a marching army regroups on a tile it won in battle before it goes on (owner 2026-12-31). */
 export const REGIMENT_REGROUP_MS = 60_000;
+/** An army on the march takes land nobody defends in this share of the usual time (sim regiment-march-pace.ts). */
+export const ARMY_OPEN_LAND_PACE = 0.5;
 /** Hard bound on one House's regiments, above any capacity a real empire reaches. */
 export const REGIMENT_PLAYER_MAX = 40;
 

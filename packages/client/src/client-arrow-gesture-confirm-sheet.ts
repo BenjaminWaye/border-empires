@@ -10,6 +10,7 @@ import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/
 import { musterFillEtaMs, musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
+import { armyStandsAt } from "./client-march-follow/client-march-card-army.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { REPLACES_LOSSES_LINE, tooWornLine, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
@@ -166,10 +167,9 @@ export const showArrowGestureConfirmSheet = (
   const supplyNote = inRegiments ? goalSupplyLine(state, marchTarget) : "";
   const wornFor = (plan: RegimentCallPlan): number | undefined => wornStrength(state.tiles.get(keyFor(origin.x, origin.y)), state.me, plan.need);
   /** A camp's roll goes by the men who are there; a battle's odds come from the server. */
-  const strengthSent = (commitManpower: number): number => {
+  const strengthSent = (commitManpower: number): number | undefined => {
     const plan = marchTarget && isRegimentCampTarget(marchTarget) ? callFor(commitManpower) : undefined;
-    const worn = plan && wornFor(plan);
-    return worn === undefined ? commitManpower : Math.min(commitManpower, (commitManpower * worn) / ((plan?.need ?? 1) * REGIMENT_SIZE));
+    return plan && wornFor(plan);
   };
   // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
   const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y))) : "";
@@ -249,7 +249,7 @@ export const showArrowGestureConfirmSheet = (
       preview.poll();
       paint(commitManpower);
       const shortHanded = inRegiments ? shortHandedOddsLine(keyFor(target.x, target.y), callFor(commitManpower), regimentBattleWinChanceAt(keyFor(target.x, target.y), regimentAttackRatio(commitManpower, floor))) : undefined;
-      return shortHanded ?? `${describeMarchWinChance(state, target, keyFor, { committedManpower: strengthSent(budgetFor(commitManpower).leftForTarget), baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
+      return shortHanded ?? `${describeMarchWinChance(state, target, keyFor, { committedManpower: budgetFor(commitManpower).leftForTarget, baseMusterCost: floor, strength: strengthSent(commitManpower) }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
@@ -273,10 +273,12 @@ export const showArrowGestureConfirmSheet = (
     },
     onConfirm: (commitManpower) => {
       const go = (): void => {
-        const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));
+        // It may have stepped on while "End your protection?" was open.
+        const from = (pending?.army && armyStandsAt(state, pending.army, origin)) ?? origin;
+        const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(from, target, commitManpower));
         // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
         // flag row (⚑ … March) and the arrow on the map say so now; the feed keeps a line.
-        if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${origin.x}, ${origin.y}) to (${target.x}, ${target.y})`, "combat", "info");
+        if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${from.x}, ${from.y}) to (${target.x}, ${target.y})`, "combat", "info");
         deps.renderHud();
       };
       clearPending();

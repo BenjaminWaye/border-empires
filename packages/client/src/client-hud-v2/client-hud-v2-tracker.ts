@@ -235,7 +235,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const amt = regiments ? regimentCountText(f.regiments) : musterFillText({ amount: f.amount, cap, strike: f.strike });
       const sub = regiments ? regimentFlagStatus(musterStatusText(f, input.nowMs), f.regiments, [regimentsOnTheWayNote(f), waitingAttackNote(input.waitingAttacks ?? [], f)].filter(Boolean).join(" ")) : musterStatusText(f, input.nowMs);
       const bar = regiments ? regimentBarsHtml(f.regiments) : `<span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span>`;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}${sub ? `<span class="hud-v2-tracker-sub">${esc(sub)}</span>` : ""}${emptyFlagRow(f)}</button>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(f.order ?? musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}${sub ? `<span class="hud-v2-tracker-sub">${esc(sub)}</span>` : ""}${emptyFlagRow(f)}</button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));
