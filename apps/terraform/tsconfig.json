@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@border-empires/shared": ["../../packages/shared/dist/index"],
+      "@client/*": ["../../packages/client/src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

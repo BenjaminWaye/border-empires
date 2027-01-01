@@ -145,6 +145,9 @@ map from the gateway's public `GET /world-layers` route. Builds run against
 production with real accounts, so treat any exported build as a real client.
 See its [README](apps/godot-client/README.md).
 
+`apps/terraform` is a local prototype of a separate terraforming game that reuses
+the client's 3D models. It is not deployed. See its [README](apps/terraform/README.md).
+
 ### Android and iOS apps
 
 `apps/mobile` packages the client with Capacitor 8 and checked-in Android Studio
