@@ -103,13 +103,17 @@ export const applyMusterFlagCapture = (context: MusterCaptureContext, input: Mus
   return { amount, gained, flagOwnerId };
 };
 
-/** A flag whose land was cut off from supply; `takenBy` is the House that got the land, absent when nobody did. */
-export type CutOffFlag = { commandId: string; x: number; y: number; muster: NonNullable<DomainTileState["muster"]>; takenBy?: string };
+/**
+ * A flag whose land was cut off from supply; `takenBy` is the House that got the land, absent when nobody did. `purged`:
+ * an Aether Purge by `takenBy` struck it instead.
+ */
+export type CutOffFlag = { commandId: string; x: number; y: number; muster: NonNullable<DomainTileState["muster"]>; takenBy?: string; purged?: true };
 
 /**
  * Cut-off frontier is lost with everything on it, its flag and regiments included, and nobody gains the manpower.
  * The owner is told as for a captured flag: until 2026-12-31 two regiments at the tip of a cut corridor were gone
- * without a word (playtest round 7, pt-predator).
+ * without a word (playtest round 7, pt-predator). A purged flag goes the same way: four regiments that had won a rival's
+ * beacon were gone by morning, in no list of losses (six-player playtest 2027-01-05, pt-predator).
  */
 export const reportFlagCutOff = (context: Omit<MusterCaptureContext, "playerManpowerCap">, cut: CutOffFlag): void => {
   const flagOwnerId = cut.muster.ownerId;
@@ -120,8 +124,8 @@ export const reportFlagCutOff = (context: Omit<MusterCaptureContext, "playerManp
   const occurredAt = context.now();
   noteAwayRegimentsLost(flagOwner, destroyed, occurredAt);
   if (isAiControlledActor(flagOwnerId, flagOwner.isAi)) return;
-  const id = `muster-cut-off:${cut.commandId}:${cut.x},${cut.y}`;
-  const lost = { x: cut.x, y: cut.y, amount, cutOff: true as const, ...(destroyed > 0 ? { regiments: destroyed } : {}) };
+  const id = `muster-${cut.purged ? "purged" : "cut-off"}:${cut.commandId}:${cut.x},${cut.y}`;
+  const lost = { x: cut.x, y: cut.y, amount, ...(cut.purged ? { purged: true as const } : { cutOff: true as const }), ...(destroyed > 0 ? { regiments: destroyed } : {}) };
   context.recordPersonalImpact?.({ id, kind: "MUSTER_LOST", playerId: flagOwnerId, occurredAt, ...lost, ...(cut.takenBy ? { counterpartyPlayerId: cut.takenBy } : {}) });
   const payload: MusterLostPayload = { type: MUSTER_LOST_MESSAGE_TYPE, ...lost, ...(cut.takenBy ? { byPlayerId: cut.takenBy } : {}) };
   context.emitEvent({ eventType: "PLAYER_MESSAGE", commandId: id, playerId: flagOwnerId, messageType: payload.type, payloadJson: JSON.stringify(payload) });

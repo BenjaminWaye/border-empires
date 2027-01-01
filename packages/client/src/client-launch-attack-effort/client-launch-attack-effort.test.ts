@@ -66,6 +66,14 @@ describe("Launch Attack effort sheet", () => {
     expect(attackCommitForTarget(state, 1, 0)).toBe(floorOf(tile) * 2);
   });
 
+  // Six-player playtest 2027-01-05 (pt-oldphone): the first word about it came after Launch Attack and Confirm Attack.
+  it("says on the card itself that the attack ends the player's protection", () => {
+    const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
+    state.tiles.set("9,9", { x: 9, y: 9, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { newcomerProtection: { ownerId: "me", until: Date.now() + 3_600_000 } } } as unknown as Tile);
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    expect(document.querySelector(".effort-confirm-subtitle")?.textContent).toContain("Ends your protection (");
+  });
+
   // Round 7 (pt-grandparent): "End your protection?" came before the odds, so it had to be answered blind.
   it("asks to end the player's protection only once the odds have been seen", () => {
     const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);

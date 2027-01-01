@@ -95,6 +95,8 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   fellBack?: number;
   /** MUSTER_LOST: the land under it was cut off from supply; nobody attacked the flag. */
   cutOff?: true;
+  /** An Aether Purge struck the tile: no fight, and nobody took the land. */
+  purged?: true;
   /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST; absent when cut-off land went to nobody. */
   counterpartyPlayerId?: string;
 };

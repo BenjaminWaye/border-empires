@@ -11,6 +11,8 @@ afterEach(() => vi.restoreAllMocks());
 
 const { FLAG, HOME, leaveHouse, onFlag } = await import("./regiment-away.test-support.js");
 
+const { readAwayLedger } = await import("../welcome-back/welcome-back-ledger.js");
+
 type World = ReturnType<typeof leaveHouse>;
 const raised = { homeX: HOME.x, homeY: HOME.y };
 /** The rival's Aether Tower, and the crystal that powers it. */
@@ -40,6 +42,17 @@ describe("Aether Purge on a flag of regiments", () => {
     w.pass(300);
     expect(w.house().manpower).toBe(pool);
     expect(w.house().regiments).toEqual([{ id: "marching", ...raised, size: 100, status: "STATIONED" }, { id: "training", ...raised, size: 100, status: "STATIONED" }]);
+  });
+
+  // Six-player playtest 2027-01-05 (pt-predator): four regiments purged overnight were in no list of losses.
+  it("tells its owner what stood there", async () => {
+    const w = leaveHouse({ flag: { mode: "HOLD", regiments: onFlag(2) }, rival: tower });
+    const told: Array<Record<string, unknown>> = [];
+    w.runtime.onEvent((event) => { if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "MUSTER_LOST") told.push({ to: event.playerId, ...(JSON.parse(event.payloadJson) as object) }); });
+    await purge(w, FLAG);
+    expect(told).toEqual([expect.objectContaining({ to: w.house().id, regiments: 2, purged: true, byPlayerId: "p2" })]);
+    const { players } = (w.runtime as unknown as { state: { players: Map<string, Parameters<typeof readAwayLedger>[0]> } }).state;
+    expect(readAwayLedger(players.get("p1")!)?.regimentsLost).toBe(2);
   });
 
   it("leaves one refilling at home for that flag to finish there, free to be called again", async () => {

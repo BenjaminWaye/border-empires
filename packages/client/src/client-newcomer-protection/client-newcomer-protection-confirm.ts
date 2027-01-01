@@ -20,6 +20,12 @@ export const ownNewcomerProtectionUntil = (state: ProtectionState, nowMs: number
   return undefined;
 };
 
+/** "Ends your protection (23h left)", or "": on the attack card itself, before it is launched (playtest 2027-01-05, pt-oldphone). */
+export const endsProtectionNote = (state: ProtectionState, ownerIds: ReadonlyArray<string | null | undefined>, nowMs: number = Date.now()): string => {
+  const until = ownerIds.some((ownerId) => isRivalHouse(state, ownerId)) ? ownNewcomerProtectionUntil(state, nowMs) : undefined;
+  return until === undefined ? "" : `Ends your protection (${socialRemainingLabel(until, nowMs)} left).`;
+};
+
 /** Runs `proceed` at once unless an attack on one of `ownerIds` would end the player's protection; then it asks first. */
 export const confirmProtectionEnd = (
   state: ProtectionState,

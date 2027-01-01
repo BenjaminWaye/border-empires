@@ -2,7 +2,7 @@
 // the strength of each regiment"). Each regiment is a tile with a pennant and a health bar; its number shows only when it
 // is hurt. In the Flag menu, regiments marching to the flag or training for it follow as dashed tiles with their
 // countdown. The Flags list and the Manpower panel use the small version: one bar per regiment.
-import { REGIMENT_RANKS, REGIMENT_SIZE, ordinal, regimentRank, winsToNextRank, type FlagRegiment, type MusterState } from "@border-empires/shared";
+import { REGIMENT_RANKS, REGIMENT_SIZE, REGIMENT_TRAIN_MS, ordinal, regimentMarchMs, regimentRank, winsToNextRank, type FlagRegiment, type MusterState, type RegimentState } from "@border-empires/shared";
 import { onTheWayTo, refillingFor, trainingFor } from "./client-regiments-flag-actions.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import "./client-regiments-roster.css";
@@ -78,22 +78,31 @@ const comingTileHtml = (word: "Marching" | "Training", leftMs: number): string =
   return `<span class="regiment-tile regiment-tile-coming" role="listitem" title="${word === "Marching" ? `Marching here, arrives in ${left}` : `Training for this flag, ready in ${left}`}">${PENNANT}<span class="regiment-tile-word">${word}</span><span class="regiment-tile-note">${left}</span></span>`;
 };
 
-/** A regiment the flag sent home to refill. */
-const refillingTileHtml = (regiment: Sized): string =>
-  `<span class="regiment-tile regiment-tile-coming" role="listitem" title="Refilling at home, then comes back">${PENNANT}${regimentBarHtml(regiment)}<span class="regiment-tile-word">Refilling</span></span>`;
+/** Until a regiment the flag sent home is back: the rest of its walk, its refill, and the walk here. */
+const backInMs = (regiment: RegimentState, flag: { x: number; y: number }, now: number): number =>
+  (regiment.status === "MARCHING" ? Math.max(0, (regiment.arrivesAt ?? now) - now) : 0) +
+  (Math.max(0, REGIMENT_SIZE - regiment.size) / REGIMENT_SIZE) * REGIMENT_TRAIN_MS + regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y);
+
+/** A regiment the flag sent home to refill; `backMs` undefined while the pool can't pay for it. */
+const refillingTileHtml = (regiment: Sized, backMs: number | undefined): string => {
+  const left = backMs === undefined ? undefined : regimentTimeLeft(backMs);
+  return `<span class="regiment-tile regiment-tile-coming" role="listitem" title="${left ? `Refilling at home, back in about ${left}` : "Refilling at home as manpower allows, then comes back"}">${PENNANT}${regimentBarHtml(regiment)}<span class="regiment-tile-word">Refilling</span>${left ? `<span class="regiment-tile-note">${left}</span>` : ""}</span>`;
+};
 
 /** "Keeps 3 · replaces losses for 100 MP each": the flag trains them by itself (six-player playtest 2026-12-29, pt-explorer). */
 /** Not while more are here or coming: "Keeps 2" in a march of four read as an attack with half (2027-01-04, pt-techtree). */
 const keepNoteHtml = ({ keepRegiments, awaitingOrders, marchStopped }: FlagKeep, count: number): string =>
   keepRegiments && count <= keepRegiments && !awaitingOrders && !marchStopped ? `<span class="regiment-keep">Keeps ${keepRegiments} · replaces losses for ${REGIMENT_SIZE} MP each</span>` : "";
 
-/** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time. */
-export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined } & FlagKeep, now: number): string => {
+/** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time; `manpower` the pool that refills them. */
+export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined } & FlagKeep, now: number, manpower = 0): string => {
+  const refilling = refillingFor(flag);
+  const payable = manpower >= refilling.reduce((sum, regiment) => sum + Math.max(0, REGIMENT_SIZE - regiment.size), 0);
   const tiles = [
     ...(flag.regiments ?? []).map(tileHtml),
     ...onTheWayTo(flag).map((regiment) => comingTileHtml("Marching", (regiment.arrivesAt ?? now) - now)),
     ...trainingFor(flag).map((regiment) => comingTileHtml("Training", (regiment.readyAt ?? now) - now)),
-    ...refillingFor(flag).map(refillingTileHtml)
+    ...refilling.map((regiment) => refillingTileHtml(regiment, payable ? backInMs(regiment, flag, now) : undefined))
   ];
   if (tiles.length === 0) return "";
   const more = tiles.length > MAX_TILES ? `<span class="regiment-more">+${tiles.length - MAX_TILES}</span>` : "";

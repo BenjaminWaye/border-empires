@@ -115,7 +115,8 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   - **Aether Purge** (`runtime-aether-lance-command-handler.ts`) destroys the
     flag, its orders and every regiment on it, however many, for one tower shot.
     Ones marching to it or training for it end up waiting at home; one refilling
-    at home finishes there. Nothing is paid for the dead ones afterwards
+    at home finishes there. Nothing is paid for the dead ones afterwards, and the
+    owner is told as for a cut-off flag (Chronicle, welcome-back, "Army destroyed")
     (`regiment-flag-purge.runtime.test.ts`).
 - **No flag cap** (owner 2026-12-23: "there is no capacity to a flag when we
   have regiments"). While regiments are on, a human's flag holds whatever
@@ -621,10 +622,10 @@ whether the FOOD share should rise with count.
   or below 30 when the target is a camp or open land (70 on a posted flag). A
   march trains what its target still takes as soon as it is ordered, if the
   pool also covers 10 a tile for the way. At its target it waits for those;
-  when no more can be had it attacks with the most it has, at a House's land
-  never below 2:1.
+  when no more can be had it attacks with the most it has: at its target as
+  long as it outnumbers the defenders, at land in the way never below 2:1.
 - Nobody waits for a hurt regiment that went home to heal: the army attacks
-  with those that are there, at a House's land never below 2:1 (round 10).
+  with those that are there (the line above; round 10, in the way since round 14).
 - An army that is destroyed, or stands waiting, says so on the map; a loss stays
   until tapped and opens the Chronicle (round 10).
 - **Restarts** (2027-01-01): the REGIMENTS message is logged and replayed, with
@@ -702,6 +703,9 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   strength ÷ the tile's attack floor): about 12% against one full regiment on
   open ground, 7% against two. Built 2027-01-01: it was 50% whatever stood
   there, and two regiments fell a tile short of a camp before they had struck.
+- **A camp waits for the army marching on it** (2027-01-01, `ai/system-job-barbarian-planner.ts`): it never strikes the
+  tile of an army whose march ends on that camp's land, so the odds on the card are the odds of the fight. It struck
+  each one as it came up beside it. It still strikes the land around that army, and any army bound elsewhere.
 - **Short-handed at the target:** a march that can't get all the regiments its
   effort takes (none coming, none ready, no manpower for more) attacks a
   House's land with all it has once that outnumbers the defenders, the garrison

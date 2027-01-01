@@ -47,6 +47,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "The red Under attack banner waits while your victory is shown",
     "A Manifest's card says when there is no sign of the Crystal, Titanium or Umbrite it needs near your land, before you pay",
     "A build the server refused no longer stays counted as queued in the town's build bar",
-    "A waystation's Activate button moves clear of the guide's card"
+    "A waystation's Activate button moves clear of the guide's card",
+    "The attack card says when the attack would end your protection, before you launch it"
   ]
 };

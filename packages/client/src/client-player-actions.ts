@@ -265,7 +265,7 @@ export const explainActionFailureFromServer = (
     return `Action blocked: that dock crossing endpoint is still on cooldown for ${remainingLabel}.`;
   }
   if (code === "INSUFFICIENT_MANPOWER") return `Action blocked: ${message}.`;
-  // The server's own sentence: "Needs 6–8 regiments for (71, 70), defended. 1 here — call more or lower the effort."
+  // The server's own sentence: "Needs 6–8 regiments for (71, 70), defended. 1 here — call more, or attack again at a lower effort."
   if (code === "INSUFFICIENT_REGIMENTS") return message;
   // Any of your flags within 10 tiles of the launch tile funds an attack
   // (resolveMusterSource), so "on this tile" sent players hunting for a

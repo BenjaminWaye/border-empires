@@ -10,9 +10,10 @@ import {
   garrisonUnit,
   attackingFlag,
   flankingFlag,
-  regimentBattleWinChance,
+  regimentBattleForecast,
   regimentRanksMult,
   regimentsForFloor,
+  type RegimentBattleForecast,
   type RegimentBattleUnit,
   type RegimentFlagFacts
 } from "@border-empires/shared";
@@ -20,8 +21,8 @@ import {
 export type RegimentBattlePreview = {
   /** Defending units, the militia included: the flag sends ratio x this many regiments, or the tile's attack cost in regiments if more. */
   units: number;
-  /** The attacker's chance to win at each ratio, for regiments at full strength. */
-  odds: Array<{ ratio: number; regiments: number; winChance: number }>;
+  /** The attacker's chance to win at each ratio and what a win costs, for regiments at full strength. */
+  odds: Array<{ ratio: number; regiments: number } & RegimentBattleForecast>;
   /** The same for numbers between the ratios: a march that can't have all it asked for goes with what it has. */
   between: Array<{ regiments: number; winChance: number }>;
   /** Another of the attacker's flags stands on another side of the target; already in the odds. */
@@ -71,21 +72,21 @@ export const regimentBattlePreview = (input: {
   const units = defenders.length;
   const frontage = REGIMENT_BATTLE_BASE_FRONTAGE + (input.targetHasActiveFort ? 1 : 0);
   const edge = input.atkEff / Math.max(0.01, input.defEff);
-  const winChanceWith = (regiments: number): number =>
-    regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge: edge * ranksFor(input.launch, input.flags, regiments) });
+  const forecastWith = (regiments: number): RegimentBattleForecast =>
+    regimentBattleForecast({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge: edge * ranksFor(input.launch, input.flags, regiments) });
   const least = Math.max(regimentsForFloor(input.floor), units);
   return {
     units,
     between: Array.from({ length: units * Math.max(...REGIMENT_EFFORT_RATIOS) }, (_, i) => i + 1)
       .filter((count) => count > least && count % units !== 0)
       .slice(0, BETWEEN_MAX)
-      .map((regiments) => ({ regiments, winChance: winChanceWith(regiments) })),
+      .map((regiments) => ({ regiments, winChance: forecastWith(regiments).winChance })),
     flanked: input.flanked === true,
     regiments: input.defenders.length,
     strength: Math.round(input.defenders.reduce((sum, size) => sum + size, 0)),
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
       const regiments = Math.max(regimentsForFloor(input.floor), ratio * units);
-      return { ratio, regiments, winChance: winChanceWith(regiments) };
+      return { ratio, regiments, ...forecastWith(regiments) };
     })
   };
 };

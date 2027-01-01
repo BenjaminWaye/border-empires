@@ -248,6 +248,8 @@ export type PersonalActivityMusterCard = {
   fellBack?: number;
   /** MUSTER_LOST: the land under it was cut off from supply; nobody attacked the flag. */
   cutOff?: true;
+  /** An Aether Purge struck the tile: no fight, and nobody took the land. */
+  purged?: true;
   // Whom it was taken from on MUSTER_CAPTURED, who took it on MUSTER_LOST.
   counterpartyPlayerId?: string;
 };

@@ -164,10 +164,26 @@ const oddsDice = (battle: number): (() => number) => {
  * lower (playtest 2026-12-27: 91% on the tile, 86% on the
  * sheet, and 85% for twice the regiments).
  */
-export const regimentBattleWinChance = (input: RegimentBattleInput, samples = REGIMENT_ODDS_SAMPLES, random?: () => number): number => {
-  let wins = 0;
-  for (let i = 0; i < samples; i += 1) if (fightRegimentBattle(input, random ?? oddsDice(i)).attackerWon) wins += 1;
-  return wins / samples;
+export const regimentBattleWinChance = (input: RegimentBattleInput, samples = REGIMENT_ODDS_SAMPLES, random?: () => number): number =>
+  regimentBattleForecast(input, samples, random).winChance;
+
+/** `winCost`: the strength a win takes from the attacker, from a cheap one to a dear one (4 wins in 5 fall between); absent when no sample was won. */
+export type RegimentBattleForecast = { winChance: number; winCost?: { low: number; high: number } };
+
+/**
+ * The win chance, and what a win costs: "91%" and then 270 of 518 gone "for +1 coin" read as a trick (six-player playtest
+ * 2027-01-05, pt-predator).
+ */
+export const regimentBattleForecast = (input: RegimentBattleInput, samples = REGIMENT_ODDS_SAMPLES, random?: () => number): RegimentBattleForecast => {
+  const costs: number[] = [];
+  for (let i = 0; i < samples; i += 1) {
+    const battle = fightRegimentBattle(input, random ?? oddsDice(i));
+    if (battle.attackerWon) costs.push(battle.attackerLoss);
+  }
+  if (costs.length === 0) return { winChance: 0 };
+  costs.sort((a, b) => a - b);
+  const at = (share: number): number => Math.round(costs[Math.floor((costs.length - 1) * share)] ?? 0);
+  return { winChance: costs.length / samples, winCost: { low: at(0.1), high: at(0.9) } };
 };
 
 /** What a House is told about a battle it fought (REGIMENTS push, newest first). */

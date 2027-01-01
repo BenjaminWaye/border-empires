@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { flagMenuAnchor, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
+import { flagMenuAnchor, flagRowJustMoved, flagRowTops, noteMovedFlagRows, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 
 const ROW_H = 44;
 const MENU_TOP = 340;
@@ -65,5 +65,29 @@ describe("the Flag menu across a repaint", () => {
     const before = screenTop(bar, "muster_train_regiment");
     repaint(bar, { rows: ROWS });
     expect(screenTop(bar, "muster_train_regiment")).toBe(before);
+  });
+
+  // Six-player playtest 2027-01-05 (pt-oldphone): a tap on Call All landed on Train Regiment, which had just slid there.
+  it("ignores a tap on a row that just slid under the finger, and takes one on a row that stood still", () => {
+    const bar = document.createElement("div");
+    paint(bar, { rows: ROWS.filter((id) => id !== "muster_orders") });
+    const before = flagRowTops(bar);
+    repaint(bar, {});
+    noteMovedFlagRows(bar, before, 1_000);
+    expect(flagRowJustMoved(rowOf(bar, "muster_train_regiment"), 1_300, 800)).toBe(true);
+    expect(flagRowJustMoved(rowOf(bar, "muster_orders"), 1_300, 800)).toBe(true);
+    expect(flagRowJustMoved(rowOf(bar, "muster_march"), 1_300, 800)).toBe(false);
+    expect(flagRowJustMoved(rowOf(bar, "muster_train_regiment"), 1_900, 800)).toBe(false);
+  });
+
+  it("still takes Train Regiment pressed again and again", () => {
+    const bar = document.createElement("div");
+    paint(bar, { statusH: 20 });
+    menuOf(bar).scrollTop = 70;
+    rememberPressedFlagRow(bar, rowOf(bar, "muster_train_regiment"));
+    const before = flagRowTops(bar);
+    repaint(bar, { statusH: 40 });
+    noteMovedFlagRows(bar, before, 5_000);
+    expect(flagRowJustMoved(rowOf(bar, "muster_train_regiment"), 5_100, 800)).toBe(false);
   });
 });

@@ -154,7 +154,7 @@ export const promptAttackEffortForTarget = (
     // In regiments the sheet says one thing: how many go, or which are called and when they are here (owner 2026-12-27);
     // then only what makes the attack pointless: no launch land left, or land that can't be garrisoned.
     note: (commitManpower) => inRegiments
-      ? attackSheetNotes({ lead: leadOf(callFor(commitManpower), state, origin, tile), warnings: [lostLaunchLand()], facts: [rivalReachLandNote(state, [tile])] })
+      ? attackSheetNotes({ lead: leadOf(callFor(commitManpower), state, origin, tile, regimentAttackRatio(commitManpower, floor)), warnings: [lostLaunchLand()], facts: [rivalReachLandNote(state, [tile])] })
       : attackSheetNotes({
         lead: [attackSpendLine([commitManpower]), rivalReachLandNote(state, [tile])],
         warnings: [
@@ -417,6 +417,7 @@ const promptPlainAttackConfirm = (
   if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
+    ...warSubtitle(state, targets.map((tile) => tile.ownerId)),
     floor: 1,
     cap: Math.max(1, state.manpowerCap),
     mode: "none",

@@ -4,7 +4,7 @@ import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor
 import { MUSTER_ATTACK_COST, REGIMENT_SIZE, musterFillRatePerMin } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
-import { campRewardNote, campStrikeNote } from "./client-attack-sheet-notes/client-camp-reward-note.js";
+import { campRewardNote } from "./client-attack-sheet-notes/client-camp-reward-note.js";
 import { attackSheetNotes, rivalReachLandNote } from "./client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
 import { musterFillEtaMs, musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
@@ -12,9 +12,9 @@ import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confir
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
-import { REPLACES_LOSSES_LINE, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
+import { REPLACES_LOSSES_LINE, tooWornLine, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
 import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "./client-regiments/client-regiments-attack-sheet.js";
-import { regimentBattleWinChanceAt } from "./client-regiments/client-regiments-battle-odds.js";
+import { regimentBattleWinChanceAt, regimentWinCostLine } from "./client-regiments/client-regiments-battle-odds.js";
 import { marchAgainstLine, openingMarchPreset, shortHandedGate, shortHandedOddsLine } from "./client-regiments/client-regiments-march-short.js";
 import { regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
@@ -107,7 +107,7 @@ export const marchSheetNote = (
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
   const points = [origin, ...(fightTiles ?? []), target];
   return attackSheetNotes({
-    warnings: [risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : "", campStrikeNote(state.tiles.get(keyFor(target.x, target.y)))],
+    warnings: [risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : ""],
     facts: [when, overfill, campRewardNote(state, [state.tiles.get(keyFor(target.x, target.y))]), nearbyWarGrowthLine(state, points, keyFor)]
   });
 };
@@ -172,8 +172,9 @@ export const showArrowGestureConfirmSheet = (
     return worn === undefined ? commitManpower : Math.min(commitManpower, (commitManpower * worn) / ((plan?.need ?? 1) * REGIMENT_SIZE));
   };
   // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
-  const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+  const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y)), marchTarget) : "";
+  const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", plan ? leaving || wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   const regimentDetails = (plan: RegimentCallPlan | undefined): string =>
     sheetNoteLines(supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
@@ -257,7 +258,7 @@ export const showArrowGestureConfirmSheet = (
         ? ""
         // In regiments: how many go or are called, and what the claims on the way cost (owner 2026-12-27).
         : inRegiments
-        ? regimentNote(callFor(commitManpower))
+        ? regimentNote(callFor(commitManpower), regimentAttackRatio(commitManpower, floor))
         : sheetNoteLines(
             attackSheetNotes({
               lead: [marchBudgetLine(budgetFor(commitManpower), targetIsFight), ...(poolFits(commitManpower) ? [poolLine(commitManpower)] : []), reachLine],

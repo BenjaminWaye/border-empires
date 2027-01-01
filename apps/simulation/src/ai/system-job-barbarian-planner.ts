@@ -101,6 +101,16 @@ const dropDeadCamps = <V>(byCamp: Map<string, V>, live: ReadonlySet<string>): vo
   for (const campId of byCamp.keys()) if (!live.has(campId)) byCamp.delete(campId);
 };
 const isBarbarian = (ownerId: string | undefined): boolean => ownerId?.startsWith("barbarian-") === true;
+/**
+ * True for the tile of an army of regiments on its march at this camp: the camp keeps behind its walls until that fight is
+ * fought. A camp wakes as soon as anyone steps beside it, so it struck every army while it gathered: 18 ms after one
+ * arrived, and a march sold at 75% was over before its attack (six-player playtest 2027-01-05, pt-grandparent; the round
+ * before, pt-explorer). Any other army, and the land around this one, it strikes as ever.
+ */
+const marchesOnCamp = (tile: PlannerTile, campTiles: readonly PlannerTile[]): boolean => {
+  const muster = tile.muster;
+  return muster?.mode === "MARCH" && (muster.regiments?.length ?? 0) > 0 && campTiles.some((camp) => camp.x === muster.targetX && camp.y === muster.targetY);
+};
 const targetValue = (tile: PlannerTile): number => (tile.town || tile.dockId ? 100 : 0) + (tile.resource ? 10 : 0);
 
 export const createBarbarianPlanner = (deps: BarbarianPlannerDeps): BarbarianPlanner => {
@@ -216,6 +226,10 @@ export const createBarbarianPlanner = (deps: BarbarianPlannerDeps): BarbarianPla
         const target = deps.tilesByKey.get(targetKey);
         if (!target || target.terrain !== "LAND" || isBarbarian(target.ownerId) || isNewcomerProtected(target, t)) continue;
         if (full && !(target.ownerId && target.ownershipState === "SETTLED") && (campsFull || (!target.town && !target.dockId))) continue;
+        if (marchesOnCamp(target, tiles)) {
+          held = true;
+          continue;
+        }
         if ((avoid?.get(targetKey) ?? 0) > t) {
           held = true;
           continue;

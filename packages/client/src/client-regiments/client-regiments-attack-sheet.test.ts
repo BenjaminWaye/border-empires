@@ -95,7 +95,7 @@ describe("the Attack sheet with regiments on", () => {
   });
 
   it("shows the server's sentence when an attack is refused for want of regiments", () => {
-    const message = "Needs 6–8 regiments for (71, 70), defended. 1 here — call more or lower the effort.";
+    const message = "Needs 6–8 regiments for (71, 70), defended. 1 here — call more, or attack again at a lower effort.";
     expect(explainActionFailureFromServer("INSUFFICIENT_REGIMENTS", message)).toBe(message);
   });
 });

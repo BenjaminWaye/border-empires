@@ -7,21 +7,13 @@
 //    to recover, so it fights on.
 // The player's own attacks send worn regiments as before (regiment-manual-attack.ts).
 import type { DomainTileState } from "@border-empires/game-domain";
-import { REGIMENT_SIZE, regimentHomeAt, type FlagRegiment, type MusterState } from "@border-empires/shared";
+import { CAMP_MARCH_REGIMENT_REST_BELOW, MARCH_REGIMENT_REST_BELOW, REGIMENT_SIZE, regimentHomeAt, type FlagRegiment, type MusterState } from "@border-empires/shared";
 import { regimentBattleGround } from "./regiment-battle-attack.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { REGIMENT_REFILL_STEP } from "./regiment-refill.js";
 
 /** A regiment on a flag worn below this rests. */
 export const FLAG_REGIMENT_REST_BELOW = 70;
-
-/**
- * On a march an army keeps together: a regiment worn down by the land it took walked home one tile from the camp, and
- * the two left stood waiting for a third until both were destroyed (six-player playtest 2027-01-01, pt-oldphone).
- */
-export const MARCH_REGIMENT_REST_BELOW = 50;
-/** On a march at a camp, or at open land: it loses only the land's own cost there, so a weaker one still serves. */
-export const CAMP_MARCH_REGIMENT_REST_BELOW = 30;
 
 /** Where the flag stands: its House, the map, whether it is inside that House's reach, and when a regiment there rests. */
 export type FlagGround = { playerId: string; tiles: ReadonlyMap<string, DomainTileState>; inReach: boolean; restBelow: number; marching: boolean };

@@ -95,7 +95,7 @@ const musterCardText = (card: Extract<PersonalActivityCard, { kind: "MUSTER_CAPT
   const counterparty = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
   if (card.kind === "MUSTER_LOST") {
     const lost = regimentsFate(card) || `−${roundedAmount(card.amount)} manpower`;
-    return `Lost muster flag${card.cutOff ? " · cut off" : ""}${counterparty ? `${card.cutOff ? " by" : " to"} ${counterparty}` : ""} · ${lost}`;
+    return `Lost muster flag${card.purged ? " · Aether Purge" : card.cutOff ? " · cut off" : ""}${counterparty ? `${card.purged || card.cutOff ? " by" : " to"} ${counterparty}` : ""} · ${lost}`;
   }
   const gained = card.gained ?? card.amount;
   const capped = gained < card.amount ? ` (${roundedAmount(card.amount)} on flag, at cap)` : "";

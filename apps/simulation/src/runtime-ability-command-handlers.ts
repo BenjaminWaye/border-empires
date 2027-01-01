@@ -19,6 +19,7 @@ import type {
   SimulationTileWireDelta
 } from "./runtime-types.js";
 import type { AetherWallSegment } from "./runtime-ability-helpers.js";
+import type { CutOffFlag } from "./muster-capture/muster-capture.js";
 import type { SiphonModeLifecycle } from "./siphon-mode/siphon-mode-lifecycle.js";
 
 // Shots each of the actor's Aether Towers holds per 24h (aether-tower-shots.ts);
@@ -50,6 +51,8 @@ export type RuntimeAbilityCommandContext = {
   activeAetherBridgesByPlayer: Map<string, ActiveAetherBridgeView[]>;
   activeAetherWallsByPlayer: Map<string, ActiveAetherWallView[]>;
   now: () => number;
+  /** A purge destroyed a flag: its owner is told what stood on it (muster-capture/muster-capture.ts). */
+  onFlagPurged?: (flag: CutOffFlag) => void;
   emitEvent: (event: SimulationEvent) => void;
   emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
   pickReadyOwnedObservatoryAny: (playerId: string, now: number) => string | undefined;

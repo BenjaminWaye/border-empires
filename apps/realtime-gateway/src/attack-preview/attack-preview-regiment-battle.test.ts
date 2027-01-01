@@ -16,6 +16,16 @@ describe("the attack preview's battle odds", () => {
     expect(preview.odds[0]!.winChance).toBeLessThan(preview.odds[1]!.winChance);
   });
 
+  it("says what a win costs at each ratio, never more than is sent", () => {
+    for (const { regiments, winChance, winCost } of regimentBattlePreview({ defenders: [100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 1, defEff: 1 })!.odds) {
+      expect(winChance).toBeGreaterThan(0);
+      expect(winCost!.low).toBeGreaterThan(0);
+      expect(winCost!.high).toBeGreaterThan(winCost!.low);
+      expect(winCost!.high).toBeLessThan(regiments * 100);
+    }
+    expect(regimentBattlePreview({ defenders: [100, 100, 100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 1, defEff: 50 })!.odds[0]).toEqual({ ratio: 1, regiments: 4, winChance: 0 });
+  });
+
   // Six-player playtest 2027-01-01 (pt-predator): 43% for six regiments, and three to send.
   it("scores the numbers between the ratios too, a few at most", () => {
     const preview = regimentBattlePreview({ defenders: [100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 1, defEff: 1 })!;

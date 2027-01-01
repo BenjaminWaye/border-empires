@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { attackOddsAtCommit } from "../client-attack-odds/client-attack-odds.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { regimentBattleOddsFor, rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
+import { regimentBattleOddsFor, regimentWinCostLine, rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
 const battle = { units: 2, odds: [{ ratio: 1, regiments: 2, winChance: 0.18 }, { ratio: 2, regiments: 4, winChance: 0.85 }, { ratio: 3, regiments: 6, winChance: 0.86 }, { ratio: 4, regiments: 8, winChance: 0.85 }] };
@@ -25,6 +25,15 @@ describe("battle odds on the regiment Attack sheet", () => {
     const deps = { keyFor, pickOriginForTarget: () => undefined };
     expect(attackOddsAtCommit(state, target, undefined, deps)).toBe(0.85); // Normal: 2:1
     expect(attackOddsAtCommit(state, target, 30, deps)).toBe(0.18); // Light: 1:1
+  });
+
+  // Six-player playtest 2027-01-05 (pt-predator): 91% on the card, then 270 of 518 lost, and nothing had said so.
+  it("says what a win costs at the chosen ratio, and nothing when the server sent none", () => {
+    rememberRegimentBattleOdds("5,5", { units: 1, odds: [{ ratio: 1, regiments: 1, winChance: 0.4, winCost: { low: 43, high: 81 } }, { ratio: 2, regiments: 2, winChance: 0.9, winCost: { low: 4, high: 62 } }, { ratio: 3, regiments: 3, winChance: 1 }] });
+    expect(regimentWinCostLine("5,5", 1)).toBe("A win costs 40–90 strength");
+    expect(regimentWinCostLine("5,5", 2)).toBe("A win costs up to 70 strength");
+    expect(regimentWinCostLine("5,5", 3)).toBe("");
+    expect(regimentWinCostLine("6,6", 1)).toBe("");
   });
 
   it("forgets a target's battle when a newer preview has none", () => {

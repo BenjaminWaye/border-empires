@@ -171,6 +171,20 @@ describe("a marching army stands on what it takes", () => {
     expect(only(even).muster.regimentWait).toMatchObject({ x: FLAG.x + 1, y: FLAG.y });
   });
 
+  // Six-player playtest 2027-01-05 (pt-warlord): six of the seven ordered at 4:1 stood a tile short of the town, where one
+  // regiment guarded the land in the way, and the rule above only knew the town itself.
+  it("goes at guarded land in its way with what it has, at 2:1 or better, when no more can be had", () => {
+    // One regiment guards every tile within 3 of its flag, so there is no softer way round.
+    const guard = onFlag(1).map((r) => ({ ...r, id: "guard", homeX: 70, homeY: 60 }));
+    const rival = (x: number, y: number) => (x === FLAG.x + 1 && y === FLAG.y ? { muster: { ownerId: "p2", amount: 100, mode: "HOLD" as const, setAt: 1_000, updatedAt: 1_000, regiments: guard } } : undefined);
+    const w = leaveHouse({ flag: { ...march(3, onFlag(5)), commitManpower: 480 }, rival, manpower: 0 });
+    until(w, () => w.attacks() === 1, 30);
+    const few = leaveHouse({ flag: { ...march(3, onFlag(3)), commitManpower: 480 }, rival, manpower: 0 });
+    few.pass(60);
+    expect(few.attacks()).toBe(0);
+    expect(only(few).muster.regimentWait).toMatchObject({ x: FLAG.x + 1 });
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

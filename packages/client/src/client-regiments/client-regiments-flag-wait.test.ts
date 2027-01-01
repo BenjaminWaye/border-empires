@@ -20,7 +20,7 @@ describe("a flag waiting for regiments", () => {
   afterEach(() => resetClientRegiments());
 
   it("says which tile it waits for, the rough need and what it holds", () => {
-    expect(musterStatusText(waitingFlag, 1_000)).toBe("Needs 6–8 regiments for (6, 5), defended. 3 here — call more or lower the effort.");
+    expect(musterStatusText(waitingFlag, 1_000)).toBe("Needs 6–8 regiments for (6, 5), defended. 3 here — call more, or attack again at a lower effort.");
   });
 
   // Six-player playtest 2027-01-02 (pt-predator): "Needs 12–16 regiments, 6 here, 2 coming — call more" from a march that

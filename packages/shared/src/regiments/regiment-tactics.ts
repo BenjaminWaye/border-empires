@@ -88,3 +88,12 @@ export const ordinal = (n: number): string => {
   const teen = n % 100 >= 11 && n % 100 <= 13;
   return `${n}${teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 };
+
+/**
+ * On a march an army keeps together: a regiment worn down by the land it took walked home one tile from the camp, and
+ * the two left stood waiting for a third until both were destroyed (six-player playtest 2027-01-01, pt-oldphone). Only
+ * one worn below this leaves to recover. The march card counts them too.
+ */
+export const MARCH_REGIMENT_REST_BELOW = 50;
+/** On a march at a camp, or at open land: it loses only the land's own cost there, so a weaker one still serves. */
+export const CAMP_MARCH_REGIMENT_REST_BELOW = 30;

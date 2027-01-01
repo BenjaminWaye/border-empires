@@ -292,7 +292,7 @@ describe("a player's own attack with regiments on", () => {
     const rejected = attack(runtime);
     await Promise.resolve();
     expect(lockCosts(runtime)).toEqual([]);
-    expect(rejected).toEqual([{ code: "INSUFFICIENT_REGIMENTS", message: `Needs 6–8 regiments for (${11 + BASE}, ${10 + BASE}), defended. 2 here — call more or lower the effort.` }]);
+    expect(rejected).toEqual([{ code: "INSUFFICIENT_REGIMENTS", message: `Needs 6–8 regiments for (${11 + BASE}, ${10 + BASE}), defended. 2 here — call more, or attack again at a lower effort.` }]);
   });
 
   // Review 2026-12-25: disbanding mid-attack walked the regiments home whole, and the attack's losses missed them.

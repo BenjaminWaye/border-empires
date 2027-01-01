@@ -92,6 +92,7 @@ export function handleAetherLanceCommand(context: RuntimeAbilityCommandContext, 
       tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: "" }]
     });
   }
+  if (target.muster) context.onFlagPurged?.({ commandId: command.commandId, x: target.x, y: target.y, muster: target.muster, takenBy: actor.id, purged: true });
   // Purging the tile can strand the defender's other frontier tiles that
   // routed through it back to a settled tile or dock -- same re-check as
   // UNCAPTURE_TILE and combat capture.

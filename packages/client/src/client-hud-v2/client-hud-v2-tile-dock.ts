@@ -10,7 +10,7 @@
 import { regimentHomeAt } from "@border-empires/shared";
 import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
-import { flagMenuAnchor, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
+import { flagMenuAnchor, flagRowJustMoved, flagRowTops, noteMovedFlagRows, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
@@ -191,19 +191,21 @@ const paintBar = (): void => {
   const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ ...tile.muster, x: tile.x, y: tile.y }, Date.now() + serverClock.offsetMs()) : "";
+  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ ...tile.muster, x: tile.x, y: tile.y }, Date.now() + serverClock.offsetMs(), state.manpower) : "";
   const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
     const menuAnchor = bar.dataset.tileKey === key ? flagMenuAnchor(bar) : undefined;
+    const rowTops = menuAnchor ? flagRowTops(bar) : undefined;
     if (!syncTileProgress(bar, dock.lastHtml, html)) {
       const before = barActionIds(bar);
       bar.innerHTML = html;
       if (before !== barActionIds(bar)) barButtonsMovedAt = performance.now();
     }
     restoreFlagMenuAnchor(bar, menuAnchor);
+    if (rowTops) noteMovedFlagRows(bar, rowTops, performance.now());
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
@@ -276,6 +278,7 @@ const onBarClick = (event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
   const { deps, state } = dock;
+  if (flagRowJustMoved(target, performance.now(), MOVED_BUTTON_GRACE_MS)) return;
   rememberPressedFlagRow(event.currentTarget as HTMLElement, target);
   const structure = target.closest<HTMLButtonElement>("button[data-structure-info]");
   if (structure?.dataset.structureInfo) {

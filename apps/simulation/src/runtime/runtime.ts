@@ -454,7 +454,7 @@ import {
   applyEncirclementForExpand as applyEncirclementForExpandImpl,
   type RuntimeEncirclementApplicationContext
 } from "../runtime-encirclement-application.js";
-import { reportFlagCutOff } from "../muster-capture/muster-capture.js";
+import { reportFlagCutOff, type CutOffFlag } from "../muster-capture/muster-capture.js";
 import {
   resolveLock as resolveLockImpl,
   type RuntimeLockResolutionContext
@@ -1366,7 +1366,7 @@ export class SimulationRuntime {
       emitEvent: (event) => this.emitEvent(event),
       runtimeLogInfo: (payload, message) => runtimeLogInfo(payload, message),
       registerFrontierAutoHeal: (tileKey, deadlineAt) => this.registerFrontierAutoHeal(tileKey, deadlineAt), hasTileLock: (tileKey) => this.state.locksByTile.has(tileKey), onLandTaken: (flip) => noteAwayTileFlip(this.state.players, flip),
-      onFlagCutOff: (cut) => reportFlagCutOff({ players: this.state.players, now: this.now, emitEvent: (event) => this.emitEvent(event), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event) }, cut),
+      onFlagCutOff: (cut) => this.reportFlagGone(cut),
       // Encirclement / stranded-frontier wipe-outs get the same "empire fell" respawn as attack ones.
       respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy)
     };
@@ -2626,8 +2626,13 @@ export class SimulationRuntime {
     });
   }
 
+  private reportFlagGone(flag: CutOffFlag): void {
+    reportFlagCutOff({ players: this.state.players, now: this.now, emitEvent: (event) => this.emitEvent(event), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event) }, flag);
+  }
+
   private abilityCommandContext(): RuntimeAbilityCommandContext {
     return buildAbilityCommandContext({
+      onFlagPurged: (flag) => this.reportFlagGone(flag),
       players: this.state.players,
       tiles: this.state.tiles,
       activeAetherBridgesByPlayer: this.activeAetherBridgesByPlayer,

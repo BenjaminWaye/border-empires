@@ -41,3 +41,29 @@ export const restoreFlagMenuAnchor = (bar: HTMLElement, anchor: FlagMenuAnchor |
   const row = Array.from(menu.querySelectorAll<HTMLElement>(ROW)).find((r) => rowKey(r) === anchor.rowKey);
   menu.scrollTop = row ? Math.max(0, menu.scrollTop + row.getBoundingClientRect().top - anchor.screenTop) : anchor.scrollTop;
 };
+
+// Only one row can be held still; the others move when a line or row comes or goes. Six-player playtest 2027-01-05
+// (pt-oldphone): the garrison finished as they tapped Call All 4, Train Regiment slid under the finger, 100 manpower gone.
+/** A row that stands still to the eye: less than this, in px. */
+const ROW_STILL_PX = 8;
+let movedRows = new Set<string>();
+let rowsMovedAt = -Infinity;
+
+/** Where each menu row sits on screen, by its key. */
+export const flagRowTops = (bar: HTMLElement): ReadonlyMap<string, number> =>
+  new Map(Array.from(bar.querySelectorAll<HTMLElement>(`${MENU} :is(${ROW})`), (row) => [rowKey(row), row.getBoundingClientRect().top]));
+
+/** After a repaint of the same flag: remembers which rows now stand somewhere else, or are new. */
+export const noteMovedFlagRows = (bar: HTMLElement, before: ReadonlyMap<string, number>, now: number): void => {
+  if (before.size === 0) return;
+  const moved = Array.from(flagRowTops(bar)).filter(([key, top]) => Math.abs(top - (before.get(key) ?? Infinity)) > ROW_STILL_PX);
+  if (moved.length === 0) return;
+  movedRows = new Set(moved.map(([key]) => key));
+  rowsMovedAt = now;
+};
+
+/** True while a tap on this row was most likely aimed at the one that stood there before. */
+export const flagRowJustMoved = (target: Element, now: number, graceMs: number): boolean => {
+  const row = target.closest(MENU) ? target.closest(ROW) : null;
+  return row !== null && now - rowsMovedAt < graceMs && movedRows.has(rowKey(row));
+};

@@ -80,6 +80,9 @@ const flagEffortRatio = (input: RegimentSizingDeps, musterTile: DomainTileState,
 
 const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): FlagGround => flagGroundFor(playerId, musterTile, input.tiles, input.isInReach(playerId, musterTile.x, musterTile.y));
 
+/** Normal effort, 2:1: the least a march brings to a fight on its way. */
+const DEFAULT_MARCH_RATIO = regimentEffortRatio(undefined);
+
 /**
  * The effort a march falls back to at its target when it came with fewer regiments than ordered and no more can be had:
  * all it has at a House's land, as long as that outnumbers the defenders, and the most it can field at a camp. Two of three regiments stood beside a camp "Needs 3
@@ -88,11 +91,17 @@ const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerI
  * At a House's land it used to go no lower than Normal: three whole regiments with an empty pool stood outside a town's
  * walls until their player called them home, "the attack button didn't attack" (round 11, pt-predator). The card says
  * the odds of the number that can be had.
+ *
+ * On land in the way it goes on too, but never below Normal: the card gave no odds for that fight. Six regiments stood on
+ * "Needs 4–8 regiments, 6 here" a tile short of the town they were sent at, the seventh refilling at home with no
+ * manpower, until the player's time was up (six-player playtest 2027-01-05, pt-warlord).
  */
 const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState, ordered: number, fit: readonly FlagRegiment[] | undefined): number | undefined => {
   const muster = musterTile.muster;
   const player = input.players.get(playerId);
-  if (!player || muster?.mode !== "MARCH" || muster.targetX !== target.x || muster.targetY !== target.y) return undefined;
+  if (!player || muster?.mode !== "MARCH" || muster.targetX === undefined || muster.targetY === undefined) return undefined;
+  const inTheWay = muster.targetX !== target.x || muster.targetY !== target.y;
+  const leastRatio = inTheWay ? DEFAULT_MARCH_RATIO : 1;
   const battle = isHouseBattleGround(target);
   const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, musterTile.x, musterTile.y));
   const ready = (player.regiments ?? []).some((r) => r.status === "STATIONED" && r.forFlagX === undefined && r.size >= REGIMENT_SIZE && regimentHomeAt(input.tiles.get(simulationTileKey(r.homeX, r.homeY)), playerId)?.kind !== "fort");
@@ -103,11 +112,11 @@ const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, p
   const asksForMore = (muster.regiments?.length ?? 0) + bound.length < regimentTileNeed(input, target, playerId, ordered).regiments;
   if (ready || coming || (asksForMore && player.manpower >= REGIMENT_SIZE && muster.supplyFull !== true)) return undefined;
   if (battle) {
-    const need = regimentTileNeed(input, target, playerId, 1);
+    const need = regimentTileNeed(input, target, playerId, leastRatio);
     const all = fit?.length ?? 0;
-    return all > need.regiments ? flagRegimentsStrength(fit, all) : undefined;
+    return (inTheWay ? all >= need.regiments : all > need.regiments) ? flagRegimentsStrength(fit, all) : undefined;
   }
-  for (let ratio = ordered - 1; ratio >= 1; ratio -= 1) {
+  for (let ratio = ordered - 1; ratio >= leastRatio; ratio -= 1) {
     const need = regimentTileNeed(input, target, playerId, ratio);
     const commit = need.inRegiments ? commitFromFlag(need, fit) : undefined;
     if (commit !== undefined && commit >= input.requiredMusterForTarget(target, playerId)) return commit;

@@ -7,7 +7,7 @@
 import { regimentNeedText, type MusterState } from "@border-empires/shared";
 import { marchWaitsFor } from "../client-regiments/client-regiments-march-wait.js";
 
-export type ArmyLoss = { x: number; y: number; regiments: number; fellBack: number; by: string; cutOff: boolean };
+export type ArmyLoss = { x: number; y: number; regiments: number; fellBack: number; by: string; cutOff: boolean; purged?: boolean };
 export type ArmyNotice = { x: number; y: number; title: string; line: string; detail: string; tone: "won" | "lost" };
 
 /** A waiting army's notice goes by itself: the tracker keeps its row. */
@@ -48,7 +48,7 @@ const lossNotice = (): ArmyNotice | undefined => {
   return {
     x: last.x, y: last.y, title: losses.length > 1 ? `${losses.length} armies destroyed` : "Army destroyed",
     line: `${count(total)} ${last.cutOff ? "cut off" : "lost"}${last.by ? ` ${last.cutOff ? "by" : "to"} ${last.by}` : ""}`,
-    detail: last.cutOff ? `At (${last.x}, ${last.y}) · tap to see where` : `They struck it at (${last.x}, ${last.y}) · a bigger army holds better`, tone: "lost"
+    detail: last.purged ? `Aether Purge at (${last.x}, ${last.y}) · your own Aether Tower shields a flag` : last.cutOff ? `At (${last.x}, ${last.y}) · tap to see where` : `They struck it at (${last.x}, ${last.y}) · a bigger army holds better`, tone: "lost"
   };
 };
 
@@ -76,7 +76,7 @@ export const watchWaitingArmies = (state: { me: string; tiles: ReadonlyMap<strin
       flag: key, until: undefined,
       notice: coming
         ? { x: wait.x, y: wait.y, title: "Army at the gates", line: `${here} here, ${coming} more on the way`, detail: "Attacks when they arrive · tap to attack sooner", tone: "won" }
-        : { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(wait)} regiments, ${here} here`, detail: "Tap to call more or change its effort", tone: "lost" }
+        : { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(wait)} regiments, ${here} here`, detail: "Tap to call more, or attack again at a lower effort", tone: "lost" }
     };
   }
   for (const key of toldWaits.keys()) if (!still.has(key)) toldWaits.delete(key);

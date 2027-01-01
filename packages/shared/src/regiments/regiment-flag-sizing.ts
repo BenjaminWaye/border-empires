@@ -75,7 +75,7 @@ export const regimentWaitText = (wait: RegimentWait, regimentsHere: number, comi
   const here = Math.max(0, Math.floor(regimentsHere));
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
   // Effort changes what guarded land and camps need; one regiment is the least there is.
-  const fix = wait.defence || wait.regiments > 1 ? "call more or lower the effort" : "call more";
+  const fix = wait.defence || wait.regiments > 1 ? "call more, or attack again at a lower effort" : "call more";
   const needs = `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here`;
   if (coming <= 0) return `${needs} — ${fix}.`;
   return here + coming >= wait.regiments ? `${needs}, ${coming} coming.` : `${needs}, ${coming} coming — ${fix}.`;

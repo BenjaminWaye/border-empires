@@ -21,7 +21,7 @@ export const lostArmiesLine = (cards: readonly PersonalActivityCard[], names: Pl
   const fate = fellBack > 0 ? "beaten" : "destroyed";
   const what = lost.length === 1 ? `Army ${fate} at (${first.x}, ${first.y})` : `${lost.length} armies ${fate}`;
   const counts = [...(regiments > 0 || fellBack === 0 ? [`${unit(regiments)} lost${to}`] : []), ...(fellBack > 0 ? [`${unit(fellBack)} fell back home${regiments > 0 ? "" : to.replace(" to ", " from ")}`] : [])].join(", ");
-  return [{ text: `${what}: ${counts}. An army that loses its tile ${fellBack > 0 ? "falls back" : "falls with it"}.` }];
+  return [{ text: `${what}: ${counts}. ${lost.every((card) => card.purged) ? "An Aether Purge struck it; your own Aether Tower shields a flag" : `An army that loses its tile ${fellBack > 0 ? "falls back" : "falls with it"}`}.` }];
 };
 
 /** The server's own count would say the same again. */

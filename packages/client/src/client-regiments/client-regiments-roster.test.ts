@@ -41,6 +41,9 @@ describe("a flag's regiment roster", () => {
     expect(flagRosterHtml({ x: 5, y: 5 }, NOW)).toContain("Refilling");
     expect(regimentsOnTheWayNote({ x: 5, y: 5 }, NOW)).toBe("1 regiment refilling at home.");
     expect(flagHasNoRegiments({ x: 5, y: 5, amount: 0 })).toBe(false);
+    // 70 missing take 42 s, then it walks back 4 tiles; without manpower nobody knows when (2027-01-05, pt-predator).
+    expect(flagRosterHtml({ x: 5, y: 5 }, NOW, 500)).toContain("back in about 50s");
+    expect(flagRosterHtml({ x: 5, y: 5 }, NOW, 20)).toContain("as manpower allows");
   });
 
   it("says which regiments heal on the flag, only inside reach and outside a fight", () => {

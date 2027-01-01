@@ -34,6 +34,8 @@ export type MusterLostPayload = {
   byPlayerId?: string;
   /** The flag fell because its land was cut off from supply, not to an attack on it. */
   cutOff?: true;
+  /** An Aether Purge struck the tile: no fight, and nobody took the land. */
+  purged?: true;
   /** Standing regiments destroyed with the flag; absent when none were. */
   regiments?: number;
   /** Regiments that survived and are marching home. */

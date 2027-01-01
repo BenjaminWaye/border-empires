@@ -219,7 +219,6 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Attack names an enemy across water and how to cross, instead of \"No enemy in sight\"",
     "An idle army with nothing in reach says so, instead of \"Pick the next target\"",
     "An order onto a tile your army is crossing says it is being claimed, not that a battle is on",
-    "The march card warns that a camp may strike your army first, and what that costs",
     "A flag's \"Keeps 2\" goes away while more regiments are on their way to it",
     "The Chronicle says who you took land from: \"Took 1 tile from Insurgents\"",
     "A beaten army falls back: regiments that fought keep what the battle left them, others half their strength, and they walk home to refill",
@@ -229,6 +228,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A camp that attacks your army and falls always ends in a Victory card, and the win is in the flag's combat reports",
     "A march on land you can no longer see brings every regiment its card promised",
     "The flag menu's Train and Call rows keep their places",
+    "An army destroyed by an Aether Purge is named in the Chronicle and in what happened while you were away",
+    "A tap on the flag's list does nothing if the row only just slid under your finger",
+    "An army stopped by guarded land on its way attacks with what it has, at 2:1 or better, when no more regiments can come",
+    "Attack and march cards say what a win costs in strength, and which regiments are too worn to go along",
+    "A regiment refilling at home shows when it is back on its flag",
+    "An Insurgent camp no longer strikes the army marching on it while that army gathers, and the march card says what the camp pays",
     "On the staging server only, to try it out"
   ]
 };

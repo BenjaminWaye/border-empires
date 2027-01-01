@@ -9,7 +9,7 @@ export type RegimentBattleOdds = {
   strength?: number;
   /** Another of your flags stands on another side of the target; already in the odds. */
   flanked?: boolean;
-  odds: Array<{ ratio: number; regiments: number; winChance: number }>;
+  odds: Array<{ ratio: number; regiments: number; winChance: number; winCost?: { low: number; high: number } }>;
   /** The same for numbers of regiments between the ratios. */
   between?: Array<{ regiments: number; winChance: number }>;
 };
@@ -49,6 +49,14 @@ export const regimentBattleOddsFor = (toKey: string): RegimentBattleOdds | undef
 /** The battle's win chance at `ratio`, or undefined when the target is no battle (or its odds haven't come). */
 export const regimentBattleWinChanceAt = (toKey: string, ratio: number): number | undefined =>
   byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winChance;
+
+/** "A win costs 60–210 strength": four wins in five fall between; "" when the target is no battle or the server sent none. */
+export const regimentWinCostLine = (toKey: string, ratio: number): string => {
+  const cost = byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winCost;
+  if (!cost || typeof cost.low !== "number" || typeof cost.high !== "number") return "";
+  const [low, high] = [Math.floor(cost.low / 10) * 10, Math.ceil(cost.high / 10) * 10];
+  return low > 0 ? `A win costs ${low}–${high} strength` : `A win costs up to ${high} strength`;
+};
 
 /**
  * The win chance with `count` regiments, when they outnumber the defenders; undefined otherwise. Between two scored
