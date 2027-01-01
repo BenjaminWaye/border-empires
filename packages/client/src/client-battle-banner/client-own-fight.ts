@@ -38,7 +38,8 @@ export const noteOwnFight = (state: Pick<ClientState, "tiles">, msg: Record<stri
   const course = battleCourseFrom(result?.battleCourse);
   const odds = finite(result?.winChance);
   const won = typeof result?.attackerWon === "boolean" ? result.attackerWon : undefined;
-  const fight: WatchedFight = { x: target.x, y: target.y, odds, startsAt: finite(msg.transitEndsAt), endsAt, course, won };
+  // 0 is "no march" from a server that sends the unset field: read as a start, every fight was over as it began.
+  const fight: WatchedFight = { x: target.x, y: target.y, odds, startsAt: finite(msg.transitEndsAt) || undefined, endsAt, course, won };
   // Certain odds without rounds are empty ground walked onto, not a fight.
   if (course || (odds !== undefined && odds < 1)) watch(fight);
   if (!ground?.ownerId || (ground.ownershipState !== "SETTLED" && !course)) return;

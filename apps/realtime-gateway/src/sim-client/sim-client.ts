@@ -309,7 +309,7 @@ const fromProtoEvent = (event: ProtoSimulationEvent): SimulationClientEvent | un
       targetX: event.target_x,
       targetY: event.target_y,
       resolvesAt: event.resolves_at,
-      ...(combatResult ? { combatResult } : {}), ...(typeof event.transit_ends_at === "number" ? { transitEndsAt: event.transit_ends_at, musterOriginX: event.muster_origin_x, musterOriginY: event.muster_origin_y } : {})
+      ...(combatResult ? { combatResult } : {}), ...(event.transit_ends_at /* 0 on the wire = no march */ ? { transitEndsAt: event.transit_ends_at, musterOriginX: event.muster_origin_x, musterOriginY: event.muster_origin_y } : {})
     };
   }
   if (event.event_type === "COMBAT_RESOLVED") {

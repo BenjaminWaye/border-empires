@@ -221,6 +221,17 @@ describe("the battle banner", () => {
       expect(shown()).toContain("(7, 6)");
     });
 
+    it("plays an attack with no march from its start, though the server sends its arrival as 0", () => {
+      const now = Date.now();
+      const state = createInitialState();
+      state.me = "me";
+      state.tiles.set("5,6", { x: 5, y: 6, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED" } as Tile);
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+      trackOwnFightStart(state, { commandId: "mine-1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, transitEndsAt: 0, resolvesAt: now + 15_000, result: { winChance: 0.9, battleCourse: [[200, 50], [180, 0]] } });
+      syncBattleBanner(document, true, now);
+      expect(shown()).toContain("Yours 20050 theirs");
+    });
+
     it("ignores rounds it can't read", () => {
       expect(battleCourseFrom([[200, 50]])).toBeUndefined();
       expect(battleCourseFrom([[200, 50], [1, "x"]])).toBeUndefined();

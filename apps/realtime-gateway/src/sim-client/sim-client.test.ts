@@ -48,6 +48,10 @@ describe("simulation event stream supervisor", () => {
         target_x: 10,
         target_y: 11,
         resolves_at: 1234,
+        // What the wire holds for an attack with no march: read as a start, it put every battle at its end.
+        transit_ends_at: 0,
+        muster_origin_x: 0,
+        muster_origin_y: 0,
         code: "",
         message: "",
         attacker_won: false,
