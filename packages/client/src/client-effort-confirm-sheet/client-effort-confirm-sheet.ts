@@ -45,6 +45,8 @@ export type EffortConfirmSheetOptions = {
   describe?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /** Second live line, for how long the attack's muster flag takes to fill (client-muster-fill-eta.ts); hidden when empty. */
   note?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
+  /** Lines behind a "Details" button: the march card was eight lines of small print (six-player playtest 2027-01-01, pt-oldphone and pt-grandparent). */
+  details?: (commitManpower: number) => string;
   /**
    * Why Go is held for this choice, if it is (client-effort-go-gate-section.ts): no land route, or a draw above
    * the pool that needs the player's explicit override. Re-run on every change and refresh.
@@ -79,6 +81,9 @@ const presetAmounts = (floor: number, cap: number, withLight = false): Array<{ k
     key,
     amount: Math.min(cap, musterCommitPresetAmount(key, floor))
   }));
+
+const noteHtml = (note: string): string =>
+  note.split("\n").map((line) => (isWarningNote(line) ? `<span class="effort-confirm-warning">${escapeHtml(line)}</span>` : escapeHtml(line))).join("\n");
 
 export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): EffortConfirmSheetHandle | undefined => {
   if (typeof document === "undefined" || !document.body) return undefined;
@@ -136,6 +141,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     }
     <p class="effort-confirm-info" data-effort-info></p>
     ${options.note ? `<p class="effort-confirm-fill" data-effort-fill hidden></p>` : ""}
+    ${options.details ? `<button type="button" class="effort-confirm-details" data-effort-details aria-expanded="false" hidden>Details ▸</button><p class="effort-confirm-fill" data-effort-details-lines hidden></p>` : ""}
     ${options.goGate ? renderGoGateSection() : ""}
     <div class="effort-confirm-actions">
       <button type="button" class="effort-confirm-cancel" data-effort-cancel>Cancel</button>
@@ -148,6 +154,13 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   const valueEl = card.querySelector<HTMLElement>("[data-effort-value]");
   const infoEl = card.querySelector<HTMLElement>("[data-effort-info]");
   const fillEl = card.querySelector<HTMLElement>("[data-effort-fill]");
+  const detailsBtn = card.querySelector<HTMLButtonElement>("[data-effort-details]");
+  const detailsEl = card.querySelector<HTMLElement>("[data-effort-details-lines]");
+  let detailsOpen = false;
+  detailsBtn?.addEventListener("click", () => {
+    detailsOpen = !detailsOpen;
+    refresh();
+  });
   const presetButtons = Array.from(card.querySelectorAll<HTMLButtonElement>("[data-effort-preset]"));
   const goBtn = card.querySelector<HTMLButtonElement>("[data-effort-go]");
   // refresh is a const arrow declared below; the toggle only runs on a later click.
@@ -168,8 +181,16 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     if (infoEl && options.describe) infoEl.textContent = options.describe(commitManpower, preset);
     if (fillEl && options.note) {
       const note = options.note(commitManpower, preset);
-      fillEl.innerHTML = note.split("\n").map((line) => (isWarningNote(line) ? `<span class="effort-confirm-warning">${escapeHtml(line)}</span>` : escapeHtml(line))).join("\n");
+      fillEl.innerHTML = noteHtml(note);
       fillEl.hidden = note === "";
+    }
+    if (detailsBtn && detailsEl && options.details) {
+      const details = options.details(commitManpower);
+      detailsEl.innerHTML = noteHtml(details);
+      detailsEl.hidden = details === "" || !detailsOpen;
+      detailsBtn.hidden = details === "";
+      detailsBtn.textContent = detailsOpen ? "Details ▾" : "Details ▸";
+      detailsBtn.setAttribute("aria-expanded", String(detailsOpen));
     }
     gate?.update(options.goGate?.(commitManpower, preset));
   };

@@ -159,7 +159,8 @@
 /* How long the attack's muster flag takes to fill, and that it can be taken meanwhile. */
 .effort-confirm-fill { margin: 0; font-family: var(--v2-mono, "Space Mono", monospace); font-size: 11px; color: var(--v2-soft, #b9ad97); white-space: pre-line; }
 .effort-confirm-warning { color: #f0a447; }
-.effort-confirm-fill[hidden] { display: none; }
+.effort-confirm-fill[hidden], .effort-confirm-details[hidden] { display: none; }
+.effort-confirm-details { justify-self: start; align-self: flex-start; min-height: 40px; padding: 0 8px 0 0; border: 0; background: none; color: var(--v2-gold-hi, #f3d07a); font: inherit; font-size: 13px; text-align: left; }
 
 /* ---- Actions: ghost Cancel, gold primary ---- */
 .effort-confirm-actions { display: flex; gap: 8px; }

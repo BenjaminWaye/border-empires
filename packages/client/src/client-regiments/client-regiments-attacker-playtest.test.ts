@@ -53,6 +53,7 @@ const setup = (battle: unknown = BATTLE) => {
 };
 const info = (): string => document.querySelector("[data-effort-info]")?.textContent ?? "";
 const notes = (): string => document.querySelector("[data-effort-fill]")?.textContent ?? "";
+const details = (): string => document.querySelector("[data-effort-details-lines]")?.textContent ?? "";
 const pick = (preset: string): void => document.querySelector<HTMLButtonElement>(`[data-effort-preset="${preset}"]`)?.click();
 const go = (): void => document.querySelector<HTMLButtonElement>("[data-effort-go]")?.click();
 
@@ -166,20 +167,26 @@ describe("a flag's Attack… sheet", () => {
     expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(info()).toContain("Win chance 88%");
     expect(info()).not.toContain("commits");
-    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", "No flank · a second flag on another side: +25%", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), expect.stringMatching(/^Claims on the way \d+ MP$/), "Lost regiments are replaced · 100 MP each", "The army moves to each tile it wins and regroups 1 min"]);
+    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), "No flank · a second flag on another side: +25%", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
+    // Eight lines of small print (six-player playtest 2027-01-01, pt-oldphone): what any march does waits behind Details.
+    const lines = document.querySelector<HTMLElement>("[data-effort-details-lines]")!;
+    expect(lines.hidden).toBe(true);
+    document.querySelector<HTMLButtonElement>("[data-effort-details]")!.click();
+    expect(lines.hidden).toBe(false);
+    expect(details().split("\n")).toEqual(["Lost regiments are replaced · 100 MP each", "The army moves to each tile it wins and regroups 1 min"]);
     // The label on the arrow agrees with the sheet.
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });
 
   // Six-player playtest 2026-12-31 (pt-warlord): the plan said 110 MP and the regiments lost 180 more on a rival's open land.
   it("says how much a rival's open land on the way can wear off the regiments", () => {
-    expect((open(), notes())).not.toContain("wears your regiments");
+    expect((open(), details())).not.toContain("wears your regiments");
     document.body.innerHTML = "";
     open((state) => {
       // A band across the way: an army fights only the tile its route crosses, none beside it.
       for (const [x, y] of [0, 1, 2, 3, 4, 5].map((x) => [x, 2] as const)) state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId: "them", ownershipState: "FRONTIER" } as Tile);
     });
-    expect(notes()).toContain("Rival land on the way wears your regiments by up to 15");
+    expect(details()).toContain("Rival land on the way wears your regiments by up to 15");
   });
 
   // Six-player playtest 2026-12-31 (pt-predator): "~6 min of marching" for a march that had hours to wait.

@@ -169,8 +169,11 @@ export const showArrowGestureConfirmSheet = (
     const worn = plan && wornFor(plan);
     return worn === undefined ? commitManpower : Math.min(commitManpower, (commitManpower * worn) / ((plan?.need ?? 1) * REGIMENT_SIZE));
   };
+  // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", flankNote, reachLineFor(plan), supplyNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+  const regimentDetails = (plan: RegimentCallPlan | undefined): string =>
+    sheetNoteLines(supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -196,6 +199,8 @@ export const showArrowGestureConfirmSheet = (
       pool: state.manpower === undefined ? undefined : state.manpower - claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0),
       nowMs: Date.now()
     });
+  // A march paused a town's growth and the card had not said so (the same round, pt-oldphone).
+  const growthLine = enemyOnLine.length > 0 ? nearbyWarGrowthLine(state, [origin, ...enemyOnLine, target], keyFor) : "";
   const targetIsFight = enemyOnLine.some((tile) => tile.x === target.x && tile.y === target.y);
   // Only land won by a fight can sit inside a rival's reach; claims never can.
   const reachTile = targetIsFight ? state.tiles.get(keyFor(target.x, target.y)) : undefined;
@@ -257,6 +262,7 @@ export const showArrowGestureConfirmSheet = (
             }),
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor), travel)
           ),
+    ...(inRegiments ? { details: (commitManpower: number) => (routeSteps === undefined ? "" : regimentDetails(callFor(commitManpower))) } : {}),
     goGate: (commitManpower) => marchGoGate(routeSteps) ?? regimentGate(commitManpower),
     onChange: (commitManpower) => {
       if (routeSteps !== undefined) paint(commitManpower);

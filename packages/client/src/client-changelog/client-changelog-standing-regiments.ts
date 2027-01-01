@@ -200,6 +200,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army no longer waits outside a town for a hurt regiment to come back: it attacks with those that are there",
     "An army that stands waiting for more regiments tells you",
     "Expand To says how many regiments its hardest fight needs, and whether you can raise them",
+    "The march card is shorter: what decides the order comes first, the rest is under Details, and it says when a fight pauses a town's growth",
     "On the staging server only, to try it out"
   ]
 };
