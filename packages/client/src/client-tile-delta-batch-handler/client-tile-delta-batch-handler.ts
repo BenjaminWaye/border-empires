@@ -27,6 +27,7 @@ import { announceTownTierUpgrade } from "../client-town-tier-upgrade-fx/client-t
 import { detectWaystationOpenings, recordWaystationOpenings } from "../client-waystation-holo-crates/holo-crate-open-fx.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { emitSalvageDeliveries } from "../client-salvage-delivery-fx/client-salvage-delivery-detect.js";
+import { announceBeatenStrikes } from "../client-battle-warnings/client-beaten-strike.js";
 import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
 import { snapshotSalvageLoadsShipped } from "../client-salvage-delivery-fx/client-salvage-delivery-fx.js";
 import { confirmMusterOrdersFromTiles } from "../client-action-feedback/client-muster-confirm.js";
@@ -212,6 +213,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).
     const tileLosses = detectOwnTileLosses(state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (tileLosses.length > 0) recordOwnTileLosses(battleWarnings, state, tileLosses, nowMs);
+    announceBeatenStrikes(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId, nowMs);
     recordTilesTakenBack(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (waystationOpenings.length) recordWaystationOpenings(state, waystationOpenings, keyFor, nowMs);
     emitSalvageDeliveries({ state, tileUpdates, previousShippedByKey, keyFor, nowEpochMs: Date.now() });

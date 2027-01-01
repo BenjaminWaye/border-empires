@@ -43,6 +43,13 @@
   50% { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(255, 80, 70, 0); }
 }
 
+#battle-warning-banner.battle-warning-banner--won {
+  border-color: rgba(243, 208, 122, 0.8);
+  background: linear-gradient(145deg, rgba(58, 74, 30, 0.95), rgba(24, 32, 12, 0.97));
+  color: #fdf3d3;
+  animation: none;
+}
+
 body.photo-mode #battle-warning-banner {
   display: none !important;
 }

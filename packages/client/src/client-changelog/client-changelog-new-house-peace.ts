@@ -33,6 +33,8 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Garrisoning a town you can't feed says that it earns no Coin and stops growing until it is fed",
     "When Insurgents raid you, the Under attack warning takes you to the camp they came from",
     "On a phone, the places you can march to keep their text on the screen",
+    "Beating back an attack reads as a win: \"Attack beaten · Camp taken\", not \"Under attack · 1 taken\" in red",
+    "The Manifest's card has a close button, so a phone can show the whole tree",
     "Hive Mind Modules say what they give: one more flag",
     "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
   ]

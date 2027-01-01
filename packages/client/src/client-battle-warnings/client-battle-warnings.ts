@@ -51,9 +51,11 @@ export type BattleWarningStore = {
   flashes: Map<string, BattleFlash>;
   // incomingAttacksByTile key -> resolvesAt already counted, so each ATTACK_ALERT raises the banner once.
   seenIncoming: Map<string, number>;
+  // Tile a strike on the player came from -> when it resolves (client-beaten-strike.ts).
+  strikeOrigins: Map<string, number>;
 };
 
-export type BattleWarningView = { title: string; detail: string; focusX: number; focusY: number; attackerId?: string };
+export type BattleWarningView = { title: string; detail: string; focusX: number; focusY: number; attackerId?: string; won?: boolean };
 
 export type OwnTileLoss = { x: number; y: number; newOwnerId: string; townName?: string };
 
@@ -64,7 +66,8 @@ export const createBattleWarningStore = (): BattleWarningStore => ({
   me: undefined,
   batch: undefined,
   flashes: new Map(),
-  seenIncoming: new Map()
+  seenIncoming: new Map(),
+  strikeOrigins: new Map()
 });
 
 /** Shared by the tile-delta handler (writes) and the per-frame HUD/renderers (reads). */
@@ -76,6 +79,7 @@ const resetForPlayer = (store: BattleWarningStore, me: string | undefined): void
   store.batch = undefined;
   store.flashes.clear();
   store.seenIncoming.clear();
+  store.strikeOrigins.clear();
 };
 
 const noteEvent = (store: BattleWarningStore, attacker: BattleAttacker, x: number, y: number, nowMs: number): BattleWarningBatch => {
@@ -188,6 +192,7 @@ export const syncIncomingAttacks = (store: BattleWarningStore, state: NameState 
   for (const [key, incoming] of state.incomingAttacksByTile) {
     if (incoming.resolvesAt <= nowMs || store.seenIncoming.get(key) === incoming.resolvesAt) continue;
     store.seenIncoming.set(key, incoming.resolvesAt);
+    if (incoming.fromX !== undefined && incoming.fromY !== undefined) store.strikeOrigins.set(`${incoming.fromX},${incoming.fromY}`, incoming.resolvesAt);
     const tile = parseTileKey(key);
     if (!tile) continue;
     const id = incoming.attackerId ?? incoming.attackerName;
@@ -233,7 +238,10 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   if (batch.takenCount > 0) parts.push(batch.takenTowns.size > 0 ? `${townsAndTiles([...batch.takenTowns.values()], batch.takenCount - batch.townsRetaken)} taken` : `${batch.takenCount} taken`);
   if (batch.lostCount > 0) parts.push(lostText(batch));
   if (incoming > 0) parts.push(`${incoming} incoming`);
-  return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY, ...(latest ? { attackerId: latest.id } : {}) };
+  // Their strike failed and its ground fell to the player: "Under attack · 1 taken" in red read as a loss, at the moment of a
+  // first victory (six-player playtest 2027-01-01, pt-grandparent).
+  const won = batch.takenCount > 0 && batch.lostCount === 0 && incoming === 0;
+  return { title: won ? "Attack beaten" : "Under attack", ...(won ? { won } : {}), detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY, ...(latest ? { attackerId: latest.id } : {}) };
 };
 
 /** Hides the banner until the next loss or new incoming attack (tapping it jumps to the fight). */

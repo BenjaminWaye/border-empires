@@ -179,7 +179,8 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
   background: rgba(15, 13, 10, 0.96); border: 1px solid var(--v2-edge-strong);
 }
 .v2m-detail:empty { display: none; }
-.v2m-detail-name { display: grid; gap: 4px; }
+.v2m-detail-name { position: relative; display: grid; gap: 4px; padding-right: 44px; }
+.v2m-detail-close { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; border: 0; background: none; color: var(--v2-soft); font-size: 24px; line-height: 1; cursor: pointer; }
 .v2m-detail-title { font-family: var(--v2-display); font-size: 17px; font-weight: 700; letter-spacing: 0.06em; color: var(--v2-gold-hi); }
 .v2m-detail-meta { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-soft); }
 .v2m-detail-mid { display: grid; gap: 6px; min-width: 0; }

@@ -321,7 +321,11 @@ const manifestCoinShortHtml = (input: ManifestInput, cost: number): string => {
   return `<span class="v2m-req v2m-coin-short">${esc(text)}</span>${pointer}`;
 };
 
+/** `selectedId` once the card is closed: none shows until an item is tapped. On a phone it left four rows of the tree in view, with no way to close it (six-player playtests, pt-techtree, three times by 2027-01-01). */
+export const MANIFEST_CARD_CLOSED = "-";
+
 export const manifestDetailHtml = (input: ManifestInput): string => {
+  if (input.selectedId === MANIFEST_CARD_CLOSED) return "";
   const open = input.techs.filter((t) => manifestNodeState(t, input.owned, input.choices) === "available");
   // The guide's pick first: with 10 coin, its big Commission button stood on another Manifest (fast playtest run 3, pt-oldphone).
   const tech = input.techs.find((t) => t.id === input.selectedId) ?? open.find((t) => t.id === RECOMMENDED_FIRST_MANIFEST_ID) ?? open[0];
@@ -373,7 +377,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   // The current price is out of date while another commission is on its way.
   const priced = state === "available" && !input.pendingId;
   // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
-  return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
+  return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span><button type="button" class="v2m-detail-close" data-v2-manifest-close aria-label="Close">×</button></div>
     <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };

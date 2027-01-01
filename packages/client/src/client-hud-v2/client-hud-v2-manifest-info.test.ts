@@ -4,6 +4,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { TechInfo } from "../client-types.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { manifestDetailHtml } from "./client-hud-v2-manifest.js";
+import { manifestClick } from "./client-hud-v2-manifest-click.js";
 import { screenClick } from "./client-hud-v2-screens.js";
 
 const fortTech: TechInfo = {
@@ -29,6 +30,21 @@ describe("manifest building chips", () => {
     const hive: TechInfo = { ...fortTech, id: "muster-discipline", name: "Hive Mind Module I", effects: { musterMaxTilesAdd: 1 } };
     const html = manifestDetailHtml({ techs: [hive], owned: new Set(), selectedId: hive.id, closedLanes: new Set(), gold: 100, choices: new Set([hive.id]), afcTier: 0 });
     expect(html).toContain("+1 flag: one more army in the field at the same time");
+  });
+
+  // Six-player playtests (pt-techtree): the card covered half the phone's tree and could not be closed.
+  it("closes, and opens again on the next item tapped", () => {
+    const draw = () => manifestDetailHtml({ techs: [fortTech], owned: new Set(), selectedId: screen.manifestSelectedId, closedLanes: new Set(), gold: 100, choices: new Set(["fortification"]), afcTier: 0 });
+    screen.id = "manifest";
+    screen.manifestSelectedId = "";
+    document.body.innerHTML = `<div id="hud-v2-screen">${draw()}<button data-v2-manifest-select="fortification"></button></div>`;
+    const deps = { state: createInitialState(), renderHud: () => undefined } as unknown as HudV2Deps;
+    const tap = (selector: string) => manifestClick(deps, document.querySelector(selector)!, () => undefined, () => undefined);
+    expect(tap("[data-v2-manifest-close]")).toBe(true);
+    expect(draw()).toBe("");
+    expect(tap("[data-v2-manifest-select]")).toBe(true);
+    expect(draw()).toContain("Fortification");
+    screen.manifestSelectedId = "";
   });
 
   // Regression: pressing a building in the tech tree did nothing.

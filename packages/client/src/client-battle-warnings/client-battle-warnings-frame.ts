@@ -28,7 +28,7 @@ export const createBattleWarningsFrame = (state: ClientState): ((deps: BattleWar
     const nowMs = Date.now();
     syncIncomingAttacks(battleWarnings, state, nowMs);
     const view = deps.photoMode ? undefined : battleWarningView(battleWarnings, state, nowMs);
-    const camp = view && raidCamp(state, view.attackerId, { x: view.focusX, y: view.focusY });
+    const camp = view && !view.won && raidCamp(state, view.attackerId, { x: view.focusX, y: view.focusY });
     banner.sync(view && camp ? { ...view, detail: `${view.detail} · show their camp`, focusX: camp.x, focusY: camp.y } : view);
     if (deps.photoMode || isTrue3DRendererActive()) return;
     drawBattleFlashes2D(activeBattleFlashes(battleWarnings, nowMs), {
