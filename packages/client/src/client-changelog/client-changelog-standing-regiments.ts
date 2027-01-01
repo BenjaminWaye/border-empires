@@ -211,6 +211,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The march card names what counts most against you, such as a weapons factory they have and you don't",
     "The Chronicle says why an army was destroyed: an army falls with the tile it stands on",
     "Target lists show the win chance of the army you can really send, and how many that is",
+    "An army on the march is no longer lost when the server restarts",
+    "A march brings every regiment its card counted, at once: it stopped a tile short and trained them one by one",
+    "An army waiting at its target says how many are still on the way and when it attacks. Tap it to attack sooner",
     "On the staging server only, to try it out"
   ]
 };

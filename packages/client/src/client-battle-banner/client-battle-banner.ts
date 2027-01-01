@@ -172,6 +172,9 @@ const visibleBattles = (nowMs: number, canSee: boolean): readonly BannerBattle[]
   return battles;
 };
 
+/** True while a battle the player won is on the banner. */
+export const victoryShowing = (nowMs: number): boolean => shownFrom !== undefined && nowMs - shownFrom < BATTLE_BANNER_MS && battles.some((b) => b.end !== "lost");
+
 /** The fight to announce now; a battle that ended goes first. */
 const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined => {
   if (fight && nowMs >= fight.endsAt) fight = undefined;

@@ -39,6 +39,11 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "The Under attack banner also counts the land an attack cut off from its supply",
     "Tapping the badge over your flag opens the flag, not the ground behind it",
     "Hive Mind Modules say what they give: one more flag",
-    "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
+    "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered",
+    "A flag set just before a server restart keeps its orders and what it holds",
+    "Expanding to a town says when you can't feed it: \"2 food short\"",
+    "Expand To says when the way goes round mountains or sea",
+    "On a phone, the Explore button no longer covers your charge cards",
+    "The red Under attack banner waits while your victory is shown"
   ]
 };

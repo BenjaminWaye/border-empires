@@ -19,8 +19,9 @@ body.hud-v2-compact .hcb-root {
   left: calc(var(--v2c-safe-left, 0px) + 14px);
   top: calc(var(--v2c-top, 60px) + 230px);
 }
-/* Show on map puts its charge mid-screen: the note stands above the lens button instead of over it. */
-body.hud-v2-compact .hcb-root.is-below-map { top: auto; bottom: calc(var(--v2c-bottom, 58px) + 68px); }
+/* Show on map puts its charge mid-screen: the note stands above the lens button instead of over it, and above the
+   Explore pill (66px up, 44px high), which was drawn over the cards and took their taps (six-player playtest 2027-01-02). */
+body.hud-v2-compact .hcb-root.is-below-map { top: auto; bottom: calc(var(--v2c-bottom, 58px) + 122px); }
 .hcb-orb,
 .hcb-speech { pointer-events: auto; }
 .hcb-orb {

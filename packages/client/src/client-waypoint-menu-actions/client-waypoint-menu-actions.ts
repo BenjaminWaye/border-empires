@@ -1,6 +1,18 @@
+import { wrappedChebyshevDistance } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import type { WaypointPlan } from "../client-waypoint-planner/client-waypoint-planner.js";
+
+const LONG_WAY = 2;
+/**
+ * " round mountains or sea" for a route at least twice the straight distance: a town 15 tiles away was quoted "77 expand"
+ * with no reason, and white mountains look like snow (six-player playtest 2027-01-02, pt-explorer).
+ */
+const longWayNote = (plan: WaypointPlan): string => {
+  const start = plan.steps[0]?.origin;
+  if (!start || plan.steps.length < 6 || plan.steps.some((step) => step.viaDock)) return "";
+  return plan.steps.length >= LONG_WAY * wrappedChebyshevDistance(start.x, start.y, plan.target.x, plan.target.y) ? " round mountains or sea" : "";
+};
 
 export const formatWaypointSummary = (plan: WaypointPlan): string => {
   const seconds = Math.max(1, Math.round(plan.totalDurationMs / 1000));
@@ -17,7 +29,7 @@ export const formatWaypointSummary = (plan: WaypointPlan): string => {
   // A route over unexplored ground assumes land there; the price moves when it turns out to be sea. Said up front: at
   // the end of the line it was cut off on a phone (fast playtest run 6, pt-explorer).
   const unexplored = plan.unexploredCount ? ` (${plan.unexploredCount} unexplored)` : "";
-  return `${summaryParts.join(" + ")}${unexplored} — ${unexplored ? "about " : ""}${costParts.join(", ")}`;
+  return `${summaryParts.join(" + ")}${longWayNote(plan)}${unexplored} — ${unexplored ? "about " : ""}${costParts.join(", ")}`;
 };
 
 const prependWaypointAction = (view: TileMenuView, action: TileActionDef): void => {
