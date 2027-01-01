@@ -41,7 +41,13 @@ export const fightLookAt = (fight: WatchedFight, nowMs: number): FightLook | und
   const { course } = fight;
   const first = course?.[0];
   if (course && first) {
-    const [mine, theirs] = course[Math.floor(gone * (course.length - 1))] ?? first;
+    // Between two rounds the bars move: a short battle's two or three rounds stood still for seconds at a time.
+    const at = gone * (course.length - 1);
+    const before = course[Math.floor(at)] ?? first;
+    const after = course[Math.ceil(at)] ?? before;
+    const part = at - Math.floor(at);
+    const mine = before[0] + (after[0] - before[0]) * part;
+    const theirs = before[1] + (after[1] - before[1]) * part;
     return { mine, theirs, mineShare: mine / first[0], theirsShare: theirs / first[1] };
   }
   if (fight.won === undefined) return undefined;

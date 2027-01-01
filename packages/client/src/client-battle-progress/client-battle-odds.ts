@@ -44,10 +44,10 @@ export const defenderBattleOddsView = (
 });
 
 export const battleOddsDetail = (battle: NonNullable<TileMenuProgressView["battle"]>): string =>
-  `Chance of winning: ${Math.round(battle.attackerShare * 100)}% you, ${Math.round((1 - battle.attackerShare) * 100)}% ${battle.defenderLabel}.`;
+  `Chance of winning: ${Math.round(battle.attackerShare * 100)}% you, ${100 - Math.round(battle.attackerShare * 100)}% ${battle.defenderLabel}.`;
 
 export const defenderBattleOddsDetail = (battle: NonNullable<TileMenuProgressView["battle"]>): string =>
-  `Chance of holding this tile: ${Math.round((1 - battle.attackerShare) * 100)}% you, ${Math.round(battle.attackerShare * 100)}% ${battle.attackerLabel}.`;
+  `Chance of holding this tile: ${100 - Math.round(battle.attackerShare * 100)}% you, ${Math.round(battle.attackerShare * 100)}% ${battle.attackerLabel}.`;
 
 /** Odds for the tile's current defender from the live preview, when there is
  * both a defender and a cached preview. With regiments on the preview is one regiment's single roll, not the effort

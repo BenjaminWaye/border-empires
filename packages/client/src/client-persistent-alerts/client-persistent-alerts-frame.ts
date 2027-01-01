@@ -7,6 +7,8 @@ import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { createBattleWarningsFrame } from "../client-battle-warnings/client-battle-warnings-frame.js";
 import { drawRegimentMapMarkers } from "../client-regiments-map/client-regiments-map-canvas.js";
+import { drawHeldGroundBadges, heldGroundBadges } from "../client-map-3d-capture-hold-badge.js";
+import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
 import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { drawPersistentAlertLocators, persistentAlertsForState, type PersistentAlert } from "./client-persistent-alerts.js";
 
@@ -71,7 +73,11 @@ export const createPersistentAlertsFrame = (
     battleWarningsFrame({ ctx: drawDeps.ctx, canvas: drawDeps.canvas, worldToScreen: drawDeps.worldToScreen, size: drawDeps.size, halfW: drawDeps.halfW, halfH: drawDeps.halfH, photoMode });
     // True-3D only: the regiments' ETA labels and battle markers over the 3D map (the 3D scene walks the
     // columns itself; the 2D map draws all of it in drawMusterOverlays2D).
-    if (!photoMode && isTrue3DRendererActive()) drawRegimentMapMarkers(drawDeps.ctx, drawDeps.worldToScreen, drawDeps.size, drawDeps.halfW, drawDeps.halfH, { drawColumns: false });
+    if (!photoMode && isTrue3DRendererActive()) {
+      const { ctx, worldToScreen, size, halfW, halfH } = drawDeps;
+      drawHeldGroundBadges(ctx, heldGroundBadges(state, Date.now()), worldToScreen, size, halfW, halfH, (ownerId) => resolveOwnerColor(ownerId, state.playerColors, fallbackOwnerColor));
+      drawRegimentMapMarkers(ctx, worldToScreen, size, halfW, halfH, { drawColumns: false });
+    }
     if (!photoMode) drawPersistentAlertLocators(state, { ...drawDeps, nowMs, precomputedAlerts: cache });
     else state.persistentAlertLocators = [];
   };

@@ -169,7 +169,10 @@ describe("the battle banner", () => {
       const button = document.querySelector("#battle-banner button");
       expect(shown()).toContain("Yours 20050 theirs");
       expect(widths()).toEqual(["100%", "100%"]);
-      syncBattleBanner(document, true, 8_500);
+      // Halfway to the next round the bars are halfway there: they move, they don't wait.
+      syncBattleBanner(document, true, 4_375);
+      expect(widths()).toEqual(["95%", "80%"]);
+      syncBattleBanner(document, true, 7_750);
       expect(shown()).toContain("Yours 18030 theirs");
       expect(widths()).toEqual(["90%", "60%"]);
       syncBattleBanner(document, true, 15_000);
