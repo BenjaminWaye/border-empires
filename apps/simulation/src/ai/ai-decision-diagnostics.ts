@@ -76,6 +76,8 @@ export type AiDecisionDiagnostic = {
   /** Stacking/amplifier counts (docs/ai-economic-synergy-plan.md); fixed size. */
   economicSynergy: AutomationPlannerDiagnostic["economicSynergy"];
   relayBeaconBuildCandidate: string | undefined;
+  /** Tile an isolated House claimed past its reach (reach-strip-claim.ts). */
+  reachStripClaim: string | undefined;
   relayBeaconSiteValue: number | undefined;
   /** Most recent COMMAND_REJECTED this player has seen, if any — most
    *  rejection reasons collapse to the same "BUILD_INVALID" code (see
@@ -164,6 +166,7 @@ export const recordAiDecisionDiagnosticFromPlanner = (
     economicBuildScore: diagnostic.economicBuildScore,
     economicSynergy: diagnostic.economicSynergy,
     relayBeaconBuildCandidate: diagnostic.relayBeaconBuildCandidate,
+    reachStripClaim: diagnostic.reachStripClaim,
     relayBeaconSiteValue: diagnostic.relayBeaconSiteValue,
     lastRejection: lastRejectionByPlayer.get(diagnostic.playerId),
     needVector: diagnostic.needVector,

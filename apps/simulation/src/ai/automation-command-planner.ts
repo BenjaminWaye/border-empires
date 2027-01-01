@@ -38,6 +38,7 @@ import { buildAutomationStrategicSnapshot } from "./automation-strategic-snapsho
 import type { AutomationPlannerDecisionContext } from "./automation-command-planner-helpers.js";
 import { runUtilityPolicy } from "./utility/utility-dispatch.js";
 import { applyActionAdmission, cooldownsForAdmissions } from "./automation-action-admission.js";
+import { withReachStripClaim } from "./reach-strip-claim.js";
 
 import {
   createAutomationNoopDiagnostic,
@@ -491,5 +492,6 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     decisionCooldowns: cooldownsForAdmissions(input),
     beaconBoostActive: input.beaconBoostActive ?? false
   });
-  return applyActionAdmission({ input, result, foodSlotBlocked, foodSlotReliefTarget: foodSlotRelief.reliefTarget });
+  const admitted = applyActionAdmission({ input, result, foodSlotBlocked, foodSlotReliefTarget: foodSlotRelief.reliefTarget });
+  return withReachStripClaim(input, admitted, { canExpand, spendableManpower });
 };
