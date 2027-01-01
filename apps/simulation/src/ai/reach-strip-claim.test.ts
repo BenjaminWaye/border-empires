@@ -8,9 +8,10 @@ import { describe, expect, it } from "vitest";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 
 import { planAutomationCommand } from "./automation-command-planner.js";
-import type { AutomationPlannerInput, AutomationPlannerTile } from "./automation-command-planner-types.js";
+import { createAutomationNoopDiagnostic } from "./automation-command-planner-types.js";
+import type { AutomationPlannerInput, AutomationPlannerResult, AutomationPlannerTile } from "./automation-command-planner-types.js";
 import { actionAdmissionKey } from "./ai-rejection-cooldown.js";
-import { REACH_STRIP_MAX_HELD_TILES, REACH_STRIP_MAX_TILES } from "./reach-strip-claim.js";
+import { REACH_STRIP_MAX_TILES, REACH_STRIP_SPACING, withReachStripClaim } from "./reach-strip-claim.js";
 
 type Input = AutomationPlannerInput<AutomationPlannerTile>;
 
@@ -67,13 +68,17 @@ const buildOpenLand = (): Input => {
   return input;
 };
 
+/** Only the strip rule, after a settled wait: for maps too large to run the whole planner on. */
+const stripRuleOnly = (input: Input): AutomationPlannerResult =>
+  withReachStripClaim(input, { diagnostic: { ...createAutomationNoopDiagnostic("ai-1", "ai-runtime", "WAIT_BEACON_UNAFFORDABLE"), utilityWinner: "WAIT" } }, { canExpand: true, spendableManpower: input.manpower });
+
 /** Plans, applies each EXPAND to the map, and returns the tiles claimed until the planner stops claiming. */
-const claimUntilDone = (input: Input): string[] => {
+const claimUntilDone = (input: Input, plan: (input: Input) => AutomationPlannerResult = planAutomationCommand): string[] => {
   const tiles = input.tilesByKey as Map<string, AutomationPlannerTile>;
   const claimed: string[] = [];
   let ownedTiles = [...input.ownedTiles];
   for (let i = 0; i < 200; i += 1) {
-    const { command } = planAutomationCommand({ ...input, ownedTiles, frontierTiles: ownedTiles.filter((tile) => tile.ownershipState === "FRONTIER") });
+    const { command } = plan({ ...input, ownedTiles, frontierTiles: ownedTiles.filter((tile) => tile.ownershipState === "FRONTIER") });
     if (command?.type !== "EXPAND") return claimed;
     const { toX, toY } = JSON.parse(command.payloadJson) as { toX: number; toY: number };
     const tile: AutomationPlannerTile = { x: toX, y: toY, terrain: "LAND", ownerId: "ai-1", ownershipState: "FRONTIER" };
@@ -95,11 +100,62 @@ describe("reach strip claim", () => {
 
   it("sends out a few separate strips on open land instead of ringing the House", () => {
     const claimed = claimUntilDone(buildOpenLand()).map((key) => key.split(",").map(Number) as [number, number]);
-    expect(claimed.length).toBeGreaterThan(REACH_STRIP_MAX_TILES);
-    expect(claimed.length).toBeLessThanOrEqual(REACH_STRIP_MAX_HELD_TILES);
     const past = claimed.map(([x, y]) => Math.max(10 - x, x - 20, 10 - y, y - 20));
     // Each claim is one further out than the last, or starts a new strip.
     past.forEach((distance, i) => expect(distance === 1 || distance === past[i - 1]! + 1).toBe(true));
+    const ends = claimed.filter((_, i) => past[i] === REACH_STRIP_MAX_TILES);
+    expect(ends.length).toBeGreaterThan(1);
+    expect(claimed).toHaveLength(ends.length * REACH_STRIP_MAX_TILES);
+    ends.forEach(([ax, ay], i) => ends.slice(0, i).forEach(([bx, by]) => expect(Math.max(Math.abs(ax - bx), Math.abs(ay - by))).toBeGreaterThanOrEqual(REACH_STRIP_SPACING - 1)));
+  });
+
+  const landTile = (x: number, y: number, ownerId?: string): AutomationPlannerTile => ({ x, y, terrain: "LAND", ...(ownerId ? { ownerId, ownershipState: "FRONTIER" as const } : {}) });
+  const put = (input: Input, ...tiles: AutomationPlannerTile[]): Input => {
+    for (const tile of tiles) (input.tilesByKey as Map<string, AutomationPlannerTile>).set(`${tile.x},${tile.y}`, tile);
+    const ownedTiles = [...input.tilesByKey.values()].filter((tile) => tile.ownerId === "ai-1");
+    return { ...input, ownedTiles, frontierTiles: ownedTiles.filter((tile) => tile.ownershipState === "FRONTIER") };
+  };
+  const meetsRival = (input: Input, plan?: (input: Input) => AutomationPlannerResult): boolean => {
+    claimUntilDone(input, plan);
+    const tiles = [...input.tilesByKey.values()];
+    const rivals = tiles.filter((tile) => tile.ownerId === "ai-2");
+    return tiles.some((tile) => tile.ownerId === "ai-1" && rivals.some((rival) => Math.max(Math.abs(rival.x - tile.x), Math.abs(rival.y - tile.y)) <= 1));
+  };
+
+  it.each(["east", "south"])("finds a rival off the middle of a large House's %s side", (side) => {
+    const input = buildIsland(0, null);
+    const tiles = input.tilesByKey as Map<string, AutomationPlannerTile>;
+    tiles.clear();
+    for (let y = 100; y <= 180; y += 1) {
+      for (let x = 100; x <= 180; x += 1) {
+        const own = x >= 111 && x <= 169 && y >= 111 && y <= 169;
+        const [out, along] = side === "east" ? [x, y] : [y, x];
+        tiles.set(`${x},${y}`, landTile(x, y, own ? "ai-1" : out >= 173 && along >= 134 && along <= 146 ? "ai-2" : undefined));
+      }
+    }
+    const reachLookup = { isInReach: (_playerId: string, x: number, y: number) => x >= 111 && x <= 169 && y >= 111 && y <= 169 };
+    expect(meetsRival(put({ ...input, reachLookup }), stripRuleOnly)).toBe(true);
+  });
+
+  it("crosses a plot left unclaimed in reach, and isn't held up by plots elsewhere", () => {
+    const input = buildIsland(4);
+    const isInReach = input.reachLookup!.isInReach;
+    const reachLookup = { isInReach: (playerId: string, x: number, y: number) => isInReach(playerId, x, y) || (x === 21 && y === 15) || x === 9 };
+    expect(meetsRival(put({ ...input, reachLookup }, landTile(9, 11), landTile(9, 13)))).toBe(true);
+  });
+
+  it("isn't held up by land it already holds past reach", () => {
+    const west = Array.from({ length: 33 }, (_, i) => landTile(7 + Math.floor(i / 11), 10 + (i % 11), "ai-1"));
+    expect(meetsRival(put(buildIsland(3), ...west, landTile(21, 12, "ai-1")))).toBe(true);
+  });
+
+  it("takes the way that leads somewhere, not a dead end beside it", () => {
+    // A fork: two tiles north-east end in the sea, the bridge goes on. And a stub three rows up.
+    expect(meetsRival(put(buildIsland(4), landTile(22, 14), landTile(21, 12)))).toBe(true);
+  });
+
+  it("follows a bridge that runs level with the border for a step", () => {
+    expect(meetsRival(put(buildIsland(0, null), landTile(21, 15), landTile(22, 15), landTile(22, 16), landTile(22, 17), landTile(23, 18, "ai-2")))).toBe(true);
   });
 
   it("uses up the land in reach first", () => {

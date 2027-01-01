@@ -416,13 +416,17 @@ consolidation, planning cadence), not deletion.
   tiles past its reach, which the reach gate above kept it from crossing.
   `reach-strip-claim.ts` turns a settled WAIT (not a busy build slot, a
   refused action or a cooldown) into one EXPAND past reach when no other owner
-  is in contact (dock links and truced Houses included), at most
-  `REACH_STRIP_MAX_LEFTOVER_TILES` (5) unclaimed tiles in reach still touch the
-  House, and its pool is at least half full. Claims form narrow strips: each
-  step goes one tile further out without forking, up to `REACH_STRIP_MAX_TILES`
-  (5, one beacon's reach); strips start that far apart; and a House holding
-  `REACH_STRIP_MAX_HELD_TILES` (25) frontier tiles past its reach adds no more,
-  so open land can't be ringed. Contact ends it and ATTACK/MUSTER take over.
+  is in contact (dock links and truced Houses included), the land in reach is
+  about used up (unclaimed plots touching the House at most 2% of its frontier,
+  never under 5), and its pool is at least half full. A breadth-first search
+  over the land just past its reach finds routes to unseen ground, at most
+  `REACH_STRIP_MAX_TILES` (5, one beacon's reach) claims out. It takes the
+  deepest route, then the one furthest from strips already run, and skips ends
+  within `REACH_STRIP_SPACING` (5) of an equally deep one, so strips spread
+  round the border. With no rival in range the total is bounded by the border's
+  length: 20 claims on Emberwick's map, 192 for a 59x59 House on open land.
+  Spacing 10 missed Pellbrook in the replay. Contact ends it and ATTACK/MUSTER
+  take over.
   It reads only the terrain of ground it can't see, never its owner: the
   worker's `tilesByKey` is shared by every AI, so it holds tiles the House has
   no sight of. The diagnostic keeps `utilityWinner: WAIT` and adds
