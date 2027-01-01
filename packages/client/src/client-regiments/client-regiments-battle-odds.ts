@@ -16,6 +16,13 @@ export type RegimentBattleOdds = {
   between?: Array<{ regiments: number; winChance: number }>;
 };
 
+/**
+ * A battle is fought with dice, so it is never promised: 100% on the card, then the whole army lost (six-player playtest
+ * 2027-01-07, pt-warlord). Every screen reads its odds from here.
+ */
+const BEST_SHOWN = 0.99;
+const shown = <T extends { winChance: number }>(odds: T): T => (odds.winChance > BEST_SHOWN ? { ...odds, winChance: BEST_SHOWN } : odds);
+
 const KEPT = 64;
 const byTarget = new Map<string, RegimentBattleOdds>();
 
@@ -24,9 +31,9 @@ const parse = (raw: unknown): RegimentBattleOdds | undefined => {
   const r = raw as { units?: unknown; odds?: unknown; regiments?: unknown; strength?: unknown; flanked?: unknown; between?: unknown };
   if (typeof r.units !== "number" || !Array.isArray(r.odds)) return undefined;
   const odds = r.odds.filter((o): o is RegimentBattleOdds["odds"][number] =>
-    Boolean(o) && typeof o === "object" && typeof o.ratio === "number" && typeof o.regiments === "number" && typeof o.winChance === "number");
+    Boolean(o) && typeof o === "object" && typeof o.ratio === "number" && typeof o.regiments === "number" && typeof o.winChance === "number").map(shown);
   const between = (Array.isArray(r.between) ? r.between : []).filter((o): o is { regiments: number; winChance: number } =>
-    Boolean(o) && typeof o === "object" && typeof o.regiments === "number" && typeof o.winChance === "number");
+    Boolean(o) && typeof o === "object" && typeof o.regiments === "number" && typeof o.winChance === "number").map(shown);
   return {
     units: r.units,
     odds,

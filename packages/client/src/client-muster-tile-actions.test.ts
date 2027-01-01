@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, MUSTER_FLAG_BASE_CAP_FLOOR, REGIMENTS_MESSAGE_TYPE, musterFlagCap } from "@border-empires/shared";
 import { buildMusterActions, musterStagedAndCap, dispatchMusterTileAction } from "./client-muster-tile-actions.js";
 import { orderMarks } from "./client-muster-orders/client-muster-order-marks.js";
 import { phonePanelShiftTiles } from "./client-muster-orders/client-muster-orders-flow.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments/client-regiments-state.js";
 import { createInitialState } from "./client-state/client-state.js";
 import { markMusterUnlocked } from "./client-muster-unlock/client-muster-unlock-storage.js";
 import { musterCommitPresetAmount } from "./client-muster-commit-tab/client-muster-commit-tab.js";
@@ -180,6 +181,24 @@ describe("dispatchMusterTileAction muster_cancel_queued_attack", () => {
     dispatchMusterTileAction("muster_cancel_queued_attack", ownTile({ x: 8, y: 8 }), deps);
     expect(state.pendingMusterAttacks).toEqual([]);
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "UNWATCH_MUSTER" });
+  });
+});
+
+// Six-player playtest 2027-01-07 (pt-oldphone): "First Muster Flag Placed!" came 90 seconds after the flag, the army already marching.
+describe("the first flag's tip", () => {
+  const raise = (): string[] => {
+    const state = createInitialState();
+    dispatchMusterTileAction("muster_hold", ownTile({ muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } }), { state, sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
+    return state.discoveryTipQueue;
+  };
+
+  it("is not shown for a flag of regiments, which opens on its own Train and Call rows", () => {
+    stubWindowStorage();
+    expect(raise()).toEqual(["FIRST_MUSTER"]);
+    stubWindowStorage();
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
+    expect(raise()).toEqual([]);
+    resetClientRegiments();
   });
 });
 

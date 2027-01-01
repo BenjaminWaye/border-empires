@@ -260,7 +260,8 @@ export const keepsFlagMenuOpen = (actionId: string): boolean => actionId === "mu
 export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: MusterTileActionDeps): boolean => {
   const { x, y } = tile;
   const announceFirstMuster = (): void => {
-    if (deps.state.discoveryTipQueue) announceDiscoveryTipForState(deps.state, "FIRST_MUSTER", deps.renderHud, { x, y });
+    // A flag of regiments opens on its own Train and Call rows; the tip came after the army had marched (playtest 2027-01-07, pt-oldphone).
+    if (deps.state.discoveryTipQueue && !flagsFillFromRegimentsOnly()) announceDiscoveryTipForState(deps.state, "FIRST_MUSTER", deps.renderHud, { x, y });
   };
   if (actionId === "muster_hold") {
     const stage = (): void => {

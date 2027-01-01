@@ -1,6 +1,7 @@
 // Which way the nearest rival House lies, from the REGIMENTS push (sim regiment-nearest-rival.ts): an army with no enemy in
 // reach had nowhere to go, with a rival 11 tiles off that nobody had scouted (six-player playtest 2027-01-04, pt-warlord,
 // pt-predator, pt-oldphone). A direction and a distance, never the place.
+import { MUSTER_MARCH_MAX_DISTANCE_TILES } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { clientRegiments } from "./client-regiments-state.js";
@@ -20,6 +21,9 @@ export const nearestRivalText = (state: RivalState, detail?: "town"): string => 
   const town = detail && rival.town ? `. Nearest town: ${rival.town.tiles} tile${rival.town.tiles === 1 ? "" : "s"} ${rival.town.direction}` : "";
   return `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border${from}${town}`;
 };
+
+/** Farther than a march goes: "scout that way" sent a player's drones to the end of their range, with the rival 53 tiles off (six-player playtest 2027-01-07, pt-predator). */
+export const nearestRivalTooFar = (): boolean => (clientRegiments()?.nearestRival?.tiles ?? 0) > MUSTER_MARCH_MAX_DISTANCE_TILES && !clientRegiments()?.nearestRival?.overWater;
 
 /** The tile of the player's border nearest that rival, for "show on map". */
 export const nearestRivalFrom = (): { x: number; y: number } | undefined => clientRegiments()?.nearestRival?.from;

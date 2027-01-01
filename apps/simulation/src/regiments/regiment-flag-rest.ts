@@ -7,7 +7,7 @@
 //    to recover, so it fights on.
 // The player's own attacks send worn regiments as before (regiment-manual-attack.ts).
 import type { DomainTileState } from "@border-empires/game-domain";
-import { CAMP_MARCH_REGIMENT_REST_BELOW, MARCH_REGIMENT_REST_BELOW, REGIMENT_SIZE, regimentHomeAt, type FlagRegiment, type MusterState } from "@border-empires/shared";
+import { MARCH_REGIMENT_REST_BELOW, REGIMENT_SIZE, regimentHomeAt, type FlagRegiment, type MusterState } from "@border-empires/shared";
 import { regimentBattleGround } from "./regiment-battle-attack.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { REGIMENT_REFILL_STEP } from "./regiment-refill.js";
@@ -25,7 +25,7 @@ export const isHouseBattleGround = (tile: DomainTileState): boolean =>
 export const flagGroundFor = (playerId: string, flag: Pick<DomainTileState, "muster">, tiles: ReadonlyMap<string, DomainTileState>, inReach: boolean): FlagGround => {
   const muster = flag.muster;
   const target = muster?.mode === "MARCH" && muster.targetX !== undefined && muster.targetY !== undefined ? tiles.get(simulationTileKey(muster.targetX, muster.targetY)) : undefined;
-  const restBelow = !target ? FLAG_REGIMENT_REST_BELOW : isHouseBattleGround(target) ? MARCH_REGIMENT_REST_BELOW : CAMP_MARCH_REGIMENT_REST_BELOW;
+  const restBelow = target ? MARCH_REGIMENT_REST_BELOW : FLAG_REGIMENT_REST_BELOW;
   return { playerId, tiles, inReach, restBelow, marching: target !== undefined };
 };
 

@@ -27,6 +27,12 @@ describe("battle odds on the regiment Attack sheet", () => {
     expect(attackOddsAtCommit(state, target, 30, deps)).toBe(0.18); // Light: 1:1
   });
 
+  // Six-player playtest 2027-01-07 (pt-warlord): "Win chance 100%", then all 181 lost.
+  it("never promises a battle", () => {
+    rememberRegimentBattleOdds("5,5", { units: 1, odds: [{ ratio: 3, regiments: 3, winChance: 1 }], between: [{ regiments: 4, winChance: 0.998 }] });
+    expect(regimentBattleOddsFor("5,5")).toMatchObject({ odds: [{ winChance: 0.99 }], between: [{ winChance: 0.99 }] });
+  });
+
   // Six-player playtest 2027-01-05 (pt-predator): 91% on the card, then 270 of 518 lost, and nothing had said so.
   it("says what a win costs at the chosen ratio, and nothing when the server sent none", () => {
     rememberRegimentBattleOdds("5,5", { units: 1, odds: [{ ratio: 1, regiments: 1, winChance: 0.4, winCost: { low: 43, high: 81 } }, { ratio: 2, regiments: 2, winChance: 0.9, winCost: { low: 4, high: 62 } }, { ratio: 3, regiments: 3, winChance: 1 }] });

@@ -92,8 +92,8 @@ export const ordinal = (n: number): string => {
 /**
  * On a march an army keeps together: a regiment worn down by the land it took walked home one tile from the camp, and
  * the two left stood waiting for a third until both were destroyed (six-player playtest 2027-01-01, pt-oldphone). Only
- * one worn below this leaves to recover. The march card counts them too.
+ * one worn below this leaves to recover. The march card counts them too. At a House's land it was 50 until 2027-01-02: the
+ * last tile before a town wore one of three to 49.8, it left, and the other two lost at 82% what all three would have
+ * fought at 94% (six-player playtest, round 16, pt-warlord).
  */
-export const MARCH_REGIMENT_REST_BELOW = 50;
-/** On a march at a camp, or at open land: it loses only the land's own cost there, so a weaker one still serves. */
-export const CAMP_MARCH_REGIMENT_REST_BELOW = 30;
+export const MARCH_REGIMENT_REST_BELOW = 30;

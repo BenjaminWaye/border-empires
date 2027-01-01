@@ -218,8 +218,8 @@ Each regiment the effort sends lifts that roll (2026-12-29).
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
-  the Attack sheet shows those odds and one line, "Sends 4 of 6
-  regiments" or "Needs 4 regiments, has 1" (owner 2026-12-27: "Remove
+  the Attack sheet shows those odds and one line, "4 of 6
+  regiments fight" or "Needs 4 regiments, has 1" (owner 2026-12-27: "Remove
   all that text! … this is a game not a book"). The odds are sampled on fixed
   dice (`regimentBattleWinChance`), so they read the same on every screen and
   in the report, and more regiments never read lower. The attack warning
@@ -618,8 +618,8 @@ whether the FOOD share should rise with count.
   and its flag stands at the end; a flag already there takes them in. Refused
   while its attack is fought.
 - **Keeping together on a march** (2027-01-01, `regiment-flag-rest.ts`,
-  `muster-regiment-sizing.ts`): on a march a regiment leaves to rest below 50,
-  or below 30 when the target is a camp or open land (70 on a posted flag). A
+  `muster-regiment-sizing.ts`): on a march a regiment leaves to rest below 30
+  (70 on a posted flag; 50 at a House's land until round 16). A
   march trains what its target still takes as soon as it is ordered, if the
   pool also covers 10 a tile for the way. At its target it waits for those;
   when no more can be had it attacks with the most it has: at its target as

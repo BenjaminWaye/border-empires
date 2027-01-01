@@ -43,11 +43,9 @@ describe("what worn regiments are worth on a march", () => {
     const army = (...sizes: number[]): Tile => ({ ...flag, muster: { ...flag.muster!, regiments: sizes.map((size, i) => regiment(`r${i}`, size)) } });
     const home = { x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
     const state = { me: "me", tiles: new Map<string, Tile>([["1,1", home]]) };
-    const guarded = { x: 7, y: 5, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED" } as Tile;
-    const open = { ...guarded, ownershipState: "FRONTIER" } as Tile;
-    expect(tooWornLine(state, army(100, 45, 40), guarded)).toBe("2 too worn: refill at home first, then come back");
-    expect(tooWornLine({ ...state, serverReach: new Set(["5,5"]) as never }, army(100, 45), guarded)).toBe("1 too worn: heals on the flag before it fights");
-    expect(tooWornLine(state, army(45, 40), open)).toBe("");
-    expect(tooWornLine({ ...state, tiles: new Map() }, army(45), guarded)).toBe(""); // no home left: it fights on
+    expect(tooWornLine(state, army(100, 25, 20))).toBe("2 too worn: refill at home first, then come back");
+    expect(tooWornLine({ ...state, serverReach: new Set(["5,5"]) as never }, army(100, 25))).toBe("1 too worn: heals on the flag before it fights");
+    expect(tooWornLine(state, army(45, 40))).toBe("");
+    expect(tooWornLine({ ...state, tiles: new Map() }, army(25))).toBe(""); // no home left: it fights on
   });
 });

@@ -88,9 +88,9 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
 
 const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
 
-/** "Sends 2 of 3 regiments", or "1 regiment on the flag, calls 1, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
+/** "2 of 3 regiments fight" (the whole flag walks along, so "Sends 4 of 5" and a marker of 5 read as a mistake: six-player playtest 2027-01-07, pt-predator), or "1 regiment on the flag, calls 1, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
 export const regimentCallLine = (plan: RegimentCallPlan): string => {
-  if (plan.here >= plan.need) return `Sends ${plan.need} of ${regimentsText(plan.here)}`;
+  if (plan.here >= plan.need) return `${plan.need} of ${regimentsText(plan.here)} fight${plan.here === 1 ? "s" : ""}`;
   if (plan.missing > 0) return "";
   // The first number says what it counts ("Trains 3 · here in…": three what? — playtest 2026-12-29).
   // Those already on the flag come first, or it read as paying for all of them (six-player playtest 2026-12-31, pt-oldphone).

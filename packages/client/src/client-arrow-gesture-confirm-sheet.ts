@@ -172,7 +172,7 @@ export const showArrowGestureConfirmSheet = (
     return worn === undefined ? commitManpower : Math.min(commitManpower, (commitManpower * worn) / ((plan?.need ?? 1) * REGIMENT_SIZE));
   };
   // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
-  const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y)), marchTarget) : "";
+  const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y))) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
     sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", plan ? leaving || wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   const regimentDetails = (plan: RegimentCallPlan | undefined): string =>

@@ -116,6 +116,19 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regiments?.every((r) => r.size >= 70)).toBe(true);
   });
 
+  // Six-player playtest 2027-01-07 (pt-warlord): the last tile before a town wore one of three to 49.8. It left, and the
+  // two others lost at 82% what the three would have fought at 94%.
+  it("keeps a regiment worn to 40 with it for the town it was sent at", () => {
+    const town = { x: FLAG.x + 1, y: FLAG.y };
+    const w = leaveHouse({
+      flag: { ...march(1, [...onFlag(2), { ...onFlag(3)[2]!, size: 40 }]), commitManpower: 90 },
+      rival: (x, y) => (x === town.x && y === town.y ? { town: { type: "MARKET", populationTier: "TOWN" } } : undefined)
+    });
+    vi.spyOn(w.runtime, "isPlayerTileInReach").mockReturnValue(false);
+    until(w, () => w.runtime.exportState().activeLocks.some((lock) => lock.targetKey === `${town.x},${town.y}`), 200);
+    expect(only(w).muster.regiments).toHaveLength(3);
+  });
+
   // Six-player playtest 2027-01-01 (pt-oldphone): three regiments set out for a camp at 3:1. The land wore one below 70,
   // it walked home from the tile beside the camp, and the two left waited there for a third until both were destroyed.
   describe("on its way to an Insurgent camp", () => {
@@ -207,7 +220,7 @@ describe("a marching army stands on what it takes", () => {
   });
 
   it("out of reach, a lone worn regiment waits for relief instead of leaving the ground it took", () => {
-    const w = leaveHouse({ flag: { ...march(3, onFlag(1, 30)), movedFrom: { x: 60, y: 60, at: 1_000 } } });
+    const w = leaveHouse({ flag: { ...march(3, onFlag(1, 25)), movedFrom: { x: 60, y: 60, at: 1_000 } } });
     vi.spyOn(w.runtime, "isPlayerTileInReach").mockReturnValue(false);
     for (let i = 0; i < 90; i += 1) {
       w.pass(1);

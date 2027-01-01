@@ -147,7 +147,7 @@ describe("the Attack sheet", () => {
   it("says only what it takes and what the paying flag has: the nearest holding enough, not the nearest", () => {
     const { state, deps, target } = setup();
     launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
-    expect(notes()).toBe("Sends 4 of 6 regiments\nNo flank · a second flag on another side: +25%");
+    expect(notes()).toBe("4 of 6 regiments fight\nNo flank · a second flag on another side: +25%");
   });
 });
 
@@ -167,7 +167,7 @@ describe("a flag's Attack… sheet", () => {
     expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(info()).toContain("Win chance 88%");
     expect(info()).not.toContain("commits");
-    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), "No flank · a second flag on another side: +25%", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
+    expect(notes().split("\n")).toEqual(["4 of 6 regiments fight", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), "No flank · a second flag on another side: +25%", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
     // Eight lines of small print (six-player playtest 2027-01-01, pt-oldphone): what any march does waits behind Details.
     const lines = document.querySelector<HTMLElement>("[data-effort-details-lines]")!;
     expect(lines.hidden).toBe(true);

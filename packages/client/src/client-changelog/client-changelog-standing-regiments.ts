@@ -242,6 +242,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A regiment beaten while guarding its home is reported as filling up again there, not as destroyed",
     "The guide no longer calls a regiment ready while it is still training or on its way",
     "A camp taken shows its cost once, not two different figures",
+    "A worn regiment stays with its army on a march until it is below 30 strong; it used to leave at 50, a tile before the town",
+    "Battle odds never read 100%: a battle can always be lost",
+    "A rival too far to march on says so, instead of sending your drones past their range",
+    "The Regiments page shows your nearest rival before you have a regiment",
+    "The attack card says how many regiments fight: \"4 of 6 regiments fight\"; the rest march along",
     "On the staging server only, to try it out"
   ]
 };
