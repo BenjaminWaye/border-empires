@@ -1,3 +1,4 @@
+import { REGIMENT_SIZE } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
@@ -122,12 +123,16 @@ export const firstShowingOfCombatResult = (state: object, commandId: unknown): b
 };
 
 /** With regiments on, a fight over garrisoned ground ends on the battle banner (client-battle-banner.ts). */
-const noteBannerBattle = (state: ClientState, msg: Record<string, unknown>, tile: Tile | undefined, defenderOwnerId: string | undefined, odds: number | undefined): void => {
+const noteBannerBattle = (state: ClientState, msg: Record<string, unknown>, tile: Tile | undefined, defenderOwnerId: string | undefined, odds: number | undefined, flagKey: string | undefined): void => {
   if (!flagsFillFromRegimentsOnly() || msg.attackType === "EXPAND" || msg.attackType === "SETTLE" || !tile || tile.ownershipState !== "SETTLED" || !defenderOwnerId || defenderOwnerId === state.me) return;
+  const loss = typeof msg.manpowerDelta === "number" ? Math.max(0, Math.round(-msg.manpowerDelta)) : 0;
+  const flag = flagKey ? state.tiles.get(flagKey)?.muster : undefined;
+  const again = !msg.attackerWon && flag?.ownerId === state.me && flag.mode === "MARCH" && flag.amount - loss >= REGIMENT_SIZE / 2;
   noteBattleEnd({
     x: tile.x, y: tile.y, end: msg.attackerWon ? "won" : "lost", place: battlePlace(tile),
-    loss: typeof msg.manpowerDelta === "number" ? Math.max(0, Math.round(-msg.manpowerDelta)) : 0,
+    loss,
     coin: msg.attackerWon && typeof msg.pillagedGold === "number" ? Math.max(0, Math.round(msg.pillagedGold)) : 0,
+    ...(again ? { again } : {}),
     odds
   });
 };
@@ -160,7 +165,7 @@ export const notifyCombatResult = (
   const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId, context.targetTileBefore);
   const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
   const firstShowing = firstShowingOfCombatResult(state, msg.commandId);
-  if (firstShowing) noteBannerBattle(state, msg, context.targetTileBefore, defenderOwnerId, odds);
+  if (firstShowing) noteBannerBattle(state, msg, context.targetTileBefore, defenderOwnerId, odds, flagKey);
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowing) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",

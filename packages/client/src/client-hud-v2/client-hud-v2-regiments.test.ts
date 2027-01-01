@@ -8,7 +8,7 @@ import { installMarchInteraction, type MarchInteractionDeps } from "../client-ma
 import { resetTargetOddsForTest } from "../client-march-targets/client-target-odds.js";
 import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "../client-regiments/client-regiments-battle-odds.js";
 import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
-import { regimentsClick, renderRegimentsScreen, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
+import { PRESSED_MS, regimentsClick, renderRegimentsScreen, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
 
 const NOW = 5_000_000;
 const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Hobble", type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
@@ -76,7 +76,9 @@ describe("the Regiments screen", () => {
     // Six-player playtest 2027-01-04 (pt-warlord): a rival 11 tiles off that nobody had scouted.
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId: "foe", direction: "northeast", tiles: 11 } });
     resetMarchTargetsForTest();
-    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("Nearest rival: Lanternholt, 11 tiles northeast of your border");
+    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("Nearest rival: Lanternholt, 11 tiles northeast of your border. Not in sight yet: scout that way.");
+    resetMarchTargetsForTest();
+    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).not.toContain("No enemy you have seen");
     push([]);
     expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
   });
@@ -128,6 +130,26 @@ describe("the Regiments screen", () => {
     regimentsClick(deps, elementOf(html, '[data-v2-regiments-train="10,10"]'), close);
     expect((sendGameMessage.mock.lastCall as unknown[])[0]).toEqual({ type: "TRAIN_REGIMENT", x: 10, y: 10 });
     expect(close).not.toHaveBeenCalled();
+  });
+
+  // Six-player playtest 2027-01-06 (pt-warlord): back to "Train · 100 MP" after 4 s on a slow answer, so it was tapped again.
+  it("keeps a tapped Train pressed through a slow answer, and gives it back in the end", () => {
+    vi.useFakeTimers();
+    try {
+      push([]);
+      const sendGameMessage = vi.fn(() => true);
+      const deps = { sendGameMessage } as unknown as HudV2Deps;
+      const train = elementOf(regimentsScreenParts(state([town]), NOW).homes, "[data-v2-regiments-train]") as HTMLButtonElement;
+      regimentsClick(deps, train, vi.fn());
+      vi.advanceTimersByTime(8_000);
+      expect(train.textContent).toBe("Training…");
+      regimentsClick(deps, train, vi.fn());
+      expect(sendGameMessage).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(PRESSED_MS);
+      expect(train.disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says what to do with no flag or no regiment, and holds Train without the manpower", () => {

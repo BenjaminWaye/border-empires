@@ -34,6 +34,35 @@ describe("the battle banner", () => {
     });
   });
 
+  // Six-player playtest 2027-01-06 (pt-oldphone): the first assault failed, and a small map label was all there was to see.
+  it("says an army beaten back goes again, and stays as long as a win does", () => {
+    const beaten = battle({ end: "lost", coin: 0, loss: 60, again: true });
+    expect(battleBannerText([beaten])).toMatchObject({ title: "Beaten back", line: "Insurgent camp stood · your army goes again" });
+    noteBattleEnd(beaten, 1_000);
+    syncBattleBanner(document, true, 1_000);
+    syncBattleBanner(document, true, 1_000 + BATTLE_BANNER_MS);
+    expect(shown()).toContain("Beaten back");
+  });
+
+  it("says so only when the army left on the flag is still marching and fit to", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    const line = (mode: "MARCH" | "HOLD", amount: number): string | undefined => {
+      dismissBattleBanner();
+      const state = createInitialState();
+      state.me = "me";
+      state.tiles.set("4,6", { x: 4, y: 6, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", amount, mode, updatedAt: 1 } } as Tile);
+      const camp = { x: 5, y: 6, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as Tile;
+      notifyCombatResult(state, { commandId: `c-${mode}-${amount}`, attackType: "ATTACK", attackerWon: false, defenderOwnerId: "barbarian-1", target: { x: 5, y: 6 }, origin: { x: 4, y: 6 }, manpowerDelta: -60 }, { targetTileBefore: camp, originTileBefore: undefined }, "4,6", {
+        keyFor: (x, y) => `${x},${y}`, combatResolutionAlert: () => ({ title: "", detail: "", tone: "warn" }), wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: () => undefined, showCaptureAlert: () => undefined
+      });
+      syncBattleBanner(document, true);
+      return shown();
+    };
+    expect(line("MARCH", 300)).toContain("your army goes again");
+    expect(line("MARCH", 90)).not.toContain("goes again");
+    expect(line("HOLD", 300)).not.toContain("goes again");
+  });
+
   it("puts battles that end together on one banner", () => {
     expect(battleBannerText([battle(), battle({ x: 9, place: "", coin: 0, loss: 10 })])).toMatchObject({ title: "2 battles won", line: "Insurgent camp", detail: "Your regiments lost 40 · +25 coin" });
   });

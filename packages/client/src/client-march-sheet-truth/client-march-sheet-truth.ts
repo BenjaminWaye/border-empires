@@ -12,7 +12,12 @@ import type { ClientState } from "../client-state/client-state.js";
 
 type Point = { x: number; y: number };
 
-export const NO_LAND_ROUTE_REASON = "No land route (water). Armies cross at docks or by Aether Bridge";
+/**
+ * What an Aether Bridge takes. The line named the bridge and not where it comes from, so a player with seven regiments
+ * and a weak rival across a strait bought the wrong Manifest (six-player playtest 2027-01-06, pt-predator).
+ */
+export const AETHER_BRIDGE_NEEDS = "Tideway Lattice Module, an Aether Tower, and the far shore in a drone's sight";
+export const NO_LAND_ROUTE_REASON = `No land route (water). Armies cross at docks or by Aether Bridge (${AETHER_BRIDGE_NEEDS})`;
 /** Unscouted ground is judged by seeded terrain, which can differ from the live map, so the player may still send. */
 export const SEND_ANYWAY_LABEL = "Send anyway";
 /** Integrity drop (percentage points) that earns a line on the sheet. */

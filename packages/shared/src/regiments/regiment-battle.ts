@@ -204,6 +204,8 @@ export type RegimentBattleReport = {
   regiments: number;
   /** Regiments this House lost outright (strength 0). */
   regimentsLost: number;
+  /** Of those, the ones that fell guarding their home and fill up again there. */
+  refilling?: number;
   /** Why it went this way (playtest 2026-12-26: "battle reports don't say why I lost"). Absent on older reports. */
   why?: RegimentBattleWhy;
 };

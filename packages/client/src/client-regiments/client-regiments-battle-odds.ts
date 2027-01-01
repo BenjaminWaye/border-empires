@@ -2,6 +2,8 @@
 // attack-preview-regiment-battle.ts): its defending units and the win chance at each effort ratio. The sheet reads
 // them in place of the single roll, which the sim doesn't fight there (playtest 2026-12-26: "I'd be committing on
 // the wrong number"). Kept per target tile, newest preview wins; bounded like the preview cache it rides on.
+import { REGIMENT_SIZE } from "@border-empires/shared";
+
 export type RegimentBattleOdds = {
   units: number;
   /** How many of the units are regiments, and their strength together. */
@@ -50,12 +52,15 @@ export const regimentBattleOddsFor = (toKey: string): RegimentBattleOdds | undef
 export const regimentBattleWinChanceAt = (toKey: string, ratio: number): number | undefined =>
   byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winChance;
 
-/** "A win costs 60–210 strength": four wins in five fall between; "" when the target is no battle or the server sent none. */
+/** "A win costs 60–210 strength, a loss up to 200": four wins in five fall between; "" when the target is no battle or the server sent none. */
 export const regimentWinCostLine = (toKey: string, ratio: number): string => {
-  const cost = byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winCost;
+  const scored = byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio);
+  const cost = scored?.winCost;
   if (!cost || typeof cost.low !== "number" || typeof cost.high !== "number") return "";
   const [low, high] = [Math.floor(cost.low / 10) * 10, Math.ceil(cost.high / 10) * 10];
-  return low > 0 ? `A win costs ${low}–${high} strength` : `A win costs up to ${high} strength`;
+  // A 96% attack that lost took both its regiments, and only the win's price had been named (playtest 2027-01-06, pt-warlord).
+  const loss = `a loss up to ${scored.regiments * REGIMENT_SIZE}`;
+  return low > 0 ? `A win costs ${low}–${high} strength, ${loss}` : `A win costs up to ${high} strength, ${loss}`;
 };
 
 /**

@@ -11,6 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const { FLAG, HOME, leaveHouse, onFlag } = await import("./regiment-away.test-support.js");
 
+type Cover = { newcomerProtection?: { ownerId: string; until: number } };
 const { readAwayLedger } = await import("../welcome-back/welcome-back-ledger.js");
 
 type World = ReturnType<typeof leaveHouse>;
@@ -53,6 +54,19 @@ describe("Aether Purge on a flag of regiments", () => {
     expect(told).toEqual([expect.objectContaining({ to: w.house().id, regiments: 2, purged: true, byPlayerId: "p2" })]);
     const { players } = (w.runtime as unknown as { state: { players: Map<string, Parameters<typeof readAwayLedger>[0]> } }).state;
     expect(readAwayLedger(players.get("p1")!)?.regimentsLost).toBe(2);
+  });
+
+  // Six-player playtest 2027-01-06 (pt-grandparent): a purge turned a newcomer's base neutral on the first night.
+  it("is refused on a newcomer's protected town, and spends no shot", async () => {
+    const w = leaveHouse({ flag: { mode: "HOLD", regiments: onFlag(1) }, rival: tower });
+    const live = w.runtime as unknown as { state: { tiles: Map<string, { town?: Cover }> } };
+    const home = live.state.tiles.get(`${HOME.x},${HOME.y}`)!;
+    live.state.tiles.set(`${HOME.x},${HOME.y}`, { ...home, town: { ...home.town, newcomerProtection: { ownerId: w.house().id, until: w.now() + 60_000 } } });
+    const refused: string[] = [];
+    w.runtime.onEvent((event) => { if (event.eventType === "COMMAND_REJECTED") refused.push(event.code); });
+    await purge(w, HOME);
+    expect(refused).toEqual(["SHIELDED"]);
+    expect(w.tileAt(HOME.x, HOME.y)?.ownerId).toBe(w.house().id);
   });
 
   it("leaves one refilling at home for that flag to finish there, free to be called again", async () => {

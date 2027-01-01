@@ -234,6 +234,14 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Attack and march cards say what a win costs in strength, and which regiments are too worn to go along",
     "A regiment refilling at home shows when it is back on its flag",
     "An Insurgent camp no longer strikes the army marching on it while that army gathers, and the march card says what the camp pays",
+    "With no way over land, the game says which Manifest gives an Aether Bridge",
+    "A tapped Train or Send button stays pressed until the server answers, and the Regiments page says to scout toward a rival you can't see yet",
+    "The nearest rival is measured from a tile you can tap, with the way to its nearest town",
+    "An attack beaten back stays on screen as long as a win, and says when your army goes again",
+    "Attack cards also say what a loss can cost",
+    "A regiment beaten while guarding its home is reported as filling up again there, not as destroyed",
+    "The guide no longer calls a regiment ready while it is still training or on its way",
+    "A camp taken shows its cost once, not two different figures",
     "On the staging server only, to try it out"
   ]
 };

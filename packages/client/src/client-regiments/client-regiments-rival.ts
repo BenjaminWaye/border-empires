@@ -7,13 +7,22 @@ import { clientRegiments } from "./client-regiments-state.js";
 
 type RivalState = Partial<Pick<ClientState, "playerNames" | "allies">>;
 
-/** "House Konrad, 11 tiles northeast of your border"; "" when none is known, or it has become an ally. */
-export const nearestRivalText = (state: RivalState): string => {
+/**
+ * "House Konrad, 11 tiles northeast of your border"; "" when none is known, or it has become an ally. With `town`, also
+ * from where on the border and the way to its nearest town: "… at (12, 50). Nearest town: 19 tiles east".
+ */
+export const nearestRivalText = (state: RivalState, detail?: "town"): string => {
   const rival = clientRegiments()?.nearestRival;
   if (!rival || state.allies?.includes(rival.playerId)) return "";
   const name = state.playerNames?.get(rival.playerId) ?? rival.name ?? "A rival";
-  return rival.overWater ? `${name}, to the ${rival.direction} across water` : `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border`;
+  if (rival.overWater) return `${name}, to the ${rival.direction} across water`;
+  const from = detail && rival.from ? ` at (${rival.from.x}, ${rival.from.y})` : "";
+  const town = detail && rival.town ? `. Nearest town: ${rival.town.tiles} tile${rival.town.tiles === 1 ? "" : "s"} ${rival.town.direction}` : "";
+  return `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border${from}${town}`;
 };
+
+/** The tile of the player's border nearest that rival, for "show on map". */
+export const nearestRivalFrom = (): { x: number; y: number } | undefined => clientRegiments()?.nearestRival?.from;
 
 /**
  * Where a House whose land isn't on the map lies, for its profile: "11 tiles northeast of your border" for the nearest

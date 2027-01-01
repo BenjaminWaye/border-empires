@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { requiredTechIdsForAbility } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import { createInitialState, type ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import {
+  AETHER_BRIDGE_NEEDS,
   NO_LAND_ROUTE_REASON,
   SEND_ANYWAY_LABEL,
   integrityAfterCaptureLine,
@@ -41,6 +44,13 @@ describe("marchRouteSteps", () => {
 });
 
 describe("marchGoGate", () => {
+  // Six-player playtest 2027-01-06 (pt-predator): the line named the bridge, and the player bought another Manifest for it.
+  it("names the Manifest that gives an Aether Bridge", () => {
+    const { techs } = JSON.parse(readFileSync(new URL("../../../game-domain/data/tech-tree.json", import.meta.url), "utf8")) as { techs: Array<{ id: string; name: string }> };
+    for (const id of requiredTechIdsForAbility("aether_bridge")) expect(AETHER_BRIDGE_NEEDS).toContain(techs.find((tech) => tech.id === id)?.name);
+    expect(NO_LAND_ROUTE_REASON).toContain(AETHER_BRIDGE_NEEDS);
+  });
+
   it("holds Go behind Send anyway with no land route, and not otherwise", () => {
     expect(marchGoGate(undefined)).toEqual({ reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL });
     expect(marchGoGate(6)).toBeUndefined();

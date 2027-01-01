@@ -1,7 +1,7 @@
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { noteHouseDirections } from "../client-ai-envoy/client-ai-envoy-contact.js";
-import { nearestRivalText, unseenHouseWhere } from "./client-regiments-rival.js";
+import { nearestRivalFrom, nearestRivalText, unseenHouseWhere } from "./client-regiments-rival.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
 const told = (nearestRival?: unknown): void => {
@@ -15,6 +15,14 @@ describe("the nearest rival", () => {
     told({ playerId: "ai-2", name: "House Konrad", direction: "northeast", tiles: 11 });
     expect(nearestRivalText({})).toBe("House Konrad, 11 tiles northeast of your border");
     expect(nearestRivalText({ playerNames: new Map([["ai-2", "Konrad"]]) })).toBe("Konrad, 11 tiles northeast of your border");
+  });
+
+  // Six-player playtest 2027-01-06: drones sent north from the base found sea (pt-predator), and no town was ever in sight (pt-warlord).
+  it("says from where on the border, and the way to its nearest town", () => {
+    told({ playerId: "ai-2", name: "House Konrad", direction: "north", tiles: 1, from: { x: 12, y: 50 }, town: { direction: "northeast", tiles: 19 } });
+    expect(nearestRivalText({}, "town")).toBe("House Konrad, 1 tile north of your border at (12, 50). Nearest town: 19 tiles northeast");
+    expect(nearestRivalText({})).toBe("House Konrad, 1 tile north of your border");
+    expect(nearestRivalFrom()).toEqual({ x: 12, y: 50 });
   });
 
   it("across water has no distance to march", () => {

@@ -134,6 +134,12 @@ describe("First battle once a regiment is ready", () => {
     expect(view).toMatchObject({ step: { id: "turn-path" }, title: "Your regiment is ready: pick what's next", choice: { recommended: "battle" }, waiting: false });
   });
 
+  // Six-player playtest 2027-01-06 (pt-techtree): "ready" two minutes before it was.
+  it("doesn't call a regiment ready that is still training or marching", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments: { ...regiments, waiting: false, coming: 1 }, ...notYet }), early);
+    expect(view).toMatchObject({ step: { id: "turn-path" }, title: "Your regiment is on its way: pick what's next" });
+  });
+
   it("keeps the usual order without a regiment, a camp in reach, or a town", () => {
     const stepId = (over: Partial<GuideInput>, done = early) => {
       const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet, ...over }), done);

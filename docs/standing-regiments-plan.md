@@ -723,7 +723,10 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   the REGIMENTS push names the nearest rival House, which way it lies and how
   many tiles over land from the border, scouted or not, never the place. With
   no land route it names the nearest base's direction, across water. Looked up
-  at most every 5 minutes per House online. Shown on the Regiments page, the
+  at most every 5 minutes per House online. Since 2027-01-02 it also gives the
+  border tile it is measured from and the way to that rival's nearest
+  garrisoned town, reached over its own or nobody's land (playtest round 15:
+  drones flew out from the base into the sea, and a war found no town). Shown on the Regiments page, the
   Attack banner and an idle army's tracker row.
 - **Column caught:** columns don't fight on the march. A column only moves
   through land its House can route through, and stops if cut off (§5.3).

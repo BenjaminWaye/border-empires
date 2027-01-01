@@ -3,7 +3,7 @@
 // where, resting or marching, with a button to send them"). Opened from the tracker's Regiments row and the Manpower
 // panel. Its lists come from the server's REGIMENTS push and the map; Send and Train are the commands the town's own
 // card and Build list send.
-import { nearestRivalText } from "../client-regiments/client-regiments-rival.js";
+import { nearestRivalFrom, nearestRivalText } from "../client-regiments/client-regiments-rival.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type FlagRegiment, type RegimentState } from "@border-empires/shared";
 import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
@@ -183,14 +183,19 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
     return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
   }).join("");
   // Listed targets are often only camps: the rival an army is for lies farther on, or unexplored.
-  const rival = nearestRivalText(state);
-  const rivalRow = rival ? `<li class="v2r-item"><span class="v2r-to">Nearest rival: ${esc(rival)}</span></li>` : "";
+  const rival = nearestRivalText(state, "town");
+  const border = nearestRivalFrom();
+  const showFrom = rival && border ? placeRow(border.x, border.y, "Your border nearest it", "") : "";
+  const rivalRow = rival ? `<li class="v2r-item"><span class="v2r-to">Nearest rival: ${esc(rival)}</span>${showFrom}</li>` : "";
   if (rows) return rows + rivalRow;
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
   // (six-player playtest 2027-01-01, pt-predator with eight regiments, pt-oldphone).
   const blocked = unreachableTargetText({ ...state, playerNames: state.playerNames }, from, nowMs);
   if (blocked) return `<li class="v2r-item"><span class="v2r-to">${esc(blocked)}</span></li>${rivalRow}`;
   const farther = nearestFartherTarget({ ...state, playerNames: state.playerNames }, from, nowMs);
+  // "No enemy you have seen within 30 tiles" over "Nearest rival: 18 tiles southeast" read as two answers (playtest
+  // 2027-01-06, pt-warlord).
+  if (rival && !farther) return `<li class="v2r-item"><span class="v2r-to">Nearest rival: ${esc(rival)}. Not in sight yet: scout that way.</span>${showFrom}</li>`;
   return `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles${farther ? ". Nearest:" : ". Scout drones find them."}</span>${farther ? place(farther.x, farther.y, farther.label, `${farther.tiles} tiles`) : ""}</li>${rivalRow}`;
 };
 
@@ -250,7 +255,11 @@ const pointOf = (key: string | undefined): { x: number; y: number } | undefined 
   return Number.isInteger(x) && Number.isInteger(y) ? { x: x!, y: y! } : undefined;
 };
 
-const PRESSED_MS = 4_000;
+/**
+ * Longer than a slow answer: at 4 seconds the button went back to "Train · 100 MP" before the regiment showed, read as a
+ * failed tap and was pressed again for one more (six-player playtest 2027-01-06, pt-warlord).
+ */
+export const PRESSED_MS = 12_000;
 /** Says a tap was taken until the server's answer redraws the page; a refused one gets its button back. */
 const showPressed = (button: HTMLButtonElement, text: string): void => {
   const label = button.textContent;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Tile } from "../client-types.js";
 import { connectedEnemyRegionKeys } from "../client-connected-region/client-connected-region.js";
+import { aetherPurgeAction } from "../client-tile-action-logic/client-aether-purge-action.js";
 import { buildMarchAttackActions } from "../client-march-attack-actions/client-march-attack-actions.js";
 import { tileFactsFor } from "../client-hud-v2/client-hud-v2-tile-facts.js";
 import { confirmProtectionEnd } from "./client-newcomer-protection-confirm.js";
@@ -17,6 +18,12 @@ describe("a new House's protection on screen", () => {
     expect(newcomerProtectionReason(town("rival", NOW + 46 * HOUR), NOW)).toBe("New House: can't be taken for 46h");
     expect(newcomerProtectionReason(town("rival", NOW), NOW)).toBeUndefined();
     expect(newcomerProtectionReason({ ...town("rival", NOW + HOUR), ownerId: "other" }, NOW)).toBeUndefined();
+  });
+
+  it("offers no Aether Purge on it and says why", () => {
+    const ready = { towerInRange: true, ownOrAlly: false, purgeable: true, shielded: false, cooldownMs: 0, formatCooldownShort: String };
+    expect(aetherPurgeAction(town("rival", Date.now() + 46 * HOUR), ready)).toMatchObject({ id: "aether_lance", disabled: true, disabledReason: expect.stringContaining("New House: can't be taken for") });
+    expect(aetherPurgeAction(town("rival", Date.now() - HOUR), ready).disabled).toBe(false);
   });
 
   it("offers no march on it and says why", () => {

@@ -448,6 +448,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       if (!deps.enabled) return;
       const defender = deps.players().get(defenderId);
       let regimentsLost = 0;
+      let refilling = 0;
       // Regiments that held their ground count a won battle too (shared regiment-tactics.ts).
       const held = new Set(attackerWon ? [] : battle.regimentIds);
       if (defender?.regiments) {
@@ -466,6 +467,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
           if (defender.isAi === false && regiment.status === "STATIONED") {
             const { wins: _lost, ...recruits } = regiment;
             kept.push({ ...recruits, size: 0 });
+            refilling += 1;
           }
         }
         if (kept.length > 0) defender.regiments = kept;
@@ -482,7 +484,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       };
       const id = `battle:${x},${y}:${at}`;
       record(attackerId, { id, side: "ATTACKER", won: attackerWon, regimentsLost: 0, ...shared });
-      record(defenderId, { id, side: "DEFENDER", won: !attackerWon, regimentsLost, ...shared });
+      record(defenderId, { id, side: "DEFENDER", won: !attackerWon, regimentsLost, ...(refilling > 0 ? { refilling } : {}), ...shared });
     },
     sendTo: (playerId) => {
       const player = deps.players().get(playerId);

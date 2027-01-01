@@ -10,6 +10,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Claiming empty land costs 10 manpower a tile wherever it is, by hand or on a march: it no longer costs more the further you are from home",
     "Expansion Doctrine now halves the whole price of claiming land, to 5",
     "Nobody can take a new House's first town or AFC for 48 hours. It ends early if you attack another House, and the game asks before you do",
+    "An Aether Purge can't take a protected town or AFC either",
     "A rival's first letter waits until you have had a look at your own land",
     "An Insurgent camp you have scouted stays on the map after you reload, and the flat map keeps its outpost when it is out of sight",
     "Drone reports name the relics they flew over, first of all their finds",

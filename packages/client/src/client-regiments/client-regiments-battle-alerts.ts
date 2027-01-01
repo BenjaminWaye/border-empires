@@ -62,7 +62,12 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
       text: [`${rounds}. You lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}. They lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}).`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
     };
   }
-  const destroyed = battle.regimentsLost > 0 ? ` ${battle.regimentsLost} regiment${battle.regimentsLost === 1 ? "" : "s"} destroyed.` : "";
+  // One that fell guarding its home fills up again there: "destroyed" over "1 ready" read as two answers (six-player
+  // playtest 2027-01-06, pt-grandparent).
+  const refilling = battle.refilling ?? 0;
+  const gone = battle.regimentsLost - refilling;
+  const count = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
+  const destroyed = `${gone > 0 ? ` ${count(gone)} destroyed.` : ""}${refilling > 0 ? ` ${count(refilling)} beaten, filling up again at home.` : ""}`;
   // Lost with the garrison alone: say what was missing (playtest 2026-12-27).
   const alone = !battle.won && battle.regiments === 0 ? ` No regiment was waiting within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.` : "";
   return {

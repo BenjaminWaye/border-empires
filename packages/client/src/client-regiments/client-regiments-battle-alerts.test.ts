@@ -23,6 +23,9 @@ describe("battle alerts", () => {
 
   it("says when a tile fell with no regiment near enough to help", () => {
     expect(regimentBattleAlert(report({ side: "DEFENDER", won: false, regiments: 0, regimentsLost: 0 })).text).toContain("No regiment was waiting within 3 tiles.");
+    // Six-player playtest 2027-01-06 (pt-grandparent): "1 regiment destroyed" over "1 ready".
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: false, regimentsLost: 1, refilling: 1 })).text).toContain("1 regiment beaten, filling up again at home.");
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: false, regimentsLost: 1, refilling: 1 })).text).not.toContain("destroyed");
     expect(regimentBattleAlert(report({ side: "DEFENDER", won: true, regiments: 0, regimentsLost: 0 })).text).not.toContain("No regiment");
   });
 

@@ -12,7 +12,7 @@ import { drawFightLook, fightLookAt, fightLookHtml, type WatchedFight } from "./
 import "./client-battle-banner.css";
 
 export const BATTLE_BANNER_MS = 9_000;
-/** A town or camp taken stays up longer, or until tapped: two players looked away for nine seconds and never saw their win (six-player playtest 2027-01-03, pt-warlord and pt-predator). */
+/** A town or camp taken, or an attack on one beaten back (six-player playtest 2027-01-06, pt-oldphone nearly missed it), stays up longer, or until tapped: two players looked away for nine seconds and never saw their win (six-player playtest 2027-01-03, pt-warlord and pt-predator). */
 export const PLACE_TAKEN_BANNER_MS = 30_000;
 /** It waits this long for the player to come back to the map (a minute was too short: pt-oldphone, 2026-12-29); after that the battle stays in the Chronicle. */
 export const BATTLE_BANNER_STALE_MS = 10 * 60_000;
@@ -34,6 +34,8 @@ export type BannerBattle = {
   coin: number;
   /** Said in place of the losses, when the player did not attack: "Their attack failed". */
   note?: string | undefined;
+  /** Lost, and the army it came from goes again by itself. */
+  again?: boolean | undefined;
   /** The player's own chance before the dice. */
   odds?: number | undefined;
 };
@@ -74,7 +76,7 @@ export const fightOddsSentence = (odds: number | undefined, won: boolean): strin
 
 let battles: Array<BannerBattle & { at: number }> = [];
 let shownFrom: number | undefined;
-const bannerMs = (): number => (battles.some((b) => b.end === "won" && b.place) ? PLACE_TAKEN_BANNER_MS : BATTLE_BANNER_MS);
+const bannerMs = (): number => (battles.some((b) => b.end !== "held" && b.place) ? PLACE_TAKEN_BANNER_MS : BATTLE_BANNER_MS);
 
 /** A flag's fight under way. A march takes minutes and its fight 15 seconds, so players missed their own battle (six-player playtest 2026-12-31: three of six). */
 export type BannerFight = WatchedFight & { place: string };
@@ -107,6 +109,7 @@ export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void =>
     known.coin = Math.max(known.coin, battle.coin);
     known.theirs = known.theirs ?? battle.theirs;
     known.odds = known.odds ?? battle.odds;
+    known.again = known.again || battle.again;
     return;
   }
   if (shownFrom !== undefined) shownFrom = nowMs;
@@ -163,7 +166,7 @@ export const battleBannerText = (list: readonly BannerBattle[], ranks: readonly 
     };
   }
   const word = { won: "Victory", lost: "Beaten back", held: "Held" }[last.end];
-  const line = last.end === "won" ? `${at(last)} taken` : last.end === "lost" ? `${at(last)} stood` : `${at(last)} stood firm`;
+  const line = last.end === "won" ? `${at(last)} taken` : last.end === "lost" ? `${at(last)} stood${last.again ? " · your army goes again" : ""}` : `${at(last)} stood firm`;
   return { title: word, line, detail: join([oddsText(last), ...paid]), tone: last.end === "lost" ? "lost" : "won" };
 };
 

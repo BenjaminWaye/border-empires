@@ -95,6 +95,23 @@ export type NearestRival = {
   /** Over land from the House's border; with `overWater`, from base to base as the crow flies. */
   tiles: number;
   overWater?: true;
+  /** The tile of the House's own border it is measured from; absent with `overWater`. */
+  from?: { x: number; y: number };
+  /** That rival's nearest garrisoned town, measured the same way; absent when none was found. */
+  town?: { direction: CompassDirection; tiles: number };
+};
+
+const parseRivalTown = (raw: unknown): NearestRival["town"] => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const direction = COMPASS_DIRECTIONS.find((known) => known === r.direction);
+  return direction && isFiniteNumber(r.tiles) ? { direction, tiles: r.tiles } : undefined;
+};
+
+const parseRivalFrom = (raw: unknown): NearestRival["from"] => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  return isFiniteNumber(r.x) && isFiniteNumber(r.y) ? { x: r.x, y: r.y } : undefined;
 };
 
 const parseNearestRival = (raw: unknown): NearestRival | undefined => {
@@ -102,7 +119,9 @@ const parseNearestRival = (raw: unknown): NearestRival | undefined => {
   const r = raw as Record<string, unknown>;
   const direction = COMPASS_DIRECTIONS.find((known) => known === r.direction);
   if (typeof r.playerId !== "string" || !direction || !isFiniteNumber(r.tiles)) return undefined;
-  return { playerId: r.playerId, ...(typeof r.name === "string" ? { name: r.name } : {}), direction, tiles: r.tiles, ...(r.overWater === true ? { overWater: true as const } : {}) };
+  const from = parseRivalFrom(r.from);
+  const town = parseRivalTown(r.town);
+  return { playerId: r.playerId, ...(typeof r.name === "string" ? { name: r.name } : {}), direction, tiles: r.tiles, ...(r.overWater === true ? { overWater: true as const } : {}), ...(from ? { from } : {}), ...(town ? { town } : {}) };
 };
 
 export type RegimentsPayload = {

@@ -1,4 +1,5 @@
 import { attackShieldReason } from "../client-newcomer-protection/client-newcomer-protection.js";
+import { aetherPurgeAction } from "./client-aether-purge-action.js";
 import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
@@ -313,26 +314,9 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       economicStructureType === "ASTRAL_DOCK";
     const isMonumentPartType = Boolean(economicStructureType && MONUMENT_COMPONENT_KEYS.has(economicStructureType));
 
-    // Aether Purge (wire command remains AETHER_LANCE for compatibility).
     if (hasAbilityAccess(state, "aether_lance")) {
-      const lanceCooldown = Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_lance"));
-      const reason =
-        !obsInRange
-          ? "Need active Aether Tower in range"
-          : isOwnOrAllyTile
-            ? "Cannot purge your own tiles or those of a House bound to you"
-            : isUnclaimed || !targetHasPurgeableOwnership
-              ? "Target enemy garrisoned or frontier land"
-              : observatoryProtection
-                ? "Blocked by Aether Tower field"
-                : lanceCooldown > 0
-                  ? `Tower out of shots · next in ${deps.formatCooldownShort(lanceCooldown)}`
-                  : "";
-      out.push({
-        id: "aether_lance",
-        label: "Aether Purge",
-        ...tileActionAvailability(reason === "", reason, "turn enemy control neutral • 1 tower shot")
-      });
+      const cooldownMs = Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_lance"));
+      out.push(aetherPurgeAction(tile, { towerInRange: Boolean(obsInRange), ownOrAlly: isOwnOrAllyTile, purgeable: !isUnclaimed && targetHasPurgeableOwnership, shielded: Boolean(observatoryProtection), cooldownMs, formatCooldownShort: deps.formatCooldownShort }));
     }
 
     // Aether EMP

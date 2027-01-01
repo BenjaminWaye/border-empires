@@ -17,7 +17,19 @@ const world = (owners: Record<number, string>, options: { length?: number; sea?:
 describe("the nearest rival", () => {
   it("is the first House over land, past Insurgents, with its way and distance from the border", () => {
     const { deps, me } = world({ 10: "me", 12: "me", 15: "barbarian-1", 23: "near", 40: "far" });
-    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11 });
+    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11, from: { x: 12, y: 50 } });
+  });
+
+  // Six-player playtest 2027-01-06 (pt-warlord): "the war had no prize": beacons and sand, and never a town to march on.
+  it("says which way its nearest garrisoned town lies, past land only claimed and never another House's", () => {
+    const { deps, me, tiles } = world({ 10: "me", 20: "near", 24: "near", 28: "near", 32: "far" });
+    const town = { populationTier: "TOWN" } as DomainTileState["town"];
+    tiles.set("24,50", { ...tiles.get("24,50")!, town, ownershipState: "FRONTIER" });
+    tiles.set("28,50", { ...tiles.get("28,50")!, town, ownershipState: "SETTLED" });
+    expect(findNearestRival(deps, me)).toMatchObject({ playerId: "near", tiles: 10, town: { direction: "east", tiles: 18 } });
+    tiles.set("28,50", { ...tiles.get("28,50")!, ownerId: "far" });
+    expect(findNearestRival(deps, me)).toMatchObject({ playerId: "near", tiles: 10 });
+    expect(findNearestRival(deps, me)?.town).toBeUndefined();
   });
 
   it("skips allies, truces and Houses knocked off the planet", () => {

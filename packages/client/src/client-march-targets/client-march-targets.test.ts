@@ -56,7 +56,7 @@ describe("marchTargets", () => {
     for (let y = 5; y < 16; y += 1) state.tiles.delete(`12,${y}`);
     for (let y = 0; y < 320; y += 1) for (const x of [12, 44]) state.tiles.set(`${x},${y}`, { x, y, terrain: "SEA" } as Tile);
     expect(marchTargets(state, { x: 5, y: 10 }, NOW)).toEqual([]);
-    expect(unreachableTargetText(state, { x: 5, y: 10 }, NOW)).toBe("Land · House Saltmarsh, 16 tiles away: no land route. Armies cross water at docks or by Aether Bridge.");
+    expect(unreachableTargetText(state, { x: 5, y: 10 }, NOW)).toBe("Land · House Saltmarsh, 16 tiles away: no land route. Armies cross water at docks or by Aether Bridge (Tideway Lattice Module, an Aether Tower, and the far shore in a drone's sight).");
     resetMarchTargetsForTest();
     expect(unreachableTargetText(world([{ x: 23, y: 10 }]), { x: 5, y: 10 }, NOW)).toBe("");
     resetMarchTargetsForTest();

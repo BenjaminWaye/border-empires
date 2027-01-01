@@ -22,7 +22,7 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 export const GUIDE_CHOICE_STEP: GuideStepDef = {
   id: GUIDE_CHOICE_STEP_ID,
   chapter: "choice",
-  title: (i) => (guideBattleReady(i) ? "Your regiment is ready: pick what's next" : "Pick how to finish the guide"),
+  title: (i) => (guideBattleReady(i) ? (i.regiments?.waiting || i.regiments?.onFlags ? "Your regiment is ready: pick what's next" : "Your regiment is on its way: pick what's next") : "Pick how to finish the guide"),
   why: (i) => (guideCampReachable(i) ? "Fight Insurgents, or grow in peace. Try the other later." : "No Insurgent camp in reach. Grow your town."),
   isDone: () => false,
   acknowledge: true,

@@ -1,7 +1,9 @@
 // Which way the nearest rival House lies, for a House's Regiments page and its marches (owner 2027-01-01: "build both").
 // Three of six players trained armies and had nowhere to send them, with a rival 11 tiles over land that nobody had
 // scouted yet (six-player playtest 2027-01-04). Names the House, the way and about how far, never the place: finding it
-// is still the scouts' work.
+// is still the scouts' work. It also says from which tile of the border, and the way to that rival's nearest garrisoned
+// town: drones flew out from the base and found sea, and a war was fought over sand with no town in sight (six-player
+// playtest 2027-01-06, pt-predator and pt-warlord).
 //
 // Measured over land from the House's own border, as a march walks; with no rival that way, the nearest base as the
 // crow flies, marked as across water. Cached per House for RIVAL_CACHE_MS, one entry per House asked about.
@@ -54,6 +56,7 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
     queue.push({ x: tile.x, y: tile.y, start: tile, steps: 0 });
   }
   const own = queue.length;
+  let found: { house: DomainPlayer; from: Step["start"]; rival: NearestRival } | undefined;
   for (let index = 0; index < queue.length && index < own + RIVAL_SEARCH_MAX_TILES; index += 1) {
     const at = queue[index]!;
     for (let dy = -1; dy <= 1; dy += 1) {
@@ -66,11 +69,22 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
         const tile = tiles.get(`${x},${y}`);
         if (tile?.terrain !== "LAND") continue;
         const house = rival(tile.ownerId);
-        if (house) return named(house, at.start, tile, at.steps + 1);
+        if (house && !found) {
+          const nearest = named(house, at.start, tile, at.steps + 1);
+          if (!nearest) return undefined;
+          found = { house, from: at.start, rival: { ...nearest, from: { x: at.start.x, y: at.start.y } } };
+        }
+        // Past the first border only that House's land and nobody's is walked, for its nearest town.
+        if (house && house.id !== found?.house.id) continue;
+        if (found && house && tile.town && tile.ownershipState === "SETTLED") {
+          const direction = compassDirection(found.from, tile, WORLD_WIDTH, WORLD_HEIGHT);
+          return direction ? { ...found.rival, town: { direction, tiles: at.steps + 1 } } : found.rival;
+        }
         queue.push({ x, y, start: at.start, steps: at.steps + 1 });
       }
     }
   }
+  if (found) return found.rival;
   const baseOf = (playerId: string): DomainTileState | undefined => {
     for (const key of deps.afcTileKeys(playerId)) {
       const tile = tiles.get(key);
@@ -93,7 +107,7 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
 };
 
 const same = (a: NearestRival | undefined, b: NearestRival | undefined): boolean =>
-  a?.playerId === b?.playerId && a?.direction === b?.direction && a?.tiles === b?.tiles && a?.overWater === b?.overWater;
+  a?.playerId === b?.playerId && a?.direction === b?.direction && a?.tiles === b?.tiles && a?.overWater === b?.overWater && a?.from?.x === b?.from?.x && a?.from?.y === b?.from?.y && a?.town?.direction === b?.town?.direction && a?.town?.tiles === b?.town?.tiles;
 
 export const createNearestRivals = (deps: NearestRivalDeps): NearestRivals => {
   const known = new Map<string, { at: number; rival: NearestRival | undefined }>();

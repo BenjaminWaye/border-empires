@@ -70,7 +70,7 @@ const HOUSES_TOLD_MAX = 2;
  * rival's border read "No enemy in sight" and the player gave up on finding one (six-player playtest 2026-12-30, pt-oldphone).
  */
 const toldDirections = (state: MarchState): string => {
-  const nearest = nearestRivalText(state);
+  const nearest = nearestRivalText(state, "town");
   if (nearest) return ` Nearest rival: ${nearest}.`;
   const told = houseDirections().filter(([id]) => state.playerNames.has(id) && !state.allies?.includes(id));
   return told.slice(0, HOUSES_TOLD_MAX).map(([id, direction]) => ` ${state.playerNames.get(id)} lies to the ${direction}.`).join("");

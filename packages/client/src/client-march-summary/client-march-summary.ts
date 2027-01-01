@@ -108,13 +108,17 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };
   const prize = tally?.prizes?.get(`${focus.x},${focus.y}`);
-  const took = `+${plural(tally?.won ?? 0, "tile")}, −${spent} MP`;
+  const won = `+${plural(tally?.won ?? 0, "tile")}`;
+  const took = `${won}, −${spent} MP`;
+  // With regiments the battle banner over it says what the fight cost: "lost 60" above "−160 MP" read as two bills
+  // (six-player playtest 2027-01-06, pt-oldphone).
+  const prizeTook = flag.army && flagsFillFromRegimentsOnly() ? won : took;
   return {
     title,
     ...(prize ? { prize: true } : {}),
     detail: [lead, totals].filter(Boolean).join(" "),
     // What was won comes first: this marker lands on the tile of the last fight and replaces that fight's own.
-    label: prize ? `${prize} · ${took}` : parts ? `March: ${took}${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
+    label: prize ? `${prize} · ${prizeTook}` : parts ? `March: ${took}${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
     tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus

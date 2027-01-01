@@ -1,6 +1,7 @@
 // What a flag can be sent at. "Attack…" only said "tap a tile up to 30 away": Mark spent five of his ten minutes and two
 // drone flights looking for an enemy he already had on the map, and Gerald was asked to tap one when there was none
 // (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
+import { AETHER_BRIDGE_NEEDS } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
 import { marchArrivalText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
 import { campCoin } from "../client-attack-sheet-notes/client-camp-reward-note.js";
@@ -111,7 +112,7 @@ const look = (state: MarchTargetsState, flag: Point, nowMs: number): NonNullable
 export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs: number): MarchTarget[] => look(state, flag, nowMs).targets;
 
 /** Docks link their two ends and an Aether Bridge its own: the march search crosses both (client-march-route.ts). */
-export const WATER_CROSSING_HINT = "Armies cross water at docks or by Aether Bridge.";
+export const WATER_CROSSING_HINT = `Armies cross water at docks or by Aether Bridge (${AETHER_BRIDGE_NEEDS}).`;
 
 /** "Land · House Sterncastle has no land route. Armies cross water at docks…", "" when a march reaches an enemy or none is near. */
 export const unreachableTargetText = (state: MarchTargetsState, flag: Point, nowMs: number): string => {
