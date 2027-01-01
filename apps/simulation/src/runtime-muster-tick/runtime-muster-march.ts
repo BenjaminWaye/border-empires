@@ -228,7 +228,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   let head = 0;
   let best: { from: DomainTileState; enemy: DomainTileState; score: MarchRouteScore } | undefined;
   let bestExpand: { from: DomainTileState; neutral: DomainTileState; score: MarchRouteScore } | undefined;
-  // Nearest reachable/unlocked enemy tile regardless of affordability — see
+  // The reachable/unlocked enemy tile nearest the target regardless of affordability — see
   // the matching field in maybeAdvanceFire for why this is tracked
   // separately from `best`.
   let unaffordable: DomainTileState | undefined;
@@ -345,7 +345,8 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
             best = { from: current, enemy: neighbor, score };
           }
         } else {
-          unaffordable ??= neighbor;
+          // The one nearest the target: an army at (209, 77) sent at (209, 78) said it waited "for (208, 76)" (playtest 2027-01-01, pt-predator).
+          if (!unaffordable || distanceToTarget(x, y) < distanceToTarget(unaffordable.x, unaffordable.y)) unaffordable = neighbor;
         }
       } else if (
         // Deliberately NOT reach-gated. validateFrontierCommand allows EXPAND

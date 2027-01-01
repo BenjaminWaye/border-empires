@@ -199,6 +199,23 @@ describe("a flag's Attack… sheet", () => {
     expect(document.body.textContent).not.toContain("Needs 1 regiment");
   });
 
+  // Six-player playtest 2027-01-01 (pt-predator): 43% for six regiments with three to send, and the reason for the bad
+  // odds only on the Assault screen, at the walls.
+  it("gives the odds of the regiments that can be had, and names what counts most against them", () => {
+    rememberRegimentBattleOdds("2,0", { ...BATTLE, between: [{ regiments: 3, winChance: 0.3 }] });
+    const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
+    open((state) => {
+      state.manpower = 0;
+      state.tiles.set("1,4", flagTile(1, 4, 3));
+      rememberRegimentBattleOdds("2,0", { ...BATTLE, between: [{ regiments: 3, winChance: 0.3 }] });
+      state.attackPreviewCacheByKey.set("1,4->2,0", { fromKey: "1,4", toKey: "2,0", valid: true, winChance: 0.37, receivedAt: Date.now(), defender: { ...side, infrastructure: [{ label: "Attacker missing Umbrite Weapons Factory", mult: 2 }] } });
+    });
+    pick("extra");
+    expect(info()).toContain("Win chance 30% with the 3 you can raise · 90% with 6");
+    expect(document.body.textContent).toContain("Send 3");
+    expect(notes()).toContain("They have an Umbrite Weapons Factory: ×2 defence until you build one");
+  });
+
   // Six-player playtest 2026-12-31 (pt-predator): "~6 min of marching" for a march that had hours to wait.
   it("says when a march that waits for manpower lands", () => {
     open((state) => Object.assign(state, { manpower: 4, manpowerCap: 5_000, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: 0, nextManpowerBatchAmountAt: Date.now() }));

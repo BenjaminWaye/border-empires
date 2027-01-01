@@ -82,9 +82,12 @@ const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerI
 
 /**
  * The effort a march falls back to at its target when it came with fewer regiments than ordered and no more can be had:
- * the most it can field, at a House's land never below Normal. Two of three regiments stood beside a camp "Needs 3
+ * all it has at a House's land, as long as that outnumbers the defenders, and the most it can field at a camp. Two of three regiments stood beside a camp "Needs 3
  * regiments" until both were destroyed (six-player playtest 2027-01-01, pt-oldphone). While more are coming or can be
  * paid for it waits: one went in at 50% where the card had promised three at 75% (the next round, pt-grandparent).
+ * At a House's land it used to go no lower than Normal: three whole regiments with an empty pool stood outside a town's
+ * walls until their player called them home, "the attack button didn't attack" (round 11, pt-predator). The card says
+ * the odds of the number that can be had.
  */
 const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState, ordered: number, fit: readonly FlagRegiment[] | undefined): number | undefined => {
   const muster = musterTile.muster;
@@ -99,7 +102,12 @@ const pressOnCommit = (input: RegimentSizingDeps, musterTile: DomainTileState, p
   // The flag counts the hurt one as coming, so with it the number is full and none is trained in its place.
   const asksForMore = (muster.regiments?.length ?? 0) + bound.length < regimentTileNeed(input, target, playerId, ordered).regiments;
   if (ready || coming || (asksForMore && player.manpower >= REGIMENT_SIZE && muster.supplyFull !== true)) return undefined;
-  for (let ratio = ordered - 1; ratio >= (battle ? regimentEffortRatio(undefined) : 1); ratio -= 1) {
+  if (battle) {
+    const need = regimentTileNeed(input, target, playerId, 1);
+    const all = fit?.length ?? 0;
+    return all > need.regiments ? flagRegimentsStrength(fit, all) : undefined;
+  }
+  for (let ratio = ordered - 1; ratio >= 1; ratio -= 1) {
     const need = regimentTileNeed(input, target, playerId, ratio);
     const commit = need.inRegiments ? commitFromFlag(need, fit) : undefined;
     if (commit !== undefined && commit >= input.requiredMusterForTarget(target, playerId)) return commit;

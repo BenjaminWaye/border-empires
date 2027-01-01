@@ -22,12 +22,17 @@ export type RegimentBattlePreview = {
   units: number;
   /** The attacker's chance to win at each ratio, for regiments at full strength. */
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
+  /** The same for numbers between the ratios: a march that can't have all it asked for goes with what it has. */
+  between: Array<{ regiments: number; winChance: number }>;
   /** Another of the attacker's flags stands on another side of the target; already in the odds. */
   flanked: boolean;
   /** How many of the units are regiments, and their strength together: what a scout would count. */
   regiments: number;
   strength: number;
 };
+
+/** Each costs a few hundred simulated battles (~1.5 ms). */
+const BETWEEN_MAX = 4;
 
 type Point = { x: number; y: number };
 /** The flank an attack from `launch` would have (shared regiment-tactics.ts), as the sim's runtime-attack-combat.ts reads it. */
@@ -66,15 +71,21 @@ export const regimentBattlePreview = (input: {
   const units = defenders.length;
   const frontage = REGIMENT_BATTLE_BASE_FRONTAGE + (input.targetHasActiveFort ? 1 : 0);
   const edge = input.atkEff / Math.max(0.01, input.defEff);
+  const winChanceWith = (regiments: number): number =>
+    regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge: edge * ranksFor(input.launch, input.flags, regiments) });
+  const least = Math.max(regimentsForFloor(input.floor), units);
   return {
     units,
+    between: Array.from({ length: units * Math.max(...REGIMENT_EFFORT_RATIOS) }, (_, i) => i + 1)
+      .filter((count) => count > least && count % units !== 0)
+      .slice(0, BETWEEN_MAX)
+      .map((regiments) => ({ regiments, winChance: winChanceWith(regiments) })),
     flanked: input.flanked === true,
     regiments: input.defenders.length,
     strength: Math.round(input.defenders.reduce((sum, size) => sum + size, 0)),
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
       const regiments = Math.max(regimentsForFloor(input.floor), ratio * units);
-      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge: edge * ranksFor(input.launch, input.flags, regiments) });
-      return { ratio, regiments, winChance };
+      return { ratio, regiments, winChance: winChanceWith(regiments) };
     })
   };
 };

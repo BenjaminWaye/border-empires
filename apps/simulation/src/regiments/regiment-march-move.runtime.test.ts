@@ -159,6 +159,18 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regiments).toHaveLength(3);
   });
 
+  // Six-player playtest 2027-01-01 (pt-predator): three whole regiments, no manpower, "Send anyway", and nothing happened.
+  it("goes at a House's guarded land with all it has when it outnumbers the defenders and no more can be had", () => {
+    const guard = onFlag(1).map((r) => ({ ...r, id: "guard", homeX: 70, homeY: 60 }));
+    const rival = (x: number, y: number) => (x === FLAG.x + 1 && y === FLAG.y ? { muster: { ownerId: "p2", amount: 100, mode: "HOLD" as const, setAt: 1_000, updatedAt: 1_000, regiments: guard } } : undefined);
+    const w = leaveHouse({ flag: { ...march(1, onFlag(3)), commitManpower: 90 }, rival, manpower: 0 });
+    until(w, () => w.attacks() === 1, 30);
+    const even = leaveHouse({ flag: { ...march(1, onFlag(2)), commitManpower: 90 }, rival, manpower: 0 });
+    even.pass(60);
+    expect(even.attacks()).toBe(0);
+    expect(only(even).muster.regimentWait).toMatchObject({ x: FLAG.x + 1, y: FLAG.y });
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

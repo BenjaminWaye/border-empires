@@ -697,6 +697,13 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   strength ÷ the tile's attack floor): about 12% against one full regiment on
   open ground, 7% against two. Built 2027-01-01: it was 50% whatever stood
   there, and two regiments fell a tile short of a camp before they had struck.
+- **Short-handed at the target:** a march that can't get all the regiments its
+  effort takes (none coming, none ready, no manpower for more) attacks a
+  House's land with all it has once that outnumbers the defenders, the garrison
+  counted as one. The march card gives the odds of that number. Built
+  2027-01-01: it stopped at Normal's 2:1, and three whole regiments stood
+  outside a town until their player called them home. Equal numbers still wait;
+  Light sends them.
 - **Cut off:** land an army stands on counts as supplied for as long as it
   stands there, so the army and the frontier joined to it stay when the trail
   home is cut, and the march goes on. Built 2027-01-01: Insurgents took one

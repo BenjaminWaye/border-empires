@@ -13,7 +13,9 @@ import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { REPLACES_LOSSES_LINE, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
-import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio } from "./client-regiments/client-regiments-attack-sheet.js";
+import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "./client-regiments/client-regiments-attack-sheet.js";
+import { regimentBattleWinChanceAt } from "./client-regiments/client-regiments-battle-odds.js";
+import { marchAgainstLine, shortHandedGate, shortHandedOddsLine } from "./client-regiments/client-regiments-march-short.js";
 import { openingRegimentPreset, regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -140,7 +142,7 @@ export const showArrowGestureConfirmSheet = (
     if (!inRegiments) return undefined;
     const plan = callFor(commitManpower);
     const short = plan && regimentCallGate(plan);
-    return marchClaimsGate(claimsTotal, state.manpowerCap) ?? (short && { ...short, overrideLabel: SEND_ANYWAY_LABEL });
+    return marchClaimsGate(claimsTotal, state.manpowerCap) ?? (short && shortHandedGate(keyFor(target.x, target.y), plan, short, SEND_ANYWAY_LABEL));
   };
   // The walk itself, after the wait for a flag that stands empty (playtest 2026-12-29: "at the flag" read as the fight).
   const walkMs = marchArrivalMs({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -171,7 +173,7 @@ export const showArrowGestureConfirmSheet = (
   };
   // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", plan ? wornLine(wornFor(plan), plan.need) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
   const regimentDetails = (plan: RegimentCallPlan | undefined): string =>
     sheetNoteLines(supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
@@ -245,7 +247,8 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: strengthSent(budgetFor(commitManpower).leftForTarget), baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
+      const shortHanded = inRegiments ? shortHandedOddsLine(keyFor(target.x, target.y), callFor(commitManpower), regimentBattleWinChanceAt(keyFor(target.x, target.y), regimentAttackRatio(commitManpower, floor))) : undefined;
+      return shortHanded ?? `${describeMarchWinChance(state, target, keyFor, { committedManpower: strengthSent(budgetFor(commitManpower).leftForTarget), baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.

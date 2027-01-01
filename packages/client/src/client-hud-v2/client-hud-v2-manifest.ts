@@ -184,6 +184,12 @@ export const manifestUnlocks = (tech: TechInfo): Unlock[] => {
   return out;
 };
 
+/** A Manifest that only raises the flag limit unlocks no building, and its card said nothing at all: two players bought it blind (six-player playtest 2027-01-01, pt-warlord and pt-predator). */
+const flagGainLine = (tech: Pick<TechInfo, "effects">): string | undefined => {
+  const flags = tech.effects?.musterMaxTilesAdd;
+  return typeof flags === "number" && flags > 0 ? `+${flags} flag${flags === 1 ? "" : "s"}: one more army in the field at the same time` : undefined;
+};
+
 const shortName = (name: string): string => name.replace(/ (Module|Consignment|Dossier)$/, "");
 
 export type ManifestInput = {
@@ -337,7 +343,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : u.infoKey === "survey_sweep" ? [SWEEP_WHERE] : []))
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-where">${esc(line)}</span>`).join("");
-  const gains = unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : u.gain))
+  const gains = [...unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : u.gain)), flagGainLine(tech)]
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-gain">${esc(line)}</span>`).join("");
   const needs = slotNeeds.map((n) => `<span class="v2m-req v2m-req-missing v2m-slot-need">${esc(n.text)}</span>`).join("");

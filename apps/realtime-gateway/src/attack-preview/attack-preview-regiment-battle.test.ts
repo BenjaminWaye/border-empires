@@ -16,6 +16,14 @@ describe("the attack preview's battle odds", () => {
     expect(preview.odds[0]!.winChance).toBeLessThan(preview.odds[1]!.winChance);
   });
 
+  // Six-player playtest 2027-01-01 (pt-predator): 43% for six regiments, and three to send.
+  it("scores the numbers between the ratios too, a few at most", () => {
+    const preview = regimentBattlePreview({ defenders: [100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 1, defEff: 1 })!;
+    expect(preview.between.map((o) => o.regiments)).toEqual([3, 5, 7]);
+    expect(preview.between[0]!.winChance).toBeGreaterThan(preview.odds[0]!.winChance);
+    expect(regimentBattlePreview({ defenders: [100, 100, 100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 1, defEff: 1 })!.between).toHaveLength(4);
+  });
+
   // Owner 2026-12-31: a flag on another side and experienced regiments must be in the odds, or the plan is a guess.
   it("raises the odds for a flank and for veterans, and says it was flanked", async () => {
     const odds = async (flags: unknown[], defenders: number[] = [100]) => {

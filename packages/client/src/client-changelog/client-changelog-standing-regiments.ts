@@ -207,6 +207,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The badge over an army counts its regiments, \"2\" or \"1/3\" while it waits for more, and counts down while it regroups, \"42s\"",
     "A town's page opens on the regiments waiting there: \"2 regiments here · Where to\" leads to the Regiments page",
     "The march card of a flag without regiments says which one it calls or trains, on open hostile land too",
+    "An army that can't get all the regiments it asked for attacks a House's land with what it has when it outnumbers the defenders. The march card gives the odds of that number: \"Win chance 30% with the 3 you can raise · 43% with 6\"",
+    "The march card names what counts most against you, such as a weapons factory they have and you don't",
+    "The Chronicle says why an army was destroyed: an army falls with the tile it stands on",
     "On the staging server only, to try it out"
   ]
 };

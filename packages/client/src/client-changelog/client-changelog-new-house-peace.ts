@@ -32,6 +32,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Tips no longer cover what a tile you tapped says about itself",
     "Garrisoning a town you can't feed says that it earns no Coin and stops growing until it is fed",
     "When Insurgents raid you, the Under attack warning takes you to the camp they came from",
+    "Hive Mind Modules say what they give: one more flag",
     "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
   ]
 };

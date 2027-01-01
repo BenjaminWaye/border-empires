@@ -24,6 +24,13 @@ describe("manifest building chips", () => {
     document.body.innerHTML = "";
   });
 
+  // Six-player playtest 2027-01-01: "Hive Mind Module I", 70 coin, and not a word on what it does.
+  it("says what a Manifest that only adds a flag gives", () => {
+    const hive: TechInfo = { ...fortTech, id: "muster-discipline", name: "Hive Mind Module I", effects: { musterMaxTilesAdd: 1 } };
+    const html = manifestDetailHtml({ techs: [hive], owned: new Set(), selectedId: hive.id, closedLanes: new Set(), gold: 100, choices: new Set([hive.id]), afcTier: 0 });
+    expect(html).toContain("+1 flag: one more army in the field at the same time");
+  });
+
   // Regression: pressing a building in the tech tree did nothing.
   it("opens the building's info card", () => {
     const html = manifestDetailHtml({ techs: [fortTech], owned: new Set(), selectedId: "fortification", closedLanes: new Set(), gold: 100, choices: new Set(["fortification"]), afcTier: 0 });
