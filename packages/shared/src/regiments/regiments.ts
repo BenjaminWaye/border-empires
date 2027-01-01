@@ -3,6 +3,7 @@
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
 import { MUSTER_TRANSIT_MS_PER_TILE, SETTLE_MANPOWER_COST } from "../config.js";
+import { COMPASS_DIRECTIONS, type CompassDirection } from "../compass-direction/compass-direction.js";
 import { wrappedChebyshevDistance } from "../math/math.js";
 import { FORT_TIER_LADDER } from "../structure-costs/structure-costs.js";
 import type { FortVariant, PopulationTier } from "../types.js";
@@ -21,6 +22,10 @@ export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
 export const REGIMENT_SIZE = 100;
 /** Staging-test value (owner 2026-12-23: 1 minute, to try it quickly); the plan doc starts at 45 minutes. */
 export const REGIMENT_TRAIN_MS = 60_000;
+/** What a regiment overrun with its flag loses of its strength, when no battle had already taken its losses. */
+export const REGIMENT_OVERRUN_LOSS_SHARE = 0.5;
+/** A beaten regiment left with less than this is gone instead of falling back. */
+export const REGIMENT_REMNANT_MIN = 10;
 /** How fast a worn regiment heals on a flag inside its House's reach, as a share of the rate at home. A first guess, to tune. */
 export const REGIMENT_FLAG_REFILL_SHARE = 0.5;
 /**
@@ -82,6 +87,24 @@ export type RegimentState = {
   pushPending?: true;
 };
 
+/** The nearest rival House: which way and about how far, never where (sim regiment-nearest-rival.ts). */
+export type NearestRival = {
+  playerId: string;
+  name?: string;
+  direction: CompassDirection;
+  /** Over land from the House's border; with `overWater`, from base to base as the crow flies. */
+  tiles: number;
+  overWater?: true;
+};
+
+const parseNearestRival = (raw: unknown): NearestRival | undefined => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const direction = COMPASS_DIRECTIONS.find((known) => known === r.direction);
+  if (typeof r.playerId !== "string" || !direction || !isFiniteNumber(r.tiles)) return undefined;
+  return { playerId: r.playerId, ...(typeof r.name === "string" ? { name: r.name } : {}), direction, tiles: r.tiles, ...(r.overWater === true ? { overWater: true as const } : {}) };
+};
+
 export type RegimentsPayload = {
   type: typeof REGIMENTS_MESSAGE_TYPE;
   enabled: boolean;
@@ -91,6 +114,7 @@ export type RegimentsPayload = {
   unpaid?: true;
   /** The House's latest battles between regiments, newest first (regiment-battle.ts). */
   battles?: RegimentBattleReport[];
+  nearestRival?: NearestRival;
   /** The pool as it stood, for a restart: regiments are paid from it (event-recovery-player-messages.ts). */
   manpower?: { amount: number; updatedAt?: number };
 };
@@ -196,5 +220,6 @@ export const parseRegimentsPayload = (msg: Record<string, unknown>): RegimentsPa
   if (msg.type !== REGIMENTS_MESSAGE_TYPE || typeof msg.enabled !== "boolean" || !isFiniteNumber(msg.serverNow) || !Array.isArray(msg.regiments)) return undefined;
   const regiments = msg.regiments.map(parseRegiment).filter((r): r is RegimentState => r !== undefined);
   const battles = Array.isArray(msg.battles) ? msg.battles.map(parseRegimentBattleReport).filter((b): b is RegimentBattleReport => b !== undefined) : [];
-  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments, ...(msg.unpaid === true ? { unpaid: true as const } : {}), ...(battles.length ? { battles } : {}) };
+  const nearestRival = parseNearestRival(msg.nearestRival);
+  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments, ...(msg.unpaid === true ? { unpaid: true as const } : {}), ...(battles.length ? { battles } : {}), ...(nearestRival ? { nearestRival } : {}) };
 };

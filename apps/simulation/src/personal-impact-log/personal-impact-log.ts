@@ -91,6 +91,8 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   gained?: number;
   /** Standing regiments destroyed with the flag. */
   regiments?: number;
+  /** Regiments that survived and marched home. */
+  fellBack?: number;
   /** MUSTER_LOST: the land under it was cut off from supply; nobody attacked the flag. */
   cutOff?: true;
   /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST; absent when cut-off land went to nobody. */

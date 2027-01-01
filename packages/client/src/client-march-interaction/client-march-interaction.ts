@@ -10,6 +10,7 @@
 // and true-3D (client-map-3d-arrow-overlay.ts) renderers already read every
 // frame, so the preview shows in either renderer.
 
+import { nearestRivalText } from "../client-regiments/client-regiments-rival.js";
 import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { showBreakPactSheet } from "../client-break-pact-sheet/client-break-pact-sheet.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
@@ -69,6 +70,8 @@ const HOUSES_TOLD_MAX = 2;
  * rival's border read "No enemy in sight" and the player gave up on finding one (six-player playtest 2026-12-30, pt-oldphone).
  */
 const toldDirections = (state: MarchState): string => {
+  const nearest = nearestRivalText(state);
+  if (nearest) return ` Nearest rival: ${nearest}.`;
   const told = houseDirections().filter(([id]) => state.playerNames.has(id) && !state.allies?.includes(id));
   return told.slice(0, HOUSES_TOLD_MAX).map(([id, direction]) => ` ${state.playerNames.get(id)} lies to the ${direction}.`).join("");
 };

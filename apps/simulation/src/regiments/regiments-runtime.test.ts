@@ -51,7 +51,8 @@ const setup = (options: { enabled?: boolean; manpower?: number; tier?: Populatio
     isInReach: () => false,
     defendingRegiments: () => new Set(),
     flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : [])),
-    territoryTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.ownerId === playerId ? [key] : []))
+    territoryTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.ownerId === playerId ? [key] : [])),
+    afcTileKeys: () => []
   };
   const runtime = createRegimentsRuntime(deps);
   let seq = 0;

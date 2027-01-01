@@ -9,7 +9,7 @@ export const MUSTER_LOST_MESSAGE_TYPE = "MUSTER_LOST";
 
 /**
  * Sent to the captor. `amount` was staged on the flag outside its regiments; `gained` is what fit under their
- * ceiling. Regiments are destroyed with the flag and bring the captor nothing.
+ * ceiling. The flag's regiments fall back or are destroyed; they bring the captor nothing.
  */
 export type MusterCapturedPayload = {
   type: typeof MUSTER_CAPTURED_MESSAGE_TYPE;
@@ -18,8 +18,10 @@ export type MusterCapturedPayload = {
   amount: number;
   gained: number;
   fromPlayerId: string;
-  /** Standing regiments destroyed with the flag; absent when it held none. */
+  /** Standing regiments destroyed with the flag; absent when none were. */
   regiments?: number;
+  /** Regiments that survived and are marching home. */
+  fellBack?: number;
 };
 
 /** Sent to the flag's owner. */
@@ -32,6 +34,8 @@ export type MusterLostPayload = {
   byPlayerId?: string;
   /** The flag fell because its land was cut off from supply, not to an attack on it. */
   cutOff?: true;
-  /** Standing regiments destroyed with the flag; absent when it held none. */
+  /** Standing regiments destroyed with the flag; absent when none were. */
   regiments?: number;
+  /** Regiments that survived and are marching home. */
+  fellBack?: number;
 };

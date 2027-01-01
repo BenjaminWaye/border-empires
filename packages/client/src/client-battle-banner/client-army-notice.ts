@@ -1,4 +1,4 @@
-// What an army has to tell its player that no battle's end says: that it was destroyed, and that it stands waiting
+// What an army has to tell its player that no battle's end says: that it was beaten or destroyed, and that it stands waiting
 // (standing regiments, staging only). Shown where a battle's end is (client-battle-banner.ts).
 // Six-player playtest 2027-01-01: pt-warlord's three regiments were destroyed overseas in a two-minute break, and only a
 // line far down the Chronicle said so; pt-predator's eight stopped a tile from a town, and only the tracker knew.
@@ -7,7 +7,7 @@
 import { regimentNeedText, type MusterState } from "@border-empires/shared";
 import { marchWaitsFor } from "../client-regiments/client-regiments-march-wait.js";
 
-export type ArmyLoss = { x: number; y: number; regiments: number; by: string; cutOff: boolean };
+export type ArmyLoss = { x: number; y: number; regiments: number; fellBack: number; by: string; cutOff: boolean };
 export type ArmyNotice = { x: number; y: number; title: string; line: string; detail: string; tone: "won" | "lost" };
 
 /** A waiting army's notice goes by itself: the tracker keeps its row. */
@@ -24,9 +24,9 @@ const count = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
 
 /** Stays up until tapped: the player may be away from the phone. */
 export const noteArmyLost = (loss: ArmyLoss, nowMs = Date.now()): void => {
-  if (loss.regiments <= 0) return;
+  if (loss.regiments + loss.fellBack <= 0) return;
   losses = [...losses, loss].slice(-20);
-  lastLoss = { ...loss, at: nowMs };
+  if (loss.regiments > 0) lastLoss = { ...loss, at: nowMs };
 };
 
 /** "None left · 3 lost to Insurgents", for a House whose last regiments were destroyed lately. */
@@ -37,6 +37,14 @@ const lossNotice = (): ArmyNotice | undefined => {
   const last = losses[losses.length - 1];
   if (!last) return undefined;
   const total = losses.reduce((sum, loss) => sum + loss.regiments, 0);
+  const fellBack = losses.reduce((sum, loss) => sum + loss.fellBack, 0);
+  if (fellBack > 0) {
+    return {
+      x: last.x, y: last.y, title: losses.length > 1 ? `${losses.length} armies beaten` : "Army beaten",
+      line: `${count(fellBack)} falling back${total > 0 ? `, ${total} lost` : ""}${last.by ? ` · by ${last.by}` : ""}`,
+      detail: `Beaten at (${last.x}, ${last.y}) · they refill at home`, tone: "lost"
+    };
+  }
   return {
     x: last.x, y: last.y, title: losses.length > 1 ? `${losses.length} armies destroyed` : "Army destroyed",
     line: `${count(total)} ${last.cutOff ? "cut off" : "lost"}${last.by ? ` ${last.cutOff ? "by" : "to"} ${last.by}` : ""}`,

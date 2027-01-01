@@ -20,7 +20,7 @@ describe("what a camp pays (fast playtest run 14, pt-techtree)", () => {
   it("warns a march of regiments that the camp can strike first", () => {
     expect(campStrikeNote(camp)).toBe("");
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
-    expect(campStrikeNote(camp)).toBe("The camp may strike first. If it wins, your army is lost");
+    expect(campStrikeNote(camp)).toBe("The camp may strike first. If it wins, your army falls back at half strength");
     expect(campStrikeNote({ ownerId: "p2", ownershipState: "SETTLED" })).toBe("");
     resetClientRegiments();
   });

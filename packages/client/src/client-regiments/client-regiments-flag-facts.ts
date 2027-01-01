@@ -5,6 +5,7 @@ import { withMarchArrival, type MarchArrivalState } from "../client-march-arriva
 import type { ClientState } from "../client-state/client-state.js";
 import { marchTargetsCached } from "../client-march-targets/client-march-targets.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
+import { nearestRivalText } from "./client-regiments-rival.js";
 import { healingNote } from "./client-regiments-flag-text.js";
 
 type FactFlag = Parameters<typeof withMarchArrival>[1][number] & { regiments?: MusterState["regiments"]; inFlight?: boolean | undefined; awaitingOrders?: unknown };
@@ -13,7 +14,7 @@ export const withFlagFacts = <T extends FactFlag>(
   state: MarchArrivalState & Partial<Pick<ClientState, "serverReach" | "playerNames" | "allies" | "activeTruces" | "tilesRevision">>,
   flags: readonly T[],
   nowMs = Date.now()
-): Array<T & { arrival?: string; healing?: string; noTargets?: true }> => {
+): Array<T & { arrival?: string; healing?: string; noTargets?: true; rival?: string }> => {
   const idle = (flag: FactFlag): boolean => Boolean(flag.awaitingOrders) && Boolean(flag.regiments?.length) && !flag.inFlight;
   // Only a lone idle army is sent to its targets (trackerNeeds), and each flag's look is a search over the map.
   const oneIdle = flags.filter(idle).length === 1;
@@ -22,6 +23,7 @@ export const withFlagFacts = <T extends FactFlag>(
     const healing = healingNote({ regiments: flag.regiments, inFlight: flag.inFlight === true }, state.serverReach?.has(`${flag.x},${flag.y}`), state.manpower);
     // "Pick the next target" stood there all day with nothing to pick (six-player playtest 2027-01-04, pt-oldphone).
     const noTargets = oneIdle && idle(flag) && state.playerNames !== undefined && marchTargetsCached({ ...state, playerNames: state.playerNames }, flag, nowMs).length === 0;
-    return { ...flag, ...(healing ? { healing } : {}), ...(noTargets ? { noTargets: true as const } : {}) };
+    const rival = noTargets ? nearestRivalText(state) : "";
+    return { ...flag, ...(healing ? { healing } : {}), ...(noTargets ? { noTargets: true as const } : {}), ...(rival ? { rival } : {}) };
   });
 };

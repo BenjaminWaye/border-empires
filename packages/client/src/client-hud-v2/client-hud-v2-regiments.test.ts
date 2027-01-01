@@ -73,6 +73,10 @@ describe("the Regiments screen", () => {
     expect(near).toContain("4 tiles from AFC");
     resetMarchTargetsForTest();
     expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("No enemy you have seen within 30 tiles. Scout drones find them.");
+    // Six-player playtest 2027-01-04 (pt-warlord): a rival 11 tiles off that nobody had scouted.
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [{ id: "a", unitId: "LEVY", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }], nearestRival: { playerId: "foe", direction: "northeast", tiles: 11 } });
+    resetMarchTargetsForTest();
+    expect(regimentsScreenParts({ ...state([town, afc]), ...names }, NOW).targets).toContain("Nearest rival: Lanternholt, 11 tiles northeast of your border");
     push([]);
     expect(regimentsScreenParts({ ...state([town, afc, enemy]), ...names }, NOW).targets).toBe("");
   });

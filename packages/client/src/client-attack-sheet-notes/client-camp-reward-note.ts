@@ -20,8 +20,8 @@ export const campRewardNote = (state: Partial<Pick<ClientState, "domainIds">>, t
 };
 
 /**
- * The risk the win chance leaves out: a camp can strike an army waiting beside it, and an army falls with its tile. Three
+ * The risk the win chance leaves out: a camp can strike an army waiting beside it, and an army beaten there falls back. Three
  * regiments sent at 67% were gone before they attacked (six-player playtest 2027-01-04, pt-explorer).
  */
 export const campStrikeNote = (target: Pick<Tile, "ownerId" | "ownershipState"> | undefined): string =>
-  flagsFillFromRegimentsOnly() && campCoin({}, target) > 0 ? "The camp may strike first. If it wins, your army is lost" : "";
+  flagsFillFromRegimentsOnly() && campCoin({}, target) > 0 ? "The camp may strike first. If it wins, your army falls back at half strength" : "";

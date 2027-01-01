@@ -97,7 +97,8 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
         captorId: lock.playerId,
         x: lock.targetX,
         y: lock.targetY,
-        muster: { ...liveMuster, amount: Math.max(0, liveMuster.amount - reserved) }
+        muster: { ...liveMuster, amount: Math.max(0, liveMuster.amount - reserved) },
+        fought: lock.combatResolution?.regimentBattle?.regimentIds
       });
     }
     // A neutral town (no previous owner) is taken whole: no capture loss, and only the captor gets a card.

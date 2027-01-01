@@ -55,6 +55,14 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 const isCoord = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const whole = (value: number): string => Math.round(value).toLocaleString("en-US");
 
+/** "1 regiment destroyed, 2 fell back"; "" for a flag without regiments. */
+const regimentsFate = (msg: Record<string, unknown>): string => {
+  const destroyed = isCount(msg.regiments) ? msg.regiments : 0;
+  const fellBack = isCount(msg.fellBack) ? msg.fellBack : 0;
+  const unit = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
+  return [destroyed > 0 && `${unit(destroyed)} destroyed`, fellBack > 0 && `${destroyed > 0 ? fellBack : unit(fellBack)} fell back`].filter(Boolean).join(", ");
+};
+
 /**
  * Applies MUSTER_CAPTURED / MUSTER_LOST. Returns true when `msg` was one of
  * them (even if malformed), so the network dispatcher stops there.
@@ -72,9 +80,8 @@ export const handleMusterCaptureMessage = (
   if (msg.type === MUSTER_CAPTURED_MESSAGE_TYPE) {
     const gained = isCount(msg.gained) ? msg.gained : msg.amount;
     const from = typeof msg.fromPlayerId === "string" ? state.playerNames.get(msg.fromPlayerId) : undefined;
-    const fell = isCount(msg.regiments) ? msg.regiments : 0;
-    const gain = gained > 0 || fell === 0 ? `+${whole(gained)} manpower` : "";
-    const destroyed = fell > 0 ? `${fell} regiment${fell === 1 ? "" : "s"} destroyed` : "";
+    const destroyed = regimentsFate(msg);
+    const gain = gained > 0 || !destroyed ? `+${whole(gained)} manpower` : "";
     const capped = gained < msg.amount ? ` (${whole(msg.amount)} on flag, at cap)` : "";
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: gain || destroyed, color: MUSTER_CAPTURE_GAIN_COLOR, delta: gained, startedAt: nowMs });
     pushFeed({ title: "Muster flag captured", text: `${from ? `From ${from}` : "Captured"} at (${msg.x}, ${msg.y}): ${[gain && `${gain}${capped}`, destroyed].filter(Boolean).join(", ")}.`, type: "combat", severity: "success", at: nowMs, ...at });
@@ -82,11 +89,11 @@ export const handleMusterCaptureMessage = (
     const lost = isCount(msg.regiments) ? msg.regiments : 0;
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
     const taker = typeof msg.byPlayerId === "string" && isPlanetaryDefenseOwnerId(msg.byPlayerId) ? "Insurgents" : by ?? "";
-    noteArmyLost({ x: msg.x, y: msg.y, regiments: lost, by: taker, cutOff: msg.cutOff === true }, nowMs);
+    noteArmyLost({ x: msg.x, y: msg.y, regiments: lost, fellBack: isCount(msg.fellBack) ? msg.fellBack : 0, by: taker, cutOff: msg.cutOff === true }, nowMs);
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
     const unit = flagsFillFromRegimentsOnly() ? "regiment strength" : "manpower";
-    const regimentsLost = lost > 0 ? `, ${lost} regiment${lost === 1 ? "" : "s"} destroyed` : "";
-    pushFeed({ title: "Muster flag lost", text: `${msg.cutOff === true ? "Cut off" : "Taken"}${taker ? ` by ${taker}` : ""} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${regimentsLost}.`, type: "combat", severity: "warn", at: nowMs, ...at });
+    const fate = regimentsFate(msg);
+    pushFeed({ title: "Muster flag lost", text: `${msg.cutOff === true ? "Cut off" : "Taken"}${taker ? ` by ${taker}` : ""} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${unit}${fate ? `, ${fate}` : ""}.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();
   return true;

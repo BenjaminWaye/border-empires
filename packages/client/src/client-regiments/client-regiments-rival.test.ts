@@ -1,0 +1,32 @@
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import { nearestRivalText } from "./client-regiments-rival.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+
+const told = (nearestRival?: unknown): void => {
+  applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [], ...(nearestRival ? { nearestRival } : {}) });
+};
+
+afterEach(() => resetClientRegiments());
+
+describe("the nearest rival", () => {
+  it("is named with its way and distance over land", () => {
+    told({ playerId: "ai-2", name: "House Konrad", direction: "northeast", tiles: 11 });
+    expect(nearestRivalText({})).toBe("House Konrad, 11 tiles northeast of your border");
+    expect(nearestRivalText({ playerNames: new Map([["ai-2", "Konrad"]]) })).toBe("Konrad, 11 tiles northeast of your border");
+  });
+
+  it("across water has no distance to march", () => {
+    told({ playerId: "ai-2", name: "House Konrad", direction: "west", tiles: 60, overWater: true });
+    expect(nearestRivalText({})).toBe("House Konrad, to the west across water");
+  });
+
+  it("is not told for an ally, a bad direction, or when the server knows none", () => {
+    told({ playerId: "ai-2", direction: "west", tiles: 9 });
+    expect(nearestRivalText({ allies: ["ai-2"] })).toBe("");
+    told({ playerId: "ai-2", direction: "up", tiles: 9 });
+    expect(nearestRivalText({})).toBe("");
+    told();
+    expect(nearestRivalText({})).toBe("");
+  });
+});

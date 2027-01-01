@@ -6,6 +6,8 @@ import { renderFlagHealPrometheusLines } from "../regiments/regiment-flag-heal.j
 import { renderFlagSupplyPrometheusLines } from "../regiments/regiment-flag-supply.js";
 import { renderArmyMovePrometheusLines } from "../regiments/regiment-army-move.js";
 import { renderMarchMovePrometheusLines } from "../regiments/regiment-march-move.js";
+import { renderRegimentFallBackPrometheusLines } from "../regiments/regiment-fall-back.js";
+import { renderNearestRivalPrometheusLines } from "../regiments/regiment-nearest-rival.js";
 import { renderLaunchTileHeldPrometheusLines } from "../regiments/regiment-holds-launch-tile.js";
 import { renderPoorOddsMemoryPrometheusLines } from "../ai-attack-odds/poor-odds-memory.js";
 import { renderAiRegimentsPrometheusLines } from "./metrics-ai-regiments.js";
@@ -29,6 +31,8 @@ export const renderAiArmsPrometheusLines = (): string[] => [
   `sim_ai_arms_build_no_site_total ${armsBuildNoSite}`,
   ...renderAiAttackOddsPrometheusLines(),
   ...renderLaunchTileHeldPrometheusLines(),
+  ...renderNearestRivalPrometheusLines(),
+  ...renderRegimentFallBackPrometheusLines(),
   ...renderFlagSupplyPrometheusLines(),
   ...renderFlagHealPrometheusLines(),
   ...renderMarchMovePrometheusLines(),

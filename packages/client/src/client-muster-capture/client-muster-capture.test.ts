@@ -37,6 +37,8 @@ describe("handleMusterCaptureMessage", () => {
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({ text: "Taken by Kara at (4, 7): −200 manpower, 2 regiments destroyed." }));
     handleMusterCaptureMessage({ type: "MUSTER_LOST", x: 4, y: 7, amount: 200, cutOff: true, regiments: 2 }, stateWith(), pushFeed, () => {}, 1_000);
     expect(pushFeed).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Cut off at (4, 7): −200 manpower, 2 regiments destroyed." }));
+    handleMusterCaptureMessage({ type: "MUSTER_LOST", x: 4, y: 7, amount: 100, byPlayerId: "kara", fellBack: 2 }, stateWith(), pushFeed, () => {}, 1_000);
+    expect(pushFeed).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Taken by Kara at (4, 7): −100 manpower, 2 regiments fell back." }));
   });
 
   it("claims but ignores a malformed message, and passes on other types", () => {

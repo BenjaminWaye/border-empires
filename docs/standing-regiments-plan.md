@@ -534,8 +534,9 @@ whether the FOOD share should rise with count.
   - Clear nearby, Take towns, Inflict losses and Hold the border keep their flag
     where it was put, as do a player's own attacks. AI Houses' flags don't move:
     their planner places them.
-  - The risk is meant: captured land has no garrison, so the army falls with it.
-    The place it marched from loses its defenders. There is no retreat.
+  - The risk is meant: captured land has no garrison, so an army that loses it
+    loses its flag and its losses, and the survivors fall back home (§5.5). The
+    place it marched from loses its defenders.
 - **Attack size** (owner 2026-12-23, built in the MVP;
   `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
   flag's own attacks (Clear nearby, the other orders, a march) and a player's
@@ -687,11 +688,15 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
 - **Town captured:** its stationed regiments fall back to the nearest own
   town with free command capacity at half strength, or are lost if none has
   room (starting rule, owner question 4).
-- **Flag captured:** attached regiments are handled like the flag's staged
-  manpower today: the captor is credited under the existing rule and the
-  regiments are destroyed. Built 2026-12-27 (the owner left the choice to us):
-  the captor gains only the manpower that was in no regiment, so losing an
-  army doesn't also pay for the enemy's next one.
+- **Flag captured:** the army falls back with its survivors (owner 2027-01-01;
+  `regiments/regiment-fall-back.ts`). Regiments that fought the battle keep
+  what it left them; the others lose half their strength
+  (`REGIMENT_OVERRUN_LOSS_SHARE`), as when an Insurgent strike, which is a
+  single roll, takes the tile. One left under 10 (`REGIMENT_REMNANT_MIN`) is
+  gone. The rest walk home as from a disbanded flag, keep their number and
+  wins, and refill there. It holds for AI Houses too. The captor gains only
+  the manpower that was in no regiment (2026-12-27). Until 2027-01-01 every
+  regiment on the flag was destroyed. Counter `sim_regiment_beaten_total`.
 - **Struck by Insurgents:** their attack is one roll without a commitment, so
   an army's whole strength divides its odds on the tile it stands on (1 +
   strength ÷ the tile's attack floor): about 12% against one full regiment on
@@ -708,6 +713,14 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   stands there, so the army and the frontier joined to it stay when the trail
   home is cut, and the march goes on. Built 2027-01-01: Insurgents took one
   tile of a trail and four regiments were gone without a fight.
+- **Cut-off land let go** still takes its flag and regiments with it: there is
+  no way home.
+- **Nearest rival** (owner 2027-01-01; `regiments/regiment-nearest-rival.ts`):
+  the REGIMENTS push names the nearest rival House, which way it lies and how
+  many tiles over land from the border, scouted or not, never the place. With
+  no land route it names the nearest base's direction, across water. Looked up
+  at most every 5 minutes per House online. Shown on the Regiments page, the
+  Attack banner and an idle army's tracker row.
 - **Column caught:** columns don't fight on the march. A column only moves
   through land its House can route through, and stops if cut off (§5.3).
 

@@ -83,18 +83,26 @@ const dockCardText = (card: Extract<PersonalActivityCard, { kind: "DOCK_CAPTURED
   return `Lost your Dock${counterparty ? ` to ${counterparty}` : ""}`;
 };
 
+/** "2 regiments destroyed", "1 regiment destroyed, 2 fell back"; "" when the flag held none. */
+const regimentsFate = (card: { regiments?: number; fellBack?: number }): string => {
+  const unit = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
+  const destroyed = card.regiments ?? 0;
+  const fellBack = card.fellBack ?? 0;
+  return [...(destroyed > 0 ? [`${unit(destroyed)} destroyed`] : []), ...(fellBack > 0 ? [`${destroyed > 0 ? fellBack : unit(fellBack)} fell back`] : [])].join(", ");
+};
+
 const musterCardText = (card: Extract<PersonalActivityCard, { kind: "MUSTER_CAPTURED" | "MUSTER_LOST" }>, playerNames: PlayerNameLookup): string => {
   const counterparty = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
   if (card.kind === "MUSTER_LOST") {
-    const lost = card.regiments ? `${card.regiments} regiment${card.regiments === 1 ? "" : "s"} destroyed` : `−${roundedAmount(card.amount)} manpower`;
+    const lost = regimentsFate(card) || `−${roundedAmount(card.amount)} manpower`;
     return `Lost muster flag${card.cutOff ? " · cut off" : ""}${counterparty ? `${card.cutOff ? " by" : " to"} ${counterparty}` : ""} · ${lost}`;
   }
   const gained = card.gained ?? card.amount;
   const capped = gained < card.amount ? ` (${roundedAmount(card.amount)} on flag, at cap)` : "";
-  const fell = card.regiments ?? 0;
+  const fell = regimentsFate(card);
   const parts = [
-    ...(gained > 0 || fell === 0 ? [`+${roundedAmount(gained)} manpower${capped}`] : []),
-    ...(fell > 0 ? [`${fell} regiment${fell === 1 ? "" : "s"} destroyed`] : [])
+    ...(gained > 0 || !fell ? [`+${roundedAmount(gained)} manpower${capped}`] : []),
+    ...(fell ? [fell] : [])
   ];
   return `Captured muster flag${counterparty ? ` from ${counterparty}` : ""} · ${parts.join(" · ")}`;
 };

@@ -17,8 +17,8 @@ const shown = (): string | undefined => {
   const slot = document.getElementById("battle-banner");
   return slot && !slot.hidden ? slot.textContent ?? "" : undefined;
 };
-const lose = (regiments: number): void => {
-  handleMusterCaptureMessage({ type: "MUSTER_LOST", x: 107, y: 144, amount: regiments * 100, regiments, byPlayerId: "barbarian-1" }, { ...createInitialMusterCaptureLabelState(), playerNames: new Map() }, () => {}, () => {}, 1_000);
+const lose = (regiments: number, fellBack = 0): void => {
+  handleMusterCaptureMessage({ type: "MUSTER_LOST", x: 107, y: 144, amount: regiments * 100, regiments, fellBack, byPlayerId: "barbarian-1" }, { ...createInitialMusterCaptureLabelState(), playerNames: new Map() }, () => {}, () => {}, 1_000);
 };
 
 // Six-player playtest 2027-01-01 (pt-warlord): "my whole army was dead without so much as a telegram".
@@ -40,6 +40,15 @@ describe("an army that was destroyed", () => {
     await new Promise((done) => setTimeout(done, 1));
     syncBattleBanner(document, true, now + PLACE_TAKEN_BANNER_MS + 1);
     expect(shown()).toBeUndefined();
+  });
+
+  it("says an army that was beaten is falling back", () => {
+    lose(1, 2);
+    syncBattleBanner(document, true, 2_000);
+    expect(shown()).toBe("Army beaten2 regiments falling back, 1 lost · by InsurgentsBeaten at (107, 144) · they refill at home");
+    resetArmyNotices();
+    lose(0, 2);
+    expect(noRegimentsLeftText(2_000)).toBeUndefined();
   });
 
   it("is why the House has none left, and a flag without regiments is no army", () => {

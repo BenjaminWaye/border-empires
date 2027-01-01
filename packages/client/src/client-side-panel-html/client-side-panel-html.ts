@@ -20,6 +20,8 @@ export type ManpowerPanelMusterFlag = {
   exposed?: true;
   /** An idle army with no enemy the player has seen that a march reaches (client-regiments-flag-facts.ts). */
   noTargets?: true;
+  /** With noTargets: which way the nearest rival lies (client-regiments-rival.ts). */
+  rival?: string;
   /** This flag's own cap (musterFlagCap with its capLevel), so every screen shows the same "x / cap". */
   cap?: number | undefined;
   /**

@@ -245,7 +245,9 @@ describe("Chronicle headline", () => {
     const fallen = { kind: "MUSTER_LOST", id: "army", occurredAt: 700, x: 107, y: 144, amount: 300, regiments: 3, counterpartyPlayerId: "konrad" } as PersonalActivityCard;
     const html = chronicleHeadlineHtml(input(timeline([fallen, { kind: "TERRITORY_FLIP_GROUP", id: "g", occurredAt: 620, direction: "GAINED", tileCount: 4, x: 5, y: 5 } as PersonalActivityCard]), { welcomeBack: { at: 900, regimentsLost: 3 } as never }));
     const lines = [...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
-    expect(lines[0]).toBe("Army destroyed at (107, 144): 3 regiments lost to Konrad. An army falls with the tile it stands on.");
+    expect(lines[0]).toBe("Army destroyed at (107, 144): 3 regiments lost to Konrad. An army that loses its tile falls with it.");
+    const beaten = chronicleHeadlineHtml(input(timeline([{ ...fallen, regiments: 1, fellBack: 2 } as PersonalActivityCard]), { welcomeBack: { at: 900, regimentsLost: 1 } as never })).replace(/<[^>]*>/g, "");
+    expect(beaten).toContain("Army beaten at (107, 144): 1 regiment lost to Konrad, 2 regiments fell back home. An army that loses its tile falls back.");
     expect(lines.at(-1)).toBe("Your regiments: none left.");
     expect(html.match(/3 regiments/g)).toHaveLength(1);
     expect(html).toContain("v2c-headline-loss");

@@ -3,6 +3,7 @@
 // where, resting or marching, with a button to send them"). Opened from the tracker's Regiments row and the Manpower
 // panel. Its lists come from the server's REGIMENTS push and the map; Send and Train are the commands the town's own
 // card and Build list send.
+import { nearestRivalText } from "../client-regiments/client-regiments-rival.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type FlagRegiment, type RegimentState } from "@border-empires/shared";
 import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
@@ -181,13 +182,16 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
     const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
     return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
   }).join("");
-  if (rows) return rows;
+  // Listed targets are often only camps: the rival an army is for lies farther on, or unexplored.
+  const rival = nearestRivalText(state);
+  const rivalRow = rival ? `<li class="v2r-item"><span class="v2r-to">Nearest rival: ${esc(rival)}</span></li>` : "";
+  if (rows) return rows + rivalRow;
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one
   // (six-player playtest 2027-01-01, pt-predator with eight regiments, pt-oldphone).
   const blocked = unreachableTargetText({ ...state, playerNames: state.playerNames }, from, nowMs);
-  if (blocked) return `<li class="v2r-item"><span class="v2r-to">${esc(blocked)}</span></li>`;
+  if (blocked) return `<li class="v2r-item"><span class="v2r-to">${esc(blocked)}</span></li>${rivalRow}`;
   const farther = nearestFartherTarget({ ...state, playerNames: state.playerNames }, from, nowMs);
-  return `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles${farther ? ". Nearest:" : ". Scout drones find them."}</span>${farther ? place(farther.x, farther.y, farther.label, `${farther.tiles} tiles`) : ""}</li>`;
+  return `<li class="v2r-item"><span class="v2r-to">No enemy you have seen within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles${farther ? ". Nearest:" : ". Scout drones find them."}</span>${farther ? place(farther.x, farther.y, farther.label, `${farther.tiles} tiles`) : ""}</li>${rivalRow}`;
 };
 
 /** The odds on the "In range" rows come from the server; its answer redraws the page. */
