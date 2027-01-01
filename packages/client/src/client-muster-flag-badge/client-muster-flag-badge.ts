@@ -4,6 +4,7 @@ import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-
 import { musterFillCeiling, predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { noteDrawnBadge, startBadgePass } from "./client-army-badge-tap.js";
 
 // Every muster flag of yours carries a progress badge floating over it -- a
 // round enamel disc with a ring filling up and the percentage in the middle --
@@ -238,6 +239,7 @@ export const drawMusterBadges2D = (
   nowMs: number
 ): void => {
   const flagKeys = ownMusterFlagKeys(state, nowMs);
+  startBadgePass();
   if (flagKeys.length === 0) return;
   const pending = pendingMusterRequiredByFlag(state, keyFor);
   const radius = musterBadgeRadius2D(size);
@@ -249,5 +251,7 @@ export const drawMusterBadges2D = (
     const cy = sy - size * 0.15 - radius * 1.45;
     if (sx < -radius || cy < -radius * 2 || sx > ctx.canvas.width + radius || cy > ctx.canvas.height + radius) continue;
     drawMusterProgressBadge(ctx, sx, cy, radius, badge.ratio, badge.kind, badge.text);
+    const { width, height } = ctx.canvas;
+    noteDrawnBadge({ wx: tile.x, wy: tile.y, x: sx / width, y: cy / height, rx: radius / width, ry: radius / height });
   }
 };

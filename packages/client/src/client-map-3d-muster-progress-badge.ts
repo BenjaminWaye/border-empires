@@ -1,5 +1,6 @@
-import { CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, type Scene } from "three";
+import { CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, Vector3, type Camera, type Scene } from "three";
 
+import { noteDrawnBadge, startBadgePass } from "./client-muster-flag-badge/client-army-badge-tap.js";
 import { drawMusterProgressBadge, musterBadgePercent, musterBadgeText, type MusterBadgeKind } from "./client-muster-flag-badge/client-muster-flag-badge.js";
 
 // 3D half of the muster flag progress badge (client-muster-flag-badge.ts has
@@ -21,6 +22,9 @@ const BOB_AMPLITUDE = 0.035;
 const BOB_PERIOD_MS = 2600;
 
 export type MusterProgressBadgeSlot = {
+  /** The flag's tile, for a tap on the badge. */
+  wx: number;
+  wy: number;
   sceneX: number;
   sceneZ: number;
   surfaceY: number;
@@ -39,6 +43,24 @@ export type MusterProgressBadgeLayer = {
 };
 
 type Badge = { sprite: Sprite; material: SpriteMaterial; texture: CanvasTexture | null; ctx: CanvasRenderingContext2D | null; shownPercent: number; shownText: string; shownKind: MusterBadgeKind | undefined };
+
+/** The disc within the sprite, as paint() draws it. */
+const DISC_RADIUS = 0.36;
+const DISC_CENTRE_LIFT = 0.1;
+const centre = new Vector3();
+const edge = new Vector3();
+
+/** Where the disc lands on the canvas: a sprite faces the camera, so its sides run along the camera's own axes. */
+export const noteBadgeOnScreen = (position: Vector3, camera: Camera, tile: { wx: number; wy: number }): void => {
+  const right = edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BADGE_WORLD_SIZE * DISC_RADIUS).clone();
+  const up = edge.setFromMatrixColumn(camera.matrixWorld, 1).clone();
+  centre.copy(position).addScaledVector(up, BADGE_WORLD_SIZE * DISC_CENTRE_LIFT);
+  const across = edge.copy(centre).add(right).project(camera).x;
+  const above = edge.copy(centre).addScaledVector(up, BADGE_WORLD_SIZE * DISC_RADIUS).project(camera).y;
+  centre.project(camera);
+  if (centre.z > 1) return;
+  noteDrawnBadge({ ...tile, x: centre.x / 2 + 0.5, y: 0.5 - centre.y / 2, rx: Math.abs(across - centre.x) / 2, ry: Math.abs(above - centre.y) / 2 });
+};
 
 const createBadge = (): Badge => {
   // Node test env: no document, so no canvas -- the sprite still exists, untextured.
@@ -71,8 +93,8 @@ const paint = (badge: Badge, ratio: number, kind: MusterBadgeKind, text: string 
   if (!badge.ctx || !badge.texture) return;
   badge.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   // The disc plus its pointer is ~2.45 radii tall; centre it so both fit.
-  const radius = CANVAS_SIZE * 0.36;
-  drawMusterProgressBadge(badge.ctx, CANVAS_SIZE / 2, CANVAS_SIZE * 0.4, radius, ratio, kind, text);
+  const radius = CANVAS_SIZE * DISC_RADIUS;
+  drawMusterProgressBadge(badge.ctx, CANVAS_SIZE / 2, CANVAS_SIZE * (0.5 - DISC_CENTRE_LIFT), radius, ratio, kind, text);
   badge.texture.needsUpdate = true;
 };
 
@@ -80,6 +102,7 @@ export const createMusterProgressBadgeLayer = (scene: Scene): MusterProgressBadg
   const badges: Badge[] = [];
 
   const sync = (slots: readonly MusterProgressBadgeSlot[], nowMs: number): void => {
+    startBadgePass();
     const count = Math.min(slots.length, MAX_BADGES);
     while (badges.length < count) {
       const badge = createBadge();
@@ -96,6 +119,8 @@ export const createMusterProgressBadgeLayer = (scene: Scene): MusterProgressBadg
       paint(badge, slot.ratio, slot.kind, slot.text);
       const bob = Math.sin(((nowMs / BOB_PERIOD_MS) + slot.phase) * Math.PI * 2) * BOB_AMPLITUDE;
       badge.sprite.position.set(slot.sceneX, slot.surfaceY + FLOAT_Y + bob, slot.sceneZ);
+      const tile = { wx: slot.wx, wy: slot.wy };
+      badge.sprite.onBeforeRender = (_renderer, _scene, camera) => noteBadgeOnScreen(badge.sprite.position, camera, tile);
       badge.sprite.visible = true;
     }
   };

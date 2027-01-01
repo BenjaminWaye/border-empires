@@ -37,6 +37,7 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "The Manifest's card has a close button, so a phone can show the whole tree",
     "An Insurgent camp that attacks you, loses and falls pays its coin like any other camp taken",
     "The Under attack banner also counts the land an attack cut off from its supply",
+    "Tapping the badge over your flag opens the flag, not the ground behind it",
     "Hive Mind Modules say what they give: one more flag",
     "The I'm done screen counts the camp bounty from your base's upgrade in the coin you plundered"
   ]
