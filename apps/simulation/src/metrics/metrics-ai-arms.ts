@@ -6,6 +6,7 @@ import { renderPoorOddsMemoryPrometheusLines } from "../ai-attack-odds/poor-odds
 
 let poorOddsTargets = 0;
 let armsBuildNoSite = 0;
+let reachStripClaims = 0;
 
 /** Rival tiles one plan turned down because the House would most likely lose. */
 export const countAiPoorOddsTargets = (count: number): void => {
@@ -16,11 +17,18 @@ export const countAiArmsBuildNoSite = (): void => {
   armsBuildNoSite += 1;
 };
 
+/** An isolated House ordered a claim past its reach to find a rival (reach-strip-claim.ts). */
+export const countAiReachStripClaim = (): void => {
+  reachStripClaims += 1;
+};
+
 export const renderAiArmsPrometheusLines = (): string[] => [
   "# TYPE sim_ai_poor_odds_target_total counter",
   `sim_ai_poor_odds_target_total ${poorOddsTargets}`,
   "# TYPE sim_ai_arms_build_no_site_total counter",
   `sim_ai_arms_build_no_site_total ${armsBuildNoSite}`,
+  "# TYPE sim_ai_reach_strip_claim_total counter",
+  `sim_ai_reach_strip_claim_total ${reachStripClaims}`,
   ...renderAiAttackOddsPrometheusLines(),
   ...renderPoorOddsMemoryPrometheusLines()
 ];
