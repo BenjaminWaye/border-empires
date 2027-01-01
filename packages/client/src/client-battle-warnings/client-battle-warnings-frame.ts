@@ -29,7 +29,7 @@ export const createBattleWarningsFrame = (state: ClientState): ((deps: BattleWar
     const nowMs = Date.now();
     syncIncomingAttacks(battleWarnings, state, nowMs);
     // A red "Under attack" stood over the player's own Victory (six-player playtest 2027-01-02, pt-grandparent): it waits the few seconds.
-    const view = deps.photoMode || victoryShowing(nowMs) ? undefined : battleWarningView(battleWarnings, state, nowMs);
+    const view = deps.photoMode || victoryShowing(nowMs, battleWarnings.batch?.lastEventAt) ? undefined : battleWarningView(battleWarnings, state, nowMs);
     const camp = view && !view.won && raidCamp(state, view.attackerId, { x: view.focusX, y: view.focusY });
     banner.sync(view && camp ? { ...view, detail: `${view.detail} · show their camp`, focusX: camp.x, focusY: camp.y } : view);
     if (deps.photoMode || isTrue3DRendererActive()) return;

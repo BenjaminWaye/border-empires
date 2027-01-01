@@ -11,6 +11,8 @@ import { drawFightLook, fightLookAt, fightLookHtml, type WatchedFight } from "./
 import "./client-battle-banner.css";
 
 export const BATTLE_BANNER_MS = 9_000;
+/** A town or camp taken stays up longer, or until tapped: two players looked away for nine seconds and never saw their win (six-player playtest 2027-01-03, pt-warlord and pt-predator). */
+export const PLACE_TAKEN_BANNER_MS = 30_000;
 /** It waits this long for the player to come back to the map (a minute was too short: pt-oldphone, 2026-12-29); after that the battle stays in the Chronicle. */
 export const BATTLE_BANNER_STALE_MS = 10 * 60_000;
 const MAX_BATTLES = 20;
@@ -71,6 +73,7 @@ export const fightOddsSentence = (odds: number | undefined, won: boolean): strin
 
 let battles: Array<BannerBattle & { at: number }> = [];
 let shownFrom: number | undefined;
+const bannerMs = (): number => (battles.some((b) => b.end === "won" && b.place) ? PLACE_TAKEN_BANNER_MS : BATTLE_BANNER_MS);
 
 /** A flag's fight under way. A march takes minutes and its fight 15 seconds, so players missed their own battle (six-player playtest 2026-12-31: three of six). */
 export type BannerFight = WatchedFight & { place: string };
@@ -96,7 +99,7 @@ export const noteRankUp = (text: string): void => {
 /** Adds a battle's end, or fills in one already there: the fight's result and the battle's report come separately. */
 export const noteBattleEnd = (battle: BannerBattle, nowMs = Date.now()): void => {
   if (fight?.x === battle.x && fight.y === battle.y) fight = undefined;
-  const known = battles.find((b) => b.x === battle.x && b.y === battle.y && b.end === battle.end && nowMs - b.at < BATTLE_BANNER_MS);
+  const known = battles.find((b) => b.x === battle.x && b.y === battle.y && b.end === battle.end && nowMs - b.at < PLACE_TAKEN_BANNER_MS);
   if (known) {
     known.place = known.place || battle.place;
     known.loss = Math.max(known.loss, battle.loss);
@@ -165,15 +168,15 @@ export const battleBannerText = (list: readonly BannerBattle[], ranks: readonly 
 
 /** The battles to show now; starts the banner's clock on the first frame the player can see it. */
 const visibleBattles = (nowMs: number, canSee: boolean): readonly BannerBattle[] => {
-  if (shownFrom !== undefined && nowMs - shownFrom >= BATTLE_BANNER_MS) clearEnded();
+  if (shownFrom !== undefined && nowMs - shownFrom >= bannerMs()) clearEnded();
   if (shownFrom === undefined) battles = battles.filter((b) => nowMs - b.at < BATTLE_BANNER_STALE_MS);
   if (!canSee || battles.length === 0) return [];
   shownFrom ??= nowMs;
   return battles;
 };
 
-/** True while a battle the player won is on the banner. */
-export const victoryShowing = (nowMs: number): boolean => shownFrom !== undefined && nowMs - shownFrom < BATTLE_BANNER_MS && battles.some((b) => b.end !== "lost");
+/** True while a battle the player won is on the banner, and no attack on the player is newer (`lastAttackAt`). */
+export const victoryShowing = (nowMs: number, lastAttackAt = 0): boolean => shownFrom !== undefined && nowMs - shownFrom < bannerMs() && battles.some((b) => b.end !== "lost" && b.at >= lastAttackAt);
 
 /** The fight to announce now; a battle that ended goes first. */
 const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined => {

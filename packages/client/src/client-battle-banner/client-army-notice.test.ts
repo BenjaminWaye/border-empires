@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createInitialMusterCaptureLabelState, handleMusterCaptureMessage } from "../client-muster-capture/client-muster-capture.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { ARMY_WAITING_MS, noRegimentsLeftText, resetArmyNotices, watchWaitingArmies } from "./client-army-notice.js";
-import { BATTLE_BANNER_MS, dismissBattleBanner, noteBattleEnd, syncBattleBanner } from "./client-battle-banner.js";
+import { PLACE_TAKEN_BANNER_MS, dismissBattleBanner, noteBattleEnd, syncBattleBanner } from "./client-battle-banner.js";
 
 beforeEach(() => {
   document.body.innerHTML = '<div class="hud-v2-top"><div id="hud-v2-bar"></div></div>';
@@ -34,11 +34,11 @@ describe("an army that was destroyed", () => {
     noteBattleEnd({ x: 5, y: 6, end: "won", place: "Insurgent camp", loss: 1, coin: 0 }, now);
     syncBattleBanner(document, true, now);
     expect(shown()).toContain("Victory");
-    syncBattleBanner(document, true, now + BATTLE_BANNER_MS);
+    syncBattleBanner(document, true, now + PLACE_TAKEN_BANNER_MS);
     expect(shown()).toContain("Army destroyed");
     document.querySelector<HTMLElement>("#battle-banner button")!.click();
     await new Promise((done) => setTimeout(done, 1));
-    syncBattleBanner(document, true, now + BATTLE_BANNER_MS + 1);
+    syncBattleBanner(document, true, now + PLACE_TAKEN_BANNER_MS + 1);
     expect(shown()).toBeUndefined();
   });
 

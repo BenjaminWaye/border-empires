@@ -7,7 +7,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import { battleCourseFrom, fightLookAt } from "./client-battle-course.js";
 import { trackOwnFightStart } from "./client-own-fight.js";
 import type { Tile } from "../client-types.js";
-import { fightOddsSentence, BATTLE_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
+import { fightOddsSentence, BATTLE_BANNER_MS, PLACE_TAKEN_BANNER_MS, battleBannerText, dismissBattleBanner, noteBattleEnd, noteFightOdds, noteFightStart, syncBattleBanner, type BannerBattle } from "./client-battle-banner.js";
 
 const battle = (extra: Partial<BannerBattle> = {}): BannerBattle => ({ x: 5, y: 6, end: "won", place: "Insurgent camp", loss: 30, coin: 25, odds: 0.67, ...extra });
 
@@ -45,9 +45,22 @@ describe("the battle banner", () => {
     syncBattleBanner(document, true, 3_000);
     expect(shown()).toContain("Insurgent camp taken");
     expect(document.body.classList.contains("battle-banner-up")).toBe(true); // the guide's card waits: it covered the banner on a phone
-    syncBattleBanner(document, true, 3_000 + BATTLE_BANNER_MS);
+    syncBattleBanner(document, true, 3_000 + PLACE_TAKEN_BANNER_MS);
     expect(shown()).toBeUndefined();
     expect(document.body.classList.contains("battle-banner-up")).toBe(false);
+  });
+
+  // Six-player playtest 2027-01-03 (pt-predator): two camps fell while the Attack list was open, and no win was ever seen.
+  it("keeps a place taken up longer than plain ground", () => {
+    noteBattleEnd(battle(), 1_000);
+    syncBattleBanner(document, true, 1_000);
+    syncBattleBanner(document, true, 1_000 + BATTLE_BANNER_MS);
+    expect(shown()).toContain("Insurgent camp taken");
+    dismissBattleBanner();
+    noteBattleEnd(battle({ place: "" }), 60_000);
+    syncBattleBanner(document, true, 60_000);
+    syncBattleBanner(document, true, 60_000 + BATTLE_BANNER_MS);
+    expect(shown()).toBeUndefined();
   });
 
   // pt-oldphone, 2026-12-29: won a camp while on the map screen for over a minute and never saw it.
@@ -70,7 +83,7 @@ describe("the battle banner", () => {
       noteBattleEnd(battle(), 15_500);
       syncBattleBanner(document, true, 15_600);
       expect(shown()).toContain("Victory");
-      syncBattleBanner(document, true, 15_600 + BATTLE_BANNER_MS);
+      syncBattleBanner(document, true, 15_600 + PLACE_TAKEN_BANNER_MS);
       expect(shown()).toBeUndefined();
     });
 

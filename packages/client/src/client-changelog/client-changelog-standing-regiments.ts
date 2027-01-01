@@ -214,6 +214,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army on the march is no longer lost when the server restarts",
     "A march brings every regiment its card counted, at once: it stopped a tile short and trained them one by one",
     "An army waiting at its target says how many are still on the way and when it attacks. Tap it to attack sooner",
+    "The Victory card for a town or camp you took stays up for half a minute, or until you tap it",
+    "The march card says when the other regiments join the ones already on the flag",
     "On the staging server only, to try it out"
   ]
 };

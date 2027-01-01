@@ -72,7 +72,7 @@ import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
 import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js"; import { rememberRegimentBattleOdds } from "../client-regiments/client-regiments-battle-odds.js";
-import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
+import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { forgetPlotOrders } from "../client-town-plot-placement/client-town-plot-placement.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
   state: ClientState;
@@ -1886,7 +1886,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       console.error("[server-error]", serverErrorContext);
       let backendUnavailableRollbackKeys = new Set<string>();
       if (backendUnavailableError) {
-        backendUnavailableRollbackKeys = rollbackBackendUnavailableOptimisticState();
+        backendUnavailableRollbackKeys = rollbackBackendUnavailableOptimisticState(); forgetPlotOrders(backendUnavailableRollbackKeys);
         frontierQueueDebug("backend_unavailable_roll_back", {
           code: errorCode,
           message: errorMessage,

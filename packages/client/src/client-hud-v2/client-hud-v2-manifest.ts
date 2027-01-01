@@ -12,7 +12,8 @@ import { resourceIconHtml } from "../client-resource-icons/client-resource-icons
 import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
 import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
-import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter } from "@border-empires/shared";
+import { unseenResourceLines } from "../client-manifest-detail/client-manifest-unseen-resources.js";
+import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter, type SlotResource } from "@border-empires/shared";
 import { sweepPointerHtml } from "./client-hud-v2-sweep-pointer.js";
 import { abilityGainLine, revealWhere, SWEEP_WHERE, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
@@ -212,6 +213,8 @@ export type ManifestInput = {
   sweepTower?: { x: number; y: number } | undefined;
   /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); greys those chips and says why. */
   slotNeedsFor?: (tech: TechInfo) => readonly ManifestSlotNeed[];
+  /** Resources with no sign on the player's map (unseenResources): said before they pay for a Manifest that needs one. */
+  unseen?: ReadonlySet<SlotResource>;
 };
 
 /**
@@ -351,6 +354,8 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-gain">${esc(line)}</span>`).join("");
   const needs = slotNeeds.map((n) => `<span class="v2m-req v2m-req-missing v2m-slot-need">${esc(n.text)}</span>`).join("");
+  const unseen = (state === "owned" || !input.unseen ? [] : unseenResourceLines(tech, slotNeeds, input.unseen))
+    .map((line) => `<span class="v2m-req v2m-req-missing v2m-unseen">${esc(line)}</span>`).join("");
   const byId = new Map(input.techs.map((t) => [t.id, t]));
   const prereqs = tech.prereqIds ?? [];
   const missing = prereqs.some((id) => !input.owned.has(id));
@@ -378,7 +383,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const priced = state === "available" && !input.pendingId;
   // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
   return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span><button type="button" class="v2m-detail-close" data-v2-manifest-close aria-label="Close">×</button></div>
-    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
+    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${unseen}${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
 

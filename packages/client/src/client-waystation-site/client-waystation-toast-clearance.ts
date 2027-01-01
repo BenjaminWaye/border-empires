@@ -5,8 +5,8 @@
 
 export type ToastBox = { left: number; top: number; right: number; bottom: number };
 
-/** The HUD pieces over the map that a card must not slide under. */
-export const WAYSTATION_TOAST_OBSTACLES = [".v2c-track-line", ".v2c-track-next", ".hud-v2-tracker", ".hud-v2-slots"];
+/** The HUD pieces over the map that a card must not slide under. The guide's card covered the Activate button (six-player playtest 2027-01-03, pt-warlord, twice). */
+export const WAYSTATION_TOAST_OBSTACLES = [".v2c-track-line", ".v2c-track-next", ".hud-v2-tracker", ".hud-v2-slots", "#tutorial-guide-root .tg-card"];
 
 const GAP_PX = 6;
 

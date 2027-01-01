@@ -26,7 +26,8 @@ import {
 } from "./client-hud-v2-context.js";
 import { dealPactClick, dealPactHtml } from "./client-hud-v2-diplomacy-pact.js";
 import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance, unmetDealHtml } from "./client-hud-v2-diplomacy.js";
-import { coinShortText } from "./client-hud-v2-next-step.js";
+import { manifestScreenKey } from "./client-hud-v2-manifest-key.js";
+import { unseenResources } from "../client-manifest-detail/client-manifest-unseen-resources.js";
 import { sweepTower } from "./client-hud-v2-sweep-pointer.js";
 import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
@@ -154,17 +155,16 @@ export const openRequestedTechDetail = (deps: HudV2Deps): void => {
 let manifestKey = "";
 
 const renderManifest = (deps: HudV2Deps): void => {
-  const nextCost = deps.state.techCatalog.find((t) => !deps.state.techIds.includes(t.id))?.requirements.gold ?? 0;
   const pendingId = pendingTechCommissionId(deps.state, Date.now());
   const netPerMinute = empireCoinIncome(deps.state).netPerMinute;
   const manufactory = manufactoryPointer(), tower = sweepTower(deps.state);
-  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", tower ? `${tower.x},${tower.y}` : "", pendingId, deps.state.pendingTechUnlockInDoubt, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode, JSON.stringify(deps.state.resourceSlots.supply), JSON.stringify(deps.state.resourceSlots.demand), deps.state.domainIds.join(",")].join("|");
+  const unseen = unseenResources(deps.state), key = manifestScreenKey(deps.state, { selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, unseen, pendingId, netPerMinute, manufactory, tower, bodyMode });
   if (key === manifestKey) return;
   manifestKey = key;
   const owned = ownedWithPending(deps.state.techIds, deps.state.pendingTechUnlockInDoubt ? "" : pendingId);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
-  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, sweepTower: tower, slotNeedsFor: clientManifestSlotNeeds(deps.state) };
+  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, sweepTower: tower, slotNeedsFor: clientManifestSlotNeeds(deps.state), unseen };
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
   const opening = bodyMode !== "manifest";
   if (opening) {

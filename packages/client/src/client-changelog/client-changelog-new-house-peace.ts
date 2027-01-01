@@ -44,6 +44,9 @@ export const NEW_HOUSE_PEACE_ENTRY: ClientChangelogEntry = {
     "Expanding to a town says when you can't feed it: \"2 food short\"",
     "Expand To says when the way goes round mountains or sea",
     "On a phone, the Explore button no longer covers your charge cards",
-    "The red Under attack banner waits while your victory is shown"
+    "The red Under attack banner waits while your victory is shown",
+    "A Manifest's card says when there is no sign of the Crystal, Titanium or Umbrite it needs near your land, before you pay",
+    "A build the server refused no longer stays counted as queued in the town's build bar",
+    "A waystation's Activate button moves clear of the guide's card"
   ]
 };

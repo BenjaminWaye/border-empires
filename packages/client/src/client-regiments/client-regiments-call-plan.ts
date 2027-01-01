@@ -101,7 +101,9 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
     plan.inTraining > 0 ? `${plan.here + plan.bound + plan.call.length > 0 ? plan.inTraining : regimentsText(plan.inTraining)} in training` : "",
     plan.train.length > 0 ? `trains ${plan.here + plan.bound + plan.call.length + plan.inTraining > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
   ].filter(Boolean).join(", ");
-  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · at the flag in ${regimentTimeLeft(plan.readyInMs)}`;
+  // With some on the flag already, the army sets off and the rest catch up: "at the flag in 2m 12s" under "Reaches … in ~2 min"
+  // left it open whether it waits (six-player playtest 2027-01-03, pt-oldphone).
+  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · ${plan.here > 0 ? "the rest join in" : "at the flag in"} ${regimentTimeLeft(plan.readyInMs)}`;
 };
 
 /** Holds Go when the regiments can't be raised: "Needs 4 regiments. You can raise 2." */
