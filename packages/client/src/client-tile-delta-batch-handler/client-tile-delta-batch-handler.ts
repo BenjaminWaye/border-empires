@@ -213,7 +213,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).
     const tileLosses = detectOwnTileLosses(state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (tileLosses.length > 0) recordOwnTileLosses(battleWarnings, state, tileLosses, nowMs);
-    announceBeatenStrikes(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId, nowMs);
+    announceBeatenStrikes(battleWarnings, state, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId, nowMs);
     recordTilesTakenBack(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (waystationOpenings.length) recordWaystationOpenings(state, waystationOpenings, keyFor, nowMs);
     emitSalvageDeliveries({ state, tileUpdates, previousShippedByKey, keyFor, nowEpochMs: Date.now() });

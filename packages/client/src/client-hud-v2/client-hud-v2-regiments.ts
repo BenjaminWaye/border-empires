@@ -13,7 +13,7 @@ import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { marchTargetsCached, nearestFartherTarget, targetRewardText, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
-import { NORMAL_RATIO, requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
+import { requestTargetOdds, targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { noRegimentsLeftText } from "../client-battle-banner/client-army-notice.js";
 import { UNEXPLORED_ON_THE_WAY } from "../client-march-arrival/client-march-arrival.js";
 import { openMarchTo } from "../client-march-interaction/client-march-interaction.js";
@@ -179,7 +179,7 @@ const targetsHtml = (state: RegimentsScreenState, all: Overview, nowMs: number):
     const reward = targetRewardText(state, t);
     const far = `${t.tiles} tiles from ${idle ? "your flag" : esc(home?.label ?? "home")}`;
     const march = idle ? `<button type="button" class="v2r-btn v2r-btn-gold" data-v2-regiments-march="${idle.x},${idle.y}" data-target-key="${t.x},${t.y}">March</button>` : "";
-    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} at ${NORMAL_RATIO}:1 · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
+    return `<li class="v2r-item">${place(t.x, t.y, t.label, t.arrival.replace(`, ${UNEXPLORED_ON_THE_WAY}`, ""))}<div class="v2r-send"><span class="v2r-to">${odds ? `Win ${odds} · ` : ""}${reward ? `${reward} · ` : ""}${far}${t.arrival.includes(UNEXPLORED_ON_THE_WAY) ? ` · ${UNEXPLORED_ON_THE_WAY}` : ""}</span>${march}</div></li>`;
   }).join("");
   if (rows) return rows;
   // An army with nothing in reach was a dead end: where the nearest enemy is that you know of, or how to find one

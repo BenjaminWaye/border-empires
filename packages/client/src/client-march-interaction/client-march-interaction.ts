@@ -28,6 +28,10 @@ type MarchState = Partial<Pick<ClientState, "attackPreviewCacheByKey" | "domainI
   SupplyWarningState & MarchTargetsState;
 type Point = { x: number; y: number };
 
+/** The odds count every regiment and home, too much for each frame. */
+const LIST_REFRESH_MS = 250;
+let listHtml: { key: string; at: number; html: string } | undefined;
+
 export type MarchInteractionDeps = {
   state: MarchState;
   sendGameMessage: (payload: unknown) => boolean;
@@ -164,7 +168,11 @@ export const syncMarchInteraction = (nowMs: number): void => {
   const offered = offeredTargets(state, nowMs);
   const from = { x: t.originX, y: t.originY };
   requestTargetOdds(from, offered, deps.sendGameMessage, nowMs);
-  const html = marchTargetsHtml(offered, (target) => targetOddsText(state, from, target, nowMs));
+  const listKey = `${from.x},${from.y}>${offered.map((target) => `${target.x},${target.y}`).join("|")}`;
+  if (listHtml?.key !== listKey || Math.abs(nowMs - listHtml.at) >= LIST_REFRESH_MS) {
+    listHtml = { key: listKey, at: nowMs, html: marchTargetsHtml(offered, (target) => targetOddsText(state, from, target, nowMs)) };
+  }
+  const { html } = listHtml;
   if (list && list.dataset.html !== html) {
     list.dataset.html = html;
     list.innerHTML = html;

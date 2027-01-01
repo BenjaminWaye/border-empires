@@ -15,8 +15,8 @@ import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-
 import { REPLACES_LOSSES_LINE, wornLine, wornStrength } from "./client-regiments/client-regiments-march-strength.js";
 import { isRegimentCampTarget, regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "./client-regiments/client-regiments-attack-sheet.js";
 import { regimentBattleWinChanceAt } from "./client-regiments/client-regiments-battle-odds.js";
-import { marchAgainstLine, shortHandedGate, shortHandedOddsLine } from "./client-regiments/client-regiments-march-short.js";
-import { openingRegimentPreset, regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
+import { marchAgainstLine, openingMarchPreset, shortHandedGate, shortHandedOddsLine } from "./client-regiments/client-regiments-march-short.js";
+import { regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
 import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
@@ -240,7 +240,7 @@ export const showArrowGestureConfirmSheet = (
     subtitle: `From (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
     floor,
     cap: Math.max(floor, state.manpowerCap),
-    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote, preset: openingRegimentPreset(callAt) } : { mode: "slider" as const }),
+    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote, preset: openingMarchPreset(keyFor(target.x, target.y), callAt) } : { mode: "slider" as const }),
     describe: (commitManpower) => {
       if (routeSteps === undefined) return "Odds unknown without a route";
       // Runs on open and every refresh tick: keep the server odds fresh and

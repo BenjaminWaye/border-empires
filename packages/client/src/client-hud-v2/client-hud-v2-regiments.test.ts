@@ -80,7 +80,7 @@ describe("the Regiments screen", () => {
   // Six-player playtest 2027-01-01: pt-predator wanted the targets with their odds, pt-warlord a button for the next one.
   it("gives each target its odds, and sends an idle flag at one with March", () => {
     push([]);
-    const ownFlag = { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 100, mode: "HOLD", regiments: [{ id: "f", homeX: 10, homeY: 10, size: 100 }] } } as unknown as Tile;
+    const ownFlag = { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 400, mode: "HOLD", regiments: ["f", "g", "h", "i"].map((id) => ({ id, homeX: 10, homeY: 10, size: 100 })) } } as unknown as Tile;
     const enemy = { x: 30, y: 34, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", town: { name: "Ironelford", type: "MARKET", populationTier: "TOWN" } } as Tile;
     const way = [31, 32, 33].map((y) => ({ x: 30, y, terrain: "LAND" }) as Tile);
     const world = { ...state([town, ownFlag, ...way, enemy]), playerNames: new Map([["foe", "Lanternholt"]]) };
@@ -93,7 +93,11 @@ describe("the Regiments screen", () => {
     expect(regimentsScreenParts(world, NOW).targets).not.toContain("Win");
     rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 2, regiments: 4, winChance: 0.74 }] });
     const html = regimentsScreenParts(world, NOW).targets;
-    expect(html).toContain("Win 74% at 2:1 · 4 tiles from your flag");
+    expect(html).toContain("Win 74% with 4 · 4 tiles from your flag");
+    // Same playtest, pt-predator: "76%" beside a flag of two, for an army of four; the march card then opened at 13%.
+    rememberRegimentBattleOdds("30,34", { units: 2, odds: [{ ratio: 1, regiments: 2, winChance: 0.13 }, { ratio: 2, regiments: 4, winChance: 0.74 }], between: [{ regiments: 3, winChance: 0.47 }] });
+    const three = { ...ownFlag, muster: { ...ownFlag.muster, amount: 300, regiments: ownFlag.muster?.regiments?.slice(0, 3) } } as Tile;
+    expect(regimentsScreenParts({ ...world, ...state([town, three, ...way, enemy], 0) }, NOW).targets).toContain("Win 47% with 3 · 4 tiles");
     const marchState = { ...world, musterMarchTargeting: { active: false, originX: 0, originY: 0 } };
     const pickTarget = vi.fn();
     installMarchInteraction({ state: marchState, sendGameMessage, renderHud: vi.fn(), pickTarget } as unknown as MarchInteractionDeps);

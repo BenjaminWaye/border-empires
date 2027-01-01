@@ -3,11 +3,14 @@
 // town on "29%" before the Assault screen, at the walls, said the defender had a factory they lacked.
 import type { FrontierCombatSideBreakdown } from "@border-empires/shared";
 import type { GoGate } from "../client-march-sheet-truth/client-march-sheet-truth.js";
+import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { openingRegimentPreset } from "./client-regiments-attack-need.js";
 import { regimentBattleWinChanceWith } from "./client-regiments-battle-odds.js";
 import type { RegimentCallPlan } from "./client-regiments-call-plan.js";
 
 /** Regiments the march can really bring, when that is fewer than its effort takes and still beats the defenders' number. */
-const shortHanded = (targetKey: string, plan: RegimentCallPlan | undefined): { count: number; winChance: number } | undefined => {
+export const shortHanded = (targetKey: string, plan: RegimentCallPlan | undefined): { count: number; winChance: number } | undefined => {
   if (!plan || plan.missing <= 0) return undefined;
   const count = plan.need - plan.missing;
   const winChance = regimentBattleWinChanceWith(targetKey, count);
@@ -27,6 +30,13 @@ export const shortHandedGate = (targetKey: string, plan: RegimentCallPlan, gate:
   const short = shortHanded(targetKey, plan);
   return { ...gate, overrideLabel: short ? `Send ${short.count}` : otherwise };
 };
+
+/**
+ * The effort a march opens on: all that can be raised when it outnumbers the defenders, before Light's smaller force. The
+ * list said 76%, the card opened at 13%, and three regiments had 47% (six-player playtest 2027-01-01, pt-predator).
+ */
+export const openingMarchPreset = (targetKey: string, callAt: (ratio: number) => RegimentCallPlan | undefined): MusterCommitPreset =>
+  shortHanded(targetKey, callAt(regimentEffortRatioFor("normal"))) ? "normal" : openingRegimentPreset(callAt);
 
 const WORTH_NAMING = 1.25;
 const MISSING = "Attacker missing ";

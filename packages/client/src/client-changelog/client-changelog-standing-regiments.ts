@@ -210,6 +210,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An army that can't get all the regiments it asked for attacks a House's land with what it has when it outnumbers the defenders. The march card gives the odds of that number: \"Win chance 30% with the 3 you can raise · 43% with 6\"",
     "The march card names what counts most against you, such as a weapons factory they have and you don't",
     "The Chronicle says why an army was destroyed: an army falls with the tile it stands on",
+    "Target lists show the win chance of the army you can really send, and how many that is",
     "On the staging server only, to try it out"
   ]
 };

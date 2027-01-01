@@ -19,9 +19,9 @@ describe("a strike on the player that fails", () => {
     syncIncomingAttacks(store, state, NOW);
     return { state, store };
   };
-  const fall = (store: ReturnType<typeof createBattleWarningStore>, at: { x: number; y: number }, nowMs: number, ownershipState = "SETTLED") => {
+  const fall = (store: ReturnType<typeof createBattleWarningStore>, at: { x: number; y: number }, nowMs: number, ownershipState: "SETTLED" | "FRONTIER" = "SETTLED") => {
     const previous = () => ({ ownerId: "barbarian-1", ownershipState });
-    announceBeatenStrikes(store, "me", [at], previous, () => "me", nowMs);
+    announceBeatenStrikes(store, { me: "me", domainIds: [] }, [at], previous, () => "me", nowMs);
     recordTilesTakenBack(store, "me", [at], previous, () => "me");
   };
 
@@ -30,7 +30,7 @@ describe("a strike on the player that fails", () => {
     expect(battleWarningView(store, state, NOW)?.title).toBe("Under attack");
     state.incomingAttacksByTile.clear();
     fall(store, { x: 10, y: 6 }, NOW + 15_000);
-    expect(pendingActionMarkers().map((m) => [m.label, m.win])).toEqual([["Attack beaten · Camp taken", true]]);
+    expect(pendingActionMarkers().map((m) => [m.label, m.win])).toEqual([["Attack beaten · Camp taken · +10 coin", true]]);
     expect(battleWarningView(store, state, NOW + 15_000)).toMatchObject({ title: "Attack beaten", won: true, detail: "Insurgents · 1 taken" });
   });
 

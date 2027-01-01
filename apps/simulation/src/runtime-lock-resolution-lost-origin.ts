@@ -1,11 +1,12 @@
 import type { DomainTileState } from "@border-empires/game-domain";
-import { razedWreckFieldsOnCapture } from "@border-empires/shared";
+import { BARBARIAN_CAPTURE_PLUNDER_GOLD, razedWreckFieldsOnCapture } from "@border-empires/shared";
 import { capturedStructureFields } from "./capture-structures/capture-structures.js";
 import { FORT_PATROL_GRACE_MS } from "./territory-automation/territory-automation.js";
 import { flipFeatures } from "./territory-flip-log/territory-flip-features.js";
 import { recordDockChangeImpacts } from "./personal-impact-log/dock-change-impacts.js";
 import { applyMusterFlagCapture } from "./muster-capture/muster-capture.js";
 import { isPlanetaryDefenseOwner, planetaryDefenseCaptureFields } from "./planetary-defense-camps/camp-rules.js";
+import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { LockRecord, SimulationTileWireDelta } from "./runtime-types.js";
 import type { RuntimeLockResolutionContext } from "./runtime-lock-resolution.js";
 
@@ -19,6 +20,14 @@ import type { RuntimeLockResolutionContext } from "./runtime-lock-resolution.js"
 export function resolveLostOrigin(context: RuntimeLockResolutionContext, lock: LockRecord, previousOwnerId: string): void {
   const previousOrigin = context.tiles.get(lock.originKey);
   if (!previousOrigin) return;
+  // A camp that strikes, loses and falls is a camp taken: it pays what the attack card promised. Two of six players won
+  // their first camp this way, with no Coin (six-player playtest 2027-01-01).
+  const captor = context.players.get(previousOwnerId);
+  const camp = context.players.get(lock.playerId);
+  if (captor && camp && previousOrigin.ownerId === camp.id && isPlanetaryDefenseOwner(camp.id) && previousOrigin.ownershipState === "SETTLED" && !isPlanetaryDefenseOwner(captor.id)) {
+    const gold = BARBARIAN_CAPTURE_PLUNDER_GOLD + additiveEffectForPlayer(captor, "barbarianCaptureCoinBonus");
+    context.applySettledCapturePlunder({ attacker: captor, defender: camp, gold, defenderGoldLoss: BARBARIAN_CAPTURE_PLUNDER_GOLD });
+  }
   const campFields = isPlanetaryDefenseOwner(previousOwnerId)
     ? planetaryDefenseCaptureFields({
         targetKey: lock.originKey,
