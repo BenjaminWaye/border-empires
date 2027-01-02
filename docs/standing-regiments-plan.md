@@ -779,7 +779,7 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   Attack banner and an idle army's tracker row.
   **A stage of the way** (playtest round 18: three players beat the only camp
   in reach and sent the army home): the push adds `toward`, empty land up to 12
-  tiles along the route and never the last 2 before the rival. With no enemy in
+  tiles along the route and up to its border, never onto its land. With no enemy in
   reach, the Regiments page's one button and a row on the Attack banner march
   the army there. An ordinary march: it pays for its land, and its sight
   uncovers the way. It tells a little more than way and distance, since the
