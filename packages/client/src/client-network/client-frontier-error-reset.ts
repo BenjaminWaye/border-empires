@@ -88,6 +88,9 @@ export const markRefusedAttack = (state: Pick<ClientState, "tiles" | "me">, erro
 /** A refused attack or claim that raises "Action blocked": marks its target on the map too, unless the player's own fight holds that tile. */
 export const refusalNeedsAlert = (state: Parameters<typeof ownFightHoldsTile>[0] & Parameters<typeof markRefusedAttack>[0], errorCode: string, errorMessage: string, targetKey: string): boolean => {
   if (ownFightHoldsTile(state, errorCode, targetKey)) return false;
+  // The player's march won the tile while their own order for it still waited: "No enemy holds that land now" came up at
+  // the moment of victory (six-player playtest 2027-01-02, pt-predator).
+  if (errorCode === "ATTACK_TARGET_INVALID" && state.tiles.get(targetKey)?.ownerId === state.me) return false;
   markRefusedAttack(state, errorMessage, targetKey);
   return true;
 };
