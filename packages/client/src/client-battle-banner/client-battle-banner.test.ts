@@ -187,7 +187,7 @@ describe("the battle banner", () => {
       noteFightStart({ x: 5, y: 6, place: "Hobble", odds: 0.7, endsAt: 16_000 }, 1_000);
       state.captureAlert = { title: "Enemy muster flag near your border", detail: "", until: 5_000, tone: "warn" };
       syncRegimentBanner(state, document, true, 2_000);
-      expect(shown()).not.toContain("Battle joined");
+      expect(shown()).toBeUndefined();
       syncRegimentBanner(state, document, true, 5_001);
       expect(shown()).toContain("Battle joined");
     });
