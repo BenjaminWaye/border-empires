@@ -122,13 +122,21 @@ describe("the battle banner", () => {
     it("is announced with its odds and a tap that shows it, until it ends", () => {
       start(5, "Insurgent camp", 1_000);
       syncBattleBanner(document, true, 2_000);
-      expect(shown()).toBe("Battle joinedInsurgent campOdds 89% · tap to see where");
+      expect(shown()).toBe("Battle joinedInsurgent campOdds were 89% · tap to see where");
       expect(document.querySelector<HTMLElement>("#battle-banner button")?.dataset.hudV2FocusX).toBe("5");
       noteBattleEnd(battle(), 15_500);
       syncBattleBanner(document, true, 15_600);
       expect(shown()).toContain("Victory");
       syncBattleBanner(document, true, 15_600 + PLACE_TAKEN_BANNER_MS);
       expect(shown()).toBeUndefined();
+    });
+
+    // Round 19 (pt-oldphone): a bar at 84% beside "Odds 75%": the odds, or the fight?
+    it("says who is winning beside a bar that has no numbers", () => {
+      noteFightStart({ x: 5, y: 6, place: "Insurgent camp", odds: 0.75, won: true, endsAt: 16_000 }, 1_000);
+      syncBattleBanner(document, true, 14_400);
+      expect(shown()).toContain("Winning");
+      expect(shown()).toContain("Odds were 75%");
     });
 
     it("announces only the first plain tile of a sweep, and every named place", () => {

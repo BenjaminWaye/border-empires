@@ -191,7 +191,7 @@ const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined =
 export const fightBannerText = (now: BannerFight): { title: string; line: string; detail: string; tone: "won" } => ({
   title: "Battle joined",
   line: now.place || `(${now.x}, ${now.y})`,
-  detail: `${now.odds === undefined ? "" : `Odds ${Math.min(99, Math.max(1, Math.round(now.odds * 100)))}% · `}${now.odds === undefined ? "Tap" : "tap"} to see where`,
+  detail: `${now.odds === undefined ? "" : `Odds were ${Math.min(99, Math.max(1, Math.round(now.odds * 100)))}% · `}${now.odds === undefined ? "Tap" : "tap"} to see where`,
   tone: "won"
 });
 

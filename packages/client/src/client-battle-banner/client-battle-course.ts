@@ -58,10 +58,14 @@ export const fightLookAt = (fight: WatchedFight, nowMs: number): FightLook | und
   return { line: Math.min(LINE_WON, Math.max(LINE_LOST, start + (end - start) * gone ** 2 + swing)) };
 };
 
-/** The bars' markup; drawFightLook fills them, so a tick never rebuilds the button under a finger. */
+/**
+ * The bars' markup, with who has the upper hand beside a bar without numbers: at 84% next to "Odds 75%" it read as the
+ * odds (six-player playtest round 19, pt-oldphone);
+ * drawFightLook fills them, so a tick never rebuilds the button under a finger.
+ */
 export const fightLookHtml = (look: FightLook | undefined): string => {
   if (!look) return "";
-  if ("line" in look) return `<span class="battle-fight is-line" aria-hidden="true"><span class="battle-fight-mine"><i></i></span></span>`;
+  if ("line" in look) return `<span class="battle-fight is-line"><span class="battle-fight-count"><b data-battle-standing></b></span><span class="battle-fight-mine" aria-hidden="true"><i></i></span></span>`;
   return `<span class="battle-fight"><span class="battle-fight-count">Yours <b data-battle-mine></b></span><span class="battle-fight-mine" aria-hidden="true"><i></i></span><span class="battle-fight-theirs" aria-hidden="true"><i></i></span><span class="battle-fight-count"><b data-battle-theirs></b> theirs</span></span>`;
 };
 
@@ -91,6 +95,8 @@ export const drawFightLook = (host: Element, look: FightLook | undefined): void 
   if (!look) return;
   if ("line" in look) {
     width(host, ".battle-fight-mine", look.line);
+    const standing = host.querySelector("[data-battle-standing]");
+    if (standing) standing.textContent = fightStanding(look);
     return;
   }
   width(host, ".battle-fight-mine", look.mineShare);
