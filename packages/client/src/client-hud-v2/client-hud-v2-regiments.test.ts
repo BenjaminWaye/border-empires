@@ -130,19 +130,31 @@ describe("the Regiments screen", () => {
       const parts = nextWith([town, afc, ...way, { ...enemy, ownerId: undefined, ownershipState: undefined } as unknown as Tile]);
       expect(words(parts.next)).toMatch(/^Next Ironelford · unclaimed 4 tiles ~\S+( min)? March$/);
       expect(words(parts.also)).toContain("Mateo");
+      // Round 22 (pt-predator): the row of the rival they had come for led only to the map.
+      expect(parts.also).toContain('data-target-key="18,18"');
+    });
+
+    // The same player: four tiles from the rival, and the page sent the army at an unclaimed town sixteen tiles away.
+    it("goes on to the rival an army out on a flag has come near, before a farther town nobody holds", () => {
+      told({ playerId: "near", direction: "northwest", tiles: 3, from: { x: 30, y: 30 }, toward: { x: 28, y: 28 } });
+      const army = { ...afc, afc: undefined, muster: { ownerId: "me", amount: 200, mode: "HOLD", regiments: ["f", "g"].map((id) => ({ id, homeX: 10, homeY: 10, size: 100 })) } } as unknown as Tile;
+      const parts = nextWith([town, army, ...way, { ...enemy, ownerId: undefined, ownershipState: undefined } as unknown as Tile]);
+      expect(words(parts.next)).toMatch(/^Next Mateo 3 tiles /);
+      expect(parts.next).toContain('data-target-key="28,28"');
+      expect(words(parts.also)).toContain("Ironelford · unclaimed");
     });
 
     // Six-player playtest round 18 (pt-predator): "Go to border" led to a tile, and there was nothing to do there.
     it("sends the army a stage of the way to a rival nobody has seen", () => {
       told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
       const { next } = nextWith([town, afc]);
-      expect(words(next)).toBe("Next Mateo 43 tiles Northwest of your border · stops short of their land · ~75s March the first 12 tiles");
+      expect(words(next)).toBe("Next Mateo 43 tiles Northwest of your border · stops at their border · ~75s March the first 12 tiles");
       expect((elementOf(next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "30,30", targetKey: "18,18" });
       // Round 19 (pt-techtree): what the way takes stands on the offer, not only on the card behind it.
       const land: Tile[] = [];
       for (let x = 18; x <= 30; x++) for (let y = 18; y <= 30; y++) if (x !== 30 || y !== 30) land.push({ x, y, terrain: "LAND" } as Tile);
       const prices = { expandPriceAnchors: [], expandDistanceCostMult: 1, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: 240, nextManpowerBatchAmountAt: NOW + 4 * 3_600_000 };
-      expect(words(nextWith([...land, town, afc], { ...prices, manpower: 0 }, NOW + 10_000).next)).toMatch(/stops short of their land · ~\S+ (min|h)[^,]*, waiting for manpower March the first 12 tiles$/);
+      expect(words(nextWith([...land, town, afc], { ...prices, manpower: 0 }, NOW + 10_000).next)).toMatch(/stops at their border · ~\S+ (min|h)[^,]*, waiting for manpower March the first 12 tiles$/);
       expect(words(nextWith([...land, town, afc], { ...prices, manpower: 500 }, NOW + 20_000).next)).not.toContain("waiting for manpower");
       // Too far from the regiments' home: from the border tile it was measured from.
       told({ playerId: "near", direction: "east", tiles: 43, from: { x: 55, y: 30 }, toward: { x: 65, y: 30 } });
@@ -211,19 +223,22 @@ describe("the Regiments screen", () => {
       const far = (tiles: number) => ({ playerId: "foe", direction: "southwest" as const, tiles, from: { x: 28, y: 28 }, toward: { x: 24, y: 34 } });
       told(far(79));
       const open = nextWith([town, afc]);
+      // Round 22 (pt-oldphone): "129 tiles, too far to march" as the next step.
+      told({ playerId: "foe", direction: "southwest", tiles: 129, from: { x: 28, y: 28 } }, [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
+      expect(words(nextWith([town, afc]).next)).toBe("Next Hobble is guarded No enemy in reach");
       expect(words(open.next)).toContain("Next Hobble No guard yet");
       expect(words(open.also)).toContain("Lanternholt southwest 79 tiles");
       told(far(36));
       expect(words(nextWith([town, afc]).next)).toContain("Next Lanternholt 36 tiles");
       told(far(79), [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
-      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* explores the way, stops short of their land .* March the first 24 tiles$/);
+      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* explores the way, stops at their border .* March the first 24 tiles$/);
     });
 
     // Six-player playtest round 19 (pt-warlord): docks on three islands, and the rival across the water was a dead row.
     it("sends the army by dock, or shows the far shore when that is out of a march's range", () => {
       const byDock = (toward: { x: number; y: number }) => ({ playerId: "foe", direction: "north" as const, tiles: 16, from: { x: 28, y: 28 }, toward, crossing: { x: toward.x, y: toward.y + 4 } });
       told(byDock({ x: 30, y: 14 }));
-      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt 16 tiles North · by dock · stops short of their land · ~2 min March 16 tiles that way");
+      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt 16 tiles North · by dock · stops at their border · ~2 min March 16 tiles that way");
       told(byDock({ x: 30, y: 90 }));
       const far = nextWith([afc]).next;
       expect(words(far)).toBe("Next Lanternholt 16 tiles North · by dock · take the far shore first Show the far shore ›");

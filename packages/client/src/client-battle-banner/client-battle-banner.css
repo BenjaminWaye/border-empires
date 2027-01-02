@@ -7,7 +7,9 @@
 .battle-banner-detail { text-wrap: balance; font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-soft, #cbbd9d); }
 .battle-banner-lost { border-color: var(--v2-red, #b4513f); }
 .battle-banner-lost .battle-banner-title { color: var(--v2-red-hi, #e98a76); }
-body.hud-v2-compact #battle-banner { top: calc(var(--v2c-top) + 104px); }
+/* High on a phone, under the tracker's line: lower, it lay over the fight it told of (round 22, pt-oldphone). Under the raid bar when that is up. */
+body.hud-v2-compact #battle-banner { top: calc(var(--v2c-top) + 42px); }
+body.hud-v2-compact:has(#battle-warning-banner[style*="block"]) #battle-banner { top: calc(var(--v2c-top) + 104px); }
 @keyframes battle-banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .battle-banner { animation: none; } }
 body.battle-banner-up .onb-root, body.battle-banner-up #scout-report-card, body.battle-banner-up #hud-v2-integrity-tip { visibility: hidden; }

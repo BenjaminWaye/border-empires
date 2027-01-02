@@ -309,6 +309,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A long march wears your regiments down but no longer uses whole ones up",
     "Send 3 on the march window sends them at once",
     "A waiting army says when it needs more, or full-strength, regiments",
+    "A march towards a rival goes right up to their border, where you can see and attack them",
+    "The Regiments page offers the rest of the way to a rival an army has come near",
+    "On phones, the battle cards sit higher, off the fight",
+    "The Regiments page no longer suggests a House too far to march on",
     "On the staging server only, to try it out"
   ]
 };

@@ -13,8 +13,8 @@
 // again sooner when its land grew or shrank, since the border it is measured from moved ("29 tiles" and "Go to border"
 // stayed at the start of a strip the player had just claimed; six-player playtest round 18, pt-predator).
 //
-// `toward` is a stage of the way there: empty land up to RIVAL_STAGE_TILES along the route (twice that while the pool pays for it), never the last
-// RIVAL_STAGE_SHORT tiles before the rival. An army can march into unexplored land, and nothing offered it: three players
+// `toward` is a stage of the way there: empty land up to RIVAL_STAGE_TILES along the route (twice that while the pool pays for it), up to
+// the rival's border but never on its land. An army can march into unexplored land, and nothing offered it: three players
 // beat the one camp in reach and then had nobody to fight (round 18, pt-warlord, pt-predator).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { compassDirection, EXPAND_MANPOWER_COST, WORLD_HEIGHT, WORLD_WIDTH, wrappedChebyshevDistance, type NearestRival } from "@border-empires/shared";
@@ -30,9 +30,6 @@ export const RIVAL_STAGE_TILES = 12;
  * still saw no enemy, "when I felt led on" (round 20, pt-warlord). Below march range, for the way from home to the border.
  */
 export const RIVAL_STAGE_TILES_MAX = 24;
-const RIVAL_STAGE_SHORT = 2;
-/** A shorter stage than this isn't worth an order. */
-const RIVAL_STAGE_MIN = 3;
 /** Tiles looked at over land at most (about 60 steps each way from one tile). */
 const RIVAL_SEARCH_MAX_TILES = 15_000;
 
@@ -72,10 +69,12 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
   };
   type Step = { x: number; y: number; start: { x: number; y: number }; steps: number; via?: Step; crossing?: { x: number; y: number } };
   /** The stage of the route that ends at `last`, the tile beside the rival. */
+  // To the last empty tile: land shows one tile away, so an army that stopped two short of it arrived blind, four tiles
+  // from a rival it was then offered no way to (round 22, pt-predator).
   const stageOf = (last: Step): { x: number; y: number } | undefined => {
     const paidFor = Math.floor(player.manpower / EXPAND_MANPOWER_COST);
-    const furthest = Math.min(Math.max(RIVAL_STAGE_TILES, Math.min(RIVAL_STAGE_TILES_MAX, paidFor)), last.steps - RIVAL_STAGE_SHORT);
-    for (let at: Step | undefined = last; at && at.steps >= RIVAL_STAGE_MIN; at = at.via) {
+    const furthest = Math.min(Math.max(RIVAL_STAGE_TILES, Math.min(RIVAL_STAGE_TILES_MAX, paidFor)), last.steps);
+    for (let at: Step | undefined = last; at && at.steps > 0; at = at.via) {
       if (at.steps <= furthest && !tiles.get(`${at.x},${at.y}`)?.ownerId) return { x: at.x, y: at.y };
     }
     return undefined;

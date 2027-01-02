@@ -17,7 +17,7 @@ const world = (owners: Record<number, string>, options: { length?: number; sea?:
 describe("the nearest rival", () => {
   it("is the first House over land, past Insurgents, with its way and distance from the border", () => {
     const { deps, me } = world({ 10: "me", 12: "me", 15: "barbarian-1", 23: "near", 40: "far" });
-    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11, from: { x: 12, y: 50 }, toward: { x: 20, y: 50 } });
+    expect(findNearestRival(deps, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 11, from: { x: 12, y: 50 }, toward: { x: 22, y: 50 } });
   });
 
   // Six-player playtest 2027-01-06 (pt-warlord): "the war had no prize": beacons and sand, and never a town to march on.
@@ -56,7 +56,7 @@ describe("the nearest rival", () => {
     const { deps, me } = world({ 10: "me", 12: "me", 45: "near" }, { sea: 20, length: 40 });
     deps.tiles().get("35,50")!.terrain = "SEA";
     const links: Record<string, string[]> = { "12,50": ["24,50"], "26,50": ["40,50"] };
-    expect(findNearestRival({ ...deps, dockLandings: (key) => links[key] }, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 9, from: { x: 12, y: 50 }, toward: { x: 42, y: 50 }, crossing: { x: 24, y: 50 } });
+    expect(findNearestRival({ ...deps, dockLandings: (key) => links[key] }, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 9, from: { x: 12, y: 50 }, toward: { x: 44, y: 50 }, crossing: { x: 24, y: 50 } });
   });
 
   it("is undefined when the House is alone", () => {
@@ -102,9 +102,11 @@ describe("the nearest rival", () => {
       return findNearestRival(deps, me)?.toward;
     };
     expect(toward({ 10: "me", 45: "near" })).toEqual({ x: 10 + RIVAL_STAGE_TILES, y: 50 });
-    expect(toward({ 10: "me", 18: "near" })).toEqual({ x: 15, y: 50 });
-    expect(toward({ 10: "me", 18: "near", 15: "barbarian-1" })).toEqual({ x: 14, y: 50 });
-    expect(toward({ 10: "me", 14: "near" })).toBeUndefined();
+    expect(toward({ 10: "me", 18: "near" })).toEqual({ x: 17, y: 50 });
+    expect(toward({ 10: "me", 18: "near", 17: "barbarian-1" })).toEqual({ x: 16, y: 50 });
+    // Round 22 (pt-predator): four tiles short of a rival, and no way offered to go on.
+    expect(toward({ 10: "me", 14: "near" })).toEqual({ x: 13, y: 50 });
+    expect(toward({ 10: "me", 11: "near" })).toBeUndefined();
     expect(toward({ 10: "me", 30: "near" }, 20)).toBeUndefined();
   });
 
@@ -114,7 +116,7 @@ describe("the nearest rival", () => {
     expect(stage(1_000)).toBe(10 + RIVAL_STAGE_TILES_MAX);
     expect(stage(180)).toBe(10 + 18);
     expect(stage(50)).toBe(10 + RIVAL_STAGE_TILES);
-    // Never the last two before the rival.
-    expect(stage(1_000, 30)).toBe(27);
+    // To the last empty tile before the rival.
+    expect(stage(1_000, 30)).toBe(29);
   });
 });

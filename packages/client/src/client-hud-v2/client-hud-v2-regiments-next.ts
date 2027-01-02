@@ -59,9 +59,15 @@ const stageFrom = (state: RegimentsScreenState, from: Point | undefined, border:
 };
 
 /** The rival as a line at the foot of the page, leading to the border it is measured from. */
-const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>): string => {
+const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>, march = ""): string => {
   const words = `<span class="v2r-name">${esc(rival.name)} <small>${rival.direction}${rival.overWater ? " · across water, take a dock to cross" : rival.crossing ? " · by dock" : ""}</small></span>${rival.overWater ? "" : `<span class="v2r-amt">${tilesText(rival.tiles)}</span>`}`;
-  return `<li class="v2r-item">${rival.from ? `<button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}">${words}</button>` : `<div class="v2r-place">${words}</div>`}</li>`;
+  return `<li class="v2r-item">${rival.from ? `<button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}">${words}</button>` : `<div class="v2r-place">${words}</div>`}${march}</li>`;
+};
+
+/** March on the row too: with a nearer target above, the rival an army had come for had only a way to the map (round 22, pt-predator). */
+const rivalMarch = (state: RegimentsScreenState, all: Overview, from: Point | undefined, rival: NonNullable<ReturnType<typeof nearestRival>>): string => {
+  const way = stageFrom(state, from, rival.from);
+  return way && hasFlagFor(state, all, way.start) ? `<div class="v2r-send"><span class="v2r-to">Stops at their border</span>${marchButton(state, all, way.start, way.stage)}</div>` : "";
 };
 
 /**
@@ -79,7 +85,7 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
     const arrival = marchArrivalText(state, start, stage, nowMs).replace(`, ${UNEXPLORED_ON_THE_WAY}`, "");
-    return box(rival.name, tilesText(rival.tiles), `${lies} · ${rival.tiles > RIVAL_NEAR_TILES ? "explores the way, stops" : "stops"} short of their land${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">${stage.whole - stage.tiles > 3 ? `March the first ${tilesText(stage.tiles)}` : `March ${tilesText(stage.tiles)} that way`}</button>`);
+    return box(rival.name, tilesText(rival.tiles), `${lies} · ${rival.tiles > RIVAL_NEAR_TILES ? "explores the way, stops" : "stops"} at their border${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">${stage.whole - stage.tiles > 3 ? `March the first ${tilesText(stage.tiles)}` : `March ${tilesText(stage.tiles)} that way`}</button>`);
   }
   // The far shore is out of a march's range from here: taking it brings the army within reach.
   if (rival.crossing) return box(rival.name, tilesText(rival.tiles), `${lies} · take the far shore first`, showButton(rival.crossing, "Show the far shore ›"));
@@ -140,10 +146,12 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   const ofRival = (t: Point): boolean => rival !== undefined && state.tiles.get(`${t.x},${t.y}`)?.ownerId === rival.playerId;
   // "March on them" on a House's page opened this one, which offered an unclaimed town instead (round 21, pt-techtree).
   const asked = rival !== undefined && rival.playerId === marchRival();
-  const first = busy ? undefined : asked ? targets.find(ofRival) : targets[0];
+  // An army out on a flag near a rival came for them: it was offered an unclaimed town four times as far (round 22, pt-predator).
+  const nearer = idle !== undefined && rival !== undefined && !targets.some((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId) && rival.tiles < (targets[0]?.tiles ?? 0) && stageFrom(state, idle, rival.from) !== undefined;
+  const first = busy || nearer ? undefined : asked ? targets.find(ofRival) : targets[0];
   const rows = (from ? targets.filter((target) => target !== first) : [])
     .map((t) => `<li class="v2r-item"><button type="button" class="v2r-place" data-v2-regiments-show="${t.x},${t.y}"><span class="v2r-name">${esc(t.label)}</span><span class="v2r-amt">${tilesText(t.tiles)}</span></button><div class="v2r-send"><span class="v2r-to">${esc(factsOf(state, from!, t, nowMs))}</span>${marchButton(state, all, from!, t)}</div></li>`);
-  if (targets.length > 0 && rival?.from && !asked && !targets.some(ofRival)) rows.push(rivalRow(rival));
+  if (targets.length > 0 && rival?.from && !asked && !nearer && !targets.some(ofRival)) rows.push(rivalRow(rival, rivalMarch(state, all, from, rival)));
   const also = rows.join("");
   // The rest of the army stands at the end of that way already: the page offered them a 30-tile march to the land they
   // stood on (round 21, pt-predator).
@@ -151,9 +159,10 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   if (busy || reached) return { next: "", also };
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
   const rivalStep = rivalBox(state, all, from, nowMs);
-  // A rival farther than two marches is no evening's war: an open town comes first, then the long way there.
+  // A rival farther than two marches is no evening's war: an open town comes first, then the long way there. One no march
+  // reaches is no next step: "129 tiles, too far to march" (round 22, pt-oldphone).
   const overLand = rival !== undefined && !rival.overWater;
-  if (overLand && (asked || rival.tiles <= RIVAL_NEAR_TILES || !openTown(all))) return { next: rivalStep, also };
+  if (overLand && (asked || nearer || rival.tiles <= RIVAL_NEAR_TILES || (!openTown(all) && stageFrom(state, from, rival.from) !== undefined))) return { next: rivalStep, also };
   const guard = guardBox(state, all);
   if (guard) return { next: guard, also: also || (rival ? rivalRow(rival) : "") };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;
