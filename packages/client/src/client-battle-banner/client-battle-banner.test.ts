@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { syncRegimentBanner } from "../client-regiments/client-regiments-promotions.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
@@ -178,6 +179,17 @@ describe("the battle banner", () => {
       syncBattleBanner(document, true, 15_000);
       expect(widths()).toEqual(["85%", "0%"]);
       expect(document.querySelector("#battle-banner button")).toBe(button);
+    });
+
+    // Six-player playtest round 18 (pt-oldphone): "Battle joined" covered "Enemy muster flag near your border".
+    it("waits while a warning card is up", () => {
+      const state = createInitialState();
+      noteFightStart({ x: 5, y: 6, place: "Hobble", odds: 0.7, endsAt: 16_000 }, 1_000);
+      state.captureAlert = { title: "Enemy muster flag near your border", detail: "", until: 5_000, tone: "warn" };
+      syncRegimentBanner(state, document, true, 2_000);
+      expect(shown()).not.toContain("Battle joined");
+      syncRegimentBanner(state, document, true, 5_001);
+      expect(shown()).toContain("Battle joined");
     });
 
     it("moves one line for a camp, which fights no rounds, from its odds to who wins", () => {

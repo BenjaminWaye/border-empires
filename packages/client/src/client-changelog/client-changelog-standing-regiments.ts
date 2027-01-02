@@ -266,6 +266,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "With no enemy in reach, the Regiments screen shows which of your towns has no guard yet, and when all are guarded",
     "A march over empty land takes your ready regiments along, as many as its effort says",
     "Placing a building warns when it leaves your march short of manpower",
+    "A battle's card waits while a warning is up, instead of covering it",
     "On the staging server only, to try it out"
   ]
 };

@@ -28,11 +28,14 @@ export const watchRegimentPromotions = (state: Parameters<typeof ownFlagRegiment
   ranks = seen;
 };
 
-/** Draws the battle banner, with any new rank on it. */
-export const syncRegimentBanner = (state: Pick<ClientState, "me" | "tiles">, doc: Document, canSee: boolean, nowMs: number): void => {
+/**
+ * Draws the battle banner, with any new rank on it. A warning card up in the same place goes first: "Battle joined" lay
+ * over "Enemy muster flag near your border", which was never read (six-player playtest round 18, pt-oldphone).
+ */
+export const syncRegimentBanner = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "captureAlert">>, doc: Document, canSee: boolean, nowMs: number): void => {
   if (clientRegiments() && nowMs >= nextLookAt) watchWaitingArmies(state);
   watchRegimentPromotions(state, nowMs);
-  syncBattleBanner(doc, canSee, nowMs);
+  syncBattleBanner(doc, canSee && !(state.captureAlert && state.captureAlert.until > nowMs), nowMs);
 };
 
 /** Test seam. */
