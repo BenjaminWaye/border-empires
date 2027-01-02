@@ -34,6 +34,11 @@
   }
 }
 
+/* On a phone it lay on the tracker's line and the Army button, just when an army is wanted, and on the guide card's top
+   (round 22, pt-grandparent): it goes under that line, and the guide starts under it. */
+body.hud-v2-compact #battle-warning-banner { top: calc(var(--v2c-top) + 40px); }
+body.hud-v2-compact:has(#battle-warning-banner[style*="block"]) #tutorial-guide-root:not(.tg-raised) { top: calc(var(--v2c-top) + 100px); margin-top: 0; }
+
 #battle-warning-banner:hover {
   border-color: rgba(255, 170, 160, 0.95);
 }

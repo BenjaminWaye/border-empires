@@ -62,6 +62,10 @@ describe("compact tracker", () => {
     const battle = trackerSummaryHtml(tracker({ nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }], capture: { x: 2, y: 2, resolvesAt: 42_000, battle: true } }));
     expect(battle).toContain("Battle 42s");
     expect(battle).toContain("Army 3 ›</button>");
+    // Round 22 (pt-grandparent): "1 needs you · D", cut off by the button.
+    const needed = trackerSummaryHtml(tracker({ afcReady: 1 }));
+    expect(needed).toContain("1 needs you</b></button>");
+    expect(needed).not.toContain("Dev ");
     // Round 21 (three players): the way to the page came and went with what the regiments did.
     const steady = 'class="v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments"';
     told(["STATIONED", "MARCHING"]);

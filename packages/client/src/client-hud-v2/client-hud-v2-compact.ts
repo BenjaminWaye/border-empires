@@ -94,7 +94,9 @@ export const trackerSummaryHtml = (input: TrackerInput): string => {
   // their page (round 21, pt-oldphone, pt-warlord, pt-grandparent). Lit while the whole army waits with a rival to march on.
   const armyButton = army > 0 ? `<button type="button" class="${idleArmyCount(input.flags) > 0 ? "v2c-track-next " : ""}v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments" aria-label="Regiments: ${army}">Army ${army} ›</button>` : "";
   // Beside both buttons a phone has room for the arrow alone: the line was cut to "I" (round 21, pt-oldphone).
-  const line = `<button type="button" class="v2c-track-line${input.slotsPulse ? " v2c-track-pulse" : ""}" data-v2c-tracker-toggle aria-expanded="false" aria-label="Tracker: ${parts.length} items, tap to unfold"><span class="v2c-track-caret" aria-hidden="true">▸</span>${nextButton && armyButton ? "" : parts.join(" · ")}</button>`;
+  // Beside Army alone it has room for "1 needs you", not for what follows it: "1 needs you · D" (round 22, pt-grandparent).
+  const shown = !armyButton ? parts : nextButton ? [] : needs > 0 ? parts.slice(0, 1) : parts;
+  const line = `<button type="button" class="v2c-track-line${input.slotsPulse ? " v2c-track-pulse" : ""}" data-v2c-tracker-toggle aria-expanded="false" aria-label="Tracker: ${parts.length} items, tap to unfold"><span class="v2c-track-caret" aria-hidden="true">▸</span>${shown.join(" · ")}</button>`;
   return line + nextButton + armyButton;
 };
 
