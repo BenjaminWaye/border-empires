@@ -11,7 +11,7 @@ const MISSING = /^(?:Attacker|Target) missing (.+)$/;
 const WORTH_SAYING = 1.1;
 const MAX_REASONS = 2;
 /** From even odds up, the player needs no explaining. */
-const LIKELY_LOSS = 0.5;
+export const LIKELY_LOSS = 0.5;
 
 const times = (mult: number): string => `×${Math.round(mult * 10) / 10}`;
 

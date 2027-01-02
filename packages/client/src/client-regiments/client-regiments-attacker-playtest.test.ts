@@ -167,13 +167,13 @@ describe("a flag's Attack… sheet", () => {
     expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(info()).toContain("Win chance 88%");
     expect(info()).not.toContain("commits");
-    expect(notes().split("\n")).toEqual(["4 of 6 regiments fight", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), "No flank · a second flag on another side: +25%", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
+    expect(notes().split("\n")).toEqual(["4 of 6 regiments fight", expect.stringMatching(/^Reaches \(2, 0\) in ~\d+s · unexplored land on the way$/), expect.stringMatching(/^Claims on the way \d+ MP$/)]);
     // Eight lines of small print (six-player playtest 2027-01-01, pt-oldphone): what any march does waits behind Details.
     const lines = document.querySelector<HTMLElement>("[data-effort-details-lines]")!;
     expect(lines.hidden).toBe(true);
     document.querySelector<HTMLButtonElement>("[data-effort-details]")!.click();
     expect(lines.hidden).toBe(false);
-    expect(details().split("\n")).toEqual(["Lost regiments are replaced · 100 MP each", "The army moves to each tile it wins and regroups 1 min"]);
+    expect(details().split("\n")).toEqual(["No flank · a second flag on another side: +25%", "Lost regiments are replaced · 100 MP each", "The army moves to each tile it wins and regroups 1 min"]);
     // The label on the arrow agrees with the sheet.
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });

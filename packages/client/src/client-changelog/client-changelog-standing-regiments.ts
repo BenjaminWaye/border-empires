@@ -268,6 +268,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Placing a building warns when it leaves your march short of manpower",
     "A battle's card waits while a warning is up, instead of covering it",
     "Attack on an open tile waits until you have a regiment to send, and says so",
+    "The March card keeps who goes, when they arrive and what it costs; the rest is under Details",
     "On the staging server only, to try it out"
   ]
 };

@@ -1,4 +1,5 @@
 import { marchManpowerWaitMs } from "./client-march-arrival/client-march-manpower-wait.js";
+import { LIKELY_LOSS } from "./client-battle-progress/client-odds-reason.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
 import { MUSTER_ATTACK_COST, REGIMENT_SIZE, musterFillRatePerMin } from "@border-empires/shared";
@@ -172,12 +173,14 @@ export const showArrowGestureConfirmSheet = (
     const plan = marchTarget && isRegimentCampTarget(marchTarget) ? callFor(commitManpower) : undefined;
     return plan && wornFor(plan);
   };
-  // What decides the order: who goes, when, for how much. What follows from any march is behind Details.
+  // What decides the order: who goes, when, for how much, and what is against a likely loss. The rest is behind Details:
+  // nine lines of it stood over the first battle, and only the win chance was read (six-player playtest round 19, pt-grandparent).
   const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y))) : "";
-  const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), marchTarget && regimentSizedAttackTarget(state.me, marchTarget) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }));
-  const regimentDetails = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
+  const garrisoned = marchTarget !== undefined && regimentSizedAttackTarget(state.me, marchTarget);
+  const regimentNote = (plan: RegimentCallPlan | undefined): string =>
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), garrisoned && (serverWinChance() ?? 0) < LIKELY_LOSS ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
+  const regimentDetails = (plan: RegimentCallPlan | undefined, ratio: number): string =>
+    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && (serverWinChance() ?? 0) >= LIKELY_LOSS ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }), supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -259,7 +262,7 @@ export const showArrowGestureConfirmSheet = (
         ? ""
         // In regiments: how many go or are called, and what the claims on the way cost (owner 2026-12-27).
         : inRegiments
-        ? regimentNote(callFor(commitManpower), regimentAttackRatio(commitManpower, floor))
+        ? regimentNote(callFor(commitManpower))
         : sheetNoteLines(
             attackSheetNotes({
               lead: [marchBudgetLine(budgetFor(commitManpower), targetIsFight), ...(poolFits(commitManpower) ? [poolLine(commitManpower)] : []), reachLine],
@@ -267,7 +270,7 @@ export const showArrowGestureConfirmSheet = (
             }),
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor), travel)
           ),
-    ...(inRegiments ? { details: (commitManpower: number) => (routeSteps === undefined ? "" : regimentDetails(callFor(commitManpower))) } : {}),
+    ...(inRegiments ? { details: (commitManpower: number) => (routeSteps === undefined ? "" : regimentDetails(callFor(commitManpower), regimentAttackRatio(commitManpower, floor))) } : {}),
     goGate: (commitManpower) => marchGoGate(routeSteps) ?? regimentGate(commitManpower),
     onChange: (commitManpower) => {
       if (routeSteps !== undefined) paint(commitManpower);
