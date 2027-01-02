@@ -280,6 +280,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page says how long the way to an unseen rival takes, and when it waits for manpower",
     "The target list offers a rival's land next to your army before a far-off camp",
     "The march card's time covers every regiment on its way",
+    "A march takes regiments already in training before it pays for new ones",
+    "A House you made a truce with is no longer named as your next rival",
+    "The march towards an unseen rival says it stops short of their land",
     "On the staging server only, to try it out"
   ]
 };

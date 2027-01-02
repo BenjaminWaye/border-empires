@@ -104,6 +104,19 @@ describe("a flag left alone", () => {
     expect(w.attacks()).toBeGreaterThan(0);
   });
 
+  // Round 20 (pt-oldphone): "calls 1 regiment, 2 in training" meant the two just paid for; two more trained for 200.
+  it("a march takes the ones already in training before it trains any", () => {
+    const trainee = (id: string, more: Partial<RegimentState> = {}): RegimentState => ({ ...waiting(id), status: "TRAINING", readyAt: Date.now() + 600_000, ...more });
+    const open = (x: number) => (x < FLAG.x + 8 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined);
+    for (const rival of [undefined, open]) {
+      const end = rival ? 8 : 1;
+      const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + end, targetY: FLAG.y, regiments: [] }, regiments: [waiting("a"), trainee("b")], ...(rival ? { rival } : {}) });
+      w.pass(3);
+      expect(w.house().regiments?.map((r) => r.id)).toEqual(["a", "b"]);
+      expect(w.house().regiments?.[1]).toMatchObject({ status: "TRAINING", forFlagX: FLAG.x });
+    }
+  });
+
   // Six-player playtest 2026-12-30 (Jay): the sheet said "calls 1 regiment"; the flag kept one while two waited at home.
   it("a march calls the ready regiments its target takes while it is still on the way, and trains the rest then only with manpower over for the land", () => {
     const open = (x: number) => (x < FLAG.x + 8 ? { ownerId: undefined as never, ownershipState: undefined as never } : undefined);

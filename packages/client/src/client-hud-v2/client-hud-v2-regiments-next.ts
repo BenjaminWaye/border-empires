@@ -66,7 +66,8 @@ const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>): string =
 
 /**
  * The button alone said "March 15 tiles that way"; only the card after it told of five hours and 200 manpower, and the
- * one regiment stayed home (round 19, pt-techtree).
+ * one regiment stayed home (round 19, pt-techtree). The stage ends on nobody's land: "does marching start a war?" kept
+ * another from it (round 20, pt-grandparent).
  */
 const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | undefined, nowMs: number): string => {
   const rival = nearestRival(state);
@@ -78,7 +79,7 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
     const arrival = marchArrivalText(state, start, stage, nowMs).replace(`, ${UNEXPLORED_ON_THE_WAY}`, "");
-    return box(rival.name, tilesText(rival.tiles), `${lies} · not in sight yet${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
+    return box(rival.name, tilesText(rival.tiles), `${lies} · stops short of their land${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
   }
   // The far shore is out of a march's range from here: taking it brings the army within reach.
   if (rival.crossing) return box(rival.name, tilesText(rival.tiles), `${lies} · take the far shore first`, showButton(rival.crossing, "Show the far shore ›"));

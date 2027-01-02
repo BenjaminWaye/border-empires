@@ -35,7 +35,7 @@ const marchAsks = (muster: MusterState): boolean => muster.mode === "MARCH" && m
 const marchLandCost = (muster: MusterState, x: number, y: number): number =>
   wrappedChebyshevDistance(x, y, muster.targetX ?? x, muster.targetY ?? y) * EXPAND_MANPOWER_COST;
 
-const outcomes = { trained: 0, called: 0, called_early: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
+const outcomes = { trained: 0, called: 0, called_early: 0, called_training: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
 
 export type FlagSupplyDeps = {
   readonly tiles: () => ReadonlyMap<string, DomainTileState>;
@@ -92,6 +92,20 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
     return called > 0;
   };
 
+  /**
+   * Bespeaks a regiment in training for no flag yet, the first one done, as the card counts it: "calls 1, 2 in training"
+   * and two more trained for 200 manpower (round 20, pt-oldphone).
+   */
+  const callTraining = (player: DomainPlayer, x: number, y: number): boolean => {
+    const trainee = (player.regiments ?? [])
+      .filter((r) => r.status === "TRAINING" && r.forFlagX === undefined && regimentHomeAt(deps.tiles().get(simulationTileKey(r.homeX, r.homeY)), player.id)?.kind !== "fort")
+      .sort((a, b) => (a.readyAt ?? 0) + regimentMarchMs(a.homeX, a.homeY, x, y) - (b.readyAt ?? 0) - regimentMarchMs(b.homeX, b.homeY, x, y))[0];
+    if (!trainee) return false;
+    Object.assign(trainee, { forFlagX: x, forFlagY: y });
+    outcomes.called_training += 1;
+    return true;
+  };
+
   /** Gets one more regiment on its way to the flag; true when it did. */
   const sendOneMore = (player: DomainPlayer, x: number, y: number, nowMs: number, forMarch: boolean): boolean => {
     const waitingNow = forMarch ? spareRegiment(player, x, y, true) : undefined;
@@ -100,6 +114,7 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       outcomes.called += 1;
       return true;
     }
+    if (forMarch && callTraining(player, x, y)) return true;
     if (player.manpower < REGIMENT_SIZE) {
       outcomes.no_manpower += 1;
       return false;
@@ -179,6 +194,10 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const early = walking ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
       const alongToo = walking ? deps.marchTargetRegiments(player.id, tile, true) - held - bound : 0;
       if (alongToo > 0 && !deps.unpaid(player) && callReady(player, x, y, alongToo)) {
+        done.regiments = true;
+        continue;
+      }
+      if (early > 0 && !deps.unpaid(player) && callTraining(player, x, y)) {
         done.regiments = true;
         continue;
       }

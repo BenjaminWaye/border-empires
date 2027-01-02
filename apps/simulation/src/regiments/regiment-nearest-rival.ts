@@ -49,6 +49,7 @@ export type NearestRivals = {
 
 const totals = { land: 0, dock: 0, water: 0, none: 0 };
 let landChanged = 0;
+let madePeace = 0;
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
@@ -152,7 +153,10 @@ export const createNearestRivals = (deps: NearestRivalDeps): NearestRivals => {
   };
   const look = (player: DomainPlayer, nowMs: number): boolean => {
     const before = known.get(player.id);
-    if (before && nowMs - before.at < RIVAL_CACHE_MS) {
+    // A truce or a pact just made: the page went on offering a march on that House (round 20, pt-oldphone).
+    const friendNow = before?.rival !== undefined && !isHostileTileOwner(deps.players(), player.id, before.rival.playerId);
+    if (friendNow) madePeace += 1;
+    if (before && !friendNow && nowMs - before.at < RIVAL_CACHE_MS) {
       if (nowMs - before.landCheckedAt < RIVAL_LAND_CHANGED_MS) return false;
       before.landCheckedAt = nowMs;
       if (landOf(player.id) === before.land) return false;
@@ -177,5 +181,7 @@ export const renderNearestRivalPrometheusLines = (): string[] => [
   "# TYPE sim_regiment_nearest_rival_lookups_total counter",
   ...Object.entries(totals).map(([found, count]) => `sim_regiment_nearest_rival_lookups_total{found="${found}"} ${count}`),
   "# TYPE sim_regiment_nearest_rival_land_changed_total counter",
-  `sim_regiment_nearest_rival_land_changed_total ${landChanged}`
+  `sim_regiment_nearest_rival_land_changed_total ${landChanged}`,
+  "# TYPE sim_regiment_nearest_rival_made_peace_total counter",
+  `sim_regiment_nearest_rival_made_peace_total ${madePeace}`
 ];

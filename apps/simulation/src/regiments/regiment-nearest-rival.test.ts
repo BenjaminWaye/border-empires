@@ -74,6 +74,17 @@ describe("the nearest rival", () => {
     expect(rivals.of(me, RIVAL_CACHE_MS)?.playerId).toBe("far");
   });
 
+  // Round 20 (pt-oldphone): a minute after a truce the page still offered a march on that House.
+  it("is looked up again at once after a truce with it", () => {
+    const { deps, me } = world({ 10: "me", 14: "near", 30: "far" });
+    const rivals = createNearestRivals(deps);
+    expect(rivals.of(me, 0)?.playerId).toBe("near");
+    Object.assign(me, { truces: new Set(["near"]) });
+    expect(rivals.changed(me, 1_000)).toBe(true);
+    expect(rivals.of(me, 1_000)?.playerId).toBe("far");
+    expect(rivals.changed(me, 2_000)).toBe(false);
+  });
+
   // Round 18 (pt-predator): a strip claimed towards the rival, and the page still measured from where it began.
   it("is looked up again soon once the House's own land changed size", () => {
     const { deps, me, tiles } = world({ 10: "me", 30: "near" });
