@@ -232,6 +232,21 @@ describe("a marching army stands on what it takes", () => {
     expect(only(few).muster.regimentWait).toMatchObject({ x: FLAG.x + 1 });
   });
 
+  // Six-player playtest round 22 (pt-warlord): seven of seven asked for an eighth two tiles from a base. The pool could pay
+  // for one and no home had room.
+  it("goes on within seconds once it knows that no more can be had", () => {
+    const guard = onFlag(1).map((r) => ({ ...r, id: "guard", homeX: 70, homeY: 60 }));
+    const rival = (x: number, y: number) => (x === FLAG.x + 1 && y === FLAG.y ? { muster: { ownerId: "p2", amount: 100, mode: "HOLD" as const, setAt: 1_000, updatedAt: 1_000, regiments: guard } } : undefined);
+    const w = leaveHouse({ flag: { ...march(3, onFlag(7)), commitManpower: 120 }, rival, manpower: 1_000 });
+    // The server's own tick: every second while its player looks on.
+    const seconds = Array.from({ length: 6 }, () => {
+      w.pass(1);
+      w.runtime.tickMuster(w.now());
+      return w.muster()?.inFlight === true;
+    });
+    expect(seconds).toEqual([false, false, false, true, true, true]);
+  });
+
   it("is followed by the regiments on their way, training or refilling for it", () => {
     const bound: RegimentState[] = [
       { id: "walking", homeX: HOME.x, homeY: HOME.y, size: 100, status: "MARCHING", targetX: FLAG.x, targetY: FLAG.y, departedAt: 1_000, arrivesAt: 500_000 },

@@ -12,7 +12,7 @@ import { fitForBattle, flagGroundFor, isHouseBattleGround, regimentDueRest, type
 import { regimentBoundForFlag } from "../regiments/regiment-flag-supply.js";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
-import { ADVANCE_EMPTY_COOLDOWN_MS } from "./muster-auto-fire-shared.js";
+import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS } from "./muster-auto-fire-shared.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 /** True for a human flag while regiments are on: its attacks are sized in regiments. */
@@ -27,6 +27,20 @@ export const regimentSizingActive = (input: Pick<MusterTickInput, "regimentsOnly
  * first and gets those regiments (muster-own-order-hold.ts).
  */
 export const regimentsBackFromFight = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, fightsNow: number, cooldownUntil: number): boolean =>
+  backFromFight(input, musterTile, playerId, fightsNow, cooldownUntil) || allItWillGet(input, musterTile, playerId, cooldownUntil);
+
+/**
+ * True when a waiting march has learnt that no more regiments can be had (supplyFull): it looks again at the pace of a
+ * far target, to go on with what it holds. Seven of seven stood two tiles from a base for half a minute, asking for an
+ * eighth (six-player playtest round 22, pt-warlord).
+ */
+const allItWillGet = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, cooldownUntil: number): boolean => {
+  const muster = musterTile.muster;
+  return regimentSizingActive(input, playerId) && muster?.mode === "MARCH" && muster.supplyFull === true && muster.insufficientManpower === true &&
+    cooldownUntil - input.nowMs <= ADVANCE_EMPTY_COOLDOWN_MS - ADVANCE_FAR_COOLDOWN_MS;
+};
+
+const backFromFight = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, fightsNow: number, cooldownUntil: number): boolean =>
   regimentSizingActive(input, playerId) && musterTile.muster?.insufficientManpower === true && fightsNow < (musterTile.muster.inFlightCount ?? 0) &&
   cooldownUntil - input.nowMs <= ADVANCE_EMPTY_COOLDOWN_MS;
 

@@ -250,7 +250,8 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const sent = sendOneMore(player, x, y, nowMs, forMarch);
       if (sent) done.regiments = true;
       // Its homes can give no more: it takes what it can instead of waiting on this target for good.
-      if (searched && held + bound >= keep && (muster.supplyFull ?? false) === sent) deps.writeFlag(player.id, key, { ...tile, muster: { ...muster, supplyFull: sent ? undefined : true } });
+      // A march is told so within the pause between two searches too: the last one found no room for anybody.
+      if ((searched || (forMarch && !sent)) && held + bound >= keep && (muster.supplyFull ?? false) === sent) deps.writeFlag(player.id, key, { ...tile, muster: { ...muster, supplyFull: sent ? undefined : true } });
       if (player.manpower !== manpowerBefore) done.paid = true;
     }
     return done;

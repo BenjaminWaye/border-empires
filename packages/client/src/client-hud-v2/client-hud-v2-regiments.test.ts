@@ -263,6 +263,14 @@ describe("the Regiments screen", () => {
       expect(words(regimentsScreenParts(state([]), NOW).next)).toContain("Needs a Town");
     });
 
+    // Round 22 (pt-oldphone): "No enemy in reach" with that House one tile from the flag and its truce about to end.
+    it("names a House under truce at the border", () => {
+      told(undefined, [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
+      const theirs = { x: 11, y: 11, terrain: "LAND", ownerId: "calm", ownershipState: "SETTLED" } as Tile;
+      const at = { ...state([town, afc, theirs]), activeTruces: [{ otherPlayerId: "calm", otherPlayerName: "House Cinderfell", startedAt: 0, endsAt: NOW + 41 * 60_000, createdByPlayerId: "me" }] } as Parameters<typeof regimentsScreenParts>[0];
+      expect(words(regimentsScreenParts(at, NOW).next)).toMatch(/^Next House Cinderfell At your border · truce, .*41.* Show ›$/);
+    });
+
     it("gives way to the armies while they are out on their orders", () => {
       told(undefined);
       const marching = { ...flag, muster: { ...flag.muster, mode: "MARCH", targetX: 20, targetY: 10 } } as unknown as Tile;

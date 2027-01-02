@@ -318,6 +318,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march keeps the effort you picked, also when its target was garrisoned since you last saw it",
     "The March card names the hardest fight on the way, and says when its target is out of sight",
     "The Army beaten card goes by itself once read; an army destroyed still waits for a tap",
+    "An army that can get no more regiments goes on with what it has within seconds",
+    "The March card says when the way there wears your regiments down",
+    "The Regiments page names a House under truce at your border",
     "On the staging server only, to try it out"
   ]
 };

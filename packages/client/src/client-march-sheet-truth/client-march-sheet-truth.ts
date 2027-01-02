@@ -85,7 +85,7 @@ export const regimentMarchPoolLine = (claims: number, training: number, pool: nu
 
 /** The regiments pay for a rival's open land, not the pool, so it is a line of its own. */
 export const regimentMarchWearLine = (wear: number): string =>
-  wear > 0 ? `Rival land on the way wears your regiments by up to ${wear.toLocaleString("en-US")}` : "";
+  wear > 0 ? `The way there wears your regiments by up to ${wear.toLocaleString("en-US")}: lower odds` : "";
 
 /** A march through or onto defended land: where the army stands afterwards, and why it takes longer. */
 export const REGIMENT_MARCH_MOVES_LINE = "The army moves to each tile it wins and regroups 1 min";

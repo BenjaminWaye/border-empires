@@ -123,6 +123,24 @@ describe("March sheet: when the regiments get there", () => {
     }
   });
 
+  // Round 22 (pt-techtree): 76% on the card, 250 of 400 left at the walls, and the wear only under Details.
+  it("says on the card that the way there wears an army down, once it is half a regiment", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      const noteWith = (frontierFrom: number): [string, string] => {
+        const { sheet } = open((state) => {
+          for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND", ...(x === 6 ? { ownerId: "foe", ownershipState: "SETTLED" } : x >= frontierFrom ? { ownerId: "foe", ownershipState: "FRONTIER" } : {}) } as never);
+        });
+        return [sheet.note!(60, "normal"), sheet.details!(60, "normal")];
+      };
+      expect(noteWith(2)[0]).toContain("The way there wears your regiments by up to 60: lower odds");
+      expect(noteWith(5)[0]).not.toContain("wears your regiments");
+      expect(noteWith(5)[1]).toContain("wears your regiments by up to 15");
+    } finally {
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
+    }
+  });
+
   // Round 22 (pt-grandparent): a march towards an unseen rival, with the drop only under Details.
   it("says it on the card when there is nobody to fight", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);

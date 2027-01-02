@@ -6,6 +6,7 @@ import { marchTargetsCached, nearestFartherTarget, unreachableTargetCached, targ
 import { UNEXPLORED_ON_THE_WAY, marchArrivalText } from "../client-march-arrival/client-march-arrival.js";
 import { targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { marchRival, nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
+import { trucedNeighbour } from "../client-regiments/client-regiments-truced-neighbour.js";
 import { esc, type Home, type OwnFlag, type Overview, type RegimentsScreenState } from "./client-hud-v2-regiments-overview.js";
 
 type Point = { x: number; y: number };
@@ -108,10 +109,12 @@ const RIVAL_NEAR_TILES = 2 * MUSTER_MARCH_MAX_DISTANCE_TILES;
  * was offered an Insurgent isle no march reaches, and never learned what two regiments were for (six-player playtest
  * round 18, pt-grandparent: army 4).
  */
-const guardBox = (state: RegimentsScreenState, all: Overview): string => {
+const guardBox = (state: RegimentsScreenState, all: Overview, nowMs: number): string => {
   const towns = townHomes(all);
   const open = openTown(all);
   if (open) return box(open.label, "", "No guard yet · a regiment here defends the land around it", trainButton(state, open));
+  const neighbour = trucedNeighbour(state, nowMs);
+  if (neighbour) return box(neighbour.name, "", neighbour.line, showButton(neighbour, "Show ›"));
   return towns.length > 0 ? box(towns.length === 1 ? `${towns[0]!.label} is guarded` : `All ${towns.length} towns guarded`, "", "No enemy in reach", "") : "";
 };
 
@@ -163,7 +166,7 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   // reaches is no next step: "129 tiles, too far to march" (round 22, pt-oldphone).
   const overLand = rival !== undefined && !rival.overWater;
   if (overLand && (asked || nearer || rival.tiles <= RIVAL_NEAR_TILES || (!openTown(all) && stageFrom(state, from, rival.from) !== undefined))) return { next: rivalStep, also };
-  const guard = guardBox(state, all);
+  const guard = guardBox(state, all, nowMs);
   if (guard) return { next: guard, also: also || (rival ? rivalRow(rival) : "") };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;
   if (blocked) return { next: box(blocked.label, tilesText(blocked.tiles), "No land route", showButton(blocked, "Show ›")), also };

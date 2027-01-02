@@ -210,7 +210,7 @@ describe("a flag's Attack… sheet", () => {
       // A band across the way: an army fights only the tile its route crosses, none beside it.
       for (const [x, y] of [0, 1, 2, 3, 4, 5].map((x) => [x, 2] as const)) state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ownerId: "them", ownershipState: "FRONTIER" } as Tile);
     });
-    expect(details()).toContain("Rival land on the way wears your regiments by up to 15");
+    expect(details()).toContain("The way there wears your regiments by up to 15");
   });
 
   // Six-player playtest 2027-01-01 (pt-grandparent): "Win chance 100%, reaches in ~5s", from a flag nobody stood on.

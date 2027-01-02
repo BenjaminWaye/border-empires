@@ -9,7 +9,7 @@ import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { musterFightIsClaim } from "../client-side-panel-html/client-side-panel-html.js";
 import type { ClientState } from "../client-state/client-state.js";
 
-export type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach" | "attackPreviewCacheByKey" | "domainIds" | "launchFlagOrders" | "musterFlagLimit"> & MarchTargetsState>;
+export type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower"> & Partial<Pick<ClientState, "serverReach" | "attackPreviewCacheByKey" | "domainIds" | "launchFlagOrders" | "musterFlagLimit" | "activeTruces"> & MarchTargetsState>;
 
 /**
  * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"

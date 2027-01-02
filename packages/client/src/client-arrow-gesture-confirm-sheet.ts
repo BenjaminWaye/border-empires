@@ -79,6 +79,9 @@ const floorForTarget = (state: Pick<ClientState, "tiles"> & Partial<Pick<ClientS
  */
 export const claimCostNote = (claimPrices: readonly number[], noClaimPrice?: number): string => marchClaimCostNote(claimPrices, noClaimPrice);
 
+/** Half a regiment: less wear than this stays behind Details. */
+const WEAR_WORTH_SAYING = 50;
+
 let activeHandle: EffortConfirmSheetHandle | undefined;
 
 /** Tears down the confirm sheet if it is the march sheet, without sending anything. Safe to call when none is shown. */
@@ -140,7 +143,8 @@ export const showArrowGestureConfirmSheet = (
   const claimTiles = marchClaimTiles(state, origin, target, keyFor);
   const claimPrices = claimTiles.map((tile) => expandManpowerCostForTarget(state, tile));
   const claimsTotal = claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0);
-  const wearLine = inRegiments ? regimentMarchWearLine(marchRivalLandWear(state, origin, target, keyFor)) : "";
+  const wear = inRegiments ? marchRivalLandWear(state, origin, target, keyFor) : 0;
+  const wearLine = regimentMarchWearLine(wear);
   // In regiments: the ones the target takes, which the flag calls and trains by itself once the march is ordered.
   const callAt = (ratio: number): RegimentCallPlan | undefined => (inRegiments ? regimentMarchCall(state, origin, target, ratio, floor, keyFor) : undefined);
   const callFor = (commitManpower: number): RegimentCallPlan | undefined => callAt(regimentAttackRatio(commitManpower, floor));
@@ -193,11 +197,13 @@ export const showArrowGestureConfirmSheet = (
   // A march with nobody to fight on it is weighed by its land as well: one towards an unseen rival took Integrity from
   // 100% to 80%, said only under Details (round 22, pt-grandparent).
   const noFight = (): boolean => openTown !== undefined || enemyOnLine.length === 0;
+  // Four ordered at 76% had walked through a rival's open land, and went in at 250 of 400: 53% (round 22, pt-techtree).
+  const wearOnCard = garrisoned && wear >= WEAR_WORTH_SAYING ? wearLine : "";
   const landLines = (): string => openTown ? sheetNoteLines(openTownFood > 0 ? `${openTownFood} food short once garrisoned` : "", integrityLine) : noFight() ? sheetNoteLines(integrityLine) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", outOfSightLine(state.me, marchTarget), hardestOnTheWayLine(state.me, enemyOnLine.map(({ tile }) => tile), target, ratio), campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), landLines());
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", outOfSightLine(state.me, marchTarget), hardestOnTheWayLine(state.me, enemyOnLine.map(({ tile }) => tile), target, ratio), wearOnCard, campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), landLines());
   const regimentDetails = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && !noFight() ? attackSheetNotes({ warnings: [integrityLine] }) : "", supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
+    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && !noFight() ? attackSheetNotes({ warnings: [integrityLine] }) : "", supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearOnCard ? "" : wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
