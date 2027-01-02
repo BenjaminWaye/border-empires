@@ -52,6 +52,13 @@ describe("the nearest rival", () => {
     expect(findNearestRival(landings("15,50"), me)).toMatchObject({ playerId: "near", overWater: true });
   });
 
+  it("sails on from a dock nobody owns past the first crossing, and tells only the first shore", () => {
+    const { deps, me } = world({ 10: "me", 12: "me", 45: "near" }, { sea: 20, length: 40 });
+    deps.tiles().get("35,50")!.terrain = "SEA";
+    const links: Record<string, string[]> = { "12,50": ["24,50"], "26,50": ["40,50"] };
+    expect(findNearestRival({ ...deps, dockLandings: (key) => links[key] }, me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 9, from: { x: 12, y: 50 }, toward: { x: 42, y: 50 }, crossing: { x: 24, y: 50 } });
+  });
+
   it("is undefined when the House is alone", () => {
     const { deps, me } = world({ 10: "me" });
     expect(findNearestRival(deps, me)).toBeUndefined();

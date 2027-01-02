@@ -675,7 +675,8 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   army 4, with nothing for two regiments to do).
 - **Nearest rival by dock:** the search for a rival sails from docks the House owns
   (`regiment-nearest-rival.ts`), so the page offers a march there, or the far shore
-  to take first when that is out of march range. Docks of others are never told.
+  to take first when that is out of march range. Past the first crossing any dock carries on, as for a march;
+  only that first shore is told.
 - **A march over empty land** takes the ready regiments along, as many as its
   effort says, and trains none (`regiment-march-call.ts`, `regimentMarchCall`).
   Before, "March that way" raised a flag and left the army at home (round 18).

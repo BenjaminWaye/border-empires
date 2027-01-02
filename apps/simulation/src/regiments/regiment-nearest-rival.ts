@@ -7,7 +7,8 @@
 //
 // Measured over land from the House's own border, as a march walks, and across water from a dock the House owns, as a
 // march sails: three ready regiments had nobody to fight, with docks on three islands and a rival "across water"
-// (round 19, pt-warlord). Another's dock on the way isn't used, nor told. With no rival that way, the nearest base as the
+// (round 19, pt-warlord). Past that first crossing any dock carries on, as it does for a march: that player was one
+// unclaimed dock short. Only the first shore is told (`crossing`), which the House's own dock already shows. With no rival that way, the nearest base as the
 // crow flies, marked as across water. Cached per House for RIVAL_CACHE_MS, one entry per House asked about; looked up
 // again sooner when its land grew or shrank, since the border it is measured from moved ("29 tiles" and "Go to border"
 // stayed at the start of a strip the player had just claimed; six-player playtest round 18, pt-predator).
@@ -81,11 +82,11 @@ export const findNearestRival = (deps: NearestRivalDeps, player: DomainPlayer): 
     queue.push({ x: tile.x, y: tile.y, start: tile, steps: 0 });
   }
   const own = queue.length;
-  /** The tiles around one, and the shores its ships reach when it is a dock of the House's own. */
+  /** The tiles around one, and the shores its ships reach: from a dock of the House's own, or any past the first crossing. */
   const stepsFrom = (at: Step): Array<{ x: number; y: number; sailed: boolean }> => {
     const out: Array<{ x: number; y: number; sailed: boolean }> = [];
     for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) out.push({ x: wrap(at.x + dx, WORLD_WIDTH), y: wrap(at.y + dy, WORLD_HEIGHT), sailed: false });
-    for (const key of (at.steps === 0 && deps.dockLandings?.(`${at.x},${at.y}`)) || []) {
+    for (const key of ((at.steps === 0 || at.crossing) && deps.dockLandings?.(`${at.x},${at.y}`)) || []) {
       const shore = tiles.get(key);
       if (shore) out.push({ x: shore.x, y: shore.y, sailed: true });
     }
