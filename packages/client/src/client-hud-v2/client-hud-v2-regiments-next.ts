@@ -79,7 +79,7 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
     const arrival = marchArrivalText(state, start, stage, nowMs).replace(`, ${UNEXPLORED_ON_THE_WAY}`, "");
-    return box(rival.name, tilesText(rival.tiles), `${lies} · stops short of their land${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">${stage.whole - stage.tiles > 3 ? `March the first ${tilesText(stage.tiles)}` : `March ${tilesText(stage.tiles)} that way`}</button>`);
+    return box(rival.name, tilesText(rival.tiles), `${lies} · ${rival.tiles > RIVAL_NEAR_TILES ? "explores the way, stops" : "stops"} short of their land${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">${stage.whole - stage.tiles > 3 ? `March the first ${tilesText(stage.tiles)}` : `March ${tilesText(stage.tiles)} that way`}</button>`);
   }
   // The far shore is out of a march's range from here: taking it brings the army within reach.
   if (rival.crossing) return box(rival.name, tilesText(rival.tiles), `${lies} · take the far shore first`, showButton(rival.crossing, "Show the far shore ›"));

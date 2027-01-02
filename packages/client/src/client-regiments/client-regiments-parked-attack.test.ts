@@ -233,7 +233,7 @@ describe("what a sheet says about the regiments it calls", () => {
     const { state } = world(1, 0);
     const plan = regimentCallPlan(state, FLAG, 2, NOW);
     expect(plan).toMatchObject({ here: 1, inTraining: 1, missing: 0 });
-    expect(regimentCallLine(plan)).toMatch(/^1 regiment on the flag, 1 in training · the rest join in 1m \d+s$/);
+    expect(regimentCallLine(plan)).toMatch(/^1 regiment on the flag, plus 1 in training · the rest join in 1m \d+s$/);
   });
 
   it("leaves a fort's guards and training yard alone", () => {

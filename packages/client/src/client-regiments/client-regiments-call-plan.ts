@@ -106,7 +106,7 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
     plan.here > 0 ? `${regimentsText(plan.here)} on the flag` : "",
     plan.bound > 0 ? `${plan.here > 0 ? plan.bound : regimentsText(plan.bound)} on the way` : "",
     plan.call.length > 0 ? `calls ${plan.here + plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
-    plan.inTraining > 0 ? `${plan.here + plan.bound + plan.call.length > 0 ? plan.inTraining : regimentsText(plan.inTraining)} in training` : "",
+    plan.inTraining > 0 ? `${plan.here + plan.bound + plan.call.length > 0 ? `plus ${plan.inTraining}` : regimentsText(plan.inTraining)} in training` : "",
     plan.train.length > 0 ? `trains ${plan.here + plan.bound + plan.call.length + plan.inTraining > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
   ].filter(Boolean).join(", ");
   // With some on the flag already, the army sets off and the rest catch up: "at the flag in 2m 12s" under "Reaches … in ~2 min"

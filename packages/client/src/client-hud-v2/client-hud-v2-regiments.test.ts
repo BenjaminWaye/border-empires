@@ -191,7 +191,7 @@ describe("the Regiments screen", () => {
       told(far(36));
       expect(words(nextWith([town, afc]).next)).toContain("Next Lanternholt 36 tiles");
       told(far(79), [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
-      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* March the first 24 tiles$/);
+      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* explores the way, stops short of their land .* March the first 24 tiles$/);
     });
 
     // Six-player playtest round 19 (pt-warlord): docks on three islands, and the rival across the water was a dead row.
