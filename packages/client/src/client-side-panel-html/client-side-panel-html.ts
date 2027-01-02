@@ -194,6 +194,8 @@ const musterBaseStatusText = (
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     // Nothing to plan with: it said "Planning next move — 2s" over and over.
     if (regiments && (flag.regiments?.length ?? 0) === 0) return emptyFlagNote(flag) || "Waiting for regiments.";
+    // An army walking a friend's land pauses on every tile.
+    if (regiments && flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) return `Marching toward (${flag.targetX}, ${flag.targetY}).`;
     return `Planning next move — ${remainingS}s.`;
   }
   if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) {

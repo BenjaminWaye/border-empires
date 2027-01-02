@@ -36,7 +36,10 @@ const placeRow = (at: { x: number; y: number }, label: string, twin: boolean, am
 const countHtml = (count: number, word: string, note = ""): string => `<div class="v2r-count${count === 0 ? " v2r-count-none" : ""}"><strong>${count}</strong><span>${word}</span><small>${note}</small></div>`;
 
 const countsHtml = (all: Overview): string =>
-  `<div class="v2r-counts">${countHtml(all.ready, "Ready")}${countHtml(all.onFlags + all.marching.length, "Out")}${countHtml(all.training.length, "Training", endsIn(all.training[0]?.readyAt))}${countHtml(all.refilling, "Healing")}</div>`;
+  `<div class="v2r-counts">${countHtml(all.ready, "Ready")}${countHtml(all.onFlags + all.marching.length, "Out")}${countHtml(all.training.length, "Training", `${all.training.length > 1 ? "next " : ""}${endsIn(all.training[0]?.readyAt)}`)}${countHtml(all.refilling, "Healing")}</div>`;
+
+/** They train one at a time: "6 training · 47s" was read as all six ready in 47 seconds (round 21, pt-warlord). */
+const trainingText = (training: readonly RegimentState[]): string => `${training.length} training · ${training.length > 1 ? "next " : ""}${endsIn(training[0]!.readyAt)}`;
 
 const homeHtml = (home: Home, all: Overview, manpower: number): string => {
   const count = (status: RegimentState["status"]): number => home.here.filter((r) => r.status === status).length;
@@ -48,7 +51,7 @@ const homeHtml = (home: Home, all: Overview, manpower: number): string => {
     waiting.length - healing > 0 ? `${waiting.length - healing} ready` : "",
     healing > 0 ? `${healing} healing` : "",
     away > 0 ? `${away} out` : "",
-    training.length > 0 ? `${training.length} training · ${endsIn(training[0]!.readyAt)}` : ""
+    training.length > 0 ? trainingText(training) : ""
   ].filter(Boolean).join(" · ");
   const full = home.held >= home.capacity;
   const room = home.active && !full && all.total < REGIMENT_PLAYER_MAX;
@@ -68,7 +71,7 @@ const flagState = (flag: OwnFlag, reach: ReadonlySet<string> | undefined): { tex
   if (reach && share < 1 && !reach.has(`${flag.x},${flag.y}`)) return { text: "Out of supply", warn: true };
   if (share < WORN_BELOW) return { text: `Worn ${Math.round(share * 100)}%`, warn: true };
   if (coming[0]) return { text: `${coming.length} coming · ${endsIn(coming[0].arrivesAt)}`, warn: false };
-  if (training[0]) return { text: `${training.length} training · ${endsIn(training[0].readyAt)}`, warn: false };
+  if (training[0]) return { text: trainingText(training), warn: false };
   if (flag.regiments.length === 0) return { text: "No regiments", warn: true };
   return flag.idle ? { text: "Idle", warn: true } : { text: `${flag.regiments.length}`, warn: false };
 };

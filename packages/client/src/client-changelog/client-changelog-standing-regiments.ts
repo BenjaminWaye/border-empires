@@ -291,6 +291,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag waiting for regiments says Train Regiment when none is at home to call",
     "A queued garrison says when it waits for manpower instead of a free slot",
     "On phones, the folded tracker no longer shows a cut-off letter beside Next and the regiments button",
+    "A march walks through an ally's or vassal's land that lies in its way, instead of standing still at the border",
+    "The Regiments page says when the next regiment is ready while several train",
+    "The nearest rival's Diplomacy page has a March on them button that opens your Regiments page",
     "On the staging server only, to try it out"
   ]
 };

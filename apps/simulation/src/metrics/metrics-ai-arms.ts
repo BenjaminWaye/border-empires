@@ -4,6 +4,7 @@
 import { renderAiAttackOddsPrometheusLines } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { renderFlagHealPrometheusLines } from "../regiments/regiment-flag-heal.js";
 import { renderFlagSupplyPrometheusLines } from "../regiments/regiment-flag-supply.js";
+import { renderFriendlyCrossingPrometheusLines } from "../regiments/regiment-friendly-crossing.js";
 import { renderArmyMovePrometheusLines } from "../regiments/regiment-army-move.js";
 import { renderMarchMovePrometheusLines } from "../regiments/regiment-march-move.js";
 import { renderRegimentFallBackPrometheusLines } from "../regiments/regiment-fall-back.js";
@@ -45,6 +46,7 @@ export const renderAiArmsPrometheusLines = (): string[] => [
   ...renderFlagHealPrometheusLines(),
   ...renderMarchMovePrometheusLines(),
   ...renderArmyMovePrometheusLines(),
+  ...renderFriendlyCrossingPrometheusLines(),
   ...renderPoorOddsMemoryPrometheusLines(),
   ...renderAiRegimentsPrometheusLines()
 ];

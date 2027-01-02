@@ -1,12 +1,14 @@
 // The trade screen's header lines under the title: the target's stance and
 // attitude, its temperament, the Civ-style attitude modifiers, and the war
 // tally. Extracted from client-diplomacy-trade.ts (500-line source budget).
+import { renderMarchLink } from "./client-diplomacy-trade-march.js";
 import { attitudeSummary, temperamentLine, warTallyHtml, type ChronicleWarCounts, type DiplomacyStanceReply } from "./client-diplomacy-trade-view.js";
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 export const renderTradeHeader = (overlay: HTMLElement, reply: DiplomacyStanceReply | undefined, targetName: string, chronicle: ChronicleWarCounts | undefined): void => {
+  renderMarchLink(overlay, reply?.found ? reply.targetPlayerId : undefined);
   const stanceEl = overlay.querySelector<HTMLElement>("[data-trade-stance]");
   if (stanceEl) {
     stanceEl.textContent =

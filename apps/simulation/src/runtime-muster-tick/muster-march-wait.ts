@@ -1,5 +1,6 @@
 // What a MARCH flag with nothing to fire reports, split out of runtime-muster-march.ts (line cap). In order:
 //  - its next step is being fought over: wait for that fight (blockedByFight);
+//  - friendly land lies between: an army walks through it;
 //  - the only way on is through a House other than the one it was sent against: stop and say so
 //    (routeBlockedBy) rather than pick a fight with them (first-15 round 2, pt-predator: a march on House
 //    Galewright attacked House Vanecliff on the way, twice, then stalled);
@@ -8,9 +9,11 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import type { RegimentWait } from "@border-empires/shared";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, syncMusterStatus } from "./muster-auto-fire-shared.js";
+import { crossFriendlyLand } from "../regiments/regiment-friendly-crossing.js";
 import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 
 export type MarchWait = {
+  distanceToTarget: (x: number, y: number) => number;
   blockedBy: { resolvesAt: number; x: number; y: number } | undefined;
   routeBlockedBy: { x: number; y: number; ownerId: string } | undefined;
   foundUnaffordable: boolean;
@@ -34,6 +37,8 @@ export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileSt
     });
     return;
   }
+  // Friendly land is walked through, never waited at (regiments/regiment-friendly-crossing.ts).
+  if (inFlightCount === 0 && crossFriendlyLand(input, musterTile, playerId, wait.distanceToTarget)) return;
   // The next step opens the moment the flag's own claim lands. Waiting out the whole cooldown left the army standing
   // for up to ten seconds between tiles (playtest 2026-12-29, pt-warlord).
   const cooldownEndsAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;

@@ -57,7 +57,7 @@ export const regimentsFollowFlag = (player: DomainPlayer, from: DomainTileState,
 };
 
 /** What the flag reported about its last search is about the tile it left. */
-const withoutSearchStatus = (muster: MusterState): MusterState => {
+export const withoutSearchStatus = (muster: MusterState): MusterState => {
   const { inFlight: _i, inFlightCount: _c, fightX: _x, fightY: _y, noTargetInRange: _n, insufficientManpower: _m, unfundableTarget: _u, blockedByFight: _b, routeBlockedBy: _r, regimentWait: _w, supplyFull: _s, ...rest } = muster;
   return rest;
 };

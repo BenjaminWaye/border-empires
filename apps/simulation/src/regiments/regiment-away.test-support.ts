@@ -17,6 +17,8 @@ export type AwayWorld = {
   rivalRegiments?: RegimentState[];
   manpower?: number;
   coin?: number;
+  /** The neighbour (p2) is a friend. */
+  allied?: boolean;
 };
 
 export const leaveHouse = (options: AwayWorld) => {
@@ -24,7 +26,7 @@ export const leaveHouse = (options: AwayWorld) => {
   const timers: { at: number; run: () => void }[] = [];
   const player = (id: string, regiments: RegimentState[] | undefined) => ({
     id, isAi: false, points: id === "p1" ? options.coin ?? 100_000 : 100_000, manpower: id === "p1" ? options.manpower ?? 1_000 : 1_000, manpowerUpdatedAt: now, techIds: new Set<string>(), domainIds: new Set<string>(),
-    mods: { attack: 1, defense: 1, income: 1, vision: 1 }, techRootId: "rewrite-local", allies: new Set<string>(), autoSettle: { ...DEFAULT_AUTO_SETTLE_PREFS }, ...(regiments?.length ? { regiments } : {})
+    mods: { attack: 1, defense: 1, income: 1, vision: 1 }, techRootId: "rewrite-local", allies: new Set<string>(options.allied ? [id === "p1" ? "p2" : "p1"] : []), autoSettle: { ...DEFAULT_AUTO_SETTLE_PREFS }, ...(regiments?.length ? { regiments } : {})
   });
   const tiles: DomainTileState[] = [];
   for (let y = 54; y <= 66; y += 1) {

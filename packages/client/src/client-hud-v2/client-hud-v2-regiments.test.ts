@@ -47,6 +47,11 @@ describe("the Regiments screen", () => {
     expect(document.getElementById("v2r-homes")?.textContent).toContain("1 training · 40s");
     expect(document.getElementById("v2r-counts")?.textContent).toContain("40s");
     expect(document.querySelector("[data-v2-regiments-train]")).toBe(train);
+    // Round 21 (pt-warlord): "6 training · 47s" was read as all six ready in 47 seconds.
+    push([45_000, 105_000].map((ms, i) => ({ id: `d${i}`, homeX: 30, homeY: 30, size: 100, status: "TRAINING" as const, readyAt: NOW + ms })));
+    renderRegimentsScreen(deps, NOW);
+    expect(document.getElementById("v2r-homes")?.textContent).toContain("2 training · next 45s");
+    expect(document.getElementById("v2r-counts")?.textContent).toContain("next 45s");
   });
 
   const words = (html: string): string => {
