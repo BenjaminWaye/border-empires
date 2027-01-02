@@ -12,20 +12,28 @@ export type ArmyNotice = { x: number; y: number; title: string; line: string; de
 
 /** A waiting army's notice goes by itself: the tracker keeps its row. */
 export const ARMY_WAITING_MS = 15_000;
+/**
+ * On screen this long, an army that fell back has been read of: it refills at home, and the Chronicle keeps it. It came
+ * back after each later win and read as a second defeat (six-player playtest round 22, pt-predator). Regiments
+ * destroyed stay up until tapped.
+ */
+export const ARMY_LOSS_MS = 30_000;
 /** How long the Regiments row still says what happened to the last of them. */
 const LOSS_TOLD_MS = 24 * 60 * 60_000;
 
 let losses: ArmyLoss[] = [];
+let lossesUntil: number | undefined;
 let lastLoss: (ArmyLoss & { at: number }) | undefined;
 let waiting: { flag: string; notice: ArmyNotice; until: number | undefined } | undefined;
 const toldWaits = new Map<string, string>();
 
 const count = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
 
-/** Stays up until tapped: the player may be away from the phone. */
+/** Waits for the player, who may be away from the phone. */
 export const noteArmyLost = (loss: ArmyLoss, nowMs = Date.now()): void => {
   if (loss.regiments + loss.fellBack <= 0) return;
   losses = [...losses, loss].slice(-20);
+  lossesUntil = undefined;
   if (loss.regiments > 0) lastLoss = { ...loss, at: nowMs };
 };
 
@@ -87,7 +95,11 @@ export const watchWaitingArmies = (state: { me: string; tiles: ReadonlyMap<strin
 export const armyNotice = (nowMs: number, canSee: boolean): ArmyNotice | undefined => {
   if (!canSee) return undefined;
   const lost = lossNotice();
-  if (lost) return lost;
+  if (lost) {
+    lossesUntil ??= nowMs + ARMY_LOSS_MS;
+    if (nowMs < lossesUntil || losses.some((loss) => loss.regiments > 0)) return lost;
+    losses = [];
+  }
   if (!waiting) return undefined;
   waiting.until ??= nowMs + ARMY_WAITING_MS;
   if (nowMs < waiting.until) return waiting.notice;
@@ -104,6 +116,7 @@ export const dismissArmyNotice = (): void => {
 /** Test seam. */
 export const resetArmyNotices = (): void => {
   losses = [];
+  lossesUntil = undefined;
   lastLoss = undefined;
   waiting = undefined;
   toldWaits.clear();

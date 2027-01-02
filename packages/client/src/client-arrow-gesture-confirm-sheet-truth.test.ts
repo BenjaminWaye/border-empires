@@ -10,6 +10,7 @@ vi.mock("./client-effort-confirm-sheet/client-effort-confirm-sheet.js", () => ({
 }));
 
 import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
+import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments/client-regiments-battle-odds.js";
 import { applyRegimentsMessage } from "./client-regiments/client-regiments-state.js";
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { createInitialState, type ClientState } from "./client-state/client-state.js";
@@ -99,6 +100,25 @@ describe("March sheet: when the regiments get there", () => {
       expect(sheet.note!(100, "normal")).not.toContain("Integrity");
       expect(sheet.note!(100, "normal").split("\n").length).toBeLessThanOrEqual(4);
     } finally {
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
+    }
+  });
+
+  // Round 22 (pt-predator): "Win chance 100%" for a town last seen the day before, ordered at Double. The order said 30,
+  // twice a frontier tile's price, which is 1:1 at the garrison that stood there by then.
+  it("sends the effort itself, and says what the odds can't know", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    rememberRegimentBattleOdds("5,1", { units: 1, odds: [{ ratio: 2, regiments: 2, winChance: 0.4 }, { ratio: 4, regiments: 4, winChance: 0.72 }] });
+    try {
+      const { sheet, sendGameMessage } = open((state) => {
+        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND", ...(x === 6 ? { ownerId: "foe", ownershipState: "FRONTIER", fogged: true } : x === 5 ? { ownerId: "foe", ownershipState: "SETTLED" } : {}) } as never);
+      });
+      expect(sheet.note!(60, "double")).toContain("Out of sight: may be better guarded by now");
+      expect(sheet.note!(30, "double")).toContain("Hardest fight on the way: 72% at (5, 1)");
+      sheet.onConfirm(30, "double");
+      expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", commitManpower: 120 }));
+    } finally {
+      resetRegimentBattleOdds();
       applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
     }
   });

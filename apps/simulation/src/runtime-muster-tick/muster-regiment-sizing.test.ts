@@ -151,8 +151,14 @@ describe("regiment-sized flag attacks", () => {
     expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 2, defence: "LIGHT" } });
   });
 
-  it("reads a march's effort against its target's own cost", () => {
-    // Extra on a march at ordinary land is 90 against its 60 floor: 3:1, so 3 regiments for the militia alone.
+  // Six-player playtest round 22 (pt-predator): the effort was measured against the target's own cost, which changes.
+  it("keeps a march's effort whatever its target is, a frontier tile too", () => {
+    const runtime = world(800, { extraTiles: [rival(15, 10, false, true)], flagExtra: { mode: "MARCH", targetX: 15 + BASE, targetY: 10 + BASE, commitManpower: 30 } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([100]);
+  });
+
+  it("reads Extra on a march as 3:1", () => {
     const runtime = world(800, { town: true, flagExtra: { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE, commitManpower: 90 } });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([300]);

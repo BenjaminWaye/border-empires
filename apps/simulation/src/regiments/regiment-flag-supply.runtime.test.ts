@@ -139,8 +139,8 @@ describe("a flag left alone", () => {
       expect(w.house().regiments?.some((r) => r.status === "TRAINING")).toBe(false);
       return w.house().regiments?.filter((r) => r.forFlagX !== undefined || r.status === "MARCHING").length ?? 0;
     };
-    // The frontier's own cost is 15, which Normal (2:1) sends: Light, Normal, Extra, Double.
-    expect([7.5, 15, 22.5, 30].map(calledAt)).toEqual([0, 1, 2, 3]);
+    // Light, Normal, Extra, Double: the effort itself, whatever open land costs.
+    expect([30, 60, 90, 120].map(calledAt)).toEqual([0, 1, 2, 3]);
   });
 
   // Six-player playtest round 18 (pt-warlord): "March that way" and Go, and three ready regiments stayed at home.

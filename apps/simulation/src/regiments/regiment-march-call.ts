@@ -36,8 +36,8 @@ export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: 
   };
   // Open land at the end is claimed from the pool, so none is trained for it. The ready ones go along, as many as the
   // effort says: "March that way" raised a flag at home and left all three standing (six-player playtest round 18, pt-warlord).
-  if (!target.ownerId) return ready && target.terrain === "LAND" ? marchTileEffort(input, flag, playerId) : 0;
+  if (!target.ownerId) return ready && target.terrain === "LAND" ? marchTileEffort(flag) : 0;
   const low = emptyMarchWait(input, flag, playerId, target)?.regiments ?? 0;
   if (low <= 0) return low;
-  return Math.max(low, marchTileNeed(input, flag, playerId, target), ready ? marchTileEffort(input, flag, playerId) : 0);
+  return Math.max(low, marchTileNeed(input, flag, playerId, target), ready ? marchTileEffort(flag) : 0);
 };

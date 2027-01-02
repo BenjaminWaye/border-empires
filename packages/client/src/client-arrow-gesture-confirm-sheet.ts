@@ -2,7 +2,7 @@ import { marchManpowerWaitMs } from "./client-march-arrival/client-march-manpowe
 import { LIKELY_LOSS } from "./client-battle-progress/client-odds-reason.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
-import { MUSTER_ATTACK_COST, REGIMENT_SIZE, musterFillRatePerMin } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, regimentEffortCommit, musterFillRatePerMin } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
 import { campRewardNote } from "./client-attack-sheet-notes/client-camp-reward-note.js";
@@ -26,6 +26,7 @@ import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { townGarrisonFood } from "./client-town-food-demand/client-town-garrison-food.js";
+import { hardestOnTheWayLine, outOfSightLine } from "./client-regiments/client-regiments-way-fights.js";
 import { rivalStageName } from "./client-regiments/client-regiments-rival.js";
 import { marchPlaceName } from "./client-march-targets/client-march-targets.js";
 import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
@@ -194,7 +195,7 @@ export const showArrowGestureConfirmSheet = (
   const noFight = (): boolean => openTown !== undefined || enemyOnLine.length === 0;
   const landLines = (): string => openTown ? sheetNoteLines(openTownFood > 0 ? `${openTownFood} food short once garrisoned` : "", integrityLine) : noFight() ? sheetNoteLines(integrityLine) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), landLines());
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", outOfSightLine(state.me, marchTarget), hardestOnTheWayLine(state.me, enemyOnLine.map(({ tile }) => tile), target, ratio), campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), landLines());
   const regimentDetails = (plan: RegimentCallPlan | undefined, ratio: number): string =>
     sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && !noFight() ? attackSheetNotes({ warnings: [integrityLine] }) : "", supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
@@ -298,7 +299,7 @@ export const showArrowGestureConfirmSheet = (
       const go = (): void => {
         // It may have stepped on while "End your protection?" was open.
         const from = (pending?.army && armyStandsAt(state, pending.army, origin)) ?? origin;
-        const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(from, target, commitManpower));
+        const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(from, target, inRegiments ? regimentEffortCommit(regimentAttackRatio(commitManpower, floor)) : commitManpower));
         // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
         // flag row (⚑ … March) and the arrow on the map say so now; the feed keeps a line.
         if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${from.x}, ${from.y}) to (${target.x}, ${target.y})`, "combat", "info");

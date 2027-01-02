@@ -3,7 +3,7 @@ import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createInitialMusterCaptureLabelState, handleMusterCaptureMessage } from "../client-muster-capture/client-muster-capture.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
-import { ARMY_WAITING_MS, noRegimentsLeftText, resetArmyNotices, watchWaitingArmies } from "./client-army-notice.js";
+import { ARMY_LOSS_MS, ARMY_WAITING_MS, noRegimentsLeftText, resetArmyNotices, watchWaitingArmies } from "./client-army-notice.js";
 import { PLACE_TAKEN_BANNER_MS, dismissBattleBanner, noteBattleEnd, syncBattleBanner } from "./client-battle-banner.js";
 
 beforeEach(() => {
@@ -23,6 +23,14 @@ const lose = (regiments: number, fellBack = 0): void => {
 
 // Six-player playtest 2027-01-01 (pt-warlord): "my whole army was dead without so much as a telegram".
 describe("an army that was destroyed", () => {
+  it("goes by itself once read when its regiments only fell back", () => {
+    lose(0, 4);
+    syncBattleBanner(document, true, 60_000);
+    expect(shown()).toContain("Army beaten");
+    syncBattleBanner(document, true, 60_000 + ARMY_LOSS_MS);
+    expect(shown()).toBeUndefined();
+  });
+
   it("is said until the player taps it, behind a battle's end", async () => {
     lose(3);
     syncBattleBanner(document, false, 2_000);

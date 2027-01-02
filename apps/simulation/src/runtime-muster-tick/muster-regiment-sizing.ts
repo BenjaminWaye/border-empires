@@ -5,7 +5,7 @@
 // An AI flag fills from the pool, so it is not sized in whole regiments; only land whose attack would be a battle
 // costs it more (aiBattleCost, playtest 2026-12-27). The game with regiments off is left exactly as it was.
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentHomeAt, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentHomeAt, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { fitForBattle, flagGroundFor, isHouseBattleGround, regimentDueRest, type FlagGround } from "../regiments/regiment-flag-rest.js";
@@ -67,16 +67,11 @@ export const commitFromFlag = (need: RegimentTileNeed, flagRegiments: readonly F
   need.inRegiments ? flagRegimentsStrength(flagRegiments, need.regiments) : need.manpower;
 
 /**
- * The flag's effort as a ratio. An ADVANCE flag saves it against the generic MUSTER_ATTACK_COST floor; a MARCH
- * saves it against its target's own cost (a fort's is higher), so it is measured against that instead.
+ * The flag's effort as a ratio, saved over the generic MUSTER_ATTACK_COST (regimentEffortCommit). A march's used to be
+ * measured against its target's own cost: a town last seen as frontier and garrisoned since turned "Double" into 1:1,
+ * and three regiments went in one at a time at 1% (six-player playtest round 22, pt-predator).
  */
-const flagEffortRatio = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string): number => {
-  const muster = musterTile.muster;
-  const commit = muster?.commitManpower;
-  const target = muster?.mode === "MARCH" && muster.targetX !== undefined && muster.targetY !== undefined ? input.tiles.get(simulationTileKey(muster.targetX, muster.targetY)) : undefined;
-  if (!commit || !target) return regimentEffortRatio(commit);
-  return regimentEffortRatio((commit * MUSTER_ATTACK_COST) / Math.max(1, input.requiredMusterForTarget(target, playerId)));
-};
+const flagEffortRatio = (musterTile: DomainTileState): number => regimentEffortRatio(musterTile.muster?.commitManpower);
 
 const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): FlagGround => flagGroundFor(playerId, musterTile, input.tiles, input.isInReach(playerId, musterTile.x, musterTile.y));
 
@@ -164,7 +159,7 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
   if (aiBattleSizingActive(input, playerId)) return { ...input, requiredMusterForTarget: (target, attackerId) => aiBattleCost(input, target, attackerId ?? playerId) };
   if (!regimentSizingActive(input, playerId)) return input;
   if (input.regimentsUnpaid?.(playerId)) return { ...input, requiredMusterForTarget: () => UNPAID_COST };
-  const ratio = flagEffortRatio(input, musterTile, playerId);
+  const ratio = flagEffortRatio(musterTile);
   const ground = flagGround(input, musterTile, playerId);
   return {
     ...input,
@@ -185,7 +180,7 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
 export const regimentWaitForTile = (input: RegimentWaitDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState): RegimentWait | undefined => {
   const ai = aiBattleSizingActive(input, playerId);
   if (!ai && !regimentSizingActive(input, playerId)) return undefined;
-  const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
+  const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(musterTile);
   const need = regimentTileNeed(input, target, playerId, ratio);
   if (ai && need.defenders === undefined) return undefined;
   return regimentWaitFor(target.x, target.y, need.defenders === undefined ? need.regiments : need.floorRegiments, ratio, need.defenders);
@@ -199,8 +194,8 @@ export const emptyMarchWait = (input: RegimentWaitDeps, musterTile: DomainTileSt
   target && regimentSizingActive(input, playerId) ? regimentWaitForTile(input, musterTile, playerId, target) : undefined;
 
 /** A march's effort as a number of regiments per defending unit, 1 to 4. */
-export const marchTileEffort = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string): number => flagEffortRatio(input, musterTile, playerId);
+export const marchTileEffort = (musterTile: DomainTileState): number => flagEffortRatio(musterTile);
 
 /** The whole number a march's effort takes at `target`, as its card counts it: for the server's own supply, never told to the player. */
 export const marchTileNeed = (input: RegimentSizingDeps, musterTile: DomainTileState, playerId: string, target: DomainTileState): number =>
-  regimentTileNeed(input, target, playerId, flagEffortRatio(input, musterTile, playerId)).regiments;
+  regimentTileNeed(input, target, playerId, flagEffortRatio(musterTile)).regiments;

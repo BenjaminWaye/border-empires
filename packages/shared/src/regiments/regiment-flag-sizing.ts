@@ -26,6 +26,9 @@ export const regimentEffortRatio = (commitManpower: number | undefined): number 
   return Math.min(REGIMENT_EFFORT_RATIOS[3], Math.max(REGIMENT_EFFORT_RATIOS[0], ratio));
 };
 
+/** The commitment an order carries for `ratio`: what regimentEffortRatio reads back, whatever the target costs. */
+export const regimentEffortCommit = (ratio: number): number => MUSTER_ATTACK_COST * (1 + (ratio - DEFAULT_RATIO) / 2);
+
 /** Whole regiments that cover a tile's own attack cost: one for ordinary land. */
 export const regimentsForFloor = (floor: number): number => Math.max(1, Math.ceil(floor / REGIMENT_SIZE));
 

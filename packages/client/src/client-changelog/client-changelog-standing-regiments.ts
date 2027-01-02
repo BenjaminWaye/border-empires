@@ -315,6 +315,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page no longer suggests a House too far to march on",
     "A march with no fight on it says what it does to Integrity",
     "An army waiting for orders says where the nearest rival lies",
+    "A march keeps the effort you picked, also when its target was garrisoned since you last saw it",
+    "The March card names the hardest fight on the way, and says when its target is out of sight",
+    "The Army beaten card goes by itself once read; an army destroyed still waits for a tap",
     "On the staging server only, to try it out"
   ]
 };

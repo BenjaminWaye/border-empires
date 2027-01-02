@@ -86,7 +86,7 @@ describe("a marching army stands on what it takes", () => {
     const rout = (count: number) => {
       let calls = 0;
       vi.spyOn(Math, "random").mockImplementation(() => (calls++ % 2 === 0 ? 0 : 0.999));
-      const w = leaveHouse({ flag: march(1, onFlag(count)), manpower: 0, rival: (x, y) => (x === FLAG.x + 1 && y === FLAG.y ? { fort: { ownerId: "p2", status: "active", variant: "FORT" } } : undefined) });
+      const w = leaveHouse({ flag: { ...march(1, onFlag(count)), commitManpower: 90 }, manpower: 0, rival: (x, y) => (x === FLAG.x + 1 && y === FLAG.y ? { fort: { ownerId: "p2", status: "active", variant: "FORT" } } : undefined) });
       until(w, () => w.attacks() === 1);
       expect(w.tileAt(FLAG.x + 1, FLAG.y)?.ownerId).toBe("p2");
       return w;
