@@ -183,7 +183,7 @@ describe("a flag's Attack… sheet", () => {
     const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
     open((state) => {
       state.playerNames.set(state.tiles.get("2,0")!.ownerId!, "House Brassmoor");
-      state.tiles.set("2,0", { ...state.tiles.get("2,0")!, town: undefined, fort: undefined, dockId: "d1" } as Tile);
+      state.tiles.set("2,0", { ...state.tiles.get("2,0")!, town: undefined, fort: undefined, dockId: "d1" } as unknown as Tile);
       state.attackPreviewCacheByKey.set("1,4->2,0", { fromKey: "1,4", toKey: "2,0", valid: true, winChance: 0.3, receivedAt: Date.now(), defender: { ...side, infrastructure: [{ label: "Garrisoned tile", mult: 1.3 }] } });
     });
     expect(document.querySelector(".effort-confirm-title")?.textContent).toBe("March: Dock · House Brassmoor");

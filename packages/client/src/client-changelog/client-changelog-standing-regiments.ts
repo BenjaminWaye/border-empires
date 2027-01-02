@@ -277,6 +277,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag's buttons keep their places when regiments arrive or finish training",
     "With one army out, the Regiments page still names the next target for those ready at home",
     "On phones, an army with nothing to do shows beside the folded tracker",
+    "The Regiments page says how long the way to an unseen rival takes, and when it waits for manpower",
     "On the staging server only, to try it out"
   ]
 };

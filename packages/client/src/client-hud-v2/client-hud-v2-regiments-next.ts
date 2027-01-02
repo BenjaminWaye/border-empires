@@ -3,6 +3,7 @@
 // like text (owner 2027-01-01: "takes too long time to understand this page"). Now: one enemy, one button.
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_SIZE, type RegimentState } from "@border-empires/shared";
 import { marchTargetsCached, nearestFartherTarget, unreachableTargetCached, targetRewardText, type MarchTarget } from "../client-march-targets/client-march-targets.js";
+import { UNEXPLORED_ON_THE_WAY, marchArrivalText } from "../client-march-arrival/client-march-arrival.js";
 import { targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
 import { esc, type Home, type OwnFlag, type Overview, type RegimentsScreenState } from "./client-hud-v2-regiments-overview.js";
@@ -63,7 +64,11 @@ const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>): string =
   return `<li class="v2r-item">${rival.from ? `<button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}">${words}</button>` : `<div class="v2r-place">${words}</div>`}</li>`;
 };
 
-const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | undefined): string => {
+/**
+ * The button alone said "March 15 tiles that way"; only the card after it told of five hours and 200 manpower, and the
+ * one regiment stayed home (round 19, pt-techtree).
+ */
+const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | undefined, nowMs: number): string => {
   const rival = nearestRival(state);
   if (!rival) return "";
   const where = capital(rival.direction);
@@ -72,7 +77,8 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   const way = stageFrom(state, from, rival.from);
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
-    return box(rival.name, tilesText(rival.tiles), `${lies} · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
+    const arrival = marchArrivalText(state, start, stage, nowMs).replace(`, ${UNEXPLORED_ON_THE_WAY}`, "");
+    return box(rival.name, tilesText(rival.tiles), `${lies} · not in sight yet${arrival ? ` · ${arrival}` : ""}`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
   }
   // The far shore is out of a march's range from here: taking it brings the army within reach.
   if (rival.crossing) return box(rival.name, tilesText(rival.tiles), `${lies} · take the far shore first`, showButton(rival.crossing, "Show the far shore ›"));
@@ -138,7 +144,7 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   const also = rows.join("");
   if (busy) return { next: "", also };
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
-  const rivalStep = rivalBox(state, all, from);
+  const rivalStep = rivalBox(state, all, from, nowMs);
   // A rival farther than two marches is no evening's war: an open town comes first, then the long way there.
   const overLand = rival !== undefined && !rival.overWater;
   if (overLand && (rival.tiles <= RIVAL_NEAR_TILES || !openTown(all))) return { next: rivalStep, also };
