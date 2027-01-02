@@ -270,6 +270,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Attack on an open tile waits until you have a regiment to send, and says so",
     "The March card keeps who goes, when they arrive and what it costs; the rest is under Details",
     "The nearest rival is found across water too, from a dock of yours, with a march there or the shore to take first",
+    "A flag whose attack waits for its regiments says so instead of \"Stay\"",
     "On the staging server only, to try it out"
   ]
 };
