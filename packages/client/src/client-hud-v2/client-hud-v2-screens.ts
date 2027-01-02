@@ -13,6 +13,7 @@ import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
 import { chronicleViewerClick, syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowShowClick, isShowingChronicleRow } from "./client-hud-v2-chronicle-show.js";
+import { leaveScreen } from "./client-hud-v2-leave-screen.js";
 import {
   clearScreen,
   focusCamera,
@@ -114,9 +115,7 @@ export const closeScreen = (deps: HudV2Deps, options: { toMap?: boolean } = {}):
     battleEscape();
     return;
   }
-  if (id === "afc" && deps.state.activePanel === "domains") deps.state.activePanel = null;
-  // A row shown from the Chronicle: its ring goes with it.
-  if (id === "chronicle") backToChronicle(deps.state);
+  leaveScreen(deps.state, id);
   const back = id === "profile" && deps.state.activePlayerProfileId !== deps.state.me && !options.toMap ? profileReturn : undefined;
   const backDeal = back === "diplomacy" ? profileReturnDeal : undefined;
   if (id === "profile") {

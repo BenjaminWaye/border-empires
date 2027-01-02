@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { installPanelLinks } from "../client-hud-v2/client-hud-v2-panel-links.js";
+import { marchRival } from "../client-regiments/client-regiments-rival.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { renderTradeHeader } from "./client-diplomacy-trade-header.js";
 import type { DiplomacyStanceReply } from "./client-diplomacy-trade-view.js";
@@ -34,6 +35,7 @@ describe("a rival's page leads to the army", () => {
     link(overlay)[0]!.click();
     expect(closed).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith("regiments");
+    expect(marchRival()).toBe("foe");
   });
 
   it("shows only for the nearest rival an army can walk to", () => {

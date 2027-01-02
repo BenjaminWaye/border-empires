@@ -25,6 +25,11 @@ export const nearestRivalText = (state: RivalState, detail?: "town"): string => 
   return `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border${from}${town}`;
 };
 
+/** The House whose "March on them" opened the Regiments page: its next step is about them until the page closes. */
+let marchRivalId: string | undefined;
+export const marchRival = (): string | undefined => marchRivalId;
+export const setMarchRival = (playerId: string | undefined): void => void (marchRivalId = playerId);
+
 /** The same rival in parts, for the Regiments screen; undefined when none is known, or it has become an ally. */
 export const nearestRival = (state: RivalState): (NearestRival & { name: string }) | undefined => {
   const rival = clientRegiments()?.nearestRival;

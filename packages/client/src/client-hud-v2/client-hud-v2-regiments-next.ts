@@ -5,7 +5,7 @@ import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_SIZE, type RegimentState } fr
 import { marchTargetsCached, nearestFartherTarget, unreachableTargetCached, targetRewardText, type MarchTarget } from "../client-march-targets/client-march-targets.js";
 import { UNEXPLORED_ON_THE_WAY, marchArrivalText } from "../client-march-arrival/client-march-arrival.js";
 import { targetOddsText } from "../client-march-targets/client-target-odds.js";
-import { nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
+import { marchRival, nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
 import { esc, type Home, type OwnFlag, type Overview, type RegimentsScreenState } from "./client-hud-v2-regiments-overview.js";
 
 type Point = { x: number; y: number };
@@ -136,12 +136,14 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   const view = state.playerNames ? { ...state, playerNames: state.playerNames } : undefined;
   const targets = from && view ? marchTargetsCached(view, from, nowMs).filter((target) => !marchedOn(state, all, target)) : [];
   const busy = !from && all.onFlags + all.marching.length > 0;
-  const first = busy ? undefined : targets[0];
+  const rival = nearestRival(state);
+  const ofRival = (t: Point): boolean => rival !== undefined && state.tiles.get(`${t.x},${t.y}`)?.ownerId === rival.playerId;
+  // "March on them" on a House's page opened this one, which offered an unclaimed town instead (round 21, pt-techtree).
+  const asked = rival !== undefined && rival.playerId === marchRival();
+  const first = busy ? undefined : asked ? targets.find(ofRival) : targets[0];
   const rows = (from ? targets.filter((target) => target !== first) : [])
     .map((t) => `<li class="v2r-item"><button type="button" class="v2r-place" data-v2-regiments-show="${t.x},${t.y}"><span class="v2r-name">${esc(t.label)}</span><span class="v2r-amt">${tilesText(t.tiles)}</span></button><div class="v2r-send"><span class="v2r-to">${esc(factsOf(state, from!, t, nowMs))}</span>${marchButton(state, all, from!, t)}</div></li>`);
-  const rival = nearestRival(state);
-  const rivalListed = targets.some((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId === rival?.playerId);
-  if (targets.length > 0 && rival?.from && !rivalListed) rows.push(rivalRow(rival));
+  if (targets.length > 0 && rival?.from && !asked && !targets.some(ofRival)) rows.push(rivalRow(rival));
   const also = rows.join("");
   // The rest of the army stands at the end of that way already: the page offered them a 30-tile march to the land they
   // stood on (round 21, pt-predator).
@@ -151,7 +153,7 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   const rivalStep = rivalBox(state, all, from, nowMs);
   // A rival farther than two marches is no evening's war: an open town comes first, then the long way there.
   const overLand = rival !== undefined && !rival.overWater;
-  if (overLand && (rival.tiles <= RIVAL_NEAR_TILES || !openTown(all))) return { next: rivalStep, also };
+  if (overLand && (asked || rival.tiles <= RIVAL_NEAR_TILES || !openTown(all))) return { next: rivalStep, also };
   const guard = guardBox(state, all);
   if (guard) return { next: guard, also: also || (rival ? rivalRow(rival) : "") };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;

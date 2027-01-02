@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setMarchRival } from "../client-regiments/client-regiments-rival.js";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -179,6 +180,19 @@ describe("the Regiments screen", () => {
       expect(words(open.also)).toBe("Also near Lanternholt west · across water, take a dock to cross");
       told(undefined, [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
       expect(words(nextWith([town, afc, isle, ...sea]).next)).toBe("Next Hobble is guarded No enemy in reach");
+    });
+
+    // Round 21 (pt-techtree): "March on them · 4 tiles northeast" on a House's page led to a march at another place.
+    it("is the rival whose page led here, ahead of a nearer target", () => {
+      const rival = { playerId: "foe", direction: "southwest" as const, tiles: 36, from: { x: 28, y: 28 }, toward: { x: 24, y: 34 } };
+      const other = { ...enemy, ownerId: "other" };
+      told(rival);
+      expect(words(nextWith([town, afc, ...way, other]).next)).not.toContain("Lanternholt");
+      setMarchRival("foe");
+      const led = nextWith([town, afc, ...way, other]);
+      setMarchRival(undefined);
+      expect(words(led.next)).toContain("Next Lanternholt 36 tiles");
+      expect(led.also).toContain(`data-target-key="${enemy.x},${enemy.y}"`);
     });
 
     // The same player's world on the fixed page: "March 20 tiles that way" at a House 79 tiles off, with every town open.

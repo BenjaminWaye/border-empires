@@ -302,6 +302,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The guide stops offering First battle once you have fought one",
     "On phones, an Army button that stays on the map opens the Regiments page",
     "A long march towards a far rival says it explores the way",
+    "March on them, on a rival's page, opens the Regiments page at that rival",
     "On the staging server only, to try it out"
   ]
 };
