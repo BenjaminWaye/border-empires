@@ -313,6 +313,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page offers the rest of the way to a rival an army has come near",
     "On phones, the battle cards sit higher, off the fight",
     "The Regiments page no longer suggests a House too far to march on",
+    "A march with no fight on it says what it does to Integrity",
+    "An army waiting for orders says where the nearest rival lies",
     "On the staging server only, to try it out"
   ]
 };

@@ -74,6 +74,9 @@ describe("flag awaiting orders", () => {
     expect(musterStatusText({ ...flag, mode: "HOLD", amount: 80.6, awaitingOrders: { at: 0, x: 7, y: 6 } })).toBe(
       "Awaiting orders. Holding 80 manpower."
     );
+    expect(musterStatusText({ ...flag, mode: "HOLD", amount: 80.6, awaitingOrders: { at: 0, x: 7, y: 6 }, rival: "House Hollowmere, 9 tiles north of your border" })).toBe(
+      "Awaiting orders. Holding 80 manpower. Nearest rival: House Hollowmere, 9 tiles north of your border."
+    );
   });
 });
 

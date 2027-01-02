@@ -92,12 +92,27 @@ describe("March sheet: when the regiments get there", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
     try {
       const { sheet } = open((state) => {
-        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND" });
+        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND", ...(x === 6 ? { ownerId: "foe", ownershipState: "SETTLED" } : {}) } as never);
         Object.assign(state, { ownedT: 9, settledT: 9, settledE: 12, defensibilityPct: 100 });
       });
       expect(sheet.details!(100, "normal")).toMatch(/⚠ Integrity 100% → \d+%/);
       expect(sheet.note!(100, "normal")).not.toContain("Integrity");
       expect(sheet.note!(100, "normal").split("\n").length).toBeLessThanOrEqual(4);
+    } finally {
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
+    }
+  });
+
+  // Round 22 (pt-grandparent): a march towards an unseen rival, with the drop only under Details.
+  it("says it on the card when there is nobody to fight", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      const { sheet } = open((state) => {
+        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND" });
+        Object.assign(state, { ownedT: 9, settledT: 9, settledE: 12, defensibilityPct: 100 });
+      });
+      expect(sheet.note!(100, "normal")).toMatch(/Integrity 100% → \d+%/);
+      expect(sheet.details!(100, "normal")).not.toContain("Integrity");
     } finally {
       applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
     }

@@ -93,7 +93,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "regroupUntil" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "strikeInMs" | "healing"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "regroupUntil" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival" | "rival" | "strikeInMs" | "healing"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -162,7 +162,8 @@ const musterBaseStatusText = (
     return `Holding ${heldText(flag)}. No route to (${flag.marchStopped.x}, ${flag.marchStopped.y}).`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${heldText(flag)}.`;
+    // "Arrived at an empty snowfield", and nothing said how much further the rival lay (round 22, pt-grandparent).
+    return `Awaiting orders. Holding ${heldText(flag)}.${flag.rival ? ` Nearest rival: ${flag.rival}.` : ""}`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${heldText(flag)} at (${flag.x}, ${flag.y}).`;
