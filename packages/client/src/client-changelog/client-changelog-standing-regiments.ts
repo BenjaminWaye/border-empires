@@ -273,6 +273,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag whose attack waits for its regiments says so instead of \"Stay\"",
     "The bar of a fight for an Insurgent camp says who is winning",
     "The March card names the place it marches on",
+    "A march over empty land from a new flag takes the regiments its card promised",
     "On the staging server only, to try it out"
   ]
 };

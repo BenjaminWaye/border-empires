@@ -173,7 +173,9 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const keep = muster.keepRegiments ?? 0;
       const wanted = marchAsks(muster) ? deps.marchTargetRegiments(player.id, tile) : 0;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
-      const walking = wanted === 0 && muster.mode === "MARCH" && muster.regimentWait === undefined;
+      // An empty flag says at once that it waits at the march's end, nobody's land too: the ready ones still go along.
+      const waitsAt = muster.regimentWait && deps.tiles().get(simulationTileKey(muster.regimentWait.x, muster.regimentWait.y));
+      const walking = wanted === 0 && muster.mode === "MARCH" && (!waitsAt || waitsAt.ownerId === undefined);
       const early = walking ? deps.marchTargetRegiments(player.id, tile) - held - bound : 0;
       const alongToo = walking ? deps.marchTargetRegiments(player.id, tile, true) - held - bound : 0;
       if (alongToo > 0 && !deps.unpaid(player) && callReady(player, x, y, alongToo)) {

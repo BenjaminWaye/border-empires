@@ -143,6 +143,16 @@ describe("a flag left alone", () => {
     expect(gone(undefined, [])).toEqual([]);
   });
 
+  // Round 19 (pt-grandparent): the card said "Calls 2 regiments"; the march looked at its end before the supply did, said
+  // it waits for one there, and none of the three ready ones was called.
+  it("takes them along too when the empty flag already waits at nobody's land", () => {
+    const empty = () => ({ ownerId: undefined as never, ownershipState: undefined as never });
+    const end = { x: FLAG.x + 6, y: FLAG.y };
+    const w = leaveHouse({ flag: { mode: "MARCH", targetX: end.x, targetY: end.y, regiments: [], insufficientManpower: true, regimentWait: { ...end, regiments: 1 } }, regiments: [waiting("a"), waiting("b"), waiting("c")], rival: empty });
+    w.pass(3);
+    expect(w.house().regiments?.filter((r) => r.targetX === FLAG.x || r.forFlagX === FLAG.x).map((r) => r.id)).toEqual(["a", "b"]);
+  });
+
   // Six-player playtest 2027-01-02 (pt-warlord): the card said "calls 4, trains 4"; four came, the flag stood a tile from
   // the town on "Needs 4-8 regiments, 4 here", and the rest were trained one after another.
   it("a march brings the number its card counted, whether or not its House still sees the land", () => {
