@@ -81,6 +81,16 @@ const nobodyOut = (state: Pick<RegimentsScreenState, "playerNames" | "allies">, 
   return rival ? ` · ${rival.replace(" of your border", "")}` : "";
 };
 
+/**
+ * How many regiments stand ready with none out or training and a rival to march on, for the phone's folded tracker; 0
+ * otherwise. Three were ready on opening the game, and nothing on screen said so (round 19, pt-warlord).
+ */
+export const idleArmyCount = (flags: ReadonlyArray<{ regiments?: readonly unknown[] | undefined }>): number => {
+  const store = clientRegiments();
+  if (!store?.nearestRival || flags.some((flag) => flag.regiments?.length) || store.regiments.some((r) => r.status !== "STATIONED")) return 0;
+  return store.regiments.filter((r) => r.size >= REGIMENT_SIZE && r.forFlagX === undefined).length;
+};
+
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */
 export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders" | "playerNames" | "allies">, className: string): string => {
   const all = regimentsOverview(state);

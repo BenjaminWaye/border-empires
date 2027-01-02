@@ -110,14 +110,25 @@ const firstRegiment = (state: RegimentsScreenState, all: Overview): string => {
     trainButton(state, home));
 };
 
-/** The box, and the other targets for the foot of the page. Nothing to decide while the army is out on its orders. */
+/** True when an army of yours is already marching on it. */
+const marchedOn = (state: RegimentsScreenState, all: Overview, target: Point): boolean =>
+  all.flags.some((flag) => {
+    const muster = state.tiles.get(`${flag.x},${flag.y}`)?.muster;
+    return muster?.mode === "MARCH" && muster.targetX === target.x && muster.targetY === target.y;
+  });
+
+/**
+ * The box, and the other targets for the foot of the page. Nothing to decide while the whole army is out on its orders;
+ * the ones ready at home still have a next step, and not the target the others march on: with two regiments out and more
+ * at home, the next dock to take was the last row of the page (round 19, pt-warlord).
+ */
 export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: number): { next: string; also: string } => {
   if (all.total === 0) return { next: firstRegiment(state, all), also: "" };
   const { idle, home } = marchFrom(all);
   const from = idle ?? home;
   const view = state.playerNames ? { ...state, playerNames: state.playerNames } : undefined;
-  const targets = from && view ? marchTargetsCached(view, from, nowMs) : [];
-  const busy = !idle && all.onFlags + all.marching.length > 0;
+  const targets = from && view ? marchTargetsCached(view, from, nowMs).filter((target) => !marchedOn(state, all, target)) : [];
+  const busy = !from && all.onFlags + all.marching.length > 0;
   const first = busy ? undefined : targets[0];
   const rows = (from ? targets.filter((target) => target !== first) : [])
     .map((t) => `<li class="v2r-item"><button type="button" class="v2r-place" data-v2-regiments-show="${t.x},${t.y}"><span class="v2r-name">${esc(t.label)}</span><span class="v2r-amt">${tilesText(t.tiles)}</span></button><div class="v2r-send"><span class="v2r-to">${esc(factsOf(state, from!, t, nowMs))}</span>${marchButton(state, all, from!, t)}</div></li>`);

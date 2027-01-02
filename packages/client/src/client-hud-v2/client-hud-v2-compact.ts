@@ -5,6 +5,7 @@
 // tracker folds to one summary line, and the back gesture closes the open
 // screen.
 
+import { idleArmyCount } from "./client-hud-v2-regiments-overview.js";
 import { pushBackEntry, type BackHandle } from "./client-hud-v2-back.js";
 import { createHudV2Sheet, type HudV2Sheet } from "./client-hud-v2-sheet.js";
 import { buildSlotsHtml, formatRemaining, trackerHtml, trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
@@ -88,7 +89,9 @@ export const trackerSummaryHtml = (input: TrackerInput): string => {
   const line = `<button type="button" class="v2c-track-line${input.slotsPulse ? " v2c-track-pulse" : ""}" data-v2c-tracker-toggle aria-expanded="false" aria-label="Tracker: ${parts.length} items, tap to unfold"><span class="v2c-track-caret" aria-hidden="true">▸</span>${parts.join(" · ")}</button>`;
   // Playtest Run 4 ("what do I do next?"): one tap runs the top next step, the same action as its Tracker row.
   const nextButton = needs === 0 && next && nextAction ? `<button type="button" class="v2c-track-next v2c-track-next-go"${nextAction} title="${esc(next)}">Next ›</button>` : "";
-  return line + nextButton;
+  const army = needs === 0 ? idleArmyCount(input.flags) : 0;
+  const armyButton = army > 0 ? `<button type="button" class="v2c-track-next v2c-track-next-go" data-hud-v2-open="regiments">${army} regiment${army === 1 ? "" : "s"} ›</button>` : "";
+  return line + nextButton + armyButton;
 };
 
 /** The top next step's tap action: the first FOOD fix while FOOD is short, else the first next step; "" for none. */

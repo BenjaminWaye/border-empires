@@ -23,7 +23,7 @@ import { EXPOSED_FLAG_SHORT, exposedFlagNote, landIsExposed } from "./client-reg
 import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
 import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
 import { healingNote, regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
-import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
+import { REGIMENT_FLAG_ACTION_IDS, STEADY_REGIMENT_ROWS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
@@ -158,11 +158,10 @@ export const buildMusterActions = (
     // change its standing orders, cancel a queued attack, disband it. Set Hold / Set Advance / Cancel
     // March moved into Orders (client-muster-orders/), and the Attack commitment tab's effort is chosen
     // on each attack instead.
-    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby. An empty flag can't
-    // attack, so there they come first.
+    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby. The rows
+    // that are always there keep one order, and those that come and go stand below them: an empty flag led with Train,
+    // so a regiment arriving put Train under a thumb on its way to Attack (round 19, pt-predator, three times).
     const regimentRows = regimentFlagActions(tile, state);
-    const empty = (muster.regiments?.length ?? 0) === 0;
-    if (empty) out.push(...regimentRows);
     out.push({
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
@@ -180,7 +179,22 @@ export const buildMusterActions = (
       flagMenu: true,
       ...avail()
     });
-    if (!empty) out.push(...regimentRows);
+    out.push(...regimentRows.filter((row) => STEADY_REGIMENT_ROWS.has(row.id)));
+    // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
+    const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
+    const sendsHome = flagRegimentsDisband(tile.muster?.regiments, staged);
+    const disband: TileActionDef = {
+      id: "muster_clear",
+      // "I thought it would dissolve my regiments" (six-player playtest 2027-01-01, pt-oldphone).
+      label: sendsHome ? "Send All Home" : "Disband Flag",
+      cost: sendsHome?.cost ?? musterDisbandCostText(staged, refund),
+      detail: sendsHome?.detail ?? musterDisbandDetailText(staged, refund),
+      flagMenu: true,
+      ...siegeLock()
+    };
+    // Without regiments it stays last, as it was.
+    if (regimentRows.length > 0) out.push(disband);
+    out.push(...regimentRows.filter((row) => !STEADY_REGIMENT_ROWS.has(row.id)));
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
     // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a
@@ -210,18 +224,7 @@ export const buildMusterActions = (
         ...avail()
       });
     }
-    // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
-    const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
-    const sendsHome = flagRegimentsDisband(tile.muster?.regiments, staged);
-    out.push({
-      id: "muster_clear",
-      // "I thought it would dissolve my regiments" (six-player playtest 2027-01-01, pt-oldphone).
-      label: sendsHome ? "Send All Home" : "Disband Flag",
-      cost: sendsHome?.cost ?? musterDisbandCostText(staged, refund),
-      detail: sendsHome?.detail ?? musterDisbandDetailText(staged, refund),
-      flagMenu: true,
-      ...siegeLock()
-    });
+    if (regimentRows.length === 0) out.push(disband);
   }
 
   return out;

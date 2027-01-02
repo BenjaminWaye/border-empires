@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { backStackDepth, pushBackEntry } from "./client-hud-v2-back.js";
 import { COMPACT_MIN_BOTTOM_COVER, compactFocusRowOffset } from "./client-hud-v2-compact-camera.js";
@@ -41,6 +43,22 @@ describe("compact tracker", () => {
     expect(html).toContain("Dev 2/3");
     expect(html).toContain("Battle 42s");
     expect(html).toContain("data-v2c-tracker-toggle");
+  });
+
+  // Round 19 (pt-warlord): three ready regiments and a full pool on opening, "and not a word about Brassmoor".
+  it("leads to the Regiments page while the whole army is home with a rival to march on", () => {
+    const told = (statuses: string[], rival = true): void =>
+      void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: statuses.map((status, i) => ({ id: `r${i}`, homeX: 1, homeY: 1, size: 100, status })), ...(rival ? { nearestRival: { playerId: "foe", direction: "north", tiles: 9 } } : {}) });
+    told(["STATIONED", "STATIONED", "STATIONED"]);
+    const shown = trackerSummaryHtml(tracker());
+    expect(shown).toContain('data-hud-v2-open="regiments">3 regiments ›</button>');
+    expect(trackerSummaryHtml(tracker({ afcReady: 1 }))).not.toContain("regiments ›");
+    told(["STATIONED", "MARCHING"]);
+    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
+    told(["STATIONED"], false);
+    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
+    resetClientRegiments();
+    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
   });
 
   it("counts queued expansions on the folded line, since each one keeps spending manpower", () => {

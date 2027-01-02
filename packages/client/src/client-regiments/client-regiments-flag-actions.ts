@@ -22,6 +22,9 @@ export const SEND_REGIMENT_HOME_ACTION = "muster_send_regiment_home" as const;
  * menu stays open after them; it re-renders in place when the server's REGIMENTS push lands. */
 export const REGIMENT_FLAG_ACTION_IDS: ReadonlySet<string> = new Set([CALL_REGIMENT_ACTION, CALL_ALL_REGIMENTS_ACTION, TRAIN_REGIMENT_FOR_FLAG_ACTION, SEND_REGIMENT_HOME_ACTION]);
 
+/** The rows every flag of yours shows, whatever its regiments do; the others come and go. */
+export const STEADY_REGIMENT_ROWS: ReadonlySet<string> = new Set([TRAIN_REGIMENT_FOR_FLAG_ACTION, CALL_REGIMENT_ACTION]);
+
 type FlagRegimentState = Pick<ClientState, "me" | "tiles" | "manpower">;
 
 const minutes = (ms: number): string => regimentTimeLeft(ms);

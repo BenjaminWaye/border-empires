@@ -32,14 +32,18 @@ describe("a flag's regiment actions", () => {
     expect(regimentFlagActions(flag, state)).toEqual([]);
   });
 
-  // Six-player playtest 2026-12-29 (pt-techtree): an empty flag led with Attack, which it can't do.
-  it("puts Train and Call first on an empty flag, and Attack first once regiments stand there", () => {
+  // Round 19 (pt-predator): an empty flag led with Train, so a regiment arriving swapped Attack for it under the thumb.
+  it("keeps the rows that are always there in one order, whatever its regiments do", () => {
     const { state, flag } = setup();
-    push([]);
     const ids = (tile: Tile): string[] => buildMusterActions(tile, state).map((action) => action.id);
-    expect(ids(flag).indexOf("muster_train_regiment")).toBeLessThan(ids(flag).indexOf("muster_march"));
-    const manned = { ...flag, muster: { ...flag.muster!, amount: 100, regiments: [{ id: "r", homeX: 8, homeY: 0, size: 100 }] } };
-    expect(ids(manned).indexOf("muster_march")).toBeLessThan(ids(manned).indexOf("muster_train_regiment"));
+    const steady = ["muster_march", "muster_orders", "muster_train_regiment", "muster_call_regiment", "muster_clear"];
+    const on = (...sizes: number[]): Tile => ({ ...flag, muster: { ...flag.muster!, amount: 100, regiments: sizes.map((size, i) => ({ id: `r${i}`, homeX: 8, homeY: 0, size })) } });
+    for (const waiting of [[], [regiment("a", 8)], [regiment("a", 8), regiment("b", 2)], [regiment("a", 8, "TRAINING")]]) {
+      push(waiting);
+      for (const tile of [flag, on(100), on(100, 40)]) expect(ids(tile).slice(0, steady.length)).toEqual(steady);
+    }
+    push([regiment("a", 8), regiment("b", 2)]);
+    expect(ids(on(100)).slice(steady.length)).toEqual(["muster_call_all_regiments", "muster_send_regiment_home"]);
   });
 
   it("calls the nearest waiting regiment, or all of them", () => {

@@ -274,6 +274,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The bar of a fight for an Insurgent camp says who is winning",
     "The March card names the place it marches on",
     "A march over empty land from a new flag takes the regiments its card promised",
+    "A flag's buttons keep their places when regiments arrive or finish training",
+    "With one army out, the Regiments page still names the next target for those ready at home",
+    "On phones, an army with nothing to do shows beside the folded tracker",
     "On the staging server only, to try it out"
   ]
 };

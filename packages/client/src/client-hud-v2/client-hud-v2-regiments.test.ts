@@ -199,10 +199,17 @@ describe("the Regiments screen", () => {
     it("gives way to the armies while they are out on their orders", () => {
       told(undefined);
       const marching = { ...flag, muster: { ...flag.muster, mode: "MARCH", targetX: 20, targetY: 10 } } as unknown as Tile;
+      told(undefined, []);
+      expect(nextWith([town, afc, marching, ...way, enemy]).next).toBe("");
+      // Round 19 (pt-warlord): more stood ready at home, and the next target was the last row of the page.
+      told(undefined);
       const parts = nextWith([town, afc, marching, ...way, enemy]);
-      expect(parts.next).toBe("");
+      expect(words(parts.next)).toContain("Ironelford");
       expect(words(parts.flags)).toContain("Call 1");
-      expect(words(parts.also)).toContain("Ironelford");
+      // Not the one the first army marches on.
+      const there = { ...marching, muster: { ...marching.muster, targetX: enemy.x, targetY: enemy.y } } as unknown as Tile;
+      const second = nextWith([town, afc, there, ...way, enemy]);
+      expect(words(second.next) + words(second.also)).not.toContain("Ironelford");
     });
   });
 
