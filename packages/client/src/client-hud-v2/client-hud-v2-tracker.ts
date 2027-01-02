@@ -127,7 +127,7 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
       // enough are already coming (six-player playtest 2026-12-29: four players opened the flag to find nothing to do).
       if ((flag.regiments?.length ?? 0) + regimentsComing(flag) >= flag.regimentWait.regiments) continue;
       // With none at home, "Call Regiment" led to a grey button: "No regiment is waiting" (round 20, pt-predator).
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · ${waitingRegimentsFor(flag).length > 0 ? "Call" : "Train"} Regiment`, ...at });
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait, flag.regiments?.length)} · ${waitingRegimentsFor(flag).length > 0 ? "Call" : "Train"} Regiment`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange && flag.mode !== "MARCH") {

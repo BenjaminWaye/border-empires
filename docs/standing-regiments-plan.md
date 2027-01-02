@@ -608,8 +608,9 @@ whether the FOOD share should rise with count.
   flag's manpower. A battle sends the strongest regiments on
   the flag and its losses come off those, by strength; the most worn one pays
   for open land (2026-12-29: an attack's own land wore down the regiments it
-  then fought with, 96% on the sheet and 50% in the battle). One worn below 1
-  is gone. The flag and the
+  then fought with, 96% on the sheet and 50% in the battle), down to 30 each while
+  another can pay, so a long walk wears regiments but uses none up (2027-01-02).
+  One worn below 1 is gone. The flag and the
   Flags list show each one's health. A flag that is lost takes its
   regiments with it.
 - **Disband** or **Send home** returns the regiments to their towns on foot,

@@ -306,6 +306,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "On phones, a battle that starts or ends while a tile's panel is open shows in one line above it",
     "The Regiments page shows your latest battle",
     "On phones, the Under attack bar no longer covers the Army button or the guide",
+    "A long march wears your regiments down but no longer uses whole ones up",
+    "Send 3 on the march window sends them at once",
+    "A waiting army says when it needs more, or full-strength, regiments",
     "On the staging server only, to try it out"
   ]
 };

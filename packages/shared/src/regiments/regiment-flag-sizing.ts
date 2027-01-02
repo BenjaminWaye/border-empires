@@ -64,15 +64,20 @@ export const regimentWaitFor = (x: number, y: number, floorRegiments: number, ra
 const DEFENCE_TEXT: Readonly<Record<RegimentDefence, string>> = { LIGHT: "lightly defended", DEFENDED: "defended", HEAVY: "heavily defended" };
 
 /** "Needs 4–8 regiments for (368, 161), lightly defended. 3 here." -- the flag's status while it waits. */
-/** "4–8", "10+" or "1": how many regiments a wait needs, as the player sees it. */
-export const regimentNeedText = (wait: RegimentWait): string =>
+/**
+ * "4–8", "10+" or "1": how many regiments a wait needs, as the player sees it. With that many standing there already it
+ * is the top of the range that counts, and worn ones are why: "Needs 4–8 regiments, 6 here" read as enough (round 22,
+ * pt-warlord).
+ */
+export const regimentNeedText = (wait: RegimentWait, here = 0): string =>
+  here >= wait.regiments && wait.defence !== "HEAVY" && (wait.upTo ?? 0) > wait.regiments ? `${here < wait.upTo! ? "up to " : ""}${wait.upTo} full-strength` :
   wait.upTo !== undefined && wait.upTo > wait.regiments ? `${wait.regiments}–${wait.upTo}` : wait.defence === "HEAVY" ? `${wait.regiments}+` : `${wait.regiments}`;
 
 /** `coming` is how many are on the way or in training: once they cover the need, there is nothing left to call. `regimentsHere` is how many regiments the flag holds, hurt or not (a worn one still counts as one). */
 export const regimentWaitText = (wait: RegimentWait, regimentsHere: number, coming = 0): string => {
-  const need = regimentNeedText(wait);
-  const noun = need === "1" ? "regiment" : "regiments";
   const here = Math.max(0, Math.floor(regimentsHere));
+  const need = regimentNeedText(wait, here);
+  const noun = need === "1" ? "regiment" : "regiments";
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
   // Effort changes what guarded land and camps need; one regiment is the least there is.
   const fix = wait.defence || wait.regiments > 1 ? "call more, or attack again at a lower effort" : "call more";

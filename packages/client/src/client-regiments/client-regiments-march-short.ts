@@ -28,7 +28,7 @@ export const shortHandedOddsLine = (targetKey: string, plan: RegimentCallPlan | 
 /** The gate's button names how many go ("Send 3"): "Send anyway" promised the full number's odds. */
 export const shortHandedGate = (targetKey: string, plan: RegimentCallPlan, gate: GoGate, otherwise: string): GoGate => {
   const short = shortHanded(targetKey, plan);
-  return { ...gate, overrideLabel: short ? `Send ${short.count}` : otherwise };
+  return short ? { ...gate, overrideLabel: `Send ${short.count}`, sends: true } : { ...gate, overrideLabel: otherwise };
 };
 
 /**

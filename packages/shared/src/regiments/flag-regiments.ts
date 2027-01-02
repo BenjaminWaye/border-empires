@@ -85,16 +85,27 @@ export const flagRegimentsAfterLoss = (regiments: readonly FlagRegiment[], loss:
   return fitFlagRegiments(alive(regiments.map((regiment) => hurt.get(regiment) ?? regiment)), flagRegimentsTotal(regiments) - loss);
 };
 
-/** The flag's regiments after paying `cost` for open land: the most worn one pays, then the next. */
+/** Open land takes no regiment below this while another can pay: where a march would rest it (MARCH_REGIMENT_REST_BELOW). */
+export const REGIMENT_LAND_PAY_FLOOR = 30;
+
+/**
+ * The flag's regiments after paying `cost` for open land: the most worn one pays, then the next, so a battle still gets
+ * whole ones. Each pays down to REGIMENT_LAND_PAY_FLOOR first, and only an army worn that far pays with its last:
+ * 27 tiles of walking had used up two whole regiments, and their House took it for a battle (round 21, pt-warlord).
+ */
 const flagRegimentsAfterLand = (regiments: readonly FlagRegiment[], cost: number): FlagRegiment[] => {
   let left = cost;
-  const paid = new Map<FlagRegiment, FlagRegiment>();
-  for (const regiment of byStrength(regiments).reverse()) {
-    const share = Math.min(regiment.size, left);
-    left = round(left - share);
-    paid.set(regiment, { ...regiment, size: round(regiment.size - share) });
+  const line = byStrength(regiments).reverse();
+  const sizes = new Map(line.map((regiment) => [regiment, regiment.size]));
+  for (const floor of [REGIMENT_LAND_PAY_FLOOR, 0]) {
+    for (const regiment of line) {
+      const size = sizes.get(regiment)!;
+      const share = Math.min(Math.max(0, round(size - floor)), left);
+      left = round(left - share);
+      sizes.set(regiment, round(size - share));
+    }
   }
-  return alive(regiments.map((regiment) => paid.get(regiment) ?? regiment));
+  return alive(regiments.map((regiment) => ({ ...regiment, size: sizes.get(regiment)! })));
 };
 
 /**

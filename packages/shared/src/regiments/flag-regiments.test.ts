@@ -49,8 +49,19 @@ describe("a flag's regiments", () => {
   it("pay for open land with the most worn regiment, so an attack's battle still gets whole ones", () => {
     let flag = [regiment("a"), regiment("b"), regiment("c"), regiment("d")];
     for (let tile = 0; tile < 7; tile += 1) flag = flagRegimentsAfterSpend(flag, flagRegimentsTotal(flag), 15, 15);
-    // 105 of land: one regiment used up, 5 off the next.
-    expect(flag.map((r) => r.size)).toEqual([100, 100, 95]);
+    // 105 of land: one worn down to 30, 35 off the next.
+    expect(flag.map((r) => r.size)).toEqual([100, 100, 65, 30]);
     expect(flagRegimentsStrength(flag, 2)).toBe(200);
+  });
+
+  // Round 21 (pt-warlord): 27 tiles of walking used up two of seven regiments, taken for a battle's losses.
+  it("lose none to walking while another can pay", () => {
+    let flag = ["a", "b", "c", "d", "e", "f", "g"].map((id) => regiment(id));
+    for (let tile = 0; tile < 27; tile += 1) flag = flagRegimentsAfterSpend(flag, flagRegimentsTotal(flag), 10, 10);
+    expect(flag).toHaveLength(7);
+    expect(flagRegimentsTotal(flag)).toBe(430);
+    expect(flagRegimentsStrength(flag, 3)).toBe(300);
+    // Worn through, the last of them pays.
+    expect(flagRegimentsAfterSpend([regiment("a", 30), regiment("b", 5)], 35, 10, 10)).toEqual([regiment("a", 25)]);
   });
 });

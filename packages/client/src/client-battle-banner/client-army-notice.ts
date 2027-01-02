@@ -76,7 +76,7 @@ export const watchWaitingArmies = (state: { me: string; tiles: ReadonlyMap<strin
       flag: key, until: undefined,
       notice: coming
         ? { x: wait.x, y: wait.y, title: "Army at the gates", line: `${here} here, ${coming} more on the way`, detail: "Attacks when they arrive · tap to attack sooner", tone: "won" }
-        : { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(wait)} regiments, ${here} here`, detail: "Tap to call more, or attack again at a lower effort", tone: "lost" }
+        : { x: tile.x, y: tile.y, title: "Army waiting", line: `Needs ${regimentNeedText(wait, here)} regiments, ${here} here`, detail: "Tap to call more, or Change Target at a lower effort", tone: "lost" }
     };
   }
   for (const key of toldWaits.keys()) if (!still.has(key)) toldWaits.delete(key);

@@ -26,6 +26,9 @@ describe("regiment flag sizing", () => {
 
   it("says what the flag needs and holds", () => {
     expect(regimentNeedText({ x: 0, y: 0, regiments: 20, defence: "HEAVY" })).toBe("20+");
+    // Round 22 (pt-warlord): "Needs 4–8 regiments, 6 here", and the army stood still.
+    expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 6)).toContain("Needs up to 8 full-strength regiments for (5, 6)");
+    expect(regimentNeedText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 8)).toBe("8 full-strength");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 3)).toBe("Needs 4–8 regiments for (5, 6), lightly defended. 3 here — call more, or attack again at a lower effort.");
     // Six-player playtest 2026-12-29: "call more" while all three were already in training.
     expect(regimentWaitText({ x: 5, y: 6, regiments: 3 }, 0, 3)).toBe("Needs 3 regiments for (5, 6). 0 here, 3 coming.");

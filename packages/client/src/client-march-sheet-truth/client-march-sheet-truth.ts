@@ -61,7 +61,7 @@ export const marchPoolLine = (need: number, pool: number | undefined): string =>
   return need > pool ? `${line} · may stop short` : line;
 };
 
-export type GoGate = { reason: string; overrideLabel?: string };
+export type GoGate = { reason: string; overrideLabel?: string; sends?: true };
 
 /**
  * Why Go is held, or undefined when it isn't: no land route found. The player can still send ("Send anyway"):
