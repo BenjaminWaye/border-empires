@@ -43,11 +43,12 @@ export const regimentMarchCall = (state: RegimentCallState, origin: Point, targe
   if (need !== undefined) return regimentCallPlan(state, origin, need);
   // Open hostile land keeps its own cost, but somebody has to walk there: "Win chance 100%, reaches in ~5s" from a flag
   // with no regiments (six-player playtest 2027-01-01, pt-grandparent).
-  const hostile = tile?.ownerId !== undefined && tile.ownerId !== state.me;
-  if (!hostile) return undefined;
+  if (tile?.ownerId === state.me || (tile && tile.terrain !== "LAND")) return undefined;
   // The effort brings that many of the ones standing ready, as the server calls them (sim regiment-march-call.ts); none trains for it.
   const one = regimentCallPlan(state, origin, 1);
   const canCome = one.here + one.bound + freshAtHome(state, origin);
+  // Nobody's land is claimed from the pool: the ready ones go along, and none trains for it.
+  if (!tile?.ownerId && canCome === 0) return undefined;
   return { ...regimentCallPlan(state, origin, Math.max(1, Math.min(ratio, canCome))), open: true };
 };
 

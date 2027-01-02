@@ -40,6 +40,19 @@ describe("a march on a rival's open land", () => {
     expect(line([10], 4)).toMatch(/^1 regiment on the flag, calls 3 · the rest join in /);
   });
 
+  // Six-player playtest round 18 (pt-warlord): the card for "March that way" named nobody, and nobody went.
+  it("onto nobody's land, seen or not, brings the ready ones and trains none", () => {
+    const empty = (x: number, ratio: number): string => {
+      const plan = regimentMarchCall(world([]), { x: 3, y: 0 }, { x, y: 0 }, ratio, 60, keyFor);
+      return plan ? regimentCallLine(plan) : "";
+    };
+    expect(empty(9, 2)).toBe("");
+    home(ready(3));
+    expect(empty(9, 2)).toMatch(/^Calls 2 regiments · at the flag in /);
+    expect(empty(9, 4)).toMatch(/^Calls 3 regiments · /);
+    expect(empty(0, 2)).toBe("");
+  });
+
   it("promises no more than stand ready, and trains none for it", () => {
     expect(line([100], 4)).toBe("1 regiment marches");
     home(ready(1));

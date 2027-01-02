@@ -78,6 +78,8 @@ export type TownScreenInput = {
   armyHtml?: string;
   /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
   canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
+  /** What a building's price does to an army on the march. */
+  marchShort?: (cost: string | undefined) => string;
   /** Why a building adds nothing to this town yet (client-hud-v2-town-plot-effect.ts). */
   buildNoGain?: (actionId: TileActionDef["id"]) => string | undefined;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
@@ -264,7 +266,8 @@ const buildPanelHtml = (input: TownScreenInput): string => {
     autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus),
     // On the town itself, a plot building can fill every open plot in one press (a selected plot builds just there).
     // On the town itself, for a building it holds many of, when two or more plots are open and affordable.
-    placeMany: (id) => !supportFocus && (input.canPlaceMany?.(id) ?? false)
+    placeMany: (id) => !supportFocus && (input.canPlaceMany?.(id) ?? false),
+    marchShort: input.marchShort
   });
   return `${list}${place}`;
 };

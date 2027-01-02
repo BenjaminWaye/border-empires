@@ -100,18 +100,18 @@ describe("the Regiments screen", () => {
       const fort = { x: 200, y: 30, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED", fort: { ownerId: "foe", status: "active" } } as unknown as Tile;
       told({ playerId: "near", direction: "northwest", tiles: 16, from: { x: 28, y: 28 } });
       const parts = nextWith([town, afc, fort]);
-      expect(words(parts.next)).toBe("Next Mateo 16 tiles Northwest · not in sight yet Go to border ›");
+      expect(words(parts.next)).toBe("Next Mateo 16 tiles Northwest of your border · not in sight yet Go to border ›");
       expect(parts.next).toContain('data-v2-regiments-show="28,28"');
       expect(parts.also).toBe("");
       told(undefined);
-      expect(words(nextWith([town, afc, fort]).next)).toMatch(/^Next Fort · Lanternholt \d+ tiles Too far to march Show ›$/);
+      expect(words(nextWith([afc, fort]).next)).toMatch(/^Next Fort · Lanternholt \d+ tiles Too far to march Show ›$/);
     });
 
     // Six-player playtest round 18 (pt-predator): "Go to border" led to a tile, and there was nothing to do there.
     it("sends the army a stage of the way to a rival nobody has seen", () => {
       told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
       const { next } = nextWith([town, afc]);
-      expect(words(next)).toBe("Next Mateo 43 tiles Northwest · not in sight yet March 12 tiles that way");
+      expect(words(next)).toBe("Next Mateo 43 tiles Northwest of your border · not in sight yet March 12 tiles that way");
       expect((elementOf(next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "30,30", targetKey: "18,18" });
       // Too far from the regiments' home: from the border tile it was measured from.
       told({ playerId: "near", direction: "east", tiles: 43, from: { x: 55, y: 30 }, toward: { x: 65, y: 30 } });
@@ -132,13 +132,26 @@ describe("the Regiments screen", () => {
 
     it("says when the rival is too far, across water, or nobody is known", () => {
       told({ playerId: "foe", direction: "northwest", tiles: 53, from: { x: 28, y: 28 } });
-      expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest · too far to march");
+      expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest of your border · too far to march");
       told({ playerId: "foe", direction: "west", tiles: 60, overWater: true });
-      expect(words(nextWith([town, afc]).next)).toBe("Next Lanternholt West · across water");
+      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt West · across water");
       told(undefined);
-      const none = nextWith([town, afc]).next;
+      const none = nextWith([afc]).next;
       expect(words(none)).toBe("Next No enemy seen Scout drones find them Go to AFC ›");
       expect(none).toContain('data-v2-regiments-show="30,30"');
+    });
+
+    // Six-player playtest round 18 (pt-grandparent, army 4): at peace, "Land · 16 tiles · No land route", and no job for two regiments.
+    it("at peace is to guard the towns, and says when they all are", () => {
+      const isle = { x: 30, y: 40, terrain: "LAND", ownerId: "foe", ownershipState: "SETTLED" } as Tile;
+      const sea = Array.from({ length: 5 }, (_, i) => Array.from({ length: 5 }, (_, j) => ({ x: 28 + i, y: 38 + j, terrain: "SEA" }) as Tile)).flat().filter((tile) => tile.x !== 30 || tile.y !== 40);
+      told({ playerId: "foe", direction: "west", tiles: 60, overWater: true });
+      const open = nextWith([town, afc, isle, ...sea]);
+      expect(words(open.next)).toBe("Next Hobble No guard yet · a regiment here defends the land around it Train · 100 MP");
+      expect((elementOf(open.next, "[data-v2-regiments-train]") as HTMLElement).dataset.v2RegimentsTrain).toBe("10,10");
+      expect(words(open.also)).toBe("Also near Lanternholt west · across water");
+      told(undefined, [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
+      expect(words(nextWith([town, afc, isle, ...sea]).next)).toBe("Next Hobble is guarded No enemy in reach");
     });
 
     // Six-player playtest 2027-01-07 (pt-oldphone): one House in range, another the nearest.

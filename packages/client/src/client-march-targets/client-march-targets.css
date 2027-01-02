@@ -2,6 +2,8 @@
 .march-targets { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .march-targets:empty { display: none; }
 .march-target { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 12px; width: 100%; box-sizing: border-box; min-height: 44px; text-align: left; }
+/* As tall as its text: the button's own 44px let the second line spill out (six-player playtest round 18, pt-warlord, pt-predator). */
+.v2s-btn.march-target { height: auto; padding: 6px 14px; }
 .march-target small { min-width: 0; opacity: 0.8; }
 /* Over the placement banner's own one-line buttons (client-placement-overlay-style.css). */
 #placement-overlay .march-target { white-space: normal; }

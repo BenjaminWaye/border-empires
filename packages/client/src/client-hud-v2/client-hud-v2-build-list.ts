@@ -144,6 +144,8 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   autoImprove?: AutoImproveOption | undefined;
   /** The picked building can go on several of the town's plots: offer the plot pick with its slider (client-hud-v2-town-plot-pick.ts). */
   placeMany?: (actionId: TileActionDef["id"]) => boolean;
+  /** What this price does to an army on the march, "" for nothing (client-march-build-short.ts). */
+  marchShort?: ((cost: string | undefined) => string) | undefined;
 }): string => {
   const picked = input.buildings.find((b) => b.id === input.selection);
   const homeKey = picked?.id === TRAIN_REGIMENT_ACTION ? picked.targetKey ?? input.targetKey : undefined;
@@ -153,6 +155,7 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   const placed = homeKey && trainJustPressed(homeKey) ? "trained" : input.placed;
   const target = ` data-target-key="${esc(sel.targetKey ?? input.targetKey)}"${sel.originKey ? ` data-origin-key="${esc(sel.originKey)}"` : ""}`;
   const fill = input.placeMany?.(sel.id) ? `<button type="button" class="v2s-btn v2t-place-all" data-v2-place-many="${esc(sel.id)}">Place several…</button>` : "";
+  const marchShort = input.marchShort?.(sel.cost) ?? "";
   const bulk = (input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "") + fill;
-  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}">${training}<span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(placed ? PLACED_LABELS[placed] : placeWord(sel.id, input.placeLabel))}</button>${bulk}</div>`;
+  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}">${training}<span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}${marchShort ? `<span class="v2t-place-march">${esc(marchShort)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(placed ? PLACED_LABELS[placed] : placeWord(sel.id, input.placeLabel))}</button>${bulk}</div>`;
 };

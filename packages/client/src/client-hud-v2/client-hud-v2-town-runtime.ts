@@ -1,4 +1,5 @@
 import { townVivariaComing } from "./client-hud-v2-town-vivaria.js";
+import { marchShortAfterBuild } from "../client-march-arrival/client-march-build-short.js";
 import { freeSlotsOf } from "../client-tile-action-logic/client-resource-slot-reason.js";
 import { townBuildTarget, townPlotTakes } from "./client-hud-v2-town-build-target.js";
 import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
@@ -162,6 +163,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
       const type = repeatablePlotBuilding(actionId);
       return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
     },
+    marchShort: (cost) => marchShortAfterBuild(deps.state, cost, Date.now()),
     buildNoGain: (actionId) => buildNoGainText(deps.state, town, actionId),
     foodFixLabel: foodFixLabel(),
     foodShort: freeSlotsOf(deps.state.resourceSlots, "FOOD") < 0,

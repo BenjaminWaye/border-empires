@@ -7,6 +7,7 @@
 // (town, battle) hook in through a listener; neutral land next to yours
 // expands on the click, with no bar.
 
+import { marchShortAfterBuild } from "../client-march-arrival/client-march-build-short.js";
 import { regimentHomeAt } from "@border-empires/shared";
 import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
@@ -250,7 +251,7 @@ const afcRegimentsHtml = (panel: string, key: string): string => {
 
 const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): string => {
   const buildings = barBuildings(view, mainBarAction(selectBarButtons(view)));
-  const place = { buildings, selection: dock?.buildSelection, targetKey: key, placeLabel: "Place", autoImprove: autoImproveOptionForTile(dock?.state.autoSettle, dock?.state.tiles.get(key)) };
+  const place = { buildings, selection: dock?.buildSelection, targetKey: key, placeLabel: "Place", autoImprove: autoImproveOptionForTile(dock?.state.autoSettle, dock?.state.tiles.get(key)), marchShort: (cost: string | undefined) => (dock ? marchShortAfterBuild(dock.state, cost, Date.now()) : "") };
   return buildListHtml({
     ...place,
     focusLabel,

@@ -29,12 +29,14 @@ export const marchTargetRegiments = (state: () => MarchCallState) => (playerId: 
   if (muster?.mode !== "MARCH" || muster.targetX === undefined || muster.targetY === undefined) return 0;
   const key = muster.regimentWait ? simulationTileKey(muster.regimentWait.x, muster.regimentWait.y) : simulationTileKey(muster.targetX, muster.targetY);
   const target = tiles.get(key);
-  // Open land at the end is claimed from the pool: no regiment is needed for it.
-  if (!target?.ownerId || target.ownerId === playerId) return 0;
+  if (!target || target.ownerId === playerId) return 0;
   const input = {
     players, tiles, regimentsOnly: true,
     requiredMusterForTarget: (tile: DomainTileState, attackerId?: string) => requiredMusterForTarget(tile, attackerId ? players.get(attackerId) : undefined, tile.ownerId ? players.get(tile.ownerId) : undefined)
   };
+  // Open land at the end is claimed from the pool, so none is trained for it. The ready ones go along, as many as the
+  // effort says: "March that way" raised a flag at home and left all three standing (six-player playtest round 18, pt-warlord).
+  if (!target.ownerId) return ready && target.terrain === "LAND" ? marchTileEffort(input, flag, playerId) : 0;
   const low = emptyMarchWait(input, flag, playerId, target)?.regiments ?? 0;
   if (low <= 0) return low;
   return Math.max(low, marchTileNeed(input, flag, playerId, target), ready ? marchTileEffort(input, flag, playerId) : 0);

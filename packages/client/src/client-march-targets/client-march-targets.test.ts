@@ -20,6 +20,8 @@ describe("marchTargets", () => {
   it("lets a long target wrap inside the screen", () => {
     const css = readFileSync(new URL("./client-march-targets.css", import.meta.url), "utf8");
     expect(css).not.toContain("nowrap");
+    // The shared button is 44px tall, and two lines spilled out of it (six-player playtest round 18, pt-warlord, pt-predator).
+    expect(css).toMatch(/\.v2s-btn\.march-target \{ height: auto;/);
     expect(css).toContain("#placement-overlay .march-target { white-space: normal; }");
     expect(css).toMatch(/\.march-target \{[^}]*flex-wrap: wrap/);
     expect(css).toMatch(/\.march-targets \{[^}]*minmax\(0, 1fr\)/);

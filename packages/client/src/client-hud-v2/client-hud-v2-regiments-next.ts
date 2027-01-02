@@ -57,6 +57,12 @@ const stageFrom = (state: RegimentsScreenState, from: Point | undefined, border:
   return undefined;
 };
 
+/** The rival as a line at the foot of the page, leading to the border it is measured from. */
+const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>): string => {
+  const words = `<span class="v2r-name">${esc(rival.name)} <small>${rival.direction}${rival.overWater ? " · across water" : ""}</small></span>${rival.overWater ? "" : `<span class="v2r-amt">${tilesText(rival.tiles)}</span>`}`;
+  return `<li class="v2r-item">${rival.from ? `<button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}">${words}</button>` : `<div class="v2r-place">${words}</div>`}</li>`;
+};
+
 const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | undefined): string => {
   const rival = nearestRival(state);
   if (!rival) return "";
@@ -65,18 +71,34 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   const way = stageFrom(state, from, rival.from);
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
-    return box(rival.name, tilesText(rival.tiles), `${where} · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
+    return box(rival.name, tilesText(rival.tiles), `${where} of your border · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
   }
-  return box(rival.name, tilesText(rival.tiles), `${where} · ${nearestRivalTooFar() ? "too far to march" : "not in sight yet"}`, rival.from ? showButton(rival.from, "Go to border ›") : "");
+  return box(rival.name, tilesText(rival.tiles), `${where} of your border · ${nearestRivalTooFar() ? "too far to march" : "not in sight yet"}`, rival.from ? showButton(rival.from, "Go to border ›") : "");
+};
+
+const trainButton = (state: RegimentsScreenState, home: Point): string => {
+  const short = state.manpower < REGIMENT_SIZE;
+  return `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-train="${home.x},${home.y}"${short ? " disabled" : ""}>${short ? `Needs ${REGIMENT_SIZE} MP` : `Train · ${REGIMENT_SIZE} MP`}</button>`;
+};
+
+/**
+ * With nobody to march on, the army's job is its towns: a regiment at home defends the land around it. A player at peace
+ * was offered an Insurgent isle no march reaches, and never learned what two regiments were for (six-player playtest
+ * round 18, pt-grandparent: army 4).
+ */
+const guardBox = (state: RegimentsScreenState, all: Overview): string => {
+  const towns = all.homes.filter((home) => home.kind === "town" && home.active);
+  const open = towns.find((home) => home.held === 0);
+  if (open) return box(open.label, "", "No guard yet · a regiment here defends the land around it", trainButton(state, open));
+  return towns.length > 0 ? box(towns.length === 1 ? `${towns[0]!.label} is guarded` : `All ${towns.length} towns guarded`, "", "No enemy in reach", "") : "";
 };
 
 const firstRegiment = (state: RegimentsScreenState, all: Overview): string => {
   const home = all.homes.find((entry) => entry.active && entry.kind !== "fort" && entry.held < entry.capacity) ?? all.homes.find((entry) => entry.active && entry.held < entry.capacity);
   if (!home) return box("Needs a Town", "", "Grow a Settlement to train regiments", "");
-  const short = state.manpower < REGIMENT_SIZE;
   const rival = nearestRival(state);
   return box("Train your first regiment", "", `1 min · 1 coin a day${rival && !rival.overWater ? ` · ${rival.name}, ${tilesText(rival.tiles)} ${rival.direction}` : ""}`,
-    `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-train="${home.x},${home.y}"${short ? " disabled" : ""}>${short ? `Needs ${REGIMENT_SIZE} MP` : `Train · ${REGIMENT_SIZE} MP`}</button>`);
+    trainButton(state, home));
 };
 
 /** The box, and the other targets for the foot of the page. Nothing to decide while the army is out on its orders. */
@@ -92,14 +114,17 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
     .map((t) => `<li class="v2r-item"><button type="button" class="v2r-place" data-v2-regiments-show="${t.x},${t.y}"><span class="v2r-name">${esc(t.label)}</span><span class="v2r-amt">${tilesText(t.tiles)}</span></button><div class="v2r-send"><span class="v2r-to">${esc(factsOf(state, from!, t, nowMs))}</span>${marchButton(state, all, from!, t)}</div></li>`);
   const rival = nearestRival(state);
   const rivalListed = targets.some((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId === rival?.playerId);
-  if (targets.length > 0 && rival?.from && !rivalListed) rows.push(`<li class="v2r-item"><button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}"><span class="v2r-name">${esc(rival.name)} <small>${rival.direction}</small></span><span class="v2r-amt">${tilesText(rival.tiles)}</span></button></li>`);
+  if (targets.length > 0 && rival?.from && !rivalListed) rows.push(rivalRow(rival));
   const also = rows.join("");
   if (busy) return { next: "", also };
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
+  const rivalStep = rivalBox(state, all, from);
+  if (rival && !rival.overWater) return { next: rivalStep, also };
+  const guard = guardBox(state, all);
+  if (guard) return { next: guard, also: also || (rival ? rivalRow(rival) : "") };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;
   if (blocked) return { next: box(blocked.label, tilesText(blocked.tiles), "No land route", showButton(blocked, "Show ›")), also };
-  const unseen = rivalBox(state, all, from);
-  if (unseen) return { next: unseen, also };
+  if (rivalStep) return { next: rivalStep, also };
   const farther = from && view ? nearestFartherTarget(view, from, nowMs) : undefined;
   if (farther) return { next: box(farther.label, tilesText(farther.tiles), "Too far to march", showButton(farther, "Show ›")), also };
   const afc = all.homes.find((entry) => entry.kind === "afc");

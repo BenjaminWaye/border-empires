@@ -130,6 +130,19 @@ describe("a flag left alone", () => {
     expect([7.5, 15, 22.5, 30].map(calledAt)).toEqual([0, 1, 2, 3]);
   });
 
+  // Six-player playtest round 18 (pt-warlord): "March that way" and Go, and three ready regiments stayed at home.
+  it("a march that ends on nobody's land takes the ready regiments along, and trains none", () => {
+    const empty = () => ({ ownerId: undefined as never, ownershipState: undefined as never });
+    const gone = (commitManpower: number | undefined, ids: string[]): string[] => {
+      const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 6, targetY: FLAG.y, ...(commitManpower === undefined ? {} : { commitManpower }) }, regiments: ids.map((id) => waiting(id)), rival: empty });
+      w.pass(3);
+      expect(w.house().regiments?.some((r) => r.status === "TRAINING") ?? false).toBe(false);
+      return w.house().regiments?.filter((r) => r.targetX === FLAG.x || r.forFlagX === FLAG.x).map((r) => r.id) ?? [];
+    };
+    expect(gone(undefined, ["a", "b", "c"])).toEqual(["a", "b"]);
+    expect(gone(undefined, [])).toEqual([]);
+  });
+
   // Six-player playtest 2027-01-02 (pt-warlord): the card said "calls 4, trains 4"; four came, the flag stood a tile from
   // the town on "Needs 4-8 regiments, 4 here", and the rest were trained one after another.
   it("a march brings the number its card counted, whether or not its House still sees the land", () => {
