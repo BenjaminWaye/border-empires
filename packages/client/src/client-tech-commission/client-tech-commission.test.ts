@@ -5,7 +5,7 @@ import { chooseTechFromUi, type PlayerActionDeps } from "../client-player-action
 import type { RealtimeSocket } from "../client-socket-types.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { TechInfo } from "../client-types.js";
-import { clearTechCommissionOnError, expireStaleTechCommission, pendingTechCommissionId, TECH_COMMISSION_PENDING_TIMEOUT_MS } from "./client-tech-commission.js";
+import { clearTechCommissionOnError, expireStaleTechCommission, pendingTechCommissionId, TECH_COMMISSION_DOUBT_MS, TECH_COMMISSION_PENDING_TIMEOUT_MS } from "./client-tech-commission.js";
 
 const tooling: TechInfo = {
   id: "industrial-tooling",
@@ -106,6 +106,19 @@ describe("Manifest commission in flight", () => {
     expect(state.pendingTechUnlockId).toBe(tooling.id);
     expireStaleTechCommission(state, 1_000_000 + TECH_COMMISSION_PENDING_TIMEOUT_MS);
     expect(state.pendingTechUnlockId).toBe("");
+  });
+
+  // Six-player playtest 2026-12-30 (pt-grandparent): "Commissioned" with a green tick undid itself twice, with no message.
+  it("stops reading as done while the server is slow, and says so when no answer comes", () => {
+    const { state, commission } = setup();
+    commission();
+    expireStaleTechCommission(state, 1_000_000 + TECH_COMMISSION_DOUBT_MS - 1);
+    expect(state.pendingTechUnlockInDoubt).toBe(false);
+    expireStaleTechCommission(state, 1_000_000 + TECH_COMMISSION_DOUBT_MS);
+    expect(state.pendingTechUnlockInDoubt).toBe(true);
+    expect(state.captureAlert).toBeUndefined();
+    expireStaleTechCommission(state, 1_000_000 + TECH_COMMISSION_PENDING_TIMEOUT_MS);
+    expect(state.captureAlert).toMatchObject({ title: "Not commissioned", detail: expect.stringContaining(tooling.name) });
   });
 
   // Regression: a commission sat on "Commissioning…" for as long as a busy server took to answer (about 3 seconds).

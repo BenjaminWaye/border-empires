@@ -55,6 +55,7 @@ export type RuntimeState = {
     incomePerMinute?: number;
     afcEnvoyIncomePerMinute?: number;
     integrityIncomePerMinute?: number;
+    regimentsPaidFor?: number;
     incomeMultiplier?: number;
     strategicProductionPerMinute?: Record<StrategicResourceKey, number>;
     activeDevelopmentProcessCount?: number;

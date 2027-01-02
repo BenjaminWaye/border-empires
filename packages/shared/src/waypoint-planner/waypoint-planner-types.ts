@@ -95,7 +95,7 @@ export type WaypointPlannerState = {
   // Home anchors (settled towns, AFCs, docks) EXPAND is priced from, per
   // step tile (expand-manpower-cost.ts). Omitted = no anchors = base price.
   expandPriceAnchors?: ReadonlyArray<ExpandPriceAnchor>;
-  // Scales EXPAND's distance surcharge (Expansion Doctrine); defaults to 1.
+  // Scales EXPAND's price (Expansion Doctrine); defaults to 1.
   expandDistanceCostMult?: number;
 };
 

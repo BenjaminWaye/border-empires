@@ -9,6 +9,8 @@ import { tileActionAvailability } from "../client-tile-action-logic/client-tile-
 import type { Tile, TileActionDef } from "../client-types.js";
 
 export const NO_BRIDGE_ORIGIN = `No garrisoned coast of yours 1 to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles away, straight across`;
+/** On your own coast: the cast is aimed at the other side (six-player playtest 2027-01-06, pt-predator). */
+export const BRIDGE_FROM_HERE = "Pick the far shore instead, while a drone sees it";
 /** Aiming found no shore at all, for whichever reason. */
 export const NO_BRIDGE_SHORE = `No shore to bridge to. It must be in Aether Tower range and 1 to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles from your garrisoned coast, straight across.`;
 
@@ -41,7 +43,7 @@ export const aetherBridgeAction = (
       : input.shielded
         ? "Landing blocked by enemy Aether Tower"
         : !bridgeOriginFinder(state, input.knownTerrain)(tile)
-          ? NO_BRIDGE_ORIGIN
+          ? tile.ownerId === state.me ? BRIDGE_FROM_HERE : NO_BRIDGE_ORIGIN
           : input.cooldownMs > 0
             ? `Tower out of shots · next in ${input.formatCooldownShort(input.cooldownMs)}`
             : "";

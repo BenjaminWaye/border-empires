@@ -9,6 +9,7 @@
 // extracts the two remaining inline methods: requiredMusterForTarget
 // (pure), and consumeOriginMuster (a thin tile-state mutation threaded
 // through a small context).
+import { flagRegimentsAfterSpend, flagRegimentsSent, withBattleWon } from "@border-empires/shared";
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
@@ -45,15 +46,20 @@ export interface RuntimeCombatResolutionContext {
 /**
  * Spend mustered manpower from the origin tile after a resolved attack under
  * the muster system. The pool is untouched (it was already drained into the
- * muster during accumulation).
+ * muster during accumulation). A flag's regiments (MusterState.regiments) take the loss: the ones the attack sent,
+ * `committed` being what it sent (shared regiments/flag-regiments.ts).
  */
-export function consumeOriginMuster(context: RuntimeCombatResolutionContext, originKey: string, playerId: string, amount: number): void {
+export function consumeOriginMuster(context: RuntimeCombatResolutionContext, originKey: string, playerId: string, amount: number, committed?: number, won = false): void {
   const tile = context.tiles.get(originKey);
   if (!tile?.muster || tile.muster.ownerId !== playerId) return;
   const nextAmount = Math.max(0, tile.muster.amount - amount);
+  // The ones it sent count a won battle (regiment-tactics.ts), before the losses.
+  const { amount: held, regiments: standing } = tile.muster;
+  const credited = standing && won ? withBattleWon(standing, new Set(flagRegimentsSent(standing, held, committed ?? amount).map((r) => r.id))) : standing;
+  const regiments = credited ? flagRegimentsAfterSpend(credited, held, amount, committed ?? amount) : undefined;
   const updatedTile: DomainTileState = {
     ...tile,
-    muster: { ...tile.muster, amount: nextAmount, updatedAt: context.now() }
+    muster: { ...tile.muster, amount: nextAmount, regiments: regiments?.length ? regiments : undefined, updatedAt: context.now() }
   };
   context.replaceTileState(originKey, updatedTile);
   context.emitEvent({

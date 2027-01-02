@@ -1,6 +1,7 @@
 import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
 import { promptFlagOrders } from "../client-muster-orders/client-flag-orders-prompt-open.js";
-import { flagSavesForStrike, WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
+import { flagSavesForStrike, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
@@ -76,7 +77,7 @@ export const findClosestMuster = (
     if (!tile.muster || tile.muster.ownerId !== state.me) continue;
     // A flag can fund several attacks at once, but only from what its
     // earlier, still-unresolved attacks haven't already reserved.
-    if (musterAvailableAt(state, tile) < required) continue;
+    if (musterAvailableAt(state, tile, required) < required) continue;
     const rawDist = chebyshevDistanceClient(tile.x, tile.y, targetX, targetY);
     const dist = isDockCrossingBetween(state, tile.x, tile.y, targetX, targetY)
       ? Math.min(rawDist, DOCK_CROSSING_MUSTER_TRANSIT_TILES)
@@ -149,7 +150,7 @@ export const findFundedMusterWithinRange = (
   let bestDist = Infinity;
   for (const tile of state.tiles.values()) {
     if (!tile.muster || tile.muster.ownerId !== state.me) continue;
-    if (musterAvailableAt(state, tile) < required) continue;
+    if (musterAvailableAt(state, tile, required) < required) continue;
     const dist = chebyshevDistanceClient(tile.x, tile.y, originX, originY);
     if (dist <= MUSTER_REMOTE_FUNDING_RADIUS_TILES && flagPaysBefore(tile, dist, bestTile, bestDist)) {
       bestDist = dist;
@@ -356,7 +357,7 @@ export const dropStuckPendingMusterAttack = (
     return false;
   }
   deps.pushFeed(
-    `Couldn't stage a flag near (${entry.targetX}, ${entry.targetY}) — attack cancelled. Check your muster flags (max ${state.musterFlagLimit}).`,
+    `The flag for (${entry.targetX}, ${entry.targetY}) didn't go up in time · attack called off. Order it again.`,
     "combat",
     "error"
   );
@@ -381,7 +382,7 @@ export const fitPendingMusterFlagCapacity = (
   if (entry.capFitRequestedFor === required) return;
   const flagTile = state.tiles.get(entry.musterTileKey);
   if (!flagTile?.muster || flagTile.muster.ownerId !== state.me) return;
-  if (musterFlagCap(state.manpowerCap, flagTile.muster.capLevel) >= required) return;
+  if (ownFlagCap(state.manpowerCap, flagTile.muster.capLevel) >= required) return;
   if (!sendGameMessage?.({ type: "UPGRADE_MUSTER_CAP", x: flagTile.x, y: flagTile.y, fitManpower: required })) return;
   entry.capFitRequestedFor = required;
 };

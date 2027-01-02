@@ -2,7 +2,16 @@
 // appended to /metrics (same pattern as muster-fill-pause.ts). Monotonic. The
 // flag-side counters live with their check in ai-attack-odds-runtime.ts.
 import { renderAiAttackOddsPrometheusLines } from "../ai-attack-odds/ai-attack-odds-runtime.js";
+import { renderFlagHealPrometheusLines } from "../regiments/regiment-flag-heal.js";
+import { renderFlagSupplyPrometheusLines } from "../regiments/regiment-flag-supply.js";
+import { renderFriendlyCrossingPrometheusLines } from "../regiments/regiment-friendly-crossing.js";
+import { renderArmyMovePrometheusLines } from "../regiments/regiment-army-move.js";
+import { renderMarchMovePrometheusLines } from "../regiments/regiment-march-move.js";
+import { renderRegimentFallBackPrometheusLines } from "../regiments/regiment-fall-back.js";
+import { renderNearestRivalPrometheusLines } from "../regiments/regiment-nearest-rival.js";
+import { renderLaunchTileHeldPrometheusLines } from "../regiments/regiment-holds-launch-tile.js";
 import { renderPoorOddsMemoryPrometheusLines } from "../ai-attack-odds/poor-odds-memory.js";
+import { renderAiRegimentsPrometheusLines } from "./metrics-ai-regiments.js";
 
 let poorOddsTargets = 0;
 let armsBuildNoSite = 0;
@@ -30,5 +39,14 @@ export const renderAiArmsPrometheusLines = (): string[] => [
   "# TYPE sim_ai_reach_strip_claim_total counter",
   `sim_ai_reach_strip_claim_total ${reachStripClaims}`,
   ...renderAiAttackOddsPrometheusLines(),
-  ...renderPoorOddsMemoryPrometheusLines()
+  ...renderLaunchTileHeldPrometheusLines(),
+  ...renderNearestRivalPrometheusLines(),
+  ...renderRegimentFallBackPrometheusLines(),
+  ...renderFlagSupplyPrometheusLines(),
+  ...renderFlagHealPrometheusLines(),
+  ...renderMarchMovePrometheusLines(),
+  ...renderArmyMovePrometheusLines(),
+  ...renderFriendlyCrossingPrometheusLines(),
+  ...renderPoorOddsMemoryPrometheusLines(),
+  ...renderAiRegimentsPrometheusLines()
 ];

@@ -20,9 +20,10 @@ export const expectMusterConfirmation = (tileKey: string, kind: "raise" | "clear
   pending.set(tileKey, { kind, label, until: nowMs + MUSTER_CONFIRM_WAIT_MS, ownerId: tile.ownerId });
 };
 
-/** After a tile update: confirms each pending flag order whose tile now shows it done. */
-export const confirmMusterOrdersFromTiles = (tileKeys: Iterable<string>, tileAt: (key: string) => Tile | undefined, me: string, nowMs = Date.now()): void => {
-  if (pending.size === 0) return;
+/** After a tile update: confirms each pending flag order whose tile now shows it done. Returns the flag just raised, if any. */
+export const confirmMusterOrdersFromTiles = (tileKeys: Iterable<string>, tileAt: (key: string) => Tile | undefined, me: string, nowMs = Date.now()): Tile | undefined => {
+  if (pending.size === 0) return undefined;
+  let raised: Tile | undefined;
   for (const key of tileKeys) {
     const order = pending.get(key);
     if (!order) continue;
@@ -37,8 +38,10 @@ export const confirmMusterOrdersFromTiles = (tileKeys: Iterable<string>, tileAt:
     if (!done || order.until < nowMs) continue;
     pending.delete(key);
     showActionMarker(tile.x, tile.y, order.label, nowMs);
+    if (order.kind === "raise") raised = tile;
   }
   for (const [key, order] of pending) if (order.until < nowMs) pending.delete(key);
+  return raised;
 };
 
 /** Test helper. */

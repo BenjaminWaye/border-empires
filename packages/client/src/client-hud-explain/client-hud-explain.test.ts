@@ -47,6 +47,21 @@ describe("tap-to-explain HUD words", () => {
     expect(callout()).toBeNull();
   });
 
+  // Six-player playtest 2026-12-30 (pt-techtree): it timed out as he tapped Open, and the tap commissioned a Manifest.
+  it("a tapped word's line stays until the next tap", () => {
+    vi.useFakeTimers();
+    try {
+      document.body.innerHTML = `<button type="button"${hudExplainAttr("afc")}>AFC</button><div id="map"></div>`;
+      interceptHudExplainTap(document.querySelector("button"));
+      vi.advanceTimersByTime(60_000);
+      expect(document.querySelector(".hud-explain-open")).not.toBeNull();
+      document.getElementById("map")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(document.querySelector(".hud-explain-open")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("Open performs the word's own action", () => {
     const el = button("chronicle");
     const acted = vi.fn();
@@ -74,13 +89,10 @@ describe("tap-to-explain HUD words", () => {
     expect(hiddenActed).not.toHaveBeenCalled();
   });
 
-  it("closes on a press elsewhere, or by itself after a few seconds", () => {
+  it("closes on a press elsewhere", () => {
     vi.useFakeTimers();
     interceptHudExplainTap(button("dev"));
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    expect(callout()).toBeNull();
-    interceptHudExplainTap(button("victory"));
-    vi.advanceTimersByTime(8_001);
     expect(callout()).toBeNull();
   });
 

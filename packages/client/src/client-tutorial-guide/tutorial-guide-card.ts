@@ -10,6 +10,7 @@
 // compact "Skip guide" button in the same row ends the guide for the rest of the season (Settings can
 // restart it; every season starts it again).
 
+import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
 import type { GuideLookForIcon, GuideView } from "./tutorial-guide-steps.js";
 import { GUIDE_PATH_TITLE, type GuidePath } from "./tutorial-guide-paths.js";
 import { resourceIconHtml } from "../client-resource-icons/client-resource-icons.js";
@@ -140,6 +141,7 @@ export const renderGuideCompleteCard = (stepCount: number, offer?: { path: Guide
   root.style.setProperty("--tg-bottom", `${ONBOARDING_CORNER_BOTTOM_PX}px`);
   root.innerHTML = guideCompleteCardHtml(stepCount, offer?.path);
   document.body.appendChild(root);
+  settleFreshPopup(root);
   const close = (): void => {
     if (root.isConnected) root.remove();
   };
@@ -193,6 +195,7 @@ export const renderGuideCard = (view: StepView, expanded: boolean, handlers: Gui
     // (client-hud-v2-screens.css). The id-scoped rules below still win otherwise.
     root.className = "onb-root";
     document.body.appendChild(root);
+    settleFreshPopup(root);
     root.addEventListener("click", (ev) => {
       const button = (ev.target as Element | null)?.closest<HTMLElement>("[data-guide-action]");
       const action = button?.getAttribute("data-guide-action");

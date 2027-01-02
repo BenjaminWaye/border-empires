@@ -125,6 +125,8 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     expect(findAction(menuActionsForSingleTile(state, target, baseDeps as never), "aether_bridge")).toMatchObject({ disabled: true, disabledReason: "No garrisoned coast of yours 1 to 10 sea tiles away, straight across" });
     state.tiles.set(keyFor(1, 0), { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
     expect([...targets()]).toEqual([keyFor(12, 0)]);
+    // On the coast it leaves from, it says to pick the other side (six-player playtest 2027-01-06, pt-predator).
+    expect(findAction(menuActionsForSingleTile(state, state.tiles.get(keyFor(1, 0))!, baseDeps as never), "aether_bridge")).toMatchObject({ disabledReason: "Pick the far shore instead, while a drone sees it" });
   });
 
   it("keeps casting disabled when no real neighbor tile is sea, even though it's otherwise a plausible target", () => {

@@ -223,7 +223,7 @@ func _unexplored(index: int) -> Array:
 func _expand_row(index: int) -> Dictionary:
 	var have := TileActionCosts.manpower(session)
 	if _own_neighbor(index) >= 0 and TileActionCosts.in_reach(session, world, index):
-		var cost := TileActionCosts.expand_cost(session, world, index)
+		var cost := TileActionCosts.expand_cost(session)
 		return _row("expand", "Expand To", TileActionCosts.claim_label(world, index, cost), "act", "Need %d manpower" % cost if have < cost else "")
 	if more == null:
 		return {}
@@ -232,13 +232,13 @@ func _expand_row(index: int) -> Dictionary:
 		return _row("expand_to", "Expand To", "", "act", OrdersRoute.NO_ROUTE[more.orders.state.route.last_block]) if OrdersRoute.NO_ROUTE.has(more.orders.state.route.last_block) else {}
 	var total := 0
 	for step in route:
-		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
+		total += TileActionCosts.expand_cost(session) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
 	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", TileActionCosts.route_short(session, route, total, _own_neighbor(route[0]) < 0) if have < total else "")
 
 
 ## build_relay_beacon_frontier: claim, garrison and build a Relay Beacon in one go.
 func _beacon_row(index: int) -> Dictionary:
-	var expand := TileActionCosts.expand_cost(session, world, index)
+	var expand := TileActionCosts.expand_cost(session)
 	var settle := TileActionCosts.settle_manpower(session)
 	var beacon := TileActionCosts.beacon_manpower(session)
 	var total := expand + settle + beacon

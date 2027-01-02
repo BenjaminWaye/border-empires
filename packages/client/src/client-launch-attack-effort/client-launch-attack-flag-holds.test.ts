@@ -43,7 +43,7 @@ describe("the attack sheet states the flag's fill", () => {
     const { state, deps } = setup({ x: 1, y: 0, ownershipState: "SETTLED" });
     const tile = state.tiles.get("1,0")!;
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
-    const notes = (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
+    const notes = (document.querySelector("[data-effort-details-lines]")?.textContent ?? "").split("\n");
     const floor = requiredMusterForFort(defendingFortVariant(tile.fort));
     expect(notes).toContain(`Spends ${floor} MP win or lose`);
     expect(notes.at(-1)).toContain(`Flag holds up to ${flagCapFor(floor)} MP from your pool`);

@@ -6,8 +6,7 @@ import { buildPlayer } from "./runtime.test-helpers.js";
 // Regression for reveal-map / season-end / spectator snapshots: those paths use
 // the full-world export (runtime.exportState/exportStateAsync), which used to
 // drop reachOwnerId. Both map renderers read reachOwnerId for rival reach
-// borders and incursion hatching, so a full-visibility reveal showed owned
-// territory but no borders and no hatch from fighting.
+// borders, so a full-visibility reveal showed owned territory but no borders.
 const buildRuntime = (): SimulationRuntime =>
   new SimulationRuntime({
     now: () => 1_000,

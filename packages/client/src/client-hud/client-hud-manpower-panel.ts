@@ -1,6 +1,8 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { renderManpowerPanelHtml } from "../client-side-panel-html/client-side-panel-html.js";
 import { ownMusterFlags, wireManpowerPanel } from "../client-muster-flags-panel/client-muster-flags-panel.js";
+import { withFlagFacts } from "../client-regiments/client-regiments-flag-facts.js";
+import { regimentsEntryHtml } from "../client-hud-v2/client-hud-v2-regiments.js";
 import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { freshNextBatchAmount, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
 
@@ -31,7 +33,8 @@ export const renderHudManpowerPanel = (deps: HudManpowerPanelDeps): void => {
       manpowerRegenPerMinute: state.manpowerRegenPerMinute,
       nextBatchAmount: freshNextBatchAmount(state.me, state.nextManpowerBatchAmount, state.nextManpowerBatchAmountAt, nowMs),
       manpowerBreakdown: state.manpowerBreakdown,
-      musterFlags: ownMusterFlags(state),
+      musterFlags: withFlagFacts(state, ownMusterFlags(state)),
+      regimentsRow: regimentsEntryHtml(state, "manpower-regiments-btn"),
       formatManpowerAmount: deps.formatManpowerAmount,
       rateToneClass: deps.rateToneClass,
       nextRefillAtMs: nextManpowerRefillForPlayer(state.me, nowMs)

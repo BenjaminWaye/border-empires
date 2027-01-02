@@ -60,6 +60,19 @@ export type MusterState = {
   // closer is land of another House (Insurgents excepted). It never attacks a House the player didn't target,
   // so it waits and the client says whose land is in the way.
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  // Regiments on (regiments/regiment-flag-sizing.ts), alongside insufficientManpower on a human flag: the tile
+  // it is saving regiments for and how many it needs -- for land the defender's regiments guard, only a range
+  // from the defence's rough size, so the player never learns the exact count.
+  regimentWait?: import("./regiments/regiment-flag-sizing.js").RegimentWait | undefined;
+  // Regiments on: the regiments that marched to this flag, each with its own strength (regiments/flag-regiments.ts).
+  // Their strength is part of `amount`; an attack's losses come off the ones it sent, and Disband walks them home.
+  regiments?: import("./regiments/flag-regiments.js").FlagRegiment[] | undefined;
+  // Regiments on, a human's flag: how many regiments it was given. It replaces lost ones and rests worn ones to stay
+  // at that number while its player is away (apps/simulation/src/regiments/regiment-flag-supply.ts).
+  keepRegiments?: number | undefined;
+  // Regiments on, a human's flag: it needs more regiments than the House's homes can give it, so it skips that target
+  // (unfundableTarget) for one it can take, until a home has room again.
+  supplyFull?: boolean | undefined;
   // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
   // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again. A human
@@ -70,6 +83,11 @@ export type MusterState = {
   // (human flags, like marchStopped: muster-fill-pause.ts), and the client says it is awaiting orders until the
   // player gives it new ones or clears it. Cleared by the next SET_MUSTER.
   awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
+  // Regiments on, a player's MARCH: the army took a tile and stands on it with its flag (owner 2026-12-31; apps/
+  // simulation/src/regiments/regiment-march-move.ts). It attacks nothing on its march until `regroupUntil` (epoch ms).
+  regroupUntil?: number | undefined;
+  // The tile the flag stood on before its last such move and when it left, so the client can follow it.
+  movedFrom?: { x: number; y: number; at: number } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (musterFillRatePerMin / the count of flags still filling * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals); 0 for a paused flag (stopped

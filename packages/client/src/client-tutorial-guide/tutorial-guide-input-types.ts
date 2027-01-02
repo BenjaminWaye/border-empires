@@ -8,6 +8,7 @@ import type { GuideFootholdTargets } from "./tutorial-guide-foothold-targets.js"
 import type { GuideScoutStatus } from "./tutorial-guide-explore-target.js";
 import type { GuideTruceStage } from "./tutorial-guide-contest-input.js";
 import type { GuideCamp } from "./tutorial-guide-camp-input.js";
+import type { GuideRegiments } from "./tutorial-guide-regiments-input.js";
 import type { GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import type { GuideFoodMarkAction } from "./tutorial-guide-food-marks.js";
 import type { GuideFoodExploreStatus, GuideFoodStepId } from "./tutorial-guide-food-explore.js";
@@ -33,6 +34,8 @@ export type GuideInput = {
   manpowerExplained?: boolean;
   /** How far the House Charges keep choice has got (tutorial-guide-charges-step.ts). Unset: nothing to choose. */
   chargesStage?: GuideChargesStage;
+  /** The sealed cards wait at the map's left edge (or are only hidden for a moment): the crest is not the way to them. */
+  chargesCardsOut?: boolean;
   activityDashboardOpen: boolean;
   /** The new desktop HUD is active: the Activity dashboard is its Chronicle. */
   hudV2: boolean;
@@ -69,13 +72,15 @@ export type GuideInput = {
   buildTargetTiles: ReadonlyArray<{ x: number; y: number }>;
   /** Which of buildTargetTiles has an open plot for the Manufactory (tutorial-guide-build-plots.ts). Unset: all of them. */
   buildPlots?: () => GuideBuildPlots;
-  /** The player has seen another House's territory (not Planetary Defense): client-met-players.ts. */
+  /** The player has met another House (not Planetary Defense), by its land or by a message: client-met-players.ts. */
   rivalHouseMet: boolean;
   /** Diplomacy panel/screen open, or a truce or alliance offered or in force. */
   diplomacyUsed: boolean;
   /** Mustering unlocks on first contact with Planetary Defense or a rival House (client-muster-unlock.ts). */
   musterUnlocked: boolean;
   ownsMusterFlag: boolean;
+  /** Regiments on or bound for the player's flags; undefined while standing regiments are off (tutorial-guide-regiments-input.ts). */
+  regiments?: GuideRegiments | undefined;
   musterTargetTiles: ReadonlyArray<{ x: number; y: number }>;
   /** An attack the player ordered is under way (parked on a flag, in flight or resolving). */
   attackLaunched: boolean;
@@ -83,10 +88,14 @@ export type GuideInput = {
   attackTargetTiles: () => ReadonlyArray<{ x: number; y: number }>;
   /** How far the first truce has got (tutorial-guide-contest-input.ts). */
   truceStage: GuideTruceStage;
+  /** A flag of the player's marches on a rival House: the guide asked for a truce with the House being invaded (2026-12-31, pt-predator). */
+  marchingOnRival?: boolean;
   /** The Insurgent camp the last chapter is about (tutorial-guide-camp-input.ts). */
   camp: GuideCamp;
   /** The "Grow your town" path's targets (tutorial-guide-grow-input.ts). A function: computed only when a step asks. */
   grow: () => GuideGrow;
+  /** The dock on the player's own land, whatever chapter the guide is on (islandDock is only for the foothold). */
+  landDock?: () => GuideIslandDock | undefined;
   /** Your standing with the met rival Houses: SWEAR when one is at least twice your size (client-fealty.ts). */
   allianceStanding: FealtyStanding;
   /** A deal screen shows its alliance option, or an alliance is offered or in force. */

@@ -86,7 +86,7 @@ const setWaypointForSelected = (
     hideTileActionMenu();
     confirmWaypointAttacks(plan, state, keyFor, () => {
       setWaypointForSelected({ ...params, approved: attackApproval }, feedPrefix);
-    });
+    }, undefined, sendGameMessage);
     renderHud();
     return true;
   }

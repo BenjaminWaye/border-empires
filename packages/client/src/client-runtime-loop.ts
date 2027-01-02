@@ -37,7 +37,7 @@ import { drawCrystalTargetingLine2D } from "./client-crystal-targeting-2d-line.j
 import { drawTileOwnershipAndBreachBorder } from "./client-tile-borders/client-tile-borders.js";
 import { resolveMyReachCached } from "./client-reach-authoritative/client-reach-authoritative.js";
 import { drawReachBoundary2D, reachBoundaryFrame2D } from "./client-reach-expand-plan-2d/client-reach-expand-plan-2d.js";
-import { drawReachTileTreatments2D } from "./client-reach-incursion/client-reach-incursion-2d.js";
+import { drawReachTileTreatments2D } from "./client-reach-incursion/client-reach-tile-treatments-2d.js";
 import { createPersistentAlertsFrame } from "./client-persistent-alerts/client-persistent-alerts-frame.js"; import { showCaptureTimeoutAlert } from "./client-alerts/client-alerts.js"; import { drawMapGuideOverlays } from "./client-house-charges/client-map-guide-overlays-2d.js";
 import { drawTileFeatureOverlays2D } from "./client-map-2d-tile-feature-overlays.js";
 import { drawTownSupportPlot2D } from "./client-map-2d-town-support-tile-overlay.js";
@@ -322,7 +322,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       if (overlayTile && overlayVisible && tileHasTownIdentity(overlayTile) && overlayTile.terrain === "LAND") deps.drawTownOverlay(overlayTile, px, py, size);
 
       drawTileFeatureOverlays2D(tileFeatureDeps2D, t, wk, vis, px, py, size, nowMs);
-      if (vis === "visible" && !isTrue3DRendererActive() && townSupportPlots.has(wk)) drawTownSupportPlot2D(deps.ctx, px, py, size, townSupportPlots.get(wk)!); if (!isTrue3DRendererActive() && vis === "visible") { const shieldCoverage2D = tileShieldCoverage(wx, wy, knownShieldFlags2D); if (shieldCoverage2D) drawShieldAreaTile2D(deps.ctx, deps.effectiveOverlayColor(shieldCoverage2D.ownerId), px, py, size); const winChanceLabel2D = winChancePaintColorForTile2D(state.winChancePaint, wx, wy); if (winChanceLabel2D) drawWinChanceLabel2D(deps.ctx, winChanceLabel2D, px, py, size); } // F4: 2D win-chance paint (F0) + shield-area (F3) parity
+      if (vis === "visible" && !isTrue3DRendererActive() && townSupportPlots.has(wk)) drawTownSupportPlot2D(deps.ctx, px, py, size, townSupportPlots.get(wk)!); if (!isTrue3DRendererActive() && vis === "visible") { const shieldCoverage2D = tileShieldCoverage(wx, wy, knownShieldFlags2D); if (shieldCoverage2D) drawShieldAreaTile2D(deps.ctx, deps.effectiveOverlayColor(shieldCoverage2D.ownerId), px, py, size); const winChanceLabel2D = winChancePaintColorForTile2D(state.winChancePaint, wx, wy, size); if (winChanceLabel2D) drawWinChanceLabel2D(deps.ctx, winChanceLabel2D, px, py, size); } // F4: 2D win-chance paint (F0) + shield-area (F3) parity
       if (!isTrue3DRendererActive() && vis === "visible") drawAetherProtectionTile2D(deps.ctx, t, aetherProtection2D, state.tiles, deps.keyFor, px, py, size);
 
       if (!isTrue3DRendererActive() && t && vis === "visible" && t.terrain === "LAND") {
@@ -370,7 +370,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         deps.drawStartingExpansionArrow(px, py, size, startingArrow.dx, startingArrow.dy);
       }
 
-      if (!isTrue3DRendererActive() && t && vis === "visible" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
+      if (!isTrue3DRendererActive() && t && vis !== "unexplored" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
 
       drawTileOwnershipAndBreachBorder(t, vis, px, py, size, {
         ctx: deps.ctx,
@@ -389,7 +389,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       // Fixed-borders-via-reach overlay. Boundary renders over fogged tiles
       // too (a fixed claim, not fog-dependent) but stays hidden over unexplored.
       if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
-        if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
+        if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, reachTileDeps2D); // dormant frontier + rival reach line -- client-reach-tile-treatments-2d.ts
         drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D); // own border; over unowned land too while planning Expand To
       }
       drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);
@@ -581,7 +581,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           deps.drawStartingExpansionArrow(px, py, size, startingArrow.dx, startingArrow.dy);
         }
 
-        if (!isTrue3DRendererActive() && t && vis === "visible" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
+        if (!isTrue3DRendererActive() && t && vis !== "unexplored" && t.ownerId?.startsWith("barbarian")) deps.drawPlanetaryDefenseOverlay(t, px, py, size, wx, wy);
 
         drawTileOwnershipAndBreachBorder(t, vis, px, py, size, {
           ctx: deps.ctx,
@@ -599,7 +599,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
 
         // Fixed-borders-via-reach overlay -- see the main pass above.
         if (!isTrue3DRendererActive() && myReach && reachBoundary2D && t && vis !== "unexplored" && !state.showResourceOverlay) {
-          if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, myReach, reachTileDeps2D); // dormant frontier + rival incursions -- client-reach-incursion-2d.ts
+          if (vis === "visible") drawReachTileTreatments2D(deps.ctx, t, wx, wy, px, py, size, reachTileDeps2D); // dormant frontier + rival reach line -- client-reach-tile-treatments-2d.ts
           drawReachBoundary2D(deps.ctx, t, wx, wy, px, py, size, reachBoundary2D);
         }
         drawTileIntelOverlays2D(deps.ctx, t, vis, px, py, size, tileIntel2D);

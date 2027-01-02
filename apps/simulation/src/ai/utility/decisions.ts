@@ -156,8 +156,8 @@ const momentumBonus = (cls: DecisionClass, inp: DecisionInputs): number =>
 
 // ── Per-decision consideration sets ─────────────────────────────────────────
 
-// EXPAND's price grows with distance from home (owner decision 2026-12-05):
-// the further the chosen claim, the less EXPAND is worth next to a Relay
+// 1 while EXPAND costs the same everywhere (owner decision 2026-12-31). With a
+// distance surcharge: the further the chosen claim, the less EXPAND is worth next to a Relay
 // Beacon, a garrison or saving up. Applied after compensation so a
 // base-price claim scores exactly as before. 1 at the base price, 0.87 at
 // +15 manpower (6 tiles out), 0.69 at +35 (10), 0.24 at +85 (20).

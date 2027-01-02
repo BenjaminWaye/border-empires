@@ -125,6 +125,35 @@ every refill on economy and lost garrisons to a stronger human neighbour:
 - The AI still plans only during its turn (above), so it fortifies at its
   next refill, not the moment it is hit.
 
+- **Regiments** (2026-12-26, only while `REGIMENTS_ENABLED`):
+  `ai-regiment-train-planner.ts` (since 2026-12-31 also a home guard: one regiment
+  per home, two more beside a rival) runs in the preplan step and orders one
+  TRAIN_REGIMENT at a time at the town or AFC nearest a hostile border (a
+  hostile tile within 4), from manpower above the build floor plus the unmet
+  war reserve. View: `ai-regiment-defence-view.ts`; counter
+  `sim_ai_regiment_train_total{outcome}`. Worn regiments refill at home but keep
+  the build floor (`regiment-refill.ts`). `ai-regiment-send-planner.ts` runs
+  just before it: a flag with fewer than 2 regiments, or short of what a battle against regiments takes
+  (`regimentWait` on its muster) gets one full regiment at a time
+  (SEND_REGIMENT), any home may train for it, and a home always keeps one; counter
+  `sim_ai_regiment_send_total{outcome}`.
+- **Attacks on land regiments guard** (2026-12-27): AI flags
+  (`muster-regiment-sizing.ts`, `aiBattleCost`) and planner attacks
+  (`regiment-manual-attack.ts`) bring 2:1 manpower there instead of the tile's
+  own cost, up to 80% of the manpower cap. A flag's odds score the battle, not
+  the single roll. The planner's own odds (`ai-attack-odds-planner.ts`) don't
+  see regiments: an attack it can't fund is refused with
+  `INSUFFICIENT_REGIMENTS` and cools down like any other. Counters
+  `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
+- **Flags stand behind the border** (owner 2026-12-27, only while
+  `REGIMENTS_ENABLED`): `ai-flag-site.ts` raises a flag up to 3 steps back from
+  the launch tile through the House's own land: garrisoned land first, then the
+  farthest from anyone else's land. It stood on the launch tile, so one beaten
+  attack took the flag and all its regiments. The launch tile is used only when
+  every tile behind it also touches someone else's land. An ADVANCE flag within
+  those 3 steps serves the front, so no second one goes up beside it. Counter
+  `sim_ai_flag_site_total{site}`.
+
 ## Arms and attack odds
 
 Added 2026-12-26. AI Houses had no code path to a Weapons Factory and never
@@ -601,22 +630,21 @@ consolidation, planning cadence), not deletion.
   remain. `utilityGates.insurgentMusterNeeded` shows the gate. Regression coverage:
   `utility/utility-dispatch-insurgent-muster.test.ts`.
 
-- **EXPAND is priced and weighed by distance (2026-12-05).** EXPAND costs
-  10 within 3 tiles of the House's nearest garrisoned town, AFC or dock, +5 a
-  tile beyond (`expandManpowerPriceAt`, `apps/simulation/src/expand-manpower-price/`),
-  so the runtime charge, the client and every AI planner price the same tile
-  the same way. The AI gets the anchors as `expandPriceAnchors` (planner world
-  view, advisor input, direct/system planners). `canExpand` gates on the base
-  price only; the frontier scan prices each candidate (`ai-expand-pricing.ts`),
-  skips ones over spendable manpower (`frontierExpandUnaffordable` in the
-  diagnostic) and subtracts 4 selection score per manpower above base, so a
-  near claim beats an equally good far one. The utility score for EXPAND is
-  then multiplied by `1 - 0.9 × linear(surcharge, 0, 100)` after
-  compensation (`expandPriceFactor` in `decisions.ts`;
-  `utilityGates.expandSurcharge`), so a long reach loses to a Relay Beacon, a
-  garrison or saving up while a base-price claim scores as before. Regression
-  coverage: `automation-command-planner-expand-distance-price.test.ts`,
+- **EXPAND costs the same everywhere (2026-12-31).** 10 manpower a tile, 5 with
+  Expansion Doctrine (`apps/simulation/src/expand-manpower-price/`), so the
+  runtime charge, the client and every AI planner agree. Distance no longer
+  makes a claim dearer (it did from 2026-12-05). The machinery that weighed the
+  surcharge is still in place and reads 0 while `EXPAND_COST_PER_TILE` is 0:
+  `ai-expand-pricing.ts` subtracts 4 selection score per manpower above base,
+  and `expandPriceFactor` in `decisions.ts` scales EXPAND's utility score by it.
+  `canExpand` gates on the base price. Regression coverage:
+  `automation-command-planner-expand-distance-price.test.ts`,
   `system-job-worker-core-expand-price.test.ts`.
+
+- **A newcomer's first town and AFC are no target for 48 hours (2026-12-31).**
+  `frontier-command-planner.ts` and `system-job-barbarian-planner.ts` skip them
+  (`isNewcomerProtected`); the planner tile views carry `newcomerProtection` on
+  `town` and `afc`, so an attack the runtime would refuse is never planned.
 
 - **House Charges are a fallback objective, not a decision class.** An AI
   House with no ordinary `expansionObjective` (`selectExpansionObjective`)

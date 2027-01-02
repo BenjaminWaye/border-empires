@@ -31,8 +31,8 @@ export type AiEnvoyCardDeps = {
   showOnMap: (x: number, y: number) => void;
   /** The next Manifest's price while one can be commissioned. */
   nextManifestCost?: () => number | undefined;
-  /** The player's own attacks are under way: the card waits for them (AI_ENVOY_FIGHT_HOLD_MS at most). */
-  fighting?: () => boolean;
+  /** The player fights, picks a tile or reads a tile's sheet: the card waits for that (AI_ENVOY_FIGHT_HOLD_MS at most). */
+  busy?: () => boolean;
   /** Test override of AI_ENVOY_SETTLE_MS. */
   settleMs?: number;
 };
@@ -61,11 +61,11 @@ export const AI_ENVOY_FIGHT_RECHECK_MS = 5_000;
 let fightTimer: ReturnType<typeof setTimeout> | undefined;
 let heldSince: number | undefined;
 
-/** True while a fight holds the next card back; it is asked for again by itself. */
+/** True while a fight, or anything else the player is busy with on the map, holds the next card back; it is asked for again by itself. */
 const heldByFight = (cardDeps: AiEnvoyCardDeps): boolean => {
   if (fightTimer !== undefined) return true;
   const now = Date.now();
-  if (!cardDeps.fighting?.() || (heldSince !== undefined && now - heldSince >= AI_ENVOY_FIGHT_HOLD_MS)) {
+  if (!cardDeps.busy?.() || (heldSince !== undefined && now - heldSince >= AI_ENVOY_FIGHT_HOLD_MS)) {
     heldSince = undefined;
     return false;
   }

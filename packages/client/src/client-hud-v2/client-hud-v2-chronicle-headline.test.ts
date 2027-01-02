@@ -229,7 +229,28 @@ describe("Chronicle headline", () => {
       "Lost 2 tiles."
     ]);
     expect(html).toContain("data-v2-headline-cards=\"[&quot;camp&quot;]\"");
+    // With regiments, how the fights went takes over the cost, which is then said once.
+    const withRegiments = chronicleHeadlineHtml(input(t, { regiments: "3 ready", openMarches: [{ x: 354, y: 230, name: "Thalanrielglen", tilesShort: 3 }] })).replace(/<[^>]*>/g, "");
+    expect(withRegiments).toContain("Your regiments won 10 of 11 attacks, at a cost of 1,525 strength.");
+    expect(withRegiments).not.toContain("manpower spent");
     expect(html).toContain('data-v2-headline-at data-x="354" data-y="230"');
+    // An army that is all gone is still told of.
+    const gone = chronicleHeadlineHtml(input(t, { welcomeBack: { at: 10_000, regimentsLost: 2 } as never })).replace(/<[^>]*>/g, "");
+    expect(gone).toContain("Your regiments: none left.");
+    expect(gone).toContain("Your regiments won 10 of 11 attacks");
+  });
+
+  // Six-player playtest 2027-01-01 (pt-warlord): three regiments destroyed in a two-minute break, and the block spoke of a camp and a town.
+  it("opens on an army that was destroyed, once", () => {
+    const fallen = { kind: "MUSTER_LOST", id: "army", occurredAt: 700, x: 107, y: 144, amount: 300, regiments: 3, counterpartyPlayerId: "konrad" } as PersonalActivityCard;
+    const html = chronicleHeadlineHtml(input(timeline([fallen, { kind: "TERRITORY_FLIP_GROUP", id: "g", occurredAt: 620, direction: "GAINED", tileCount: 4, x: 5, y: 5 } as PersonalActivityCard]), { welcomeBack: { at: 900, regimentsLost: 3 } as never }));
+    const lines = [...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
+    expect(lines[0]).toBe("Army destroyed at (107, 144): 3 regiments lost to Konrad. An army that loses its tile falls with it.");
+    const beaten = chronicleHeadlineHtml(input(timeline([{ ...fallen, regiments: 1, fellBack: 2 } as PersonalActivityCard]), { welcomeBack: { at: 900, regimentsLost: 1 } as never })).replace(/<[^>]*>/g, "");
+    expect(beaten).toContain("Army beaten at (107, 144): 1 regiment lost to Konrad, 2 regiments fell back home. An army that loses its tile falls back.");
+    expect(lines.at(-1)).toBe("Your regiments: none left.");
+    expect(html.match(/3 regiments/g)).toHaveLength(1);
+    expect(html).toContain("v2c-headline-loss");
   });
 
   it("lists only marches ordered before this visit whose target is not taken", () => {

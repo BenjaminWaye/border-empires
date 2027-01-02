@@ -105,6 +105,9 @@ export const explainCombatLockRejection = (
     if (!siege) return `${what} is under attack, so its troops can't move until that battle ends.`;
     return `${what} at (${siege.x}, ${siege.y}) is under siege by ${siege.attackerName} — free in ${formatSiegeRemaining(siege.resolvesAt - nowMs)}.`;
   }
+  // An empty tile's lock is a claim, usually the player's own army walking over it (six-player playtest 2027-01-04, pt-predator).
+  const target = targetX === undefined || targetY === undefined ? undefined : state.tiles.get(`${targetX},${targetY}`);
+  if (code === "LOCKED" && target && !target.ownerId) return "This tile is already being claimed.";
   if (code === "LOCKED") return "Another battle is already being fought for this tile. Try again once it ends.";
   return undefined;
 };

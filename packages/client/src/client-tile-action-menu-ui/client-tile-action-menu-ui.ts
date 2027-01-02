@@ -405,7 +405,7 @@ export const openBulkTileActionMenu = (
 ): void => {
   if (targetKeys.length === 0) return;
   let neutralCount = 0;
-  let neutralManpower = 0; // each claim priced at its own tile (distance from home)
+  let neutralManpower = 0; // each claim's own price
   let enemyCount = 0;
   for (const k of targetKeys) {
     const t = state.tiles.get(k);

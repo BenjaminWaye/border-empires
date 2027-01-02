@@ -71,6 +71,14 @@ describe("showEffortConfirmSheet Go gate", () => {
     goBtn().click();
     expect(onConfirm).toHaveBeenCalledWith(60, "normal");
   });
+
+  // Rounds 21 and 22 (pt-warlord): "I tapped Send 7 and nothing left; it only unlocks Go".
+  it("confirms at once when the override is the order itself", () => {
+    const onConfirm = vi.fn();
+    showEffortConfirmSheet({ title: "Commit march", floor: 60, cap: 660, mode: "slider", goGate: () => ({ reason: "Needs 8", overrideLabel: "Send 7", sends: true }), onConfirm });
+    document.querySelector<HTMLButtonElement>("[data-effort-override]")!.click();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
 });
 
 // Regression (fast playtest run 10, pt-grandparent): what an order does sat in a tooltip, which a phone doesn't have.

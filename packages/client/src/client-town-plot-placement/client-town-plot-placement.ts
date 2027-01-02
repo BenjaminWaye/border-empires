@@ -94,3 +94,10 @@ export const handleTownPlotPlacementTap = (x: number, y: number): boolean => {
   clearTownPlotPlacement();
   return false;
 };
+
+/** The server refused these builds: the bar stops counting them. It still said "✓ 1 queued" for a depot that never came (six-player playtest 2027-01-03, pt-grandparent). */
+export const forgetPlotOrders = (tileKeys: ReadonlySet<string>): void => {
+  const refused = active?.ordered?.filter((key) => tileKeys.has(key)).length ?? 0;
+  if (!active || refused === 0) return;
+  active = { ...active, placed: Math.max(0, (active.placed ?? 0) - refused), ordered: (active.ordered ?? []).filter((key) => !tileKeys.has(key)) };
+};

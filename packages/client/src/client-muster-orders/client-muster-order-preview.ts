@@ -16,6 +16,7 @@ import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, WORLD_HEIGHT, WORL
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import type { MusterOrderId } from "./client-muster-orders-sheet.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { reachableTowns } from "./client-muster-order-reach.js";
 
 /** At most this many target marks, nearest or most wanted first. */
@@ -72,7 +73,8 @@ export const orderPreview = (
   houseNameOf: (ownerId: string) => string = () => "that House",
   nowMs = Date.now()
 ): OrderPreviewResult => {
-  if (!order || order === "stay") return { tiles: [], line: "The flag stays here, staged for your next attack. It attacks nothing on its own." };
+  // Stay marks nothing; the sheet's order line already says what it does, so no second summary.
+  if (!order || order === "stay") return { tiles: [], line: "" };
   const truced = new Set(state.activeTruces.filter((t) => t.endsAt > nowMs).map((t) => t.otherPlayerId));
   const hostile = (ownerId: string | undefined): ownerId is string =>
     Boolean(ownerId) && ownerId !== state.me && !state.allies.includes(ownerId!) && !truced.has(ownerId!);
@@ -96,7 +98,10 @@ export const orderPreview = (
   const digScore = (t: Tile): number => digInRank(state, t) * 3 + chebyshev(t, flag);
   const deepestFirst = (tiles: Tile[]): Tile[] => [...tiles].sort((a, b) => digScore(a) - digScore(b));
   const pick = (tiles: Tile[]): OrderPreviewTile[] => tiles.slice(0, ORDER_PREVIEW_MAX_TILES).map((t) => ({ x: t.x, y: t.y }));
-  const result = (tiles: Tile[], line: string): OrderPreviewResult => ({ tiles: pick(tiles), line });
+  // With regiments on the map's marks speak for themselves (owner 2026-12-27: "this is a game not a book"), so
+  // `short` is only what they can't show.
+  const result = (tiles: Tile[], line: string, short = tiles.length > 0 ? "" : "Nothing in reach yet."): OrderPreviewResult =>
+    ({ tiles: pick(tiles), line: flagsFillFromRegimentsOnly() ? short : line });
   const border = seen.filter(onBorder);
   if (order === "hold") {
     const frontier = nearestFirst(border.filter((t) => t.ownershipState === "FRONTIER" || t.ownershipState === "BARBARIAN"));
@@ -139,9 +144,10 @@ export const orderPreview = (
     const digTiles = deepestFirst(border.filter((t) => t.ownerId === dig || isInsurgent(t.ownerId!)));
     return result(digTiles, digTiles.length > 0
       ? `No town in sight. Marked: where it digs into ${houseNameOf(dig)}'s land to find one.`
-      : `No town in sight. The flag crosses open land toward ${houseNameOf(dig)}'s land, then digs in to find one.`);
+      : `No town in sight. The flag crosses open land toward ${houseNameOf(dig)}'s land, then digs in to find one.`,
+    `No town in sight. Attacks ${houseNameOf(dig)}.`);
   }
-  if (!houseId) return result([], "Pick a House to inflict losses on.");
+  if (!houseId) return result([], "Pick a House to inflict losses on.", "Pick a House.");
   const name = houseNameOf(houseId);
   const house = seen.filter((t) => t.ownerId === houseId);
   const keys = house.filter((t) => t.muster?.ownerId === houseId || (t.economicStructure?.type === "RELAY_BEACON" && t.economicStructure.status === "active"));

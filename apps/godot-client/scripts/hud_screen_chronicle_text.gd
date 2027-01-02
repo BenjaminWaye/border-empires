@@ -188,7 +188,12 @@ func text(card: Dictionary, now: float) -> String:
 		"TOWN_UPGRADED": return "%s upgraded to %s · %d coin" % [String(card.get("townName", "Your town")), HudScreenTownText.tier_label(String(card.get("townTier", ""))), _n(card.get("goldCost"))]
 		"DOCK_CAPTURED": return "Captured a Dock%s" % (" from " + other if other != "" else "")
 		"DOCK_LOST": return "Lost your Dock%s" % (" to " + other if other != "" else "")
-		"MUSTER_LOST": return "Lost muster flag%s · −%d manpower" % [" to " + other if other != "" else "", _n(card.get("amount"))]
+		"MUSTER_LOST":
+			var cut := bool(card.get("cutOff", false))
+			var fell := _n(card.get("regiments"))
+			var lost := "%d regiment%s destroyed" % [fell, "" if fell == 1 else "s"] if fell > 0 else "−%d manpower" % _n(card.get("amount"))
+			var by := (" by " if cut else " to ") + other if other != "" else ""
+			return "Lost muster flag%s%s · %s" % [" · cut off" if cut else "", by, lost]
 		"MUSTER_CAPTURED":
 			var gained := _n(card.get("gained", card.get("amount")))
 			var capped := " (%d on flag, at cap)" % _n(card.get("amount")) if gained < _n(card.get("amount")) else ""

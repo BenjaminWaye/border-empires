@@ -240,6 +240,15 @@ describe("Cross the sea", () => {
     expect([state.camX, state.camY]).toEqual([10, 30]);
   });
 
+  // Six-player playtest 2027-01-01 (pt-oldphone): a town off his southern island sent him to a rival's dock 45 tiles north.
+  it("is not offered when land you hold is nearer than where it lands", () => {
+    const state = isles(withOwned([10, 10]));
+    const far = land(12, 34);
+    ring(state, 12, 34, "SEA");
+    state.tiles.set("15,36", { ...land(15, 36), ownerId: "me", ownershipState: "FRONTIER" } as Tile);
+    expect(sheetOf(state, far).actions.map((a) => a.id)).not.toContain("dock_cross_sea");
+  });
+
   it("picks among the lanes of every garrisoned dock you hold", () => {
     const pairs: DockPair[] = [...dockPairs, { ax: 60, ay: 60, bx: 60, by: 80, route: routeOfLength(25) }];
     const state = { ...withOwned([10, 10], [60, 60]), dockPairs: pairs };

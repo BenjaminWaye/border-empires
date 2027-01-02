@@ -15,6 +15,8 @@ export interface TownNameplate {
   /** Own towns only: population, rounded for display. */
   readonly population?: number | undefined;
   readonly growth?: TownNameplateGrowth | undefined;
+  /** Own towns only: regiments waiting in the town (client-regiments-at-home.ts). */
+  readonly regiments?: number | undefined;
   /** Own towns outrank every other; any owned town (rival or the Bleed) outranks every neutral one; then bigger towns win. */
   readonly rank: number;
 }

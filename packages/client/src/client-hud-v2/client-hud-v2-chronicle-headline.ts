@@ -10,6 +10,8 @@
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
 import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
+import { ownBattles, ownBattlesLine } from "./client-hud-v2-chronicle-battles.js";
+import { lostArmiesLine, withoutRegimentsLost } from "./client-hud-v2-chronicle-lost-army.js";
 import { openMarchParts, type OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { awayDurationText, awayNewsSince, awayNewsUntil, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
@@ -26,6 +28,8 @@ export type ChronicleHeadlineInput = {
   nameOf: PlayerNameLookup;
   /** The server's WELCOME_BACK summary; shown when it arrived after the watermark. */
   welcomeBack?: WelcomeBackSummary | undefined;
+  /** "3 ready · 1 on a flag" (client-hud-v2-regiments.ts); absent while regiments are off or there are none. */
+  regiments?: string | undefined;
   /** Marches ordered before this visit that have not reached their target. */
   openMarches?: readonly OpenMarch[] | undefined;
   /** The treasury and what the next Manifest costs, to say when the coin earned while away reached it. */
@@ -233,14 +237,25 @@ export const chronicleHeadlineHtml = (seen: ChronicleHeadlineInput): string => {
   // A march that fell short comes right after what was won: until 2026-12-29 nothing said it had not arrived.
   const won = tally.campsTaken + tally.buildingsCompleted + tally.waystationsActivated + tally.tilesGained + tally.townsTaken > 0 ? 1 : 0;
   const attackCost = input.timeline.cards.reduce((sum, card) => sum + (card.occurredAt > input.awaySince ? ownAttackCost(card, input.me) : 0), 0);
-  const events = [...news.slice(0, won), ...openMarchParts(input.openMarches ?? [], attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
+  // How the fights went, right after what they won; only while the player's army is regiments.
+  // An army that is all gone is said too: the line vanished with the last regiment (six-player playtest 2027-01-01, pt-warlord).
+  const lostRegiments = input.welcomeBack && input.welcomeBack.at > input.awaySince ? input.welcomeBack.regimentsLost : undefined;
+  // Three destroyed in a two-minute break were one line far down the list (the same round, later): the block opens on them.
+  const fallen = input.timeline.cards.filter((card) => card.kind === "MUSTER_LOST" && card.occurredAt > input.awaySince && (card.regiments ?? 0) > 0);
+  const fallenLine = lostArmiesLine(fallen, input.nameOf);
+  const army = input.regiments ?? (lostRegiments || fallenLine ? "none left" : undefined);
+  const battles = army ? ownBattlesLine(ownBattles(input.timeline.cards, input.me, input.awaySince)) : undefined;
+  const events = [...news.slice(0, won), ...(battles ? [[{ text: battles }]] : []), ...openMarchParts(input.openMarches ?? [], battles ? 0 : attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
-  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(input.welcomeBack, input.nameOf), ...manifestLine(input)] : []).map((text): HeadlinePart[] => [{ text }]);
-  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
+  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(fallenLine ? withoutRegimentsLost(input.welcomeBack) : input.welcomeBack, input.nameOf), ...manifestLine(input)] : []).map((text): HeadlinePart[] => [{ text }]);
+  const told = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
+  const lines = fallenLine ? [fallenLine, ...told] : told;
   if (lines.length === 0) return "";
+  // Last, so the block closes on what you have to answer with.
+  if (army) lines.push([{ text: `Your regiments: ${army}.` }]);
   // Nothing gained to open with (a march still short of its target is no gain): the block keeps its alarm colour.
   const land = away.length > 0 ? input.welcomeBack?.land : undefined;
-  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(news[0] ?? events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
+  const lossOnly = fallenLine !== undefined || (events.length > 0 ? /^(Lost|Wiped)/.test(lineText(news[0] ?? events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore);
   const cards = headlineFigureCards(
     input.timeline.cards.filter((card) => card.occurredAt > input.awaySince),
     (card) => ({ ...cardGround(card, input.me), coinRaided: cardCoinRaided(card, input.me), campsTaken: cardCampsTaken(card, input.me) })

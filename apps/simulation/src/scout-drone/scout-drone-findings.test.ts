@@ -94,3 +94,15 @@ describe("createScoutFindings tiles explored", () => {
     expect(legacy.counts().tilesExplored).toBeUndefined();
   });
 });
+
+// Six-player playtest 2026-12-31, pt-explorer: the report listed grain and an orchid but not the relic it flew over.
+describe("a relic under the drone", () => {
+  it("is counted, placed, popped over the map and the report's main find", () => {
+    const findings = findingsOver([
+      land(10, 10, { town: { type: "MARKET", populationTier: "TOWN" } as DomainTileState["town"] }),
+      land(11, 11, { naturalWonder: { type: "FOUNDRY_HEART" } as DomainTileState["naturalWonder"] })
+    ]);
+    expect(findings.observe(10, 10, viewer)).toContainEqual({ kind: "relic", x: 11, y: 11 });
+    expect(findings.counts()).toMatchObject({ relics: 1, sites: { relics: [{ x: 11, y: 11 }] }, focusX: 11, focusY: 11 });
+  });
+});

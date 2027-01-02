@@ -52,3 +52,10 @@ describe("compact HUD styles", () => {
     expect(declarationsFor("body.hud-v2-compact #placement-label").join("\n")).toContain("white-space: normal");
   });
 });
+
+// Six-player playtest 2026-12-30 (pt-oldphone): a scrolling list inside the scrolling panel hid Disband Flag.
+describe("phone Flag menu", () => {
+  it("scrolls with its panel, not in a box of its own", () => {
+    expect(css).toMatch(/body\.hud-v2-compact \.hud-v2-flag-menu \{ max-height: none; overflow-y: visible; \}/);
+  });
+});

@@ -1,6 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileMenuProgressView } from "../client-types.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
+import { ownFightWatchedAt } from "../client-battle-banner/client-own-fight.js";
 import { battleOddsDetail, battleOddsView, liveBattleOdds, type LiveWinChance } from "./client-battle-odds.js";
 
 /** Mirror the battle sources used by both map renderers when no manual
@@ -22,13 +23,15 @@ export const trackedBattleProgressView = (
     const odds = tile.ownerId && typeof outgoing.winChance === "number"
       ? battleOddsView(state, tile.ownerId, outgoing.winChance)
       : liveBattleOdds(state, tile, liveWinChance);
+    const fight = ownFightWatchedAt(tile.x, tile.y, nowMs);
     return {
       title: "Battle in progress",
       detail: odds ? battleOddsDetail(odds) : "",
       remainingLabel: formatCountdownClock(outgoing.resolvesAt - nowMs),
       progress: Math.max(0, Math.min(1, (nowMs - startAt) / Math.max(1, outgoing.resolvesAt - startAt))),
       note: "",
-      ...(odds ? { battle: odds } : {})
+      ...(odds ? { battle: odds } : {}),
+      ...(fight ? { fight } : {})
     };
   }
   const battle = state.activeBattles?.get(key);
@@ -45,6 +48,10 @@ export const trackedBattleProgressView = (
 };
 
 const battleTitles = ["Battle in progress", "Under attack", "Battle resolved", "Attack incoming", "Being captured"];
+
+/** A fight still being fought on the tile: the panel leads with it. */
+export const isLiveBattle = (progress: Pick<TileMenuProgressView, "title"> | undefined): boolean =>
+  progress !== undefined && progress.title !== "Battle resolved" && battleTitles.includes(progress.title);
 
 const isObject = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === "object" && value !== null;

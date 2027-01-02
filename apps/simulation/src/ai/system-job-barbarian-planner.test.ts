@@ -70,6 +70,15 @@ describe("Planetary Defense planner", () => {
     expect(choose()).toMatchObject({ type: "ATTACK", from: "10,10", to: "10,9" });
   });
 
+  // Six-player playtest 2027-01-05 (pt-grandparent): the camp struck 18 ms after the army came up beside it, and won.
+  it("leaves an army marching on it to its fight, and strikes any other", () => {
+    const army = (targetX: number, regiments = 1): Partial<Tile> => ({ muster: { mode: "MARCH", targetX, targetY: 10, regiments: Array.from({ length: regiments }, (_, i) => ({ id: `r${i}`, homeX: 0, homeY: 0, size: 100 })) } });
+    expect(setup([campTile(10, 10), house(10, 9, "FRONTIER", army(10))]).choose()).toBeUndefined();
+    expect(setup([campTile(10, 10), house(10, 9, "FRONTIER", army(30))]).choose()).toMatchObject({ type: "ATTACK", to: "10,9" });
+    expect(setup([campTile(10, 10), house(10, 9, "FRONTIER", army(10, 0))]).choose()).toMatchObject({ type: "ATTACK", to: "10,9" });
+    expect(setup([campTile(10, 10), house(10, 9, "FRONTIER", army(10)), house(11, 9, "FRONTIER")]).choose()).toMatchObject({ type: "ATTACK", to: "11,9" });
+  });
+
   it("only awake camps act, and only from their own tiles", () => {
     const { choose } = setup([campTile(10, 10), neutral(10, 11), campTile(20, 20), campLand(21, 20, "20,20"), neutral(22, 20)], { awake: ["20,20"] });
     const action = choose();

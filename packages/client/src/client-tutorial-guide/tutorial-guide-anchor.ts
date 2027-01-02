@@ -18,11 +18,17 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
   manpower: '[data-hud-v2-open="manpower"]',
   // The sealed cards; once they have put themselves away, Manage charges on your profile, else the crest that opens it.
   charges: '#house-charges-bubble .hcb-orb, [data-v2-open-charges], .hud-v2-crest',
+  // Still sealed at the map's left edge: while a report or sheet hides them nothing is ringed, for the crest leads elsewhere.
+  chargesCards: '#house-charges-bubble .hcb-orb, [data-v2-open-charges]',
   chargesSave: '[data-house-charges-save]:not([disabled])',
   manifest: '[data-hud-v2-open="manifest"]',
   afc: '[data-hud-v2-open="afc"]',
   // The confirm sheet first: while it is open the tile's Stage Muster button is still on screen behind it.
   muster: '[data-sheet="stage-muster"] [data-pact-go], [data-hud-v2-action="muster_hold"], [data-action="muster_hold"]',
+  // The row in the open Flag menu, else the bar's Flag button that opens it (the other HUD lists the rows at once).
+  regiment: '[data-hud-v2-action="muster_call_regiment"]:not([disabled]), [data-hud-v2-action="muster_train_regiment"]:not([disabled]), [data-hud-v2-panel="flag"], [data-action="muster_call_regiment"]:not([disabled]), [data-action="muster_train_regiment"]:not([disabled])',
+  // The Regiment row's Train, else the row, else the Build list's Military tab.
+  trainRegiment: '[data-hud-v2-action="train_regiment"]:not([disabled]), [data-v2-build-pick="train_regiment"], [data-action="train_regiment"]:not([disabled]), [data-v2-build-category="military"]',
   // The confirm first (battle screen, then the sheet: a camp asks before attacking), else the tile's attack button.
   attack: '[data-v2-battle-go], .effort-confirm-overlay [data-effort-go], [data-hud-v2-action="launch_attack"], [data-action="launch_attack"]',
   activity: '[data-hud-v2-open="chronicle"]',

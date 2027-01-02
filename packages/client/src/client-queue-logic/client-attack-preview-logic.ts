@@ -1,16 +1,20 @@
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floor.js";
 // Attack-preview request/cache logic, split out of client-queue-logic.ts
 // (already over the repo's 500-line file cap) to keep that file from
 // growing further. Handles requesting, caching, and reading back the
 // server's ATTACK_PREVIEW response for hover/selection/launch-button UI.
-import { applyOddsScale, commitOddsMultiplier, defendingFortVariant, estimatedAttackManpowerLoss, estimatedSettledAttackManpowerLoss, isCommitOddsEligibleTarget, terrainCombatFacts } from "@border-empires/shared";
+import { applyOddsScale, commitOddsMultiplier, defendingFortVariant, estimatedSettledAttackManpowerLoss, isCommitOddsEligibleTarget, terrainCombatFacts } from "@border-empires/shared";
 import type { RealtimeSocket } from "../client-socket-types.js";
-import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { launchTileRegiments, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileCombatBreakdown } from "../client-types.js";
 
 const ATTACK_PREVIEW_CACHE_TTL_MS = 5_000;
 const ATTACK_PREVIEW_PENDING_TIMEOUT_MS = 4_000;
+
+/** No answer in time. It is asked for again every second while the sheet is open, so it never means "no odds". */
+export const PREVIEW_TIMED_OUT = "preview unavailable";
 
 type AttackPreview = NonNullable<ClientState["attackPreview"]>;
 
@@ -90,7 +94,7 @@ const requestAttackPreview = (
       fromKey: args.fromKey,
       toKey: args.toKey,
       valid: false,
-      reason: "preview unavailable",
+      reason: PREVIEW_TIMED_OUT,
       receivedAt: Date.now()
     };
     state.attackPreviewPendingKey = "";
@@ -260,11 +264,11 @@ export const attackPreviewManpowerCostForTarget = (
   ) {
     return undefined;
   }
+  // Regiments on: a House's garrisoned land is a battle, which costs only its casualties.
+  if (to.ownershipState === "SETTLED" && flagsFillFromRegimentsOnly() && !to.ownerId?.startsWith("barbarian")) return "casualties only";
   const estimate = to.ownershipState === "SETTLED"
     ? estimatedSettledAttackManpowerLoss(defendingFortVariant(to.fort))
-    : isCommitOddsEligibleTarget(to, Date.now())
-      ? attackFloorForPlayer({}, to) // held tile: fixed loss = commitment (floor by default)
-      : estimatedAttackManpowerLoss(preview.manpowerMin, preview.winChance, preview.atkEff, preview.defEff);
+    : attackFloorForPlayer({}, to); // frontier: fixed loss = commitment (floor by default)
   return `est. ${Math.round(estimate)} manpower`;
 };
 
@@ -349,7 +353,7 @@ export const attackPreviewBreakdownForTarget = (
       : { toKey, dockFallback: Boolean(to.dockId) }
   );
   if (!preview || !preview.valid || !preview.attacker || !preview.defender || typeof preview.winChance !== "number") return undefined;
-  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}) } } : {};
+  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}), ...(launchTileRegiments(state.me, from) > 0 ? { held: true } : {}) } } : {};
   return { winChance: preview.winChance, attacker: preview.attacker, defender: preview.defender, ...atRisk };
 };
 

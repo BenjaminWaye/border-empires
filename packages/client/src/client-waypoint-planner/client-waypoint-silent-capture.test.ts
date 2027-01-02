@@ -100,6 +100,6 @@ describe("silent waypoint capture flow", () => {
     // attackType === "EXPAND" AND a success tone — ATTACK results and
     // failed-tone alerts still fire even during a waypoint.
     expect(source).toContain('const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");');
-    expect(source).toContain("if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {");
+    expect(source).toContain("if (!predictedAlreadyShown && !silentExpandSuccess && firstShowing) {");
   });
 });

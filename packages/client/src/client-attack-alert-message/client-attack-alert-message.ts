@@ -1,4 +1,8 @@
+import { battleCourseFrom } from "../client-battle-banner/client-battle-course.js";
 import type { ClientState } from "../client-state/client-state.js";
+
+const factorsFrom = (raw: unknown): Array<{ label: string; mult: number }> | undefined =>
+  Array.isArray(raw) ? raw.filter((f): f is { label: string; mult: number } => typeof f?.label === "string" && Number.isFinite(f?.mult)) : undefined;
 
 type FeedEntryInput = {
   text: string;
@@ -32,6 +36,8 @@ export const applyAttackAlertMessage = (msg: Record<string, unknown>, deps: Atta
   const fromY = typeof msg.fromY === "number" ? Number(msg.fromY) : undefined;
   const attackerId = typeof msg.attackerId === "string" ? msg.attackerId : undefined;
   const transitEndsAt = typeof msg.transitEndsAt === "number" ? Number(msg.transitEndsAt) : undefined;
+  const rounds = battleCourseFrom(msg.battleCourse);
+  const factors = factorsFrom(msg.factors);
   if (x >= 0 && y >= 0) {
     state.incomingAttacksByTile.set(keyFor(x, y), {
       attackerName,
@@ -40,7 +46,10 @@ export const applyAttackAlertMessage = (msg: Record<string, unknown>, deps: Atta
       ...(fromX !== undefined ? { fromX } : {}),
       ...(fromY !== undefined ? { fromY } : {}),
       ...(transitEndsAt !== undefined ? { transitEndsAt } : {}),
-      ...(typeof msg.winChance === "number" ? { winChance: msg.winChance } : {})
+      ...(typeof msg.winChance === "number" ? { winChance: msg.winChance } : {}),
+      // Sent attacker first; here the player defends.
+      ...(rounds ? { course: rounds.map(([attacker, defender]): [number, number] => [defender, attacker]) } : {}),
+      ...(factors ? { factors } : {})
     });
   }
   state.unreadAttackAlerts += 1;

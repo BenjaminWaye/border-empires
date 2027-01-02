@@ -5,7 +5,7 @@ import { hasManifestBuildSite } from "./client-manifest-build-sites.js";
 import type { ManifestFitInput } from "./client-manifest-fit.js";
 
 type ManifestFitState = Pick<ClientState,
-  "tiles" | "me" | "manpower" | "gold" | "resourceSlots" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "settleProgressByTile"
+  "tiles" | "me" | "allies" | "manpower" | "gold" | "resourceSlots" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "settleProgressByTile"
 >;
 
 /** Relics that act as an Aether Tower. */
@@ -32,6 +32,7 @@ export const createManifestFitInput = (
     },
     ownsFish: ownedTiles.some((tile) => tile.resource === "FISH" && tile.ownershipState === "SETTLED"),
     ownsAetherTower: ownedTiles.some((tile) => tile.observatory?.ownerId === state.me || AETHER_CASTER_WONDERS.has(tile.naturalWonder?.type ?? "")),
+    knowsSiphonTarget: [...state.tiles.values()].some((tile) => Boolean(tile.ownerId && (tile.town || tile.resource)) && tile.ownerId !== state.me && !state.allies.includes(tile.ownerId!)),
     ...clues
   };
 };

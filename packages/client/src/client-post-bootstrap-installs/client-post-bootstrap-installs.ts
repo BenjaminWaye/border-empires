@@ -15,6 +15,9 @@ import { installHudV2 } from "../client-hud-v2/client-hud-v2.js";
 import type { HudV2ActionFlow } from "../client-hud-v2/client-hud-v2-context.js";
 import { installDiplomacyOfferDock } from "../client-diplomacy-offer-dock/client-diplomacy-offer-dock.js";
 import { openCounterOfferScreen } from "../client-alliance/client-alliance-counter-offer.js";
+import { handleMarchPickClick } from "../client-march-origin-picking/client-march-origin-picking.js";
+import { tileKey } from "@border-empires/shared";
+import { pushFeedEntry } from "../client-alerts/client-alerts.js";
 import { installMarchInteraction } from "../client-march-interaction/client-march-interaction.js";
 import { installSalvageTributeSheet } from "../client-salvage-tribute/client-salvage-tribute-sheet.js";
 import { installWaystationActivation } from "../client-waystation-site/client-waystation-site.js";
@@ -54,7 +57,9 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   installDiplomacyOfferDock({ state, sendGameMessage, isHeld: () => offerDockHeld(state),
     openCounter: (kind, requestId) => { openCounterOfferScreen(kind, requestId, { state, sendGameMessage, playerNameForOwner: (id) => (id ? state.playerNames.get(id) : undefined) }); } });
   // March To banner + pointer arrow, and dragging a march's destination (read by client-map-input.ts).
-  installMarchInteraction({ state, renderHud, sendGameMessage: (payload) => sendGameMessage(payload, "Finish sign-in before changing a march.") });
+  installMarchInteraction({ state, renderHud, sendGameMessage: (payload) => sendGameMessage(payload, "Finish sign-in before changing a march."),
+    pickTarget: (x, y) => handleMarchPickClick(state, x, y, "visible", { renderHud, keyFor: tileKey, sendGameMessage: (payload: unknown) => sendGameMessage(payload),
+      pushFeed: (text) => pushFeedEntry(state, { text, type: "combat", severity: "info", at: Date.now() }) }) });
   installWaystationActivation(state, sendGameMessage);
   installAiEnvoy({ state, sendGameMessage, renderHud }); // a rival AI House's envoy on first contact, behind the notice gate
   installSalvageTributeSheet(state, sendGameMessage); // lets the map's salvage toasts open the ship-salvage popup

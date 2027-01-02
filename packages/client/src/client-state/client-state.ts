@@ -1,3 +1,4 @@
+import type { BattleCourse } from "../client-battle-banner/client-battle-course.js";
 import { createInitialScorchMarkState } from "../client-scorch-marks/client-scorch-marks.js";
 import { createInitialManpowerState } from "./client-state-manpower-defaults.js";
 import type { CosmeticId, PlayerCosmeticSelection } from "@border-empires/shared";
@@ -184,7 +185,7 @@ export const createInitialState = () => ({
   serverSupportedMessageTypes: new Set<string>(),
   incomingAttacksByTile: new Map<
     string,
-    { attackerName: string; resolvesAt: number; attackerId?: string; fromX?: number; fromY?: number; transitEndsAt?: number; winChance?: number }
+    { attackerName: string; resolvesAt: number; attackerId?: string; fromX?: number; fromY?: number; transitEndsAt?: number; winChance?: number; course?: BattleCourse; factors?: Array<{ label: string; mult: number }> }
   >(),
   incomingAllianceRequests: [] as AllianceRequest[],
   outgoingAllianceRequests: [] as AllianceRequest[],
@@ -342,7 +343,7 @@ export const createInitialState = () => ({
     // captured away, or otherwise lost) or amount/required simply never
     // converge, previously had no expiry at all and could sit forever with
     // no feedback. This backstops that gap in processPendingMusterAttacks.
-    queuedAt?: number;
+    queuedAt?: number; launchOdds?: number; askingOdds?: boolean;
     // The commitment this entry last asked its flag to expand to hold
     // (fitPendingMusterFlagCapacity), so the request goes out once, not per tick.
     capFitRequestedFor?: number;

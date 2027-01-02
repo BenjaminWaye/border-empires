@@ -334,10 +334,10 @@ describe("prepare player integration", () => {
 
     expect(revealed.tiles.some((tile) => tile.ownerId === farAwayId)).toBe(true);
 
-    // Reach borders and rival-reach incursion hatching are driven by
+    // Reach borders are driven by
     // reachOwnerId on every revealed tile (both 2D canvas and true-3D read it).
     // The full-world export used to omit it, so reveal-map showed territory but
-    // no reach borders and no hatch from fighting.
+    // no reach borders.
     const farAwayTown = revealed.tiles.find((tile) => tile.ownerId === farAwayId && tile.ownershipState === "SETTLED");
     expect(farAwayTown?.reachOwnerId).toBe(farAwayId);
     expect(revealed.tiles.some((tile) => tile.reachOwnerId !== undefined)).toBe(true);

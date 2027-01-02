@@ -49,6 +49,7 @@ const toSharedVisibilityTownSummary = (town: DomainTileState["town"] | undefined
     populationTier: town.populationTier,
     ...(typeof town.population === "number" ? { population: town.population } : {}),
     ...(typeof town.maxPopulation === "number" ? { maxPopulation: town.maxPopulation } : {}),
+    ...(town.newcomerProtection ? { newcomerProtection: town.newcomerProtection } : {}),
     ...(town.growthEndedByWorldbreaker ? { growthEndedByWorldbreaker: true } : {}),
     ...(typeof town.connectedTownCount === "number" ? { connectedTownCount: town.connectedTownCount } : {}),
     ...(typeof town.connectedTownBonus === "number" ? { connectedTownBonus: town.connectedTownBonus } : {}),

@@ -18,6 +18,11 @@ describe("capture hold", () => {
     expect(isUndefendedFrontierTile({ ownershipState: "FRONTIER", captureHoldUntil: NOW - 1 }, NOW)).toBe(true);
     expect(isUndefendedFrontierTile({ ownershipState: "FRONTIER", captureHoldUntil: NOW + 1 }, NOW)).toBe(false);
     expect(isUndefendedFrontierTile({ ownershipState: "SETTLED" }, NOW)).toBe(false);
+    // Its owner's flag of regiments holds it (owner 2026-12-27); an empty flag or a guest's doesn't.
+    const held = (ownerId: string, regiments: unknown[]) => ({ ownershipState: "FRONTIER", ownerId: "me", muster: { ownerId, regiments } });
+    expect(isUndefendedFrontierTile(held("me", [{}]), NOW)).toBe(false);
+    expect(isUndefendedFrontierTile(held("me", []), NOW)).toBe(true);
+    expect(isUndefendedFrontierTile(held("ally", [{}]), NOW)).toBe(true);
   });
 
   it("lets commitment scale the odds on SETTLED and held FRONTIER tiles only", () => {

@@ -3,6 +3,15 @@
 // flags and attacks; at full size there is no limit. The server stops the flag's refill at it and
 // never grows the flag past it (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts).
 import { MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+
+/**
+ * The flag size the Orders sheet's Spend slider works from; undefined hides the slider. With regiments on, a
+ * flag holds only the regiments called to it and never fills from the pool, so a limit on its refill means
+ * nothing (owner 2026-12-25: "remove the spend slider it doesn't make sense"). Sent without one, the orders
+ * also clear any limit set before.
+ */
+export const spendSliderFlagCap = (flagCap: number | undefined): number | undefined => (flagsFillFromRegimentsOnly() ? undefined : flagCap);
 
 export type SpendLimitInput = { flagCap: number; spendCap: number | undefined };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SCOUT_FIND_POP_MS, createInitialScoutFindsState, handleScoutFindsMessage, scoutFindPlaces } from "./client-scout-drone-finds.js";
+import { SCOUT_FIND_POP_MS, createInitialScoutFindsState, handleScoutFindsMessage, parseScoutFindingSites, scoutFindPlaces, scoutFindPopText, scoutSitesFor } from "./client-scout-drone-finds.js";
+import { scoutReportChips } from "./client-scout-drone-hud.js";
 
 // Player reviews 2026-11-21: a 2-3 minute flight showed nothing until it landed. Finds now pop as they come.
 describe("SCOUT_FINDS", () => {
@@ -31,5 +32,15 @@ describe("SCOUT_FINDS", () => {
     expect(handleScoutFindsMessage({ type: "SCOUT_DRONE" }, state, 0)).toBe(false);
     handleScoutFindsMessage(msg(100, [{ kind: "castle", x: 1, y: 1 }, { kind: "town", x: "a", y: 1 }]), state, 0);
     expect(state.scoutFindPops).toEqual([]);
+  });
+});
+
+// Six-player playtest 2026-12-31, pt-explorer.
+describe("a relic in the drone's report", () => {
+  it("is read from the server's report, comes right after the tiles, and is popped over the map", () => {
+    const report = { targetX: 1, targetY: 1, at: 0, explored: 40, towns: 1, docks: 0, waystations: 0, relics: 1, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    expect(scoutReportChips(report).map((chip) => chip.label)).toEqual(["Tiles", "Relic", "Town"]);
+    expect(scoutFindPopText("relic", 1)).toBe("+1 Relic");
+    expect(scoutSitesFor(parseScoutFindingSites({ relics: [{ x: 3, y: 4 }] }), "relic")).toEqual([{ x: 3, y: 4 }]);
   });
 });

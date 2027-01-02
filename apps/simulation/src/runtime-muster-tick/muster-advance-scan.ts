@@ -1,3 +1,4 @@
+import { isNewcomerProtected } from "@border-empires/shared";
 import { isBlockedByHostTreaty } from "../allied-flag-supply/allied-flag-supply.js";
 import { isFrontierAdjacent } from "../frontier-adjacency/frontier-adjacency.js";
 import type { DomainTileState } from "@border-empires/game-domain";
@@ -6,7 +7,6 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES, isNearerAdvanceCandidate, musterWalkFilter, type AdvanceCandidate } from "./muster-auto-fire-shared.js";
-import { countPoorOddsFlagTargetSkipped } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { OrderTargeting } from "./muster-order-targets.js";
 
 /** With orders, the order's rank decides first; then fewest hops, then distance (isNearerAdvanceCandidate). */
@@ -34,7 +34,7 @@ export const scanAdvanceCandidates = (
   playerId: string,
   availableMuster: number,
   order?: OrderTargeting,
-  /** AI flags only: true for a target not worth attacking at these odds. */
+  /** True for a target not worth attacking at these odds: passed over. */
   isPoorOdds?: (attack: { from: DomainTileState; enemy: DomainTileState; manpower: number; flagKey: string }) => boolean
 ): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined } => {
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
@@ -121,7 +121,7 @@ export const scanAdvanceCandidates = (
         // An ally's or truced player's tile is not a target: the attack would
         // only be rejected, and as the nearest candidate it would be re-picked
         // every tick in front of real enemies.
-        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) &&
+        !(actor && isAlliedOrTruced(actor, neighbor.ownerId)) && !isNewcomerProtected(neighbor, input.nowMs) &&
         // Standing orders narrow what the flag goes after (muster-order-targets.ts).
         (!order || order.accepts(neighbor))
       ) {
@@ -145,7 +145,6 @@ export const scanAdvanceCandidates = (
         if (!nearer && !nearerAffordable) continue;
         // Weighed last, so only a tile that would otherwise be chosen costs an odds check.
         if (isPoorOdds?.({ from: current, enemy: neighbor, manpower: candidate.required, flagKey: originKey })) {
-          countPoorOddsFlagTargetSkipped();
           continue;
         }
         if (nearer) nearest = candidate;

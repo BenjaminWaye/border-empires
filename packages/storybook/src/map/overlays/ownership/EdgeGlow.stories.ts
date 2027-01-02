@@ -73,7 +73,7 @@ const render = (args: Args): HTMLElement => {
 const meta: Meta<Args> = {
   title: "Map/Overlays/Ownership/Edge Glow",
   parameters: {
-    docs: { description: { component: "Settled territory fades from a strong rim at its boundary to a faint interior, with a thin darker owner-colour line on the boundary (client-map-3d-settled-edge-glow.ts). Optional hatched frontier reuses the incursion hatch's stripe recipe. 'flat' is today's live look." } }
+    docs: { description: { component: "Settled territory fades from a strong rim at its boundary to a faint interior, with a thin darker owner-colour line on the boundary (client-map-3d-settled-edge-glow.ts). Optional hatched frontier uses diagonal owner-colour stripes. 'flat' is today's live look." } }
   },
   argTypes: {
     look: { control: "inline-radio", options: ["flat", "edge-glow", "edge-glow-hatched-frontier"] },

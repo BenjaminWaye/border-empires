@@ -43,7 +43,7 @@ const PATROL_TIERS: ReadonlyArray<{ minRadius: number; maxRadius: number; siteKe
 // still gets its patrol.
 export const BARBARIAN_START_SITE_PATROL_TOWN_DISTANCE = 10;
 const STARTER_PLACE_REACH = 8;
-// A tile on the site's own landmass (reachable on foot) wins over one on other
+// A tile the player can walk to wins over one on other
 // land (reached by dock) unless it is this many more rings away from the
 // target distance.
 const OWN_LANDMASS_RING_SLACK = 12;
@@ -71,6 +71,12 @@ export type BarbarianSeedInput = {
   landmassAt: (x: number, y: number) => number | undefined;
 };
 
+/**
+ * How far a patrol may be to walk, in steps. "Same landmass" was not enough: a camp 13 tiles off across a bay was 166
+ * steps to walk, so no march could reach it and the guide's first battle never came (six-player playtest 2026-12-31, pt-oldphone).
+ */
+export const BARBARIAN_START_SITE_PATROL_MAX_WALK = 30;
+
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
 
 /** The tiles at exactly `radius` (Chebyshev) around (cx, cy), in a fixed clockwise order. */
@@ -95,6 +101,25 @@ const radiiNearestTarget = (minRadius: number, maxRadius: number): number[] => {
   return radii;
 };
 const PATROL_TIER_RADII = PATROL_TIERS.map((tier) => ({ ...tier, radii: radiiNearestTarget(tier.minRadius, tier.maxRadius) }));
+
+/** Every tile within `maxSteps` of the site over land, as a march walks it (camp land route, scout-drone-camp-land-route.ts). */
+const walkableFrom = (site: { x: number; y: number }, maxSteps: number, terrainAt: BarbarianSeedInput["terrainAt"]): Set<TileKey> => {
+  const seen = new Set<TileKey>([key(site.x, site.y)]);
+  let frontier = [site];
+  for (let step = 0; step < maxSteps && frontier.length > 0; step += 1) {
+    const next: Array<{ x: number; y: number }> = [];
+    for (const at of frontier) {
+      for (const tile of ringTiles(at.x, at.y, 1)) {
+        const tk = key(tile.x, tile.y);
+        if (seen.has(tk) || terrainAt(tile.x, tile.y) !== "LAND") continue;
+        seen.add(tk);
+        next.push(tile);
+      }
+    }
+    frontier = next;
+  }
+  return seen;
+};
 
 /**
  * Scatter the barbarian's starting tiles, mutating `ownership` in place and
@@ -143,11 +168,14 @@ export const seedBarbarianTiles = (input: BarbarianSeedInput): Set<TileKey> => {
   const isClearOfStarterPlaces = (tile: { x: number; y: number }): boolean =>
     starterPlaces.every(([x, y]) => wrappedChebyshev(x, y, tile.x, tile.y) >= BARBARIAN_START_SITE_PATROL_TOWN_DISTANCE);
   // The usable tile nearest BARBARIAN_START_SITE_PATROL_DISTANCE out, trying
-  // the tiers in order. A tile on the site's own landmass wins over a nearer
+  // the tiers in order. A tile in walking distance wins over a nearer
   // one on other land while it is within OWN_LANDMASS_RING_SLACK more rings of
   // the target distance.
   const patrolTileFor = (site: { x: number; y: number }, siteIndex: number): { x: number; y: number } | undefined => {
     const siteLandmass = input.landmassAt(site.x, site.y);
+    const walkable = walkableFrom(site, BARBARIAN_START_SITE_PATROL_MAX_WALK, input.terrainAt);
+    const onFoot = (tile: { x: number; y: number }): boolean =>
+      siteLandmass !== undefined && input.landmassAt(tile.x, tile.y) === siteLandmass && walkable.has(key(tile.x, tile.y));
     // Each tier clear of the starter places first, then without.
     for (const { tier, clear } of PATROL_TIER_RADII.flatMap((entry) => [{ tier: entry, clear: true }, { tier: entry, clear: false }])) {
       let offLandmass: { x: number; y: number; ringsFromTarget: number } | undefined;
@@ -160,7 +188,7 @@ export const seedBarbarianTiles = (input: BarbarianSeedInput): Set<TileKey> => {
           const tile = ring[(offset + index) % ring.length]!;
           if (!canSeedAt(tile.x, tile.y, tier.siteKeepOut) || !isFarFromAnyStartSite(tile.x, tile.y, tier.siteKeepOut)) continue;
           if (clear && !isClearOfStarterPlaces(tile)) continue;
-          if (siteLandmass !== undefined && input.landmassAt(tile.x, tile.y) === siteLandmass) return tile;
+          if (onFoot(tile)) return tile;
           offLandmass ??= { ...tile, ringsFromTarget };
         }
       }

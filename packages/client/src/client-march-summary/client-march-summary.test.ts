@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
@@ -6,6 +8,7 @@ import { handleTileDeltaBatchMessage, type TileDeltaBatchHandlerDeps } from "../
 import { createClientOptimisticStateController } from "../client-optimistic-state/client-optimistic-state.js";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { trackMarchStrikeStart } from "./client-march-strike-flags.js";
+import { newMarchTally } from "./client-march-tally.js";
 import { garrisonableWon, marchSummaryFor } from "./client-march-summary.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -61,6 +64,16 @@ describe("a march's result", () => {
     expect(state.captureAlert).toBeUndefined();
   });
 
+  // Six-player playtest 2027-01-06 (pt-oldphone): "your regiments lost 60" on the banner, "−160 MP" under it.
+  it("leaves the cost of an army's prize to the battle banner", () => {
+    const tally = { ...newMarchTally(7, 5), won: 2, manpowerSpent: 160, strikeIds: new Set(["a"]), prizes: new Map([["7,5", "Camp taken · +35 coin"]]) };
+    const flag = { x: 4, y: 5, targetX: 7, targetY: 5, stoppedAt: undefined, reachedAt: undefined, tileOwnerBefore: "p1", army: true };
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    expect(marchSummaryFor(flag, tally, "reached").label).toBe("Camp taken · +35 coin · +2 tiles");
+    resetClientRegiments();
+    expect(marchSummaryFor(flag, tally, "reached").label).toBe("Camp taken · +35 coin · +2 tiles, −160 MP");
+  });
+
   // Regression (fast playtest run 9, pt-predator): the march's marker replaced "Camp taken · +35 coin" on the camp's
   // own tile, so a first victory read "March: +7 tiles, −285 MP".
   it("leads with the camp it took, and keeps the prize when the tile update beat the result", () => {
@@ -106,6 +119,16 @@ describe("a march's result", () => {
     state.tiles.set("4,5", flagTile(marching));
     handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "enemy", ownershipState: "FRONTIER", musterJson: "" }] }, batchDeps(state));
     expect(state.captureAlert).toMatchObject({ title: "Lost your flag at (4, 5)", detail: "Its march on (7, 5) is over.", tone: "warn" });
+  });
+
+  // Six-player playtest 2027-01-01 (pt-grandparent): "+4 tiles, +4 score" in gold covered "Army destroyed".
+  it("leaves an army lost with its flag to the army's own notice, and keeps the feed line", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile({ ...marching, regiments: [{ id: "a", strength: 100 }] } as never));
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "enemy", ownershipState: "FRONTIER", musterJson: "" }] }, batchDeps(state));
+    expect(state.captureAlert).toBeUndefined();
+    expect(state.feed[0]).toMatchObject({ title: "Lost your flag at (4, 5)" });
   });
 
   it("reports the flag lost when the capture's update leaves the flag field out", () => {

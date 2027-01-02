@@ -11,6 +11,7 @@ import { settleIgnoresReach } from "@border-empires/shared";
 import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import { pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { holdMarchEnd } from "./client-march-held-end.js";
 import { claimAwaitedMarchStrikes } from "./client-march-strike-flags.js";
 import { newMarchTally, talliesFor, type MarchTally, type TallyState } from "./client-march-tally.js";
@@ -28,6 +29,8 @@ export type MarchingFlag = {
   reachedAt: number | undefined;
   /** Who held the flag's tile: a flag may stand on an ally's land, so a change of hands, not "not mine", loses it. */
   tileOwnerBefore: string | undefined;
+  /** An army lost with its flag has its own notice (client-army-notice.ts), so no card covers it. */
+  army?: boolean;
 };
 
 /** The player's flags marching on any of `tileKeys`, read before a tile update is applied. */
@@ -39,7 +42,7 @@ export const marchingFlagsAmong = (state: TallyState, tileKeys: Iterable<string>
     if (!tile || muster?.ownerId !== state.me || muster.mode !== "MARCH") continue;
     marching.set(key, {
       x: tile.x, y: tile.y, targetX: muster.targetX, targetY: muster.targetY,
-      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at, tileOwnerBefore: tile.ownerId
+      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at, tileOwnerBefore: tile.ownerId, ...(muster.regiments?.length ? { army: true } : {})
     });
   }
   return marching;
@@ -90,6 +93,9 @@ const tallyParts = (tally: MarchTally | undefined, garrisonable: number): string
   return parts;
 };
 
+/** What to do differently, when the flag fell before its march got anywhere (playtest 2026-12-29: it "reads like good news"). */
+const waitingFlagLost = (): string => (flagsFillFromRegimentsOnly() ? " Raise the next one further from the enemy." : "");
+
 /** The text for a finished march. Pure, for tests and copy review. */
 export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, garrisonable = Math.max(0, (tally?.won ?? 0) - (tally?.lost ?? 0))): MarchSummary => {
   const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : "its target";
@@ -97,18 +103,22 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;
   const flagAt = `(${flag.x}, ${flag.y})`;
   const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : end === "flagLost" ? `Lost your flag at ${flagAt}` : "March ended";
-  const lead = end === "reached" ? `Took ${target}.` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.` : "";
+  const lead = end === "reached" ? `Took ${target}.${flag.x === flag.targetX && flag.y === flag.targetY ? " Your regiments hold it." : ""}` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.${tally && tally.strikeIds.size > 0 && tally.won > tally.lost ? "" : waitingFlagLost()}` : "";
   const totals = parts ? parts.join(" · ") : "";
   const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };
   const prize = tally?.prizes?.get(`${focus.x},${focus.y}`);
-  const took = `+${plural(tally?.won ?? 0, "tile")}, −${spent} MP`;
+  const won = `+${plural(tally?.won ?? 0, "tile")}`;
+  const took = `${won}, −${spent} MP`;
+  // With regiments the battle banner over it says what the fight cost: "lost 60" above "−160 MP" read as two bills
+  // (six-player playtest 2027-01-06, pt-oldphone).
+  const prizeTook = flag.army && flagsFillFromRegimentsOnly() ? won : took;
   return {
     title,
     ...(prize ? { prize: true } : {}),
     detail: [lead, totals].filter(Boolean).join(" "),
     // What was won comes first: this marker lands on the tile of the last fight and replaces that fight's own.
-    label: prize ? `${prize} · ${took}` : parts ? `March: ${took}${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
+    label: prize ? `${prize} · ${prizeTook}` : parts ? `March: ${took}${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
     tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus
@@ -174,7 +184,7 @@ export const announceEndedMarches = (
       const finish = (): void => {
         const at = Date.now();
         const late = reportMarch(state, flag, heldTally, heldTally.flagLost ? "flagLost" : end, at);
-        if (late?.tone === "warn") showOneMarchCard(state, [late], at);
+        if (late?.tone === "warn" && !(flag.army && heldTally.flagLost)) showOneMarchCard(state, [late], at);
         // Once the message being handled is fully applied, so the redraw never shows half of it.
         if (afterHeld) queueMicrotask(afterHeld);
       };
@@ -182,7 +192,8 @@ export const announceEndedMarches = (
       continue;
     }
     const summary = reportMarch(state, flag, tally, end, nowMs);
-    if (summary?.tone === "warn") bad.push(summary);
+    // "Lost your flag · +4 tiles · +4 score" in gold read as good news over a lost army (playtest 2027-01-01, pt-grandparent).
+    if (summary?.tone === "warn" && !(flag.army && end === "flagLost")) bad.push(summary);
   }
   showOneMarchCard(state, bad, nowMs);
 };

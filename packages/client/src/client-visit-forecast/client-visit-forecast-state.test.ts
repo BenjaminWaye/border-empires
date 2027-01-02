@@ -88,6 +88,15 @@ describe("forecast input from client state", () => {
     expect(input.planned).toBe(0);
   });
 
+  // Round 20 (pt-grandparent): "starts when a slot is free" over three free slots, with 0 manpower.
+  it("says the next garrison waits for manpower when the pool is short of it", () => {
+    const developmentQueue = [{ kind: "SETTLE", label: "Garrison", tileKey: "6,6", x: 6, y: 6 }];
+    const textAt = (manpower: number): string | undefined =>
+      visitForecast(forecastInputForState(state({ developmentQueue, manpower, settleManpowerCost: 50 }), [], NOW)).items.find((item) => item.kind === "queue")?.text;
+    expect(textAt(0)).toBe("1 more queued: the next waits for 50 manpower");
+    expect(textAt(50)).toBe("1 more queued: each starts when a slot is free");
+  });
+
   // Review of #2944: entries past the server's queue of 20 live in this browser only.
   it("splits a long queue into what the server holds and what is only planned here", () => {
     const developmentQueue = Array.from({ length: 35 }, (_, i) => ({ label: "Fort", tileKey: `${i},0`, x: i, y: 0 }));

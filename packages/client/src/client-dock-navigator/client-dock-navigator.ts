@@ -189,6 +189,19 @@ const crossingToward = (state: DockNavigatorState, tile: { x: number; y: number 
     .sort((a, b) => away(a) - away(b) || a.distance - b.distance || a.x - b.x || a.y - b.y)[0];
 };
 
+/**
+ * True when the landing is nearer to `tile` than all land the player holds. A crossing from the sheet of a town just
+ * off his southern island took a player to a rival's dock 45 tiles north of it (six-player playtest 2027-01-01,
+ * pt-oldphone).
+ */
+const landsNearer = (state: DockNavigatorState, landing: { x: number; y: number }, tile: { x: number; y: number }): boolean => {
+  const limit = toroidManhattan(landing.x, landing.y, tile.x, tile.y);
+  for (const own of state.tiles.values()) {
+    if (own.ownerId === state.me && toroidManhattan(own.x, own.y, tile.x, tile.y) <= limit) return false;
+  }
+  return true;
+};
+
 /** Where Cross the sea goes from this tile's sheet: out of the dock itself, or, on land across water, to the landing nearest it. */
 const crossingFrom = (state: DockNavigatorState, tile: { x: number; y: number }): ConnectedDockStop | undefined =>
   isOwnSettledDockAt(state, tile.x, tile.y) ? findCrossTarget(state, tile.x, tile.y) : crossingToward(state, tile);
@@ -206,7 +219,7 @@ export const injectDockCrossAction = (view: TileMenuView, tile: Tile, state: Doc
   if ((!ownDock && !view.actions.some((a) => a.disabledReason === NO_WAY_BY_LAND)) || view.actions.some((a) => a.id === DOCK_CROSS_ACTION_ID)) return;
   const target = ownDock ? findCrossTarget(state, tile.x, tile.y) : crossingToward(state, tile);
   // "No way there by land" also means land walled in by mountains or an ally: no dock helps with that.
-  if (!target || (!ownDock && !acrossWater(state, tile))) return;
+  if (!target || (!ownDock && (!acrossWater(state, tile) || !landsNearer(state, target, tile)))) return;
   view.actions.unshift({
     id: DOCK_CROSS_ACTION_ID,
     label: "Cross the sea",

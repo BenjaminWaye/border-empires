@@ -4,6 +4,7 @@
 // (career stats, galactic holdings, public pacts), which keeps fetching while
 // its own overlay stays hidden under the new HUD.
 
+import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { profileCrestHtml, type ProfileCrestFields } from "./client-hud-v2-profile-crest.js";
 import { profileCourtHtml, type ProfileCourt } from "./client-hud-v2-profile-court.js";
 import { leaderboardScoreParts, type LeaderboardOverallEntry } from "@border-empires/game-domain";
@@ -11,7 +12,7 @@ import type { CareerStatsView, GalaxyHoldingsView, SocialPublicView, TruceBreakV
 import { sectorOrSeasonLabel, specializationLabel, trophyIconHtml } from "../client-player-profile/client-player-profile-galaxy.js";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { COMBAT_FOOTNOTE_HTML, combatPanelsHtml, combatStatCardsHtml, type ProfileCombat } from "./client-hud-v2-profile-combat.js";
-import { coinPerDay, type AchievementsView, type CompassDirection, type HouseChargesPayload } from "@border-empires/shared";
+import { coinPerDay, type AchievementsView, type HouseChargesPayload } from "@border-empires/shared";
 import { NET_COIN_TITLE } from "./client-hud-v2-resource-bar.js";
 import { MEET_THEM_HOW } from "./client-hud-v2-diplomacy.js";
 import { houseChargesProfileSectionHtml } from "../client-house-charges/client-house-charges-profile.js";
@@ -54,8 +55,8 @@ export type ProfileInput = ProfileCrestFields & {
   notMet?: boolean;
   /** Rivals only: whether you've ever seen one of their tiles, so "Show on map" has somewhere to go. */
   mapFocus?: "seen" | "unseen";
-  /** Rivals only: roughly which way a House that saw you first lies, as its envoy said. */
-  direction?: CompassDirection | undefined;
+  /** Rivals only: where one whose land is not on the map lies (client-regiments-rival.ts). */
+  where?: string | undefined;
 };
 
 const esc = (text: string): string =>
@@ -107,7 +108,7 @@ const heroHtml = (input: ProfileInput): string => {
     : input.mapFocus === "unseen"
       // Not "Not discovered yet": a House you've only traded offers with is already "Met" in Diplomacy (first-15
       // playtest round 2). This only says none of its land is on your map.
-      ? `<button type="button" class="v2p-action" disabled>${input.direction ? `Somewhere to the ${input.direction}` : "Land not on your map yet"}</button>`
+      ? `<button type="button" class="v2p-action" disabled>${input.where ? esc(input.where) : "Land not on your map yet"}</button>`
       : "";
   // Your own profile only: makes (on first use) and shares the public web link (client-public-house-share.ts).
   const share = input.relation.kind === "self" ? shareHtml(input.share ?? { state: "unknown" }) : "";
@@ -153,6 +154,7 @@ const statsHtml = (entry: LeaderboardOverallEntry | undefined, combat: ProfileCo
     ${coin}
     ${card("Manifests", v((e) => int(e.techs)))}
     ${card("Manpower cap", v((e) => int(e.manpowerCap)))}
+    ${clientRegiments() ? card("Regiments", v((e) => int(e.regiments ?? 0)), "Trained regiments, not counting those inside forts") : ""}
     ${combat ? combatStatCardsHtml(combat) : ""}
   </div>`;
 };

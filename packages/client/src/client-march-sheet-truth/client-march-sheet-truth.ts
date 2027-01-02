@@ -12,7 +12,12 @@ import type { ClientState } from "../client-state/client-state.js";
 
 type Point = { x: number; y: number };
 
-export const NO_LAND_ROUTE_REASON = "No land route (water)";
+/**
+ * What an Aether Bridge takes. The line named the bridge and not where it comes from, so a player with seven regiments
+ * and a weak rival across a strait bought the wrong Manifest (six-player playtest 2027-01-06, pt-predator).
+ */
+export const AETHER_BRIDGE_NEEDS = "Tideway Lattice Module, an Aether Tower, and the far shore in a drone's sight";
+export const NO_LAND_ROUTE_REASON = `No land route (water). Armies cross at docks or by Aether Bridge (${AETHER_BRIDGE_NEEDS})`;
 /** Unscouted ground is judged by seeded terrain, which can differ from the live map, so the player may still send. */
 export const SEND_ANYWAY_LABEL = "Send anyway";
 /** Integrity drop (percentage points) that earns a line on the sheet. */
@@ -56,7 +61,7 @@ export const marchPoolLine = (need: number, pool: number | undefined): string =>
   return need > pool ? `${line} · may stop short` : line;
 };
 
-export type GoGate = { reason: string; overrideLabel?: string };
+export type GoGate = { reason: string; overrideLabel?: string; sends?: true };
 
 /**
  * Why Go is held, or undefined when it isn't: no land route found. The player can still send ("Send anyway"):
@@ -65,6 +70,31 @@ export type GoGate = { reason: string; overrideLabel?: string };
  */
 export const marchGoGate = (routeSteps: number | undefined): GoGate | undefined =>
   routeSteps === undefined ? { reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL } : undefined;
+
+/**
+ * With regiments on the pool pays for the claims on the way and the regiments a march trains, and nothing else:
+ * "Claims on the way 345 MP", with "you have 200" when it can't pay it all now. It is not a gate: the flag waits
+ * while the pool refills. Six-player playtest 2026-12-29: the sheet never said a march was too dear.
+ */
+export const regimentMarchPoolLine = (claims: number, training: number, pool: number | undefined): string => {
+  const parts = [claims > 0 ? `Claims on the way ${claims.toLocaleString("en-US")} MP` : "", training > 0 ? `training ${training.toLocaleString("en-US")} MP` : ""].filter(Boolean).join(" · ");
+  if (!parts) return "";
+  const line = parts.charAt(0).toUpperCase() + parts.slice(1);
+  return pool !== undefined && Number.isFinite(pool) && claims + training > pool ? `${line} · you have ${Math.floor(pool).toLocaleString("en-US")}` : line;
+};
+
+/** The regiments pay for a rival's open land, not the pool, so it is a line of its own. */
+export const regimentMarchWearLine = (wear: number): string =>
+  wear > 0 ? `The way there wears your regiments by up to ${wear.toLocaleString("en-US")}: lower odds` : "";
+
+/** A march through or onto defended land: where the army stands afterwards, and why it takes longer. */
+export const REGIMENT_MARCH_MOVES_LINE = "The army moves to each tile it wins and regroups 1 min";
+
+/** Holds Go when the land on the way costs more than the pool can ever hold; the player can still send. */
+export const marchClaimsGate = (claims: number, manpowerCap: number): GoGate | undefined =>
+  claims > manpowerCap && manpowerCap > 0
+    ? { reason: `Land on the way costs ${claims.toLocaleString("en-US")} manpower. You can hold ${Math.floor(manpowerCap).toLocaleString("en-US")}.`, overrideLabel: SEND_ANYWAY_LABEL }
+    : undefined;
 
 type IntegrityState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "defensibilityPct" | "ownedT" | "settledT" | "settledE">>;
 

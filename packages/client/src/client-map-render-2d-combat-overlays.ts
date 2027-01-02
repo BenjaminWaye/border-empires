@@ -18,13 +18,39 @@ export type WinChancePaintState = ClientState["winChancePaint"];
 export type ArrowGestureState2D = ClientState["arrowGesture"];
 export type WinChanceLabelEntry2D = { winChance: number; color: string };
 
+/** Screen pixels the widest label ("100%") takes at its smallest size. */
+const LABEL_WIDTH_PX = 28;
+const LABEL_HEIGHT_PX = 12;
+
+type PaintEntries = NonNullable<WinChancePaintState>["entries"];
+/** The labels last thinned out; one entry, replaced when the paint or the zoom changes. */
+let thinned: { paint: NonNullable<WinChancePaintState>; size: number; entries: PaintEntries } | undefined;
+
+/**
+ * Zoomed out, a label is wider than its tile, and neighbours on a march's way ran into each other: "10100%"
+ * (six-player playtest 2027-01-01, pt-warlord). The target keeps its label, the others only where they fit.
+ */
+const labelsThatFit = (paint: NonNullable<WinChancePaintState>, size: number): PaintEntries => {
+  if (size >= LABEL_WIDTH_PX) return paint.entries;
+  if (thinned?.paint === paint && thinned.size === size) return thinned.entries;
+  const isTarget = (e: PaintEntries[number]): boolean => e.x === paint.targetX && e.y === paint.targetY;
+  const entries: PaintEntries = [];
+  for (const entry of [...paint.entries.filter(isTarget), ...paint.entries.filter((e) => !isTarget(e))]) {
+    const clashes = entries.some((e) => Math.abs(e.x - entry.x) * size < LABEL_WIDTH_PX && Math.abs(e.y - entry.y) * size < LABEL_HEIGHT_PX);
+    if (!clashes) entries.push(entry);
+  }
+  thinned = { paint, size, entries };
+  return entries;
+};
+
 /** Pure: looks up the F0 win-chance label (percentage + color) for one world tile, if any is currently armed and covers it. */
 export const winChancePaintColorForTile2D = (
   winChancePaint: WinChancePaintState,
   wx: number,
-  wy: number
+  wy: number,
+  size = LABEL_WIDTH_PX
 ): WinChanceLabelEntry2D | undefined => {
-  const entry = winChancePaint?.entries.find((e) => e.x === wx && e.y === wy);
+  const entry = (winChancePaint ? labelsThatFit(winChancePaint, size) : undefined)?.find((e) => e.x === wx && e.y === wy);
   return entry ? { winChance: entry.winChance, color: entry.color } : undefined;
 };
 

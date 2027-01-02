@@ -44,5 +44,5 @@ export const approveWaypointAttack = (
     deps.sendGameMessage?.(waypointEnqueueFor(waypoint, state));
     deps.processActionQueue();
     deps.renderHud();
-  });
+  }, undefined, deps.sendGameMessage);
 };

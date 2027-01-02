@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGuide, guideBeaconSite, guideRecommendsAfcUpgrade, guideRecommendsManifest, RECOMMENDED_FIRST_AFC_UPGRADE_ID, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
+import { scanGuideTiles } from "./tutorial-guide-input.js";
+import type { Tile } from "../client-types.js";
 
 const baseInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: {
@@ -105,7 +107,12 @@ describe("tutorial guide steps", () => {
     expect(view.title).toMatch(/Insurgents/);
     expect(view.highlightTiles).toEqual([]);
 
-    const unlocked = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }] }), allButContest);
+    // A House seen only across water: a flag there has nothing to fight (six-player playtest 2026-12-31, pt-oldphone).
+    const outOfReach = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }] }), allButContest);
+    expect(outOfReach).toEqual(expect.objectContaining({ waiting: true, highlightTiles: [], title: "Expand until an enemy tile borders your land: this starts then." }));
+
+    const enemyBesideLand = { attackTargetTiles: () => [{ x: 3, y: 2 }] };
+    const unlocked = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, musterTargetTiles: [{ x: 2, y: 2 }], ...enemyBesideLand }), allButContest);
     expect(unlocked.kind === "step" && unlocked.highlightTiles).toEqual([{ x: 2, y: 2 }]);
   });
 
@@ -193,7 +200,9 @@ describe("tutorial guide steps", () => {
     const noContact = evaluateGuide(baseInput({ checklist: footholdDone }), waitingOnly);
     expect(noContact).toEqual(expect.objectContaining({ step: expect.objectContaining({ id: "turn-finish" }), waiting: false }));
 
-    const contact = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true }), waitingOnly);
+    const outOfReach = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true }), waitingOnly);
+    expect(outOfReach.kind === "step" && outOfReach.step.id).toBe("turn-finish");
+    const contact = evaluateGuide(baseInput({ checklist: footholdDone, musterUnlocked: true, attackTargetTiles: () => [{ x: 3, y: 2 }] }), waitingOnly);
     expect(contact.kind === "step" && contact.step.id).toBe("contest-muster");
   });
 
@@ -222,16 +231,32 @@ describe("tutorial guide steps", () => {
     const allButDiplomacy = new Set(GUIDE_STEPS.filter((s) => s.id !== "diplomacy-truce" && s.id !== "turn-finish").map((s) => s.id));
     expect(evaluateGuide(baseInput({ checklist: footholdDone }), allButDiplomacy)).toEqual(expect.objectContaining({ step: expect.objectContaining({ id: "turn-finish" }) }));
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true }), allButDiplomacy)).toEqual(
-      expect.objectContaining({ title: "A rival House is near: open Diplomacy", anchor: "diplomacy" })
+      expect.objectContaining({ title: "You've met a rival House: open Diplomacy", anchor: "diplomacy" })
     );
     expect(evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, hudV2: true }), allButDiplomacy)).toEqual(
-      expect.objectContaining({ title: "A rival House is near: open Diplomacy" })
+      expect.objectContaining({ title: "You've met a rival House: open Diplomacy" })
     );
     // Opening Allies before meeting anyone doesn't silently complete it.
     const early = evaluateGuide(baseInput({ checklist: footholdDone, diplomacyUsed: true }), allButDiplomacy);
     expect(early.kind === "step" && early.newlyCompleted).not.toContain("diplomacy-truce");
     const opened = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, diplomacyUsed: true }), allButDiplomacy);
     expect(opened.kind === "step" && opened.newlyCompleted).toContain("diplomacy-truce");
+  });
+
+  // Six-player playtest 2026-12-31, pt-predator: it kept asking for a truce with the House being invaded.
+  it("asks for no truce while your army marches on a rival", () => {
+    const allButTruce = new Set(GUIDE_STEPS.filter((s) => !s.id.startsWith("diplomacy-truce")).map((s) => s.id));
+    const peace = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true }), allButTruce);
+    expect(peace.kind === "step" && peace.waiting).toBe(false);
+    const war = evaluateGuide(baseInput({ checklist: footholdDone, rivalHouseMet: true, marchingOnRival: true }), allButTruce);
+    expect(war).toEqual(expect.objectContaining({ waiting: true, title: "Your army is on the march: a truce can wait." }));
+  });
+
+  it("knows a march on a rival House from a flag's own order", () => {
+    const flag = (targetX: number) => ({ x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 0, mode: "MARCH", targetX, targetY: 1 } }) as unknown as Tile;
+    const rival = { x: 5, y: 1, terrain: "LAND", ownerId: "ai-3", ownershipState: "SETTLED" } as Tile;
+    expect(scanGuideTiles(new Map([["1,1", flag(5)], ["5,1", rival]]), "me", undefined).marchingOnRival).toBe(true);
+    expect(scanGuideTiles(new Map([["1,1", flag(3)], ["5,1", rival]]), "me", undefined).marchingOnRival).toBe(false);
   });
 
   // Owner, 2026-11-26: raising a muster flag was the whole Contest chapter, and nothing attacked.

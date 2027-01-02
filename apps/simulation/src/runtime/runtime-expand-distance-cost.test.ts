@@ -5,15 +5,13 @@ import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { SimulationRuntime } from "./runtime.js";
 import { buildPlayer, collectEvents } from "./runtime.test-helpers.js";
 
-// EXPAND's manpower price grows with distance from the player's nearest
-// settled town, AFC or dock: the base price up to 3 tiles out, +5 a tile
-// beyond (owner decision 2026-12-05). It used to grow with the number of
-// FRONTIER tiles held instead.
-describe("EXPAND distance-priced manpower cost", () => {
+// EXPAND costs the same everywhere (owner decision 2026-12-31). It used to
+// grow with distance from home, and before that with the FRONTIER tiles held.
+describe("EXPAND manpower cost", () => {
   const START_MANPOWER = 200; // below the manpower cap, so regen clamping can't hide the charge
   const HOME = { x: 10, y: 9 };
   const NEAR = { x: 11, y: 10 }; // 1 tile from home
-  const FAR = { x: 21, y: 9 }; // 11 tiles from home: 10 + 8 × 5
+  const FAR = { x: 21, y: 9 }; // 11 tiles from home
 
   // A FRONTIER strip running east from home plus a wide block, so the House
   // holds 200+ frontier tiles: the old frontier-count price would be 15+.
@@ -76,18 +74,18 @@ describe("EXPAND distance-priced manpower cost", () => {
     expect(update.expandPriceAnchors).toEqual([HOME]);
   });
 
-  it("charges 5 more per tile beyond 3 from home", async () => {
+  it("charges the same far from home", async () => {
     const runtime = buildRuntime(START_MANPOWER);
     const seen = collectEvents(runtime);
     submitExpand(runtime, { x: 20, y: 9 }, FAR);
     await Promise.resolve();
 
     expect(seen.map((event) => event.eventType)).toContain("COMMAND_ACCEPTED");
-    expect(latestPlayerUpdate(seen).manpower).toBe(START_MANPOWER - 50);
+    expect(latestPlayerUpdate(seen).manpower).toBe(START_MANPOWER - EXPAND_MANPOWER_COST);
   });
 
-  it("rejects a far claim the House can't pay for", async () => {
-    const runtime = buildRuntime(49);
+  it("rejects a claim the House can't pay for", async () => {
+    const runtime = buildRuntime(EXPAND_MANPOWER_COST - 1);
     const seen = collectEvents(runtime);
     submitExpand(runtime, { x: 20, y: 9 }, FAR);
     await Promise.resolve();

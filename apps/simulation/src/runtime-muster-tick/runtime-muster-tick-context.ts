@@ -7,6 +7,7 @@ import type { ActiveAetherBridgeView, RuntimePlayer } from "../runtime-types.js"
 import type { MusterAdvanceCooldowns, MusterTickContext } from "./runtime-muster-tick.js";
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
+import { regimentsEnabled } from "@border-empires/shared";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import type { ExpandPriceAnchor } from "@border-empires/shared";
 import { expandManpowerPriceAt } from "../expand-manpower-price/expand-manpower-price.js";
@@ -35,6 +36,7 @@ export type MusterTickContextDeps = {
   expandPriceAnchorsForPlayer: (playerId: string) => ExpandPriceAnchor[];
   /** The players' fog memory, for Take towns' towns remembered in the fog. */
   fog: Pick<RuntimeFogMemoryStores, "exploredTiles" | "rememberedTiles">;
+  regimentsUnpaid?: (player: RuntimePlayer) => boolean;
 };
 
 /**
@@ -44,6 +46,11 @@ export type MusterTickContextDeps = {
  * doesn't grow that file further.
  */
 export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickContext => ({
+  regimentsOnly: regimentsEnabled(),
+  regimentsUnpaid: (playerId: string) => {
+    const player = deps.state.players.get(playerId);
+    return player !== undefined && deps.regimentsUnpaid?.(player) === true;
+  },
   players: deps.state.players,
   tiles: deps.state.tiles,
   activeSiegeBatteriesByOwner: deps.activeSiegeBatteriesByOwner,

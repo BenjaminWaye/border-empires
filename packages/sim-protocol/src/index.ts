@@ -104,6 +104,8 @@ export type LockedFrontierCombatResult = {
   defEff: number;
   winChance: number;
   levelDelta: number;
+  /** A human's battle between regiments, worked out at launch: both sides' strength at the start and after each round (regimentBattleCourse). */
+  battleCourse?: Array<[attacker: number, defender: number]>;
 };
 
 export type LeaderboardOverallEntry = {
@@ -113,6 +115,8 @@ export type LeaderboardOverallEntry = {
   incomePerMinute: number;
   techs: number;
   manpowerCap: number;
+  /** Trained regiments outside forts (the ones its Coin pays for); absent with none, or while regiments are off. */
+  regiments?: number;
   score: number; rank: number;
 };
 

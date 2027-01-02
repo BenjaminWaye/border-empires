@@ -24,7 +24,7 @@ each other, so a missing renderer is visible at a glance.
 | `map/structures` | Map/Structures | Town, fort, waystation, relay beacon, other buildings, construction |
 | `map/afc` | Map/AFC | Fabrication Complex, the module gallery, delivery and drop FX |
 | `map/natural-wonders/relics` | Map/Natural Wonders/Relics | Relic core and lifecycle |
-| `map/overlays` | Map/Overlays | Ownership, reach, frontier supply, roads, incursion breach, … |
+| `map/overlays` | Map/Overlays | Ownership, reach, frontier supply, roads, breach border, … |
 | `map/badges` | Map/Badges | Tile badges, floating text, waypoint flag |
 | `map/combat` | Map/Combat | Attack, muster, popup marines |
 | `map/abilities` | Map/Abilities | Aether and monument ability effects |

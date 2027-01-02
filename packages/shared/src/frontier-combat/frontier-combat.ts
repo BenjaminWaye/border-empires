@@ -4,6 +4,7 @@ import { BREAKTHROUGH_DEBUFF_MULT, NO_WAR_INDUSTRY_ATTACK_VULNERABILITY_MULT } f
 import { attackManpowerLossRangeForFort } from "../structure-costs/structure-costs.js";
 import { CAPTURE_HOLD_DEFENSE_MULT, isCaptureHoldActive } from "../capture-hold/capture-hold.js";
 import { fortPerimeterDefenseMult } from "../fort-perimeter/fort-perimeter.js";
+import { regimentPerimeterMult, regimentWallMult, siegeVersusWallMult } from "../regiments/regiment-walls.js";
 import { TOWN_BESIEGED_DEFENSE_MULT, TOWN_BESIEGED_LABEL } from "../town-siege/town-siege.js";
 
 export type FrontierCombatPreviewTile = {
@@ -21,6 +22,8 @@ export type FrontierCombatPreviewTile = {
   // Post-capture hold window end (capture-hold.ts): a FRONTIER tile defends
   // until then instead of having zero defense.
   captureHoldUntil?: number | undefined;
+  // A FRONTIER tile whose owner's flag holds regiments (capture-hold.ts isFlagHeldFrontierTile): it defends like held ground.
+  heldByFlag?: boolean | undefined;
   // Town whose owner holds none of its ring, with a rival on it (town-siege.ts isTownBesieged).
   townBesieged?: boolean | undefined;
 };
@@ -121,6 +124,11 @@ export type FrontierCombatModifiers = {
   // hills / the attack crosses a river edge. Omitted when they don't apply.
   hillsDefenseMult?: number | undefined;
   riverCrossingAttackMult?: number | undefined;
+  /** Regiments on two sides of the target, and the ranks of the ones sent (regiments/regiment-tactics.ts). */
+  flankAttackMult?: number | undefined;
+  regimentRanksAttackMult?: number | undefined;
+  /** One House attacks another's garrisoned land with standing regiments on: every fort has the same wall, siege only breaks walls (regiment-walls.ts). */
+  regimentWalls?: boolean | undefined;
 };
 
 // Builds the "missing X Weapons Factory" war-industry breakdown label from
@@ -210,14 +218,29 @@ const defenderInfrastructure = (modifiers: FrontierCombatModifiers): SideMultBre
   return { entries, mult };
 };
 
+/** The wall a garrisoned target stands behind: its own fort's or the strongest perimeter over it, never both. */
+const targetWall = (target: FrontierCombatPreviewTile, modifiers: FrontierCombatModifiers): FrontierCombatBreakdownEntry | undefined => {
+  const techMult = modifiers.fortDefenseMult ?? 1;
+  const regimentWalls = modifiers.regimentWalls && target.ownershipState === "SETTLED";
+  const ownFortMult = target.fortVariant ? (regimentWalls ? regimentWallMult(target.fortVariant) : baseFortDefenseMult(target.fortVariant)) * techMult : 1;
+  const perimeterMult =
+    target.fortPerimeterVariant && target.ownershipState === "SETTLED" ? (regimentWalls ? regimentPerimeterMult : fortPerimeterDefenseMult)(target.fortPerimeterVariant, techMult) : 1;
+  if (target.fortVariant && ownFortMult >= perimeterMult) return { label: `Fort (${target.fortVariant})`, mult: ownFortMult };
+  if (target.fortPerimeterVariant && perimeterMult > 1) return { label: `Fort perimeter (${target.fortPerimeterVariant})`, mult: perimeterMult };
+  return undefined;
+};
+
 const attackerBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCombatModifiers): SideMultBreakdown => {
   const entries: FrontierCombatBreakdownEntry[] = [];
   let mult = 1;
-  mult *= foldMult(entries, "Siege/outpost proximity", modifiers.attackerOutpostMult);
+  if (modifiers.regimentWalls && target.ownershipState === "SETTLED") mult *= foldMult(entries, "Siege engine vs walls", siegeVersusWallMult(modifiers.attackerOutpostMult, targetWall(target, modifiers)?.mult ?? 1));
+  else mult *= foldMult(entries, "Siege/outpost proximity", modifiers.attackerOutpostMult);
   mult *= foldMult(entries, modifiers.noWarIndustryVulnerabilityLabel ?? "Target has no war industry", modifiers.noWarIndustryVulnerabilityMult);
   mult *= foldMult(entries, "Dock crossing", modifiers.dockAttackMult);
   mult *= foldMult(entries, "River crossing", modifiers.riverCrossingAttackMult);
   mult *= foldMult(entries, "Combat suits", modifiers.relicAttackMult);
+  mult *= foldMult(entries, "Flank", modifiers.flankAttackMult);
+  mult *= foldMult(entries, "Veterans", modifiers.regimentRanksAttackMult);
   if (target.ownershipState === "SETTLED") mult *= foldMult(entries, "Manifests vs garrisoned tiles", modifiers.attackVsSettledMult);
   if (target.fortVariant) mult *= foldMult(entries, "Manifests vs forts", modifiers.attackVsFortsMult);
   if (modifiers.defenderOwnerId?.startsWith("barbarian")) mult *= foldMult(entries, "Manifests vs Insurgents", modifiers.attackVsBarbariansMult);
@@ -231,7 +254,7 @@ const defenderBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCo
   // (capture-hold.ts), which defends like bare ground: CAPTURE_HOLD_DEFENSE_MULT
   // (folded like any other term, so no "x1.0" row while it is 1) and no
   // garrison, town or fort bonus (forts only defend once SETTLED).
-  const holdingGround = modifiers.nowMs != null && isCaptureHoldActive(target, modifiers.nowMs);
+  const holdingGround = (modifiers.nowMs != null && isCaptureHoldActive(target, modifiers.nowMs)) || (target.ownershipState === "FRONTIER" && target.heldByFlag === true);
   if (target.ownershipState === "FRONTIER" && !holdingGround) return { entries, mult: 0 };
   let mult = 1;
   mult *= foldMult(entries, modifiers.noWarIndustryDefenseVulnerabilityLabel ?? "Attacker has no war industry", modifiers.noWarIndustryDefenseVulnerabilityMult);
@@ -242,17 +265,10 @@ const defenderBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCo
     mult *= foldMult(entries, "Garrisoned tile", target.ownershipState === "SETTLED" ? 1.3 : undefined);
     mult *= foldMult(entries, "Town", target.townType ? 1.2 : undefined);
     mult *= foldMult(entries, TOWN_BESIEGED_LABEL, target.townType && target.townBesieged ? TOWN_BESIEGED_DEFENSE_MULT : undefined);
-    const techMult = modifiers.fortDefenseMult ?? 1;
-    const ownFortMult = target.fortVariant ? baseFortDefenseMult(target.fortVariant) * techMult : 1;
-    const perimeterMult =
-      target.fortPerimeterVariant && target.ownershipState === "SETTLED" ? fortPerimeterDefenseMult(target.fortPerimeterVariant, techMult) : 1;
-    // Perimeters never stack with each other or with the tile's own fort: the strongest wins.
-    if (target.fortVariant && ownFortMult >= perimeterMult) {
-      entries.push({ label: `Fort (${target.fortVariant})`, mult: ownFortMult });
-      mult *= ownFortMult;
-    } else if (target.fortPerimeterVariant && perimeterMult > 1) {
-      entries.push({ label: `Fort perimeter (${target.fortPerimeterVariant})`, mult: perimeterMult });
-      mult *= perimeterMult;
+    const wall = targetWall(target, modifiers);
+    if (wall) {
+      entries.push(wall);
+      mult *= wall.mult;
     }
   }
   // High ground holds for garrisons and capture-holders alike (undefended
@@ -376,26 +392,6 @@ type RollFrontierCombatFn = ((
 export const rollFrontierCombat: RollFrontierCombatFn = Object.assign(rollFrontierCombatImpl, {
   __combatModule: FRONTIER_COMBAT_MODULE
 });
-
-// Manpower lost committing an attack against a barbarian or FRONTIER target
-// (raid-cheap; committed manpower is tiny — 10/15 — well under the SETTLED
-// floor). Kept as the old win-cheap/loss-expensive formula since these
-// targets never carry a fort and were not part of the settled-attack
-// rebalance below.
-export const attackManpowerLoss = (committedManpower: number, attackerWon: boolean, atkEff: number, defEff: number): number => {
-  if (committedManpower <= 0) return 0;
-  if (attackerWon) return Math.max(10, committedManpower * 0.16);
-  const combatRatio = defEff / Math.max(1, atkEff);
-  return committedManpower * Math.min(1.25, 0.6 + combatRatio * 0.35);
-};
-
-// Expected manpower loss across both outcomes, weighted by win chance —
-// used for a UI estimate since the actual loss on any single attack is random.
-export const estimatedAttackManpowerLoss = (committedManpower: number, winChance: number, atkEff: number, defEff: number): number => {
-  const lossOnWin = attackManpowerLoss(committedManpower, true, atkEff, defEff);
-  const lossOnLoss = attackManpowerLoss(committedManpower, false, atkEff, defEff);
-  return winChance * lossOnWin + (1 - winChance) * lossOnLoss;
-};
 
 // docs/replenishment-update-plan.md D6: "fixed loss = commitment" for a
 // SETTLED target (fort or no fort) -- the caller (runtime-combat-support.ts)

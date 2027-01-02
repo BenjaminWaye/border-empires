@@ -15,6 +15,7 @@ import { buildTimeLabel, relayBeaconBuildDurationMsForState, relayBeaconManpower
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { relayBeaconTowardAction } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
+import { townGarrisonFood } from "../client-town-food-demand/client-town-garrison-food.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { formatWaypointSummary } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
 import type { WaypointPlan } from "@border-empires/shared";
@@ -64,6 +65,16 @@ export const routeManpowerReason = (plan: Pick<WaypointPlan, "steps" | "totalMan
   return `${plan.steps.length} tiles${way} · needs ${plan.totalManpower.toLocaleString("en-US")} manpower`;
 };
 
+/**
+ * "2 food short · " before the price of an unclaimed town: garrisoned automatically a minute after it was claimed, it
+ * went hungry with no manpower left to feed it, and its card had said "80 manpower" (six-player playtest 2027-01-02,
+ * pt-grandparent). First in the line: its end is cut off on a phone.
+ */
+const townFoodNote = (state: ClientState, tile: Tile): string => {
+  const food = tile.town ? townGarrisonFood(state, tile.town.populationTier) : undefined;
+  return food && food.short > 0 ? `${food.short} food short · ` : "";
+};
+
 export const expandToAction = (
   state: ClientState,
   tile: Tile,
@@ -96,7 +107,7 @@ export const expandToAction = (
       ...tileActionAvailability(
         state.gold >= FRONTIER_CLAIM_COST && state.manpower >= expandCost,
         state.manpower < expandCost ? `Need ${expandCost} manpower` : `Need ${FRONTIER_CLAIM_COST} coin`,
-        frontierClaimCostLabelForTile(tile.x, tile.y, expandCost)
+        `${townFoodNote(state, tile)}${frontierClaimCostLabelForTile(tile.x, tile.y, expandCost)}`
       )
     };
   }
@@ -111,7 +122,7 @@ export const expandToAction = (
     ...tileActionAvailability(
       canAffordCost(state.gold, plan.totalGold) && state.manpower >= plan.totalManpower,
       state.manpower < plan.totalManpower ? routeManpowerReason(plan, state.manpowerCap) : `Need ${plan.totalGold} coin`,
-      formatWaypointSummary(plan)
+      `${townFoodNote(state, tile)}${formatWaypointSummary(plan)}`
     )
   };
 };

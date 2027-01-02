@@ -1,3 +1,4 @@
+import type { WatchedFight } from "./client-battle-banner/client-battle-course.js";
 import type { MusterReportsView } from "./client-muster-combat-reports/client-muster-combat-reports-ui.js";
 // Tile action menu view types -- split out of client-types.ts (which is
 // already over the repo's 500-line file-growth cap) so this cluster can grow
@@ -16,6 +17,8 @@ export type TileMenuProgressView = {
   remainingLabel: string;
   progress: number;
   note: string;
+  /** A fight under way, to draw as it goes (client-battle-course.ts). */
+  fight?: WatchedFight;
   cancelLabel?: string;
   cancelActionId?:
     | "cancel_structure_build"
@@ -82,7 +85,7 @@ export type TileCombatBreakdown = {
   attacker: FrontierCombatSideBreakdown;
   defender: FrontierCombatSideBreakdown;
   /** The launch tile a beaten-back attack would lose (no fort on it, odds below certain); client-launch-tile-risk.ts. */
-  launchTileAtRisk?: { x: number; y: number; /** An ally's tile under the player's flag: the ally loses it. */ allied?: boolean } | undefined;
+  launchTileAtRisk?: { x: number; y: number; /** An ally's tile under the player's flag: the ally loses it. */ allied?: boolean; /** Regiments on the player's flag there hold it until the last falls. */ held?: boolean } | undefined;
 };
 
 export type TileMenuView = {

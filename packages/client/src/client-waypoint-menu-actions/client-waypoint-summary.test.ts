@@ -32,4 +32,12 @@ describe("formatWaypointSummary", () => {
   it("gives only the total when steps cost different amounts", () => {
     expect(formatWaypointSummary(plan([step(10), step(40, "ATTACK")]))).toBe("1 expand + 1 attack — 50 manpower, ~15s");
   });
+
+  // Six-player playtest 2027-01-02 (pt-explorer): "77 expand (72 unexplored)" for a town 15 tiles away behind white mountains.
+  it("says why a route is much longer than the way looks", () => {
+    const route = Array.from({ length: 12 }, () => step(10));
+    expect(formatWaypointSummary({ ...plan(route), unexploredCount: 4 })).toMatch(/^12 expand round mountains or sea \(4 unexplored\) — about 120 manpower/);
+    expect(formatWaypointSummary({ ...plan(route), target: { x: 12, y: 0 } })).toMatch(/^12 expand — /);
+    expect(formatWaypointSummary(plan(route.map((s, i) => (i === 3 ? { ...s, viaDock: true } : s))))).toMatch(/^12 expand — /);
+  });
 });

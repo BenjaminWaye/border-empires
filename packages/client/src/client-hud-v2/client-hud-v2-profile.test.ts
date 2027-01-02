@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { describe, expect, it } from "vitest";
 import { forgetWritten, writeHtml } from "./client-hud-v2-context.js";
 import { profileHtml, profileScreenStep, type ProfileInput } from "./client-hud-v2-profile.js";
@@ -24,6 +26,15 @@ const render = (input: ProfileInput): HTMLElement => {
 };
 
 describe("player profile screen", () => {
+  // Six-player playtest 2026-12-31 (pt-predator): "How many regiments does a rival have? … That's the number I want. Never found it."
+  it("counts a House's regiments, only while regiments are on", () => {
+    expect(render(base).textContent).not.toContain("Regiments");
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    expect(render({ ...base, entry: { ...base.entry!, regiments: 5 } }).textContent).toMatch(/Regiments\s*5/);
+    expect(render(base).textContent).toMatch(/Regiments\s*0/);
+    resetClientRegiments();
+  });
+
   it("restores the mobile page and desktop details scroll positions when stats refresh", () => {
     const host = document.createElement("div");
     host.id = "test-profile-scroll";
@@ -95,8 +106,8 @@ describe("player profile screen", () => {
     const seen = render({ ...base, mapFocus: "seen" }).querySelector<HTMLButtonElement>("[data-v2-profile-show-map]");
     expect(seen?.textContent).toBe("Show on map");
     expect(seen?.dataset.v2ProfileShowMap).toBe("p2");
-    expect(render({ ...base, mapFocus: "unseen", direction: "northwest" }).textContent).toContain("Somewhere to the northwest");
-    expect(render({ ...base, mapFocus: "seen", direction: "northwest" }).textContent).not.toContain("Somewhere");
+    expect(render({ ...base, mapFocus: "unseen", where: "Somewhere to the northwest" }).textContent).toContain("Somewhere to the northwest");
+    expect(render({ ...base, mapFocus: "seen", where: "Somewhere to the northwest" }).textContent).not.toContain("Somewhere");
     const unseen = render({ ...base, mapFocus: "unseen" });
     expect(unseen.querySelector("[data-v2-profile-show-map]")).toBeNull();
     const disabled = Array.from(unseen.querySelectorAll<HTMLButtonElement>(".v2p-action")).find((b) => b.disabled);

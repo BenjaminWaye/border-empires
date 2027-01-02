@@ -3,7 +3,8 @@
 // an override label ("Send anyway") disables it until the player presses that
 // override. Re-checked on every refresh; a new reason needs a new press.
 
-export type EffortGoGate = { reason: string; overrideLabel?: string };
+/** `sends`: pressing the override confirms the order itself. "Send 7" only unlocked Go under it (rounds 21 and 22, pt-warlord). */
+export type EffortGoGate = { reason: string; overrideLabel?: string; sends?: true };
 
 export const renderGoGateSection = (): string => `
     <p class="effort-confirm-gate" data-effort-gate hidden></p>
@@ -26,6 +27,7 @@ export const wireGoGateSection = (root: HTMLElement, goBtn: HTMLButtonElement | 
     overrideBtn.onclick = () => {
       overridden = !overridden;
       onToggle();
+      if (current?.sends && overridden) goBtn?.click();
     };
   }
   return {

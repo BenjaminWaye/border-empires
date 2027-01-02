@@ -64,6 +64,13 @@ describe("explainCombatLockRejection", () => {
     expect(text).toBe("Another battle is already being fought for this tile. Try again once it ends.");
   });
 
+  // Six-player playtest 2027-01-04 (pt-predator): the player's own army was walking over the empty tile.
+  it("calls a locked empty tile claimed, not fought over", () => {
+    const { state } = stateWithBesiegedFlag();
+    state.tiles.set("213,186", { x: 213, y: 186, terrain: "LAND" });
+    expect(explainCombatLockRejection(state, { code: "LOCKED", message: COMBAT_LOCK_TARGET_MESSAGE, targetX: 213, targetY: 186, nowMs: NOW }, wrap)).toBe("This tile is already being claimed.");
+  });
+
   // Review of #3408: an attack refused because its flag is besieged names the enemy tile, so the flag has to be looked up.
   it("names the besieged flag when the refused attack's target is the enemy tile", () => {
     const { state } = stateWithBesiegedFlag();

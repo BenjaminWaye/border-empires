@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { StructureTierOption, Tile } from "../client-types.js";
 import { fortTierOptionsForTile, siegeTierOptionsForTile, tierRowAvailability } from "./client-structure-tier-options.js";
@@ -147,5 +148,18 @@ describe("tierRowAvailability", () => {
       { disabled: true, disabledReason: "Requires Titanium Forge Module" }
     ] as StructureTierOption[];
     expect(tierRowAvailability(options)).toEqual({ disabled: true, disabledReason: "Need a free FOOD slot" });
+  });
+});
+
+describe("forts as regiment homes (playtest 2026-12-27)", () => {
+  it("says how many regiments each tier holds, only while regiments are on", () => {
+    const stats = () => fortTierOptionsForTile(createInitialState(), { x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" }).map((tier) => tier.stat);
+    expect(stats().join()).not.toContain("regiment");
+    applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 1, regiments: [] }, 1);
+    try {
+      expect(stats()).toEqual(["Walls ×1.35", "3 regiments · walls ×2", "4 regiments · walls ×2", "9 regiments · walls ×2"]);
+    } finally {
+      resetClientRegiments();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
-import { ATTACK_NOT_SENT_LABEL, markRefusedAttack, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { ATTACK_NOT_SENT_LABEL, markRefusedAttack, refusalNeedsAlert, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 const stateWithFiredMusterAttack = (): ClientState =>
@@ -99,5 +99,15 @@ describe("markRefusedAttack", () => {
   it("says nothing for an expansion, or a tile locked for another reason", () => {
     expect(labels(undefined, "launch tile is under attack")).toEqual([]);
     expect(labels("barbarian-1", "tile locked in combat")).toEqual([]);
+  });
+});
+
+describe("refusalNeedsAlert", () => {
+  // Six-player playtest 2027-01-02 (pt-predator): "No enemy holds that land now" the moment the army won the tile.
+  it("stays quiet about an attack on land the player has just won, not on land someone else took", () => {
+    const held = (ownerId: string | undefined) => ({ me: "me", tiles: new Map([["4,4", { x: 4, y: 4, terrain: "LAND", ownerId }]]) }) as unknown as ClientState;
+    const alert = (ownerId: string | undefined): boolean => refusalNeedsAlert(held(ownerId), "ATTACK_TARGET_INVALID", "target must be enemy-controlled land", "4,4");
+    expect(alert("me")).toBe(false);
+    expect(alert(undefined)).toBe(true);
   });
 });

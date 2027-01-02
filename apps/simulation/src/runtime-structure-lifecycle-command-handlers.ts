@@ -20,6 +20,8 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { moveArmy } from "./regiments/regiment-army-move.js";
+import { returnFlagToHouse } from "./regiments/flag-regiments-home.js";
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
 import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
@@ -107,6 +109,17 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       rejectCommand(context, command, "MUSTER_INVALID", "march target must be on the map");
       return;
     }
+    // To your own land a flag of regiments moves there, however far (regiments/regiment-army-move.ts).
+    const armyMove = moveArmy(context, actor, target, marchTarget, command.commandId);
+    if (armyMove === "moved") {
+      context.emitPlayerStateUpdate(command);
+      resolveCommand(context, command);
+      return;
+    }
+    if (armyMove !== "not-a-move") {
+      rejectCommand(context, command, armyMove.code, armyMove.message);
+      return;
+    }
     // The client checks this first and shows the same text as plain advice, so
     // this rejection is the backstop for a stale/modified client.
     const tooFarAdvice = musterMarchTooFarAdvice(musterMarchDistanceTiles(payload.x, payload.y, payload.targetX!, payload.targetY!));
@@ -136,6 +149,11 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       ownerId: command.playerId,
       ...(!isNewMuster && target.muster?.momentum ? { momentum: target.muster.momentum } : {}),
       amount: isNewMuster ? 0 : target.muster!.amount,
+      // New orders never dissolve the regiments standing on the flag (playtest 2026-12-27).
+      ...(!isNewMuster && target.muster?.regiments ? { regiments: target.muster.regiments } : {}),
+      ...(!isNewMuster && target.muster?.keepRegiments !== undefined ? { keepRegiments: target.muster.keepRegiments } : {}),
+      // New orders don't cut an army's regrouping short (regiments/regiment-march-move.ts).
+      ...(!isNewMuster && (target.muster?.regroupUntil ?? 0) > now ? { regroupUntil: target.muster!.regroupUntil } : {}),
       mode: payload.mode,
       ...(typeof payload.targetX === "number" ? { targetX: payload.targetX } : {}),
       ...(typeof payload.targetY === "number" ? { targetY: payload.targetY } : {}),
@@ -180,7 +198,7 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
     eventType: "TILE_DELTA_BATCH",
     commandId: `${command.commandId}:bc`,
     playerId: "__broadcast__",
-    tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: JSON.stringify({ ownerId: command.playerId, mode: payload.mode, amount: 0, updatedAt: now }) }]
+    tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: JSON.stringify({ ownerId: command.playerId, mode: payload.mode, amount: 0, updatedAt: now, glimpse: true }) }]
   });
   context.emitPlayerStateUpdate(command);
   resolveCommand(context, command);
@@ -206,11 +224,15 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
   // A flag on an ally's land stakes that tile on every attack it launches
   // (launchTileStakeHolder): it stays until the fight resolves, so neither
   // side can lift it mid-fight to dodge losing the tile.
-  if (target.ownerId !== flagOwner.id && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
+  // So does a flag of regiments on your own land: they would walk home whole and the attack's losses miss them
+  // (review 2026-12-25). Send Home is refused the same way (regiments-runtime.ts).
+  const stakes = target.ownerId !== flagOwner.id || Boolean(target.muster.regiments?.length);
+  if (stakes && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
     rejectCommand(context, command, "MUSTER_IN_FIGHT", "this flag's attack is still being fought; send it home once it resolves");
     return;
   }
-  creditManpower(flagOwner, target.muster.amount, context.playerManpowerCap(flagOwner));
+  // The flag's regiments walk home at their strength; only the rest goes back to the pool.
+  returnFlagToHouse(flagOwner, target.muster, target.x, target.y, context.now(), (p, amount) => creditManpower(p, amount, context.playerManpowerCap(p)));
   const updatedTile: DomainTileState = { ...target, muster: undefined };
   context.replaceTileState(targetKey, updatedTile, command.commandId);
   for (const playerId of new Set([command.playerId, flagOwner.id])) {

@@ -69,6 +69,8 @@ export type ScoutReportFindings = {
   towns: number;
   docks: number;
   waystations: number;
+  /** Relic sites; absent on reports from before they were counted. */
+  relics?: number;
   resourceTiles: number;
   resourcesSighted?: Array<{ resource: string; count: number }>;
   planetaryDefenseTiles: number;
@@ -80,7 +82,7 @@ export type ScoutReportFindings = {
   tilesSeen?: number;
   /** Tiles this flight explored for the first time (the report card's "+N Tiles", and what Cartographer counts). */
   tilesExplored?: number;
-  /** The most notable find (first town, else dock, waystation, resource, empire, Planetary Defense); absent when nothing was found. */
+  /** The most notable find (a relic, else first town, dock, waystation, resource, empire, Planetary Defense); absent when nothing was found. */
   focusX?: number;
   focusY?: number;
   /** Coin the Court paid for this flight's new finds (scout-survey-bounty.ts); absent when nothing paid. */
@@ -97,6 +99,7 @@ export type ScoutFindingSites = {
   towns: ScoutFindingTile[];
   docks: ScoutFindingTile[];
   waystations: ScoutFindingTile[];
+  relics?: ScoutFindingTile[];
   planetaryDefense: ScoutFindingTile[];
   /** Keyed by resource id. */
   resources: Record<string, ScoutFindingTile[]>;
@@ -127,7 +130,7 @@ export const SCOUT_REPORT_SEEN_COMMAND_TYPE = "SCOUT_REPORT_SEEN";
 
 /** One thing a flying drone spotted: the client pops it over the map and lets the report card frame it. */
 export type ScoutFind = {
-  kind: "town" | "dock" | "waystation" | "resource" | "empire" | "defense";
+  kind: "town" | "dock" | "waystation" | "relic" | "resource" | "empire" | "defense";
   x: number;
   y: number;
   /** The resource, for `kind: "resource"`. */

@@ -17,8 +17,6 @@ const AFC_MODULE_CALL_DOWN_MS := 60000.0
 const CALL_DOWN_GRANTS := {"afc-dominion-3": 1}
 const CALL_DOWN_PROBLEMS := {"unexplored": "Explore this land first", "not_land": "Needs open land", "rival_land": "Another House holds this land", "footprint": "Needs a clear 3×3 footprint"}
 const EXPAND_COST := 10
-const EXPAND_FREE_DISTANCE := 3
-const EXPAND_PER_TILE := 5
 const OBSTRUCTIONS := ["town", "townName", "dockId", "fort", "siegeBattery", "observatory", "economicStructure", "resource"]
 
 var select: OrdersSelect
@@ -46,24 +44,10 @@ func ignores_reach(state: Dictionary) -> bool:
 	return state.has("town") or state.has("dockId") or state.has("afc") or (works is Dictionary and String(works.get("type", "")) == "RELAY_BEACON")
 
 
-## EXPAND's price for claiming a tile (expand-manpower-cost.ts): the base
-## price within 3 tiles of a home anchor, +5 a tile beyond.
-func expand_cost(index: int) -> int:
-	var anchors: Variant = session.player.get("expandPriceAnchors")
-	if not (anchors is Array) or anchors.is_empty():
-		return EXPAND_COST
-	var x := index % world.width
-	var y := index / world.width
-	var best := 1 << 30
-	for anchor: Variant in anchors:
-		if anchor is Dictionary:
-			var dx := absi(x - int(anchor.get("x", 0)))
-			var dy := absi(y - int(anchor.get("y", 0)))
-			best = mini(best, maxi(mini(dx, world.width - dx), mini(dy, world.height - dy)))
-	if best <= EXPAND_FREE_DISTANCE:
-		return EXPAND_COST
-	var mult := clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)
-	return EXPAND_COST + int(floor((best - EXPAND_FREE_DISTANCE) * EXPAND_PER_TILE * mult))
+## expandManpowerCostForClaim: the same price everywhere (owner decision
+## 2026-12-31); Expansion Doctrine halves it.
+func expand_cost() -> int:
+	return int(floor(EXPAND_COST * clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)))
 
 
 func owned_afcs() -> int:

@@ -89,8 +89,16 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   amount: number;
   /** MUSTER_CAPTURED: what fit under the captor's manpower ceiling. */
   gained?: number;
-  /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST. */
-  counterpartyPlayerId: string;
+  /** Standing regiments destroyed with the flag. */
+  regiments?: number;
+  /** Regiments that survived and marched home. */
+  fellBack?: number;
+  /** MUSTER_LOST: the land under it was cut off from supply; nobody attacked the flag. */
+  cutOff?: true;
+  /** An Aether Purge struck the tile: no fight, and nobody took the land. */
+  purged?: true;
+  /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST; absent when cut-off land went to nobody. */
+  counterpartyPlayerId?: string;
 };
 
 // Neutral land a new reach anchor brought in at once (reach-claim-impact/reach-claim-impact.ts).

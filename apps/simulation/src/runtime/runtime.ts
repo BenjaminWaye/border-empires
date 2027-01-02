@@ -1,3 +1,4 @@
+import { endNewcomerProtection, withNewcomerTownProtection } from "../newcomer-protection/newcomer-protection-runtime.js";
 import { withdrawAndRedeploy } from "../afc-owned-site/afc-withdraw.js";
 import { createAfcRecoveryTicker } from "../afc-owned-site/afc-recovery-ticker.js";
 import { createVisibleStateContext } from "./runtime-visible-state-context.js";
@@ -33,9 +34,11 @@ import { startSettlementProcess as startSettlementProcessImpl, type SettlementSt
 import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
+import { createSummaryCacheMirror } from "./runtime-summary-cache-mirror.js";
+import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js"; import { marchHoldsAutoGarrisons } from "../regiments/regiment-march-priority.js"; import { marchTargetRegiments } from "../regiments/regiment-march-call.js";
 import { EventEmitter } from "node:events";
 import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
-import type { PlayerRespawnNotice, PlayerRespawnReasonCode } from "@border-empires/shared";
+import { regimentsEnabled, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
 import {
   type PendingRespawnNoticeContext
 } from "../player-respawn-notice.js";
@@ -109,12 +112,8 @@ import {
 import type { PlayerDefensibilityMetrics } from "../player-defensibility-metrics.js";
 import {
   activeDevelopmentProcessCountForSummary,
-  addPendingSettlementToSummary,
-  applyTileToPlayerSummary,
   createEmptyPlayerRuntimeSummary,
   createPlayerRuntimeSummaryFromRecovered,
-  removePendingSettlementFromSummary,
-  removeTileFromPlayerSummary,
   type PendingSettlementRecord,
   type PlayerRuntimeSummary
 } from "../player-runtime-summary.js";
@@ -152,10 +151,6 @@ import { VisionTransitionAccumulator } from "../runtime-vision-transition.js";
 import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai/planner-world-view.js";
 import type { ExpansionObjective } from "../ai/ai-expansion-objective.js";
 import {
-  incrementalAdd,
-  mirrorOwnedTileAdded,
-  mirrorOwnedTileRemoved,
-  incrementalRemove,
   plannerPlayerTileKeys as plannerPlayerTileKeysImpl,
   type PlannerPlayerTileKeysContext,
   type PlannerPlayerTileKeysResult,
@@ -459,6 +454,7 @@ import {
   applyEncirclementForExpand as applyEncirclementForExpandImpl,
   type RuntimeEncirclementApplicationContext
 } from "../runtime-encirclement-application.js";
+import { reportFlagCutOff, type CutOffFlag } from "../muster-capture/muster-capture.js";
 import {
   resolveLock as resolveLockImpl,
   type RuntimeLockResolutionContext
@@ -658,6 +654,13 @@ export class SimulationRuntime {
   // shrinks this map by itself; it only changes what's available to defend
   // a tile the next time a rival anchor contests it.
   private reachBorder: Map<string, string> = new Map();
+  private readonly regiments = createRegimentsRuntime({
+    enabled: regimentsEnabled(), economy: (player) => this.cachedEconomySnapshot(player), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
+    applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
+    replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
+    emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
+    isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, afterFlagReinforced: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now()), ...regimentFightQueries(() => this.state), marchTargetRegiments: marchTargetRegiments(() => this.state), isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), flagTileKeys: (playerId) => [...(this.ownerIndexes.musterTilesByOwner.get(playerId) ?? [])], territoryTileKeys: (playerId) => this.summaryForPlayer(playerId).territoryTileKeys, afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, dockLandings: (key) => this.state.dockLanding.landingTileKeysByOriginDockKey.get(key)
+  });
   // ISLAND_NAMES push + House Charges upkeep (side-tickers/runtime-side-tickers.ts).
   private readonly sideTickers = createRuntimeSideTickers({
     tiles: () => this.state.tiles, players: () => this.state.players, docks: () => this.state.docks, afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, townTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedTownTierByTile.keys(), territoryTileKeys: (playerId) => this.summaryForPlayer(playerId).territoryTileKeys,
@@ -875,7 +878,7 @@ export class SimulationRuntime {
     // complete Map), so anchor registration in the second pass below will find every
     // neighbour regardless of iteration order.
     for (const [tileKey, tile] of this.state.tiles.entries()) {
-      this.applyTileToPlayerSummaries(tileKey, tile);
+      this.summaryMirror.applyTile(tileKey, tile);
       this.state.visibilityCoverage.tileOwnershipChanged(undefined, tile.ownerId, tile.x, tile.y, undefined, { nextOwnershipState: tile.ownershipState });
       // Seed town +1 vision here at boot. Outpost/Observatory vision bonuses are
       // seeded in the second pass below instead — both gate on isStructureDormant,
@@ -947,8 +950,8 @@ export class SimulationRuntime {
         scheduleAfter: (delayMs, task) => this.scheduleAfter(delayMs, task),
         tiles: this.state.tiles,
         pendingSettlementsByTile: this.pendingSettlementsByTile,
-        addPendingSettlement: (record) => this.addPendingSettlement(record),
-        removePendingSettlement: (tileKey) => this.removePendingSettlement(tileKey),
+        addPendingSettlement: (record) => this.summaryMirror.addPendingSettlement(record),
+        removePendingSettlement: (tileKey) => this.summaryMirror.removePendingSettlement(tileKey),
         replaceTileState: (tileKey, tile) => this.replaceTileState(tileKey, tile),
         devQueueCommandContext: () => this.devQueueCommandContext(),
         emitEvent: (event) => this.emitEvent(event),
@@ -1152,6 +1155,7 @@ export class SimulationRuntime {
   tickSideTickers(nowMs: number = this.now(), force = false): void {
     this.sideTickers.tick(nowMs, force);
     this.planetaryDefenseCamps.tick(nowMs);
+    this.regiments.tick(nowMs);
   }
 
   /** Live-subscribe push of the player's scout drone (simulation-service/live-subscribe-reach-push.ts). */
@@ -1162,6 +1166,7 @@ export class SimulationRuntime {
   /** Live-subscribe push of the side tickers' lists, e.g. ISLAND_NAMES (simulation-service/live-subscribe-reach-push.ts). */
   resendSideTickersForPlayer(playerId: string): void {
     this.sideTickers.sendTo(playerId, this.now());
+    this.regiments.sendTo(playerId);
   }
 
   async tickTerritoryAutomation(nowMs: number = this.now(), yieldToEventLoop?: () => Promise<void>): Promise<void> {
@@ -1208,7 +1213,7 @@ export class SimulationRuntime {
 
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
-      state: this.state,
+      state: this.state, regimentsUnpaid: this.regiments.unpaid,
       fog: this.fog,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
@@ -1335,6 +1340,11 @@ export class SimulationRuntime {
       isInReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), reachBorderOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y),
       releaseIfStrandedOrigin: (originKey, ownerId, commandId) => this.strandedFrontier.releaseIfStrandedOrigin(originKey, ownerId, commandId),
       expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
+      endNewcomerProtection: (attackerId, commandId) => {
+        const held = this.summaryForPlayer(attackerId);
+        const ended = endNewcomerProtection([...held.ownedAfcTileKeys, ...held.ownedTownTierByTile.keys()], this.state.tiles, this.now(), (key, tile) => this.replaceTileState(key, tile, commandId));
+        if (ended.length) this.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: attackerId, tileDeltas: ended.map((tile) => this.tileDeltaFromState(tile)) });
+      },
       endSupplyTradesOnAttack: (attackerId, defenderId) => this.resourceSupply?.cancelBetween(attackerId, defenderId) ?? 0,
       onCampMarch: campMarchBroadcaster({
         players: this.state.players,
@@ -1356,6 +1366,7 @@ export class SimulationRuntime {
       emitEvent: (event) => this.emitEvent(event),
       runtimeLogInfo: (payload, message) => runtimeLogInfo(payload, message),
       registerFrontierAutoHeal: (tileKey, deadlineAt) => this.registerFrontierAutoHeal(tileKey, deadlineAt), hasTileLock: (tileKey) => this.state.locksByTile.has(tileKey), onLandTaken: (flip) => noteAwayTileFlip(this.state.players, flip),
+      onFlagCutOff: (cut) => this.reportFlagGone(cut),
       // Encirclement / stranded-frontier wipe-outs get the same "empire fell" respawn as attack ones.
       respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy)
     };
@@ -1380,7 +1391,8 @@ export class SimulationRuntime {
       buildLockedCombatResolution: (lock) => this.buildLockedCombatResolution(lock),
       isTileShieldedByAegisLock: (actorId, targetX, targetY) =>
         this.isTileShieldedByAegisLock(actorId, targetX, targetY),
-      consumeOriginMuster: (originKey, playerId, amount) => this.consumeOriginMuster(originKey, playerId, amount),
+      consumeOriginMuster: (originKey, playerId, amount, committed, won) => this.consumeOriginMuster(originKey, playerId, amount, committed, won),
+      onRegimentBattle: ({ lock, defenderId, battle, attackerWon }) => this.regiments.applyBattle({ attackerId: lock.playerId, defenderId, x: lock.targetX, y: lock.targetY, at: this.now(), battle, attackerWon }),
       applyLockedManpowerDelta: (player, manpowerDelta) => this.applyLockedManpowerDelta(player, manpowerDelta),
       applySettledCapturePlunder: (input) => this.applySettledCapturePlunder(input),
       playerManpowerCap: (player) => this.playerManpowerCap(player),
@@ -1531,7 +1543,7 @@ export class SimulationRuntime {
     const nextVersion = (this.plannerPlayerTileCollectionVersionByPlayer.get(playerId) ?? 0) + 1;
     this.plannerPlayerTileCollectionVersionByPlayer.set(playerId, nextVersion);
     // plannerPlayerTileKeyCacheByPlayer stays live via targeted mutation hooks
-    // (applyTileToPlayerSummaries etc.); plannerPlayerTileKeys() re-inits from
+    // (summaryMirror, runtime-summary-cache-mirror.ts); plannerPlayerTileKeys() re-inits from
     // summary only if no entry exists.
   }
 
@@ -1611,7 +1623,7 @@ export class SimulationRuntime {
    */
   private cachedEconomySnapshot(player: RuntimePlayer): PlayerUpdateEconomySnapshot {
     this.resourceSupply?.ledger.advanceTo(this.now());
-    return cachedEconomySnapshotImpl(this.economyCacheContext(), player);
+    return this.regiments.coin.withUpkeep(cachedEconomySnapshotImpl(this.economyCacheContext(), player), player);
   }
 
   /**
@@ -1641,7 +1653,7 @@ export class SimulationRuntime {
       lastEconomyAccrualAtByPlayer: this.lastEconomyAccrualAtByPlayer,
       lastActiveAtMsByPlayer: this.lastActiveAtMsByPlayer,
       playerSummaries: this.playerSummaries,
-      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player),
+      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player), regimentCoinPerMinute: (player) => this.regiments.coin.coinPerMinute(player),
       cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player), lastEconomySnapshot: (playerId) => this.economyCaches.economySnapshotCacheByPlayer.get(playerId),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       onUpkeepNettedWhileIncomePaused: this.onUpkeepNettedWhileIncomePaused,
@@ -1653,28 +1665,13 @@ export class SimulationRuntime {
     applyEconomyAccrualImpl(this.upkeepAccrualContext(), player, nowMs);
   }
 
-  private applyTileToPlayerSummaries(tileKey: string, tile: DomainTileState): void {
-    if (!tile.ownerId) return;
-    applyTileToPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
-    // Mirror the summary mutation into the incremental cache (O(1)).
-    mirrorOwnedTileAdded(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey, tile.ownershipState === "FRONTIER");
-    this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
-  }
-
-  private removeTileFromPlayerSummaries(tileKey: string, tile: DomainTileState): void {
-    if (!tile.ownerId) return;
-    removeTileFromPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
-    // Mirror the summary mutation into the incremental cache (O(1)).
-    mirrorOwnedTileRemoved(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey);
-    this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
-  }
-
   private replaceTileState(tileKey: string, nextTile: DomainTileState, commandId = `tile-owner-change:${tileKey}`, strikeByPlayerId?: string): void { this.alliedFlagSupplySync.write(() => this.superTileSync.write(() => this.writeTileState(tileKey, nextTile, commandId, strikeByPlayerId))); }
   private writeTileState(tileKey: string, nextTile: DomainTileState, commandId: string, strikeByPlayerId?: string): void {
     this.tileDeltaStringifyCache.invalidate(tileKey);
     const previous = this.state.tiles.get(tileKey);
     const fulfilledSupplyBefore = this.resourceSupply?.sourceWillChange(previous, nextTile);
     let tile = withAfcFortFacts(withoutForeignTownFocus(previous, withoutStrayCampId(withoutClearedRazedWreck(withoutFadedWarScars(withoutStaleCaptureHold(previous, nextTile, this.now()), this.now()), this.now()))), this.state.players);
+    tile = withNewcomerTownProtection(previous, tile, this.state.tiles, (playerId) => this.summaryForPlayer(playerId), this.now());
     tile = prepareRelicTileWrite(previous, tile, { players: this.state.players, now: this.now(), resourceSlotSupplyForPlayer: id => this.resourceSlotSupplyForPlayer(id), resourceSlotDemandForPlayer: id => this.resourceSlotDemandForPlayer(id), playerManpowerCap: player => this.playerManpowerCap(player), commandId, emitEvent: event => this.emitEvent(event) });
     const afcRegain = this.manpowerReady ? settleManpowerBeforeTileWrite(this.manpowerEconomyContext(), previous, tile) : undefined;
     const sameOwner = Boolean(previous?.ownerId && previous.ownerId === tile.ownerId);
@@ -1684,11 +1681,11 @@ export class SimulationRuntime {
     updateTileSettledAt(this.tileSettledAtByKey, tileKey, previous, tile, this.now());
     const previousOwnerOrder = captureSameOwnerSummaryOrder(previous?.ownerId && sameOwner ? this.summaryForPlayer(previous.ownerId) : undefined);
     publishOwnershipChange({ tileKey, tile, previous, commandId, strikeByPlayerId }, this.onOwnershipChange, this.state.players, this.now(), this.activityLogs);
-    if (previous) this.removeTileFromPlayerSummaries(tileKey, previous);
+    if (previous) this.summaryMirror.removeTile(tileKey, previous);
     this.state.tiles.set(tileKey, tile);
     this.relicMapHintIndex.refresh(tileKey, tile);
     this.snapshotTileCache.set(tileKey, mapTile(tile));
-    applySummaryThenAfcRegain(afcRegain, () => this.applyTileToPlayerSummaries(tileKey, tile));
+    applySummaryThenAfcRegain(afcRegain, () => this.summaryMirror.applyTile(tileKey, tile));
     this.planetaryDefenseCamps.onTileWrite(tileKey, tile, previous?.ownerId !== tile.ownerId);
     this.resourceSupply?.sourceDidChange(previous, tile);
     if (!sameOwner) {
@@ -1757,30 +1754,11 @@ export class SimulationRuntime {
     this.superTileSync.record(previous, tile, commandId); // last: mirrored across an AFC/relic super tile once the outermost write ends
   }
 
+  // Player-summary + planner tile-key cache mirror for tile writes and pending settlements (runtime-summary-cache-mirror.ts).
+  private readonly summaryMirror = createSummaryCacheMirror({ summaryForPlayer: (id) => this.summaryForPlayer(id), plannerTileKeyCacheByPlayer: this.plannerPlayerTileKeyCacheByPlayer, pendingSettlementsByTile: this.pendingSettlementsByTile, markPlannerPlayerTileCollectionDirty: (id) => this.markPlannerPlayerTileCollectionDirty(id) });
   // Planner candidate-index hooks for player rebuilds and tile writes (runtime-planner-candidate-wiring.ts).
   private readonly plannerCandidates = createPlannerCandidateWiring({ tiles: () => this.state.tiles, playerCandidateIndex: this.playerCandidateIndex, plannerTileKeyCacheByPlayer: this.plannerPlayerTileKeyCacheByPlayer,
     summaryForPlayer: (id) => this.summaryForPlayer(id), markPlannerPlayerTileCollectionDirty: (id) => this.markPlannerPlayerTileCollectionDirty(id) });
-
-  private addPendingSettlement(record: PendingSettlementRecord): void {
-    this.pendingSettlementsByTile.set(record.tileKey, record);
-    addPendingSettlementToSummary(this.summaryForPlayer(record.ownerId), record);
-    // Mirror into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(record.ownerId);
-    if (cacheEntry) incrementalAdd(cacheEntry.pendingSettlement, record.tileKey);
-    this.markPlannerPlayerTileCollectionDirty(record.ownerId);
-  }
-
-  private removePendingSettlement(tileKey: string): PendingSettlementRecord | undefined {
-    const record = this.pendingSettlementsByTile.get(tileKey);
-    if (!record) return undefined;
-    this.pendingSettlementsByTile.delete(tileKey);
-    removePendingSettlementFromSummary(this.summaryForPlayer(record.ownerId), tileKey);
-    // Mirror into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(record.ownerId);
-    if (cacheEntry) incrementalRemove(cacheEntry.pendingSettlement, tileKey);
-    this.markPlannerPlayerTileCollectionDirty(record.ownerId);
-    return record;
-  }
 
   private cancelPendingSettlementIfOwnerChanged(
     tileKey: string,
@@ -1789,7 +1767,7 @@ export class SimulationRuntime {
   ): PendingSettlementRecord | undefined {
     const pendingSettlement = this.pendingSettlementsByTile.get(tileKey);
     if (!pendingSettlement || pendingSettlement.ownerId === nextOwnerId) return undefined;
-    this.removePendingSettlement(tileKey);
+    this.summaryMirror.removePendingSettlement(tileKey);
     // The settlement never completes once the tile changes hands mid-settle
     // (e.g. captured out from under the settling player) — refund the gold
     // spent to start it, same as a cancelled structure build.
@@ -2380,7 +2358,7 @@ export class SimulationRuntime {
 
   // Event-driven auto-settle eligibility -- see runtime-auto-settle-eligibility[-context].ts.
   private autoSettleEligibilityRuntime(): AutoSettleEligibilityRuntime {
-    return buildAutoSettleEligibilityRuntime({
+    return buildAutoSettleEligibilityRuntime({ holdsForMarch: (playerId) => this.marchHoldsAutoGarrisons(playerId),
       tiles: this.state.tiles,
       players: this.state.players,
       locksByTile: this.state.locksByTile,
@@ -2409,6 +2387,7 @@ export class SimulationRuntime {
     const player = this.state.players.get(playerId); if (player) activateUnallocatedFoundries(this.combatSupportContext(), player, this.now(), { supply: this.resourceSlotSupplyForPlayer(playerId), demand: this.resourceSlotDemandForPlayer(playerId) });
   }
 
+  private marchHoldsAutoGarrisons(playerId: string): boolean { return marchHoldsAutoGarrisons({ players: this.state.players, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, tiles: this.state.tiles }, playerId); }
   private autoSettlementQueueForPlayer(playerId: string): Array<{ x: number; y: number }> {
     return this.autoSettleEligibilityRuntime().orderedQueueForPlayer(playerId);
   }
@@ -2496,12 +2475,12 @@ export class SimulationRuntime {
     this.jobQueue.enqueue(lane, run, commandType, scheduling, commandId);
   }
 
-  private handleFrontierCommand(command: CommandEnvelope, actionType: FrontierCommandType): FrontierCommandResult { return handleFrontierCommandImpl(this.frontierCommandContext(), command, actionType); }
+  private handleFrontierCommand(command: CommandEnvelope, actionType: FrontierCommandType): FrontierCommandResult { const ctx = this.frontierCommandContext(); const sized = this.regiments.sizeManualAttack(ctx, command, actionType); return sized ? handleFrontierCommandImpl(ctx, sized, actionType) : { accepted: false, code: "INSUFFICIENT_REGIMENTS" }; }
 
   private startSettlementProcess(requested: SettlementStartInput): void {
     const input = superTileSettlementStart(this.state.tiles, this.pendingSettlementsByTile, key => this.state.locksByTile.targetLockAt(key)?.actionType === "ATTACK", requested); if (!input) return; // one garrison per AFC/relic super tile
     startSettlementProcessImpl({
-      players: this.state.players, addPendingSettlement: (record) => this.addPendingSettlement(record), scheduleAfter: this.scheduleAfter,
+      players: this.state.players, addPendingSettlement: (record) => this.summaryMirror.addPendingSettlement(record), scheduleAfter: this.scheduleAfter,
       resolvePendingSettlement: (resolution) => this.resolvePendingSettlement(resolution), emitEvent: (event) => this.emitEvent(event),
       emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command)
     }, input);
@@ -2517,7 +2496,7 @@ export class SimulationRuntime {
     this.unsettleEncirclement.scope([input.ownerId], input.commandId, () => resolvePendingSettlementImpl({
       pendingSettlementsByTile: this.pendingSettlementsByTile,
       tiles: this.state.tiles, players: this.state.players,
-      removePendingSettlement: (key) => this.removePendingSettlement(key),
+      removePendingSettlement: (key) => this.summaryMirror.removePendingSettlement(key),
       drainDevQueue: (ownerId) => tryDrainDevQueueImpl(this.devQueueCommandContext(), ownerId),
       retireQueuedSettlement: (ownerId, key) => clearCompletedSettleEntryForOwner(this.devQueueCommandContext(), ownerId, key),
       playerManpowerCap: (player) => this.playerManpowerCap(player),
@@ -2591,7 +2570,7 @@ export class SimulationRuntime {
     return {
       players: this.state.players,
       pendingSettlementsByTile: this.pendingSettlementsByTile,
-      removePendingSettlement: (tileKey) => this.removePendingSettlement(tileKey),
+      removePendingSettlement: (tileKey) => this.summaryMirror.removePendingSettlement(tileKey),
       playerManpowerCap: (player) => this.playerManpowerCap(player),
       rejectCommand: (command, code, message) => this.rejectCommand(command, code, message),
       emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -2623,8 +2602,8 @@ export class SimulationRuntime {
   /** Tick hook (docs/waypoint-client-planning-plan.md §4): drains one leg per drain-eligible player with a non-empty waypoint queue. */ tickWaypointDrain(): void { tickWaypointDrainImpl({ scheduler: this.waypointDrainScheduler, playerIdsWithWaypointQueue: () => [...this.playerSummaries].filter(([, s]) => s.waypointQueue.length > 0).map(([id]) => id), drainForPlayer: (playerId) => this.tryDrainWaypointQueue(playerId) }); }
   private tryDrainWaypointQueue(playerId: string): void { tryDrainWaypointQueueImpl(this.waypointQueueCommandContext(), playerId); }
 
-  /** Once per territory-automation tick: auto-settle (gated by autoSettle prefs, shared auto-settle-prefs.ts), then auto-improve (runtime-auto-improve.ts). Both only remove the click. */
-  private runAutoSettleForPlayer(playerId: string, nowMs: number): number {
+  /** Once per territory-automation tick: auto-settle (gated by autoSettle prefs, shared auto-settle-prefs.ts), then auto-improve (runtime-auto-improve.ts). Both only remove the click, and wait for a march (regiment-march-priority.ts). */
+  private runAutoSettleForPlayer(playerId: string, nowMs: number): number { if (this.marchHoldsAutoGarrisons(playerId)) return 0;
     const started = this.autoSettleEligibilityRuntime().runTickForOwner(playerId, nowMs);
     runAutoImproveForPlayer({ players: this.state.players, structureContext: () => this.structureCommandContext(), improvableTilesByOwner: this.ownerIndexes.improvableTilesByOwner, hasAvailableDevelopmentSlot: (id) => this.hasAvailableDevelopmentSlot(id) }, playerId, nowMs);
     return started;
@@ -2648,8 +2627,13 @@ export class SimulationRuntime {
     });
   }
 
+  private reportFlagGone(flag: CutOffFlag): void {
+    reportFlagCutOff({ players: this.state.players, now: this.now, emitEvent: (event) => this.emitEvent(event), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event) }, flag);
+  }
+
   private abilityCommandContext(): RuntimeAbilityCommandContext {
     return buildAbilityCommandContext({
+      onFlagPurged: (flag) => this.reportFlagGone(flag),
       players: this.state.players,
       tiles: this.state.tiles,
       activeAetherBridgesByPlayer: this.activeAetherBridgesByPlayer,
@@ -3014,8 +2998,8 @@ export class SimulationRuntime {
    * the muster system. The pool is untouched (it was already drained into the
    * muster during accumulation).
    */
-  private consumeOriginMuster(originKey: string, playerId: string, amount: number): void {
-    consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount);
+  private consumeOriginMuster(originKey: string, playerId: string, amount: number, committed?: number, won?: boolean): void {
+    consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount, committed, won);
   }
 
   private respawnIfEliminated(playerId: string, commandId: string, takenBy?: HouseTakenBy): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId, { takenBy }); }
@@ -3033,6 +3017,8 @@ export class SimulationRuntime {
       normalizeLegacyBuildCommand,
       handleSetMusterCommand: (command) => { handleSetMusterCommandImpl(this.structureCommandContext(), command); this.musterTicker.tickMusterForPlayer(command.playerId, this.now()); },
       handleClearMusterCommand: (command) => handleClearMusterCommandImpl(this.structureCommandContext(), command), handleUpgradeMusterCapCommand: (command) => handleUpgradeMusterCapCommandImpl(this.structureCommandContext(), command),
+      handleTrainRegimentCommand: (command) => this.regiments.handleTrainCommand(command),
+      handleSendRegimentCommand: (command) => this.regiments.handleSendCommand(command),
       handleWatchMusterCommand: (command) => handleWatchMusterCommandImpl(this.watchedMusterTileByPlayer, command, (e) => this.emitEvent(e)),
       handleUnwatchMusterCommand: (command) => handleUnwatchMusterCommandImpl(this.watchedMusterTileByPlayer, command, (e) => this.emitEvent(e)),
       handleCancelCaptureCommand: (command) => this.handleCancelCaptureCommand(command),

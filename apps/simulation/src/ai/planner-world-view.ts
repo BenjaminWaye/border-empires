@@ -1,3 +1,4 @@
+import type { NewcomerProtection } from "@border-empires/shared";
 import type { AiSurveyObjective } from "./ai-survey-objective.js";
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
@@ -7,6 +8,7 @@ import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-coun
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
 import type { DefenceThreat, HostileNeighbour } from "./ai-defence-threat.js";
+import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 
 /**
  * Serializable world-view snapshot passed to AI and system worker threads via
@@ -26,7 +28,7 @@ export type PlannerTileView = AiTacticalTileFields & {
   naturalWonder?: boolean;
   ownerId?: string;
   ownershipState?: DomainTileState["ownershipState"];
-  afc?: { ownerId?: string; status?: string };
+  afc?: { ownerId?: string; status?: string; newcomerProtection?: NewcomerProtection };
   /** Capture-hold deadline (shared capture-hold.ts): a held FRONTIER tile is a real fight, not a free capture. */
   captureHoldUntil?: number;
   /** Minimal town info needed to score settlement priority. */
@@ -37,6 +39,7 @@ export type PlannerTileView = AiTacticalTileFields & {
     type?: "MARKET" | "FARMING";
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
+    newcomerProtection?: NewcomerProtection;
   } | null;
   /** variant: tells a Palisade (one FOOD slot) from the Fort tiers; read by build/defence-site-score.ts and build/palisade-removal.ts. upgradingFrom: the tier that still defends during an upgrade. */
   fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null;
@@ -156,6 +159,8 @@ export type PlannerPlayerView = {
   poorOddsTargetKeys?: string[];
   /** Whether a stronger or attacking hostile threatens this AI House (ai-defence-threat-runtime.ts). */
   defenceThreat?: DefenceThreat;
+  /** This AI House's regiment homes and counts, only while regiments are on (ai-regiment-defence-view.ts). */
+  regimentDefence?: PlannerRegimentDefence;
   /** Total owned tiles (territoryTileKeys.length = settled + frontier). */
   ownedTileCount: number;
   /** Total frontier tiles (frontierTileKeys.length). */

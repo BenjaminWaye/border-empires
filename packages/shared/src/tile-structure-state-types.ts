@@ -11,6 +11,7 @@
 // frozen deadline); on release the deadline slides forward by the time spent
 // paused and pausedAt is cleared. Readers compute remaining time against
 // pausedAt instead of the wall clock while it is set.
+import type { NewcomerProtection } from "./newcomer-protection/newcomer-protection.js";
 import type { ConverterMode } from "./economic-structure.js";
 import type { RefineryFieldAssignment } from "./refineries/refinery-types.js";
 import type {
@@ -68,6 +69,8 @@ export type TileObservatoryState = {
 };
 
 export type TileAfcState = {
+  /** Can't be taken until then (newcomer-protection.ts). */
+  newcomerProtection?: NewcomerProtection | undefined;
   ownerId: PlayerId;
   status: AfcStatus;
   activatedAt?: number;

@@ -4,7 +4,7 @@ import { SCOUT_DRONE_VISION_RADIUS, SCOUT_FINDING_SITES_MAX_TILES, type ScoutFin
 import { revealedResourceValueForPlayer } from "../tech-domain-bridge/tech-resource-reveal.js";
 
 // What a scout drone saw on its way out (docs/explore-scout-plan.md §4):
-// towns, docks, unclaimed waystations, resource tiles,
+// towns, docks, unclaimed waystations, relics, resource tiles,
 // Planetary Defense tiles and other empires. Each tile counts once per
 // flight. Only tiles this flight's own reveal showed the viewer for the first
 // time count, and their own and allied land is skipped, so the report lists
@@ -51,6 +51,8 @@ export const createScoutFindings = (
   let pending: string[] = [];
   let firstSightings = 0;
   const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+  const relics: ScoutFindingTile[] = [];
+  let relicCount = 0;
   const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], planetaryDefense: [], resources: {}, empires: {} };
   const empires = new Set<string>();
   const resourceCounts = new Map<string, number>();
@@ -81,6 +83,13 @@ export const createScoutFindings = (
         found.push({ kind: "empire", x: tx, y: ty });
       }
       keepKeyed(sites.empires, owner, tx, ty);
+    }
+    if (tile.naturalWonder) {
+      // The report listed grain and orchids and left out the relic it flew over (playtest 2026-12-31, pt-explorer).
+      relicCount += 1;
+      keep(relics, tx, ty);
+      consider(-1, tx, ty);
+      found.push({ kind: "relic", x: tx, y: ty });
     }
     if (tile.town) {
       result.towns += 1;
@@ -135,12 +144,14 @@ export const createScoutFindings = (
     seenTileCount: () => seen.size,
     counts: () => ({
       ...result,
+      ...(relicCount > 0 ? { relics: relicCount } : {}),
       empiresSighted: [...result.empiresSighted],
       resourcesSighted: Array.from(resourceCounts, ([resource, count]) => ({ resource, count })),
       sites: {
         towns: sites.towns.map((t) => ({ ...t })),
         docks: sites.docks.map((t) => ({ ...t })),
         waystations: sites.waystations.map((t) => ({ ...t })),
+        ...(relicCount > 0 ? { relics: relics.map((t) => ({ ...t })) } : {}),
         planetaryDefense: sites.planetaryDefense.map((t) => ({ ...t })),
         resources: copyKeyed(sites.resources),
         empires: copyKeyed(sites.empires)

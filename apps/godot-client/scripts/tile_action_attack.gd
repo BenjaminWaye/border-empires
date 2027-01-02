@@ -139,11 +139,25 @@ func region(index: int) -> Array:
 	return out
 
 
+## newcomerProtectionReason (client-newcomer-protection.ts): a new House's first town and AFC can't be taken for 48 hours.
+static func newcomer_reason(state: Dictionary, now_ms: float) -> String:
+	for key: String in ["afc", "town"]:
+		var holder: Variant = state.get(key)
+		var cover: Variant = holder.get("newcomerProtection") if holder is Dictionary else null
+		if cover is Dictionary and String(cover.get("ownerId", "")) == String(state.get("ownerId", "")) and float(cover.get("until", 0)) > now_ms:
+			return "New House: can't be taken for %s" % SocialTerms.remaining(float(cover["until"]), now_ms)
+	return ""
+
+
 ## Launch Attack (+ the region row) on a rival's land, before the truce gate.
 func rival_rows(index: int, owner: String) -> Array:
 	var reachable := base._own_neighbor(index) >= 0
 	var shield := owner != "" and not owner.begins_with("barbarian") and shielded(owner)
 	var why := SHIELDED if shield else NO_ORIGIN
+	var newcomer := newcomer_reason(base.session.tile(index), base.session.now_ms())
+	if newcomer != "":
+		shield = true
+		why = newcomer
 	var out: Array = [base._row("attack", "Launch Attack", "", "act", "" if reachable and not shield else why)]
 	# Only the legacy "barbarian" id skips the region row (client-tile-action-logic.ts); Insurgents ("barbarian-1") get it.
 	if owner == "barbarian":

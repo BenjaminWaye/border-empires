@@ -1,12 +1,13 @@
 // What a march costs beyond its commitment, for the Commit march sheet (first-15 r4, pt-predator: manpower fell
 // by about 850 after a 438 commit). Two things draw more:
-// - every unowned tile the march claims on its way costs that tile's claim price (distance from home) from the
+// - every unowned tile the march claims on its way costs its claim price from the
 //   manpower pool, and
 // - the flag fills to its capacity (a step of the manpower cap, musterFlagCap), not just to the commitment;
 //   what it holds above the commitment stays in the flag for the fights on the way.
 // The tile count follows the land route the march takes (marchRoutePath), the straight line when there is none;
 // fog counts as land to claim unless the season's seeded terrain says it is sea; known water and owned ground do not.
-import { WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { FRONTIER_ATTACK_MUSTER_COST, WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { marchRoutePath, type MarchRouteState } from "./client-march-route.js";
 
@@ -49,9 +50,52 @@ export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles"> & Parti
   return claims;
 };
 
+/** Your tiles a march wants beside an enemy town or building before it strikes (sim siegeFrontsWanted; a flag of regiments strikes from the first). */
+const FOOTHOLD_TILES = 2;
+
+/**
+ * The route's claims, and the second tile a march takes beside an enemy town or building before it strikes. Left out,
+ * a march on a town cost more than its sheet said (six-player playtest 2026-12-29, pt-predator).
+ */
+export const marchClaimTiles = (state: Pick<ClientState, "tiles"> & Partial<MarchRouteState>, origin: Point, target: Point, keyFor: (x: number, y: number) => string): Point[] => {
+  const claims = marchClaimTilesOnRoute(state, origin, target, keyFor);
+  const goal = state.tiles.get(keyFor(target.x, target.y));
+  if (!goal?.ownerId || goal.ownerId === state.me) return claims;
+  if (!(goal.town || goal.fort || goal.observatory || goal.siegeBattery || goal.afc || goal.economicStructure)) return claims;
+  const claimed = new Set(claims.map(({ x, y }) => keyFor(x, y)));
+  let footholds = 0;
+  let open: Point | undefined;
+  for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) {
+    if (dx === 0 && dy === 0) continue;
+    const point = { x: wrap(target.x + dx, WORLD_WIDTH), y: wrap(target.y + dy, WORLD_HEIGHT) };
+    const key = keyFor(point.x, point.y);
+    const tile = state.tiles.get(key);
+    if (claimed.has(key) || (tile?.terrain === "LAND" && tile.ownerId !== undefined && tile.ownerId === state.me)) footholds += 1;
+    else if (tile?.terrain === "LAND" && !tile.ownerId) open ??= point;
+  }
+  return footholds < (flagsFillFromRegimentsOnly() ? 1 : FOOTHOLD_TILES) && open ? [...claims, open] : claims;
+};
+
+/**
+ * What a rival's open land on the way wears off the regiments: every such tile of the route takes
+ * FRONTIER_ATTACK_MUSTER_COST (an army fights nothing beside it: sim marchFightsAtOnce). The sheet priced only unowned land, one tile wide, so a plan of
+ * "110 MP" took the regiments from 400 to 220 and the pool refilled them (six-player playtest 2026-12-31, pt-warlord).
+ */
+export const marchRivalLandWear = (state: Pick<ClientState, "tiles"> & Partial<MarchRouteState & Pick<ClientState, "allies">>, origin: Point, target: Point, keyFor: (x: number, y: number) => string): number => {
+  const route = marchRoutePath({ me: state.me ?? "", tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const open = new Set<string>();
+  for (const { x, y } of route ?? []) {
+    const key = keyFor(x, y);
+    const tile = state.tiles.get(key);
+    if (tile?.terrain === "LAND" && tile.ownershipState === "FRONTIER" && tile.ownerId && tile.ownerId !== state.me && !state.allies?.includes(tile.ownerId)) open.add(key);
+  }
+  open.delete(keyFor(target.x, target.y));
+  return open.size * FRONTIER_ATTACK_MUSTER_COST;
+};
+
 /**
  * " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)". `claimPrices` is each claim tile's own
- * price (distance from home, client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted
+ * price (client-expand-price.ts); with no tile in the way, `noClaimPrice` (if any) is quoted
  * as the price of a claim the march still makes.
  */
 export const marchClaimCostNote = (claimPrices: readonly number[], noClaimPrice?: number): string => {

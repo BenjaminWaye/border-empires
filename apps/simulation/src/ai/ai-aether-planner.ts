@@ -1,7 +1,7 @@
 import { hasInstalledAiBuildModule } from "./ai-build-unlocks.js";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { AETHER_EMP_RADIUS, playerHasAbilityTech } from "@border-empires/game-domain";
-import { isAetherTowerSuppressed, DEVELOPMENT_PROCESS_LIMIT, landmarkConstructionBlocker, observatoryCrystalSlotCostForOwnedCount, structureBuildManpowerCostScaled, structureShowsOnTile } from "@border-empires/shared";
+import { isAetherTowerSuppressed, isNewcomerProtected, DEVELOPMENT_PROCESS_LIMIT, landmarkConstructionBlocker, observatoryCrystalSlotCostForOwnedCount, structureBuildManpowerCostScaled, structureShowsOnTile } from "@border-empires/shared";
 import { createAutomationCommand } from "./automation-command-factory.js";
 import { createAutomationNoopDiagnostic, type AutomationPlannerInput, type AutomationPlannerResult, type AutomationPlannerTile } from "./automation-command-planner-types.js";
 import { actionAdmissionKey } from "./ai-rejection-cooldown.js";
@@ -57,7 +57,7 @@ export function chooseAiAetherCommand<T extends AutomationPlannerTile>(input: Au
         const food = target.resource === "FARM" || target.resource === "FISH";
         actions.push({ type: "SIPHON_TILE", payload: { x: target.x, y: target.y }, value: food && foodDeficit ? 200 : target.town ? 120 : 100 });
       }
-      if (can("aether_lance") && (target.ownershipState === "SETTLED" || target.ownershipState === "FRONTIER") && !knownShielded(target, shields, input.issuedAt) && (valuable(target) || target.muster || target.fort || target.siegeBattery || target.economicStructure || target.observatory)) {
+      if (can("aether_lance") && (target.ownershipState === "SETTLED" || target.ownershipState === "FRONTIER") && !isNewcomerProtected(target, input.issuedAt) && !knownShielded(target, shields, input.issuedAt) && (valuable(target) || target.muster || target.fort || target.siegeBattery || target.economicStructure || target.observatory)) {
         actions.push({ type: "AETHER_LANCE", payload: { x: target.x, y: target.y }, value: 100 + (valuable(target) ? 30 : 0) + Math.min(60, (target.muster?.amount ?? 0) / 10) });
       }
     }

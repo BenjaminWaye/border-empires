@@ -15,8 +15,6 @@ const COMBAT_LOCK_MS := 15000.0
 const TURN_PENALTY_MS := 1.0
 const ENCIRCLEMENT_DECAY_MS := 60000.0
 const EXPAND_COST := 10
-const EXPAND_FREE_DISTANCE := 3
-const EXPAND_PER_TILE := 5
 const ATTACK_MUSTER := {"": 60, "PALISADE": 150, "FORT": 300, "TITANIUM_BASTION": 480, "THUNDER_BASTION": 960}
 ## The web stops after 200,000 expanded states. GDScript is far slower, so
 ## this budget is lower (listed under "Differs from web").
@@ -180,7 +178,7 @@ func _plan(target: int) -> Dictionary:
 			continue
 		var action := "ATTACK" if kind[0] == "ENEMY" else "EXPAND"
 		var dock := via_dock.has(path_states[i])
-		var manpower := muster_for(next) if action == "ATTACK" else (EXPAND_COST if dock else expand_cost(next, prev))
+		var manpower := muster_for(next) if action == "ATTACK" else expand_cost()
 		var step := {"origin": prev, "target": next, "action": action, "durationMs": kind[1], "manpowerCost": manpower, "viaDock": dock}
 		if action == "ATTACK":
 			step["ownerId"] = String(session.tile(next).get("ownerId", ""))
@@ -242,22 +240,10 @@ func muster_for(index: int) -> int:
 	return maxi(1, int(ceil(float(ATTACK_MUSTER.get(variant, 60)) * mult)))
 
 
-## expandManpowerCostForClaim: the base price within 3 tiles of a home
-## anchor, +5 a tile beyond; a step that is not a neighbour pays the base.
-func expand_cost(index: int, from := -1) -> int:
-	if from >= 0 and _distance(from, index) > 1:
-		return EXPAND_COST
-	var anchors: Variant = session.player.get("expandPriceAnchors")
-	if not (anchors is Array) or anchors.is_empty():
-		return EXPAND_COST
-	var best := 1 << 30
-	for anchor: Variant in anchors:
-		if anchor is Dictionary and anchor.has("x") and anchor.has("y"):
-			best = mini(best, _distance(index, world.index_of(int(anchor["x"]), int(anchor["y"]))))
-	if best <= EXPAND_FREE_DISTANCE:
-		return EXPAND_COST
-	var mult := clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)
-	return EXPAND_COST + int(floor((best - EXPAND_FREE_DISTANCE) * EXPAND_PER_TILE * mult))
+## expandManpowerCostForClaim: the same price everywhere (owner decision
+## 2026-12-31); Expansion Doctrine halves it.
+func expand_cost() -> int:
+	return int(floor(EXPAND_COST * clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)))
 
 
 func _blocked(target: int, reason: String) -> Dictionary:

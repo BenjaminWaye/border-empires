@@ -69,6 +69,11 @@ export const takeMarchStrikeStart = (state: object, commandId: string): MarchStr
   return start;
 };
 
+/** The flag moved onto a tile it won: its other strikes are its own still (client-march-follow.ts). */
+export const moveMarchStrikeStarts = (state: object, fromKey: string, toKey: string): void => {
+  for (const start of startsByState.get(state)?.values() ?? []) if ((start.flagKey ?? start.launchKey) === fromKey) start.flagKey = toKey;
+};
+
 export const forgetMarchStrikeStarts = (state: object): void => { startsByState.delete(state); };
 
 /**

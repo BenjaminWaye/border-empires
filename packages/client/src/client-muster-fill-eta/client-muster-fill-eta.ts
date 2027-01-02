@@ -15,6 +15,7 @@ import { findClosestOwnedMusterTile, findFundedMusterWithinRange } from "../clie
 import { FLAG_BUSY_NOTE, flagBusyFor } from "../client-muster-transit/client-flag-busy.js";
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { musterFillCeiling } from "../client-muster-prediction/client-muster-prediction.js";
+import { REGIMENTS_FLAG_FILL_NOTE, flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -43,6 +44,7 @@ export const musterFillEtaMs = (shortfall: number, ratePerMin: number, pool: num
 /** The sheet line for a flag short by `shortfall`; "" when it is already full enough. */
 export const musterFillNote = (shortfall: number, ratePerMin: number, pool: number): string => {
   if (shortfall <= 0) return "";
+  if (flagsFillFromRegimentsOnly()) return `${REGIMENTS_FLAG_FILL_NOTE} · ${FILL_WHILE_ATTACKABLE}`;
   const eta = musterFillEtaMs(shortfall, ratePerMin, pool);
   return eta === undefined
     ? `Flag waits for manpower · ${FILL_WHILE_ATTACKABLE}`
@@ -69,7 +71,7 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
     // (parkOrReuseMusterFlagForAttack sends it Stay), so quote its share of the base rate.
     const paused = reused.muster.marchStopped !== undefined || reused.muster.awaitingOrders !== undefined;
     const rate = (paused ? undefined : reused.muster.ratePerMin) ?? base / Math.max(1, flagCount);
-    return musterFillNote(commitManpower - musterAvailableAt(state, reused), rate, state.manpower);
+    return musterFillNote(commitManpower - musterAvailableAt(state, reused, commitManpower), rate, state.manpower);
   }
   return musterFillNote(commitManpower, base / (flagCount + 1), state.manpower);
 };
@@ -82,7 +84,8 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
  * it just far enough (musterCapLevelToFit), and a spending limit stops it lower (musterFillCeiling).
  */
 export const attackFlagHoldsNote = (state: FillState, origin: Tile | undefined, target: Tile, commitManpower: number): string => {
-  if (!origin) return "";
+  // With regiments on a flag never draws from the pool (client-regiments-flag-note.ts), so there is nothing to warn of.
+  if (!origin || flagsFillFromRegimentsOnly()) return "";
   const flag = findFundedMusterWithinRange(state, origin.x, origin.y, commitManpower)?.tile
     ?? findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
   const muster = flag?.muster ?? { mode: "HOLD" as const, amount: 0, capLevel: undefined, spendCap: undefined };

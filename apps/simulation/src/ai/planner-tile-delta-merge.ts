@@ -9,7 +9,7 @@ import { parsePlannerObservatory, parsePlannerMuster, parsePlannerSabotage } fro
  * fields for its callers).
  */
 
-import { parseTownSupport, parseOwnedStructure, parseEconomicStructure, parseFortVariant, parseSiegeVariant } from "./planner-tile-delta-parse.js";
+import { parseProtection, parseTownSupport, parseOwnedStructure, parseEconomicStructure, parseFortVariant, parseSiegeVariant } from "./planner-tile-delta-parse.js";
 import type { SimulationTileDelta } from "./planner-tile-delta-parse.js";
 import type { PlannerTileView } from "./planner-world-view.js";
 
@@ -54,7 +54,7 @@ export const mergePlannerTileDelta = (
   }
   if ("afcJson" in tileDelta) {
     const afc = parseOwnedStructure(tileDelta.afcJson);
-    if (afc?.ownerId) next.afc = { ownerId: afc.ownerId, ...(afc.status ? { status: afc.status } : {}) };
+    if (afc?.ownerId) next.afc = { ownerId: afc.ownerId, ...(afc.status ? { status: afc.status } : {}), ...parseProtection(tileDelta.afcJson) };
     else delete next.afc;
   }
   if ("fortJson" in tileDelta) {

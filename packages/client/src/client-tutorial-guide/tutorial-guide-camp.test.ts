@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
+import { guideRegimentsOf } from "./tutorial-guide-regiments-input.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { flagMarchingOn, guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
-import { NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
+import { CAMP_TOO_DEAR_NOTE, NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-contest-input.js";
 
@@ -64,6 +67,34 @@ describe("the First battle chapter's camp", () => {
   it("with only a cut-off camp, says it has no land route", () => {
     const state = campState([...home, campTile(20, 10), ...seaRing(20, 10)]);
     expect(guideCampOf(state)).toMatchObject({ target: { x: 20, y: 10 }, sighted: true, landRoute: false });
+  });
+
+  // Six-player playtest 2026-12-29 (pt-warlord): the guide marked a camp whose land cost 1,865 manpower; he could hold 1,230.
+  it("with regiments on, passes over a camp the player could never pay to reach, or waits when it is the only one", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      // 14 tiles of open land the short way; the farther camp has the player's own land up to its door.
+      const own = Array.from({ length: 24 }, (_, i) => tile({ x: 10, y: 11 + i, ownerId: "me", ownershipState: "FRONTIER" }));
+      const state = campState([...home, ...own, campTile(26, 10), campTile(10, 36)]);
+      state.manpowerCap = 200;
+      state.expandPriceAnchors = [{ x: 10, y: 10 }];
+      expect(guideCampOf(state)).toMatchObject({ target: { x: 10, y: 36 }, landRoute: true });
+      expect(guideCampOf(state).tooDear).toBeUndefined();
+      resetGuideCampForTests();
+      const only = campState([...home, campTile(26, 10)]);
+      only.manpowerCap = 200;
+      only.expandPriceAnchors = [{ x: 10, y: 10 }];
+      const camp = guideCampOf(only);
+      expect(camp).toMatchObject({ target: { x: 26, y: 10 }, tooDear: true });
+      const step = GUIDE_STEPS.find((s) => s.id === "contest-attack")!;
+      const input = stepInput({ camp, musterUnlocked: true });
+      expect(step.isAvailable?.(input)).toBe(false);
+      expect(typeof step.waitingNote === "function" ? step.waitingNote(input) : step.waitingNote).toBe(CAMP_TOO_DEAR_NOTE);
+      only.manpowerCap = 2_000;
+      expect(guideCampOf(only).tooDear).toBeUndefined();
+    } finally {
+      resetClientRegiments();
+    }
   });
 
   it("with no lead, picks the nearest live camp on the map near home, not frontier or far camps", () => {
@@ -127,7 +158,7 @@ const stepId = (input: GuideInput, done = beforeBattle()): string | false => {
 describe("First battle: the guide's last chapter", () => {
   it("is one of the two endings, right before its Finish", () => {
     const battle = GUIDE_STEPS.filter((s) => s.path === "battle").map((s) => s.id);
-    expect(battle).toEqual(["camp-scout", "contest-muster", "camp-odds", "contest-attack", "camp-win", "turn-finish"]);
+    expect(battle).toEqual(["camp-scout", "contest-muster", "camp-regiment", "camp-odds", "contest-attack", "camp-win", "turn-finish"]);
   });
 
   it("walks scout -> flag -> odds -> attack -> win on the camp", () => {
@@ -141,17 +172,17 @@ describe("First battle: the guide's last chapter", () => {
     const seen: GuideCamp = { ...noCamp, target: lead, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: true };
     const done = new Set([...beforeBattle(), "camp-scout"]);
     const muster = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true }), done);
-    expect(muster).toMatchObject({ step: { id: "contest-muster" }, title: "Raise a muster flag on your marked land nearest the camp", highlightTiles: [{ x: 11, y: 10 }] });
+    expect(muster).toMatchObject({ step: { id: "contest-muster" }, title: "Tap your marked land nearest the camp, then Stage Muster", highlightTiles: [{ x: 11, y: 10 }] });
 
     done.add("contest-muster");
     expect(stepId(stepInput({ camp: seen, musterUnlocked: true, ownsMusterFlag: true }), done)).toBe("camp-odds");
     done.add("camp-odds");
     const attack = evaluateGuide(stepInput({ camp: { ...seen, selected: true }, musterUnlocked: true, ownsMusterFlag: true }), done);
-    expect(attack).toMatchObject({ step: { id: "contest-attack" }, title: "Tap the camp, then March Attack from your flag", highlightTiles: [lead] });
+    expect(attack).toMatchObject({ step: { id: "contest-attack" }, title: "Tap the camp, then Attack", highlightTiles: [lead] });
 
     done.add("contest-attack");
     const fighting = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true, attackLaunched: true }), done);
-    expect(fighting).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are fighting for the camp" });
+    expect(fighting).toMatchObject({ step: { id: "camp-win" }, title: "Your troops are fighting their way to the camp" });
     const won = evaluateGuide(stepInput({ camp: { ...seen, won: true }, musterUnlocked: true }), done);
     expect(won.kind === "step" && won.newlyCompleted).toContain("camp-win");
     expect(won.kind === "step" && won.step.id).toBe("turn-finish");
@@ -186,6 +217,44 @@ describe("First battle: the guide's last chapter", () => {
   it("a player who raised a flag under the old Contest chapter skips the camp flight", () => {
     const view = evaluateGuide(stepInput({ camp: { ...noCamp, target: { x: 30, y: 10 }, inFog: true } }), new Set([...beforeBattle(), "contest-muster"]));
     expect(view.kind === "step" && view.newlyCompleted).toContain("camp-scout");
+  });
+});
+
+describe("First battle with standing regiments", () => {
+  const camp: GuideCamp = { ...noCamp, target: { x: 30, y: 10 }, sighted: true, landRoute: true };
+  const flagTiles = [{ x: 11, y: 10 }];
+  const regiments = { onFlags: 0, coming: 0, waiting: false, owned: 0, flagTiles };
+  const flagUp = new Set([...beforeBattle(), "camp-scout", "contest-muster"]);
+  const at = (overrides: Partial<GuideInput>, done = flagUp) => evaluateGuide(stepInput({ camp, musterUnlocked: true, ownsMusterFlag: true, regiments, ...overrides }), done);
+  beforeEach(() => applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }));
+  afterEach(() => resetClientRegiments());
+
+  // Six-player playtest 2026-12-29: the guide ordered an attack from a flag nobody stood on.
+  it("asks for a regiment after the flag, until one is on its way", () => {
+    expect(at({})).toMatchObject({ step: { id: "camp-regiment" }, title: "Tap your flag, then Train Regiment", highlightTiles: flagTiles, anchor: "regiment" });
+    expect(at({ regiments: { ...regiments, waiting: true } })).toMatchObject({ title: "Tap your flag, then Call Regiment" });
+    expect(at({ regiments: { ...regiments, coming: 1 } })).toMatchObject({ step: { id: "camp-odds" } });
+  });
+
+  it("says it waits for them, not that they march, while none has reached the flag", () => {
+    const ordered = new Set([...flagUp, "camp-regiment", "camp-odds", "contest-attack"]);
+    const marching = { ...camp, marching: true };
+    expect(at({ camp: marching, regiments: { ...regiments, coming: 2 } }, ordered)).toMatchObject({ step: { id: "camp-win" }, title: "Waiting for your regiments to reach the flag" });
+    expect(at({ camp: marching, regiments: { ...regiments, onFlags: 2 } }, ordered)).toMatchObject({ title: "Your troops are marching to the camp" });
+  });
+
+  it("neither shows nor counts while regiments are off", () => {
+    const total = (): number => { const view = at({}); return view.kind === "step" ? view.totalCount : 0; };
+    const on = total();
+    resetClientRegiments();
+    expect(total()).toBe(on - 2); // the guard step and the flag's regiment
+    expect(at({ regiments: undefined })).toMatchObject({ step: { id: "camp-odds" } });
+  });
+
+  it("reads the regiments standing on and bound for the flags", () => {
+    const flag = tile({ x: 11, y: 10, ownerId: "me", muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }] } });
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [{ id: "b", unitId: "LEVY", homeX: 0, homeY: 0, size: 100, status: "TRAINING", readyAt: 9, forFlagX: 11, forFlagY: 10 }] });
+    expect(guideRegimentsOf(new Map([["11,10", flag]]), flagTiles)).toMatchObject({ onFlags: 1, coming: 1, waiting: false });
   });
 });
 

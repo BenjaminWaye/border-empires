@@ -13,9 +13,10 @@
 // A Launch Attack whose sheet never opened (no row: one flag spot, a low-risk fight) raises its flag with
 // no orders. That flag gets a "Give orders" prompt (client-flag-orders-prompt.ts) at the same moment the
 // orders would have gone out, instead (owner 2026-12-09). Picking Stay in the row asks nothing more.
+import { confirmProtectionEnd } from "../client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { MUSTER_ATTACK_COST, MUSTER_STALE_MS } from "@border-empires/shared";
 import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
-import { advanceSupplyTradeWarning, confirmSupplyTradeEnd } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
+import { advanceReachOwnerIds, advanceSupplyTradeWarning, confirmSupplyTradeEnd } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import type { MusterOrderId } from "../client-muster-orders/client-muster-orders-sheet.js";
 import { sendMusterOrders } from "../client-muster-orders/client-muster-orders-send.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
@@ -194,7 +195,7 @@ export const flushLaunchFlagOrders = (state: FlushState, deps: FlushDeps, now = 
       sendGameMessage: deps.sendGameMessage,
       pushFeed: (message) => deps.pushFeed(message, "combat", "info"),
       // Auto-attacks end supply trades with Houses in the flag's reach: the same confirm the Orders sheet uses.
-      confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(state, x, y), "Advance", proceed),
+      confirmAttack: (proceed) => confirmSupplyTradeEnd(advanceSupplyTradeWarning(state, x, y), "Advance", () => confirmProtectionEnd(state, advanceReachOwnerIds(state, x, y), "Advance", proceed)),
       onAttackOrderSent: () => undefined
     });
   }

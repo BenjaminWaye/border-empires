@@ -27,11 +27,10 @@ import {
   COMBAT_LOCK_MS,
   COMBAT_LOCK_ORIGIN_UNDER_ATTACK_MESSAGE,
   COMBAT_LOCK_TARGET_MESSAGE,
-  defendingFortVariant,
   EXPAND_MANPOWER_COST,
-  isFortDefending,
   FRONTIER_CLAIM_MS,
   MUSTER_ATTACK_COST,
+  isNewcomerProtected,
   type ProspectSignature,
   type AutoSettlePrefs,
   type ChosenTrickleResource,
@@ -42,15 +41,9 @@ import {
 } from "@border-empires/shared";
 import type { DomainAfcState } from "../domain-afc-state.js";
 import type { DomainEconomicStructureState, DomainFortState, DomainObservatoryState, DomainSiegeBatteryState } from "../domain-tile-structure-states.js";
+import { fortAttackManpowerMultiplier } from "../fort-attack-manpower.js";
 
-export const fortAttackManpowerMultiplier = (tile: Pick<DomainTileState, "fort">): number => {
-  if (!isFortDefending(tile.fort)) return 1;
-  const variant = defendingFortVariant(tile.fort);
-  if (variant === "THUNDER_BASTION") return 20;
-  if (variant === "TITANIUM_BASTION") return 10;
-  if (variant === "PALISADE") return 1.5;
-  return 5;
-};
+export { fortAttackManpowerMultiplier };
 
 export type FrontierCommandType = "ATTACK" | "EXPAND";
 export type DomainStrategicResourceKey = "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE";
@@ -144,6 +137,8 @@ export type DomainPlayer = PlayerVisitState & {
   islandNames?: IslandNameClaim[];
   // House Charges dealt at landing (shared house-charges.ts); persisted with the player.
   houseCharges?: import("@border-empires/shared").HouseChargesState;
+  // Standing regiments (shared regiments/regiments.ts), snapshotted with the player like houseCharges.
+  regiments?: import("@border-empires/shared").RegimentState[];
   /** When each scout drone charge still refilling was spent (apps/simulation scout-drone-charge-ledger.ts). */
   scoutChargeSpends?: number[];
   /** The last scout drone landing report, until the player has seen it on some device (SCOUT_REPORT_SEEN); scout-drone-held-report.ts. */
@@ -250,6 +245,7 @@ export type DomainTileState = {
             | "colonialIncubationGrantedTo"
             | "incubationBurstGrantedTo"
             | "growthEndedByWorldbreaker"
+            | "newcomerProtection"
             | "nearbyWarPausedUntil"
             | "nearbyWarLastAt"
             | "growthModifiers"
@@ -476,6 +472,9 @@ export const validateFrontierCommand = (
   }
   if (input.defenderIsAlliedOrTruced) {
     return { ok: false, code: "ALLY_TARGET", message: "cannot attack allied or truced tile" };
+  }
+  if (input.actionType === "ATTACK" && isNewcomerProtected(input.to, input.now)) {
+    return { ok: false, code: "SHIELDED", message: "a new House's first town and AFC can't be taken yet" };
   }
   if (input.crossingBlockedByAetherWall) {
     return { ok: false, code: "AETHER_WALL_BLOCKED", message: "that border is sealed by an Aether Wall" };

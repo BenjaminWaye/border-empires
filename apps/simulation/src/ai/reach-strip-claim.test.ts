@@ -5,7 +5,7 @@
  * past that reach. The planner reach-gated every claim, so it never met a rival.
  */
 import { describe, expect, it } from "vitest";
-import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { EXPAND_MANPOWER_COST, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 
 import { planAutomationCommand } from "./automation-command-planner.js";
 import { createAutomationNoopDiagnostic } from "./automation-command-planner-types.js";
@@ -184,11 +184,16 @@ describe("reach strip claim", () => {
     expect(plan(new Set(["20,15"])).diagnostic.reachStripClaim).toBeUndefined();
   });
 
-  it("pays the distance price, and waits when it can't", () => {
-    const expandPriceAnchors = [{ x: 15, y: 15 }] as unknown as NonNullable<Input["expandPriceAnchors"]>;
-    expect(planAutomationCommand({ ...buildIsland(3), expandPriceAnchors }).diagnostic.reachStripClaim).toBe("21,15");
-    const far = [{ x: 15, y: 200 }] as unknown as NonNullable<Input["expandPriceAnchors"]>;
-    expect(planAutomationCommand({ ...buildIsland(3), manpower: 600, manpowerCapacity: 1_000, expandPriceAnchors: far }).diagnostic.reachStripClaim).toBeUndefined();
+  // Empty land costs 10 manpower everywhere (owner 2026-12-31), however far the House's nearest town or AFC is.
+  it("pays the flat price at any distance, and waits when it can't", () => {
+    const claimFrom = (y: number, spendableManpower: number) => {
+      const input = { ...buildIsland(3), expandPriceAnchors: [{ x: 15, y }] as unknown as NonNullable<Input["expandPriceAnchors"]> };
+      // Under half a pool the House only waits, which is the result the claim starts from.
+      const waiting = planAutomationCommand({ ...input, manpower: 100 });
+      return withReachStripClaim(input, waiting, { canExpand: true, spendableManpower }).diagnostic.reachStripClaim;
+    };
+    expect([claimFrom(15, EXPAND_MANPOWER_COST), claimFrom(200, EXPAND_MANPOWER_COST)]).toEqual(["21,15", "21,15"]);
+    expect(claimFrom(15, EXPAND_MANPOWER_COST - 1)).toBeUndefined();
   });
 
   it("reports the claim in the decision diagnostic", () => {

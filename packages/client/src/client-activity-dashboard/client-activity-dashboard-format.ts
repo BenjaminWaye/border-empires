@@ -39,8 +39,9 @@ const territoryCardText = (card: Extract<PersonalActivityCard, { kind: "TERRITOR
   const tiles = `${card.tileCount} tile${card.tileCount === 1 ? "" : "s"}`;
   const other = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
   // A loss names who took the land, in a sentence: "Lost 12 tiles to Konrad".
+  // So does a win: a camp that struck an army and fell read "+1 tile claimed (Insurgents)" (six-player playtest 2027-01-03).
   const text = card.direction === "GAINED"
-    ? `+${tiles} claimed${other ? ` (${other})` : ""}`
+    ? other ? `Took ${tiles} from ${other}` : `+${tiles} claimed`
     : `Lost ${tiles}${other ? ` to ${other}` : ""}`;
   const owner = card.direction === "LOST" ? "your" : card.counterpartyPlayerId ? "their" : undefined;
   // A lost AFC leads the row: as a trailing "incl." feature playtesters missed it and read the loss as a town's.
@@ -82,12 +83,28 @@ const dockCardText = (card: Extract<PersonalActivityCard, { kind: "DOCK_CAPTURED
   return `Lost your Dock${counterparty ? ` to ${counterparty}` : ""}`;
 };
 
+/** "2 regiments destroyed", "1 regiment destroyed, 2 fell back"; "" when the flag held none. */
+const regimentsFate = (card: { regiments?: number; fellBack?: number }): string => {
+  const unit = (n: number): string => `${n} regiment${n === 1 ? "" : "s"}`;
+  const destroyed = card.regiments ?? 0;
+  const fellBack = card.fellBack ?? 0;
+  return [...(destroyed > 0 ? [`${unit(destroyed)} destroyed`] : []), ...(fellBack > 0 ? [`${destroyed > 0 ? fellBack : unit(fellBack)} fell back`] : [])].join(", ");
+};
+
 const musterCardText = (card: Extract<PersonalActivityCard, { kind: "MUSTER_CAPTURED" | "MUSTER_LOST" }>, playerNames: PlayerNameLookup): string => {
   const counterparty = card.counterpartyPlayerId ? nameOf(card.counterpartyPlayerId, playerNames) : undefined;
-  if (card.kind === "MUSTER_LOST") return `Lost muster flag${counterparty ? ` to ${counterparty}` : ""} · −${roundedAmount(card.amount)} manpower`;
+  if (card.kind === "MUSTER_LOST") {
+    const lost = regimentsFate(card) || `−${roundedAmount(card.amount)} manpower`;
+    return `Lost muster flag${card.purged ? " · Aether Purge" : card.cutOff ? " · cut off" : ""}${counterparty ? `${card.purged || card.cutOff ? " by" : " to"} ${counterparty}` : ""} · ${lost}`;
+  }
   const gained = card.gained ?? card.amount;
   const capped = gained < card.amount ? ` (${roundedAmount(card.amount)} on flag, at cap)` : "";
-  return `Captured muster flag${counterparty ? ` from ${counterparty}` : ""} · +${roundedAmount(gained)} manpower${capped}`;
+  const fell = regimentsFate(card);
+  const parts = [
+    ...(gained > 0 || !fell ? [`+${roundedAmount(gained)} manpower${capped}`] : []),
+    ...(fell ? [fell] : [])
+  ];
+  return `Captured muster flag${counterparty ? ` from ${counterparty}` : ""} · ${parts.join(" · ")}`;
 };
 
 const buildingCardText = (card: Extract<PersonalActivityCard, { kind: "BUILDING_COMPLETED" }>): string => {

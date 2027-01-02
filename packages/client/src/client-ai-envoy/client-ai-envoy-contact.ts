@@ -121,6 +121,9 @@ export const noteHouseDirections = (raw: unknown): void => {
 
 export const houseDirection = (houseId: string): CompassDirection | undefined => directions[houseId];
 
+/** Every House that said which way it lies, in the server's order. */
+export const houseDirections = (): ReadonlyArray<readonly [houseId: string, direction: CompassDirection]> => Object.entries(directions);
+
 /**
  * HOUSES_SAW_YOU: these Houses have seen the player's land. The ones not in sight yet are asked about with no
  * tile, after the seed, so their card says who they are and roughly which way, never where.

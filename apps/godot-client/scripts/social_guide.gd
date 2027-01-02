@@ -31,7 +31,7 @@ const STEPS := [
 	["afc-upgrade", "afc", "Open AFC and install the Founding Concession", "First three towns: +50% coin, 2 fewer food slots each.", ""],
 	["build-food-slot", "build", "Tap a marked food tile, then Garrison", "Food only counts once garrisoned. Fish counts double.", ""],
 	["build-first", "build", "Tap your marked town and build a Manufactory", "Build it on your town or right next to it. It earns coin.", ""],
-	["diplomacy-truce", "diplomacy", "A rival House is near: open Diplomacy", "A truce stops a neighbour attacking you while you grow.", ""],
+	["diplomacy-truce", "diplomacy", "You've met a rival House: open Diplomacy", "A truce stops a neighbour attacking you while you grow.", ""],
 	["diplomacy-truce-made", "diplomacy", "Tap a rival House, pick Truce 12h, then send it", "AI Houses take this first truce for free.", ""],
 	["diplomacy-alliance", "diplomacy", "Tap a rival House, then Swear fealty", "Swear fealty and they become your liege; demand it and you become theirs. Liege and sworn House can't attack each other.", ""],
 	["turn-activity", "turn", "Open the Chronicle", "It reports what happened while you were away.", ""],

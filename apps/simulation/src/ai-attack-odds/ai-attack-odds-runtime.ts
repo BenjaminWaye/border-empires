@@ -7,14 +7,20 @@ import {
   applyOddsScale,
   buildFrontierCombatPreview,
   isUndefendedFrontierTile,
+  regimentBattleWinChance,
   targetOutpostMult,
   type FrontierCombatModifiers,
-  type OutpostPosition
+  type OutpostPosition,
+  type RegimentBattleInput
 } from "@border-empires/shared";
+import { regimentBattleForAttack } from "../regiments/regiment-battle-attack.js";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { attackCombatFor, attackSideModifiers, type AttackCombatContext } from "../runtime-attack-combat/runtime-attack-combat.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { AI_MIN_FLAG_ATTACK_ODDS } from "./ai-attack-odds-policy.js";
+
+/** Battles sampled per tile weighed: enough to tell a fair fight from a hopeless one, at a fraction of the report's cost. */
+const AI_BATTLE_ODDS_SAMPLES = 40;
 
 /** Win chance (0..1) of an attack from `from` on `enemy`, paid with `manpower` out of the flag at `flagKey`. */
 export type AttackOddsFor = (attack: { from: DomainTileState; enemy: DomainTileState; manpower: number; flagKey: string }) => number;
@@ -25,6 +31,14 @@ export type AttackOddsFor = (attack: { from: DomainTileState; enemy: DomainTileS
  * out once and reused for every tile the search weighs.
  */
 export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, siegeBatteryKeys: Iterable<string>): AttackOddsFor => {
+  // The dice are fixed, so equal battles read the same: a front guarded by one town is sampled once per search.
+  const chanceByBattle = new Map<string, number>();
+  const battleWinChance = (battle: RegimentBattleInput): number => {
+    const key = `${battle.attackerStrength}|${battle.edge}|${battle.frontage}|${battle.defenders.map((unit) => unit.strength).join(",")}`;
+    let chance = chanceByBattle.get(key);
+    if (chance === undefined) chanceByBattle.set(key, (chance = regimentBattleWinChance(battle, AI_BATTLE_ODDS_SAMPLES)));
+    return chance;
+  };
   const sidesByDefender = new Map<string, FrontierCombatModifiers>();
   let siegeAuras: OutpostPosition[] | undefined;
   const auras = (): OutpostPosition[] => {
@@ -62,6 +76,11 @@ export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, s
       target,
       { sides, outpostMult: targetOutpostMult(auras(), target.x, target.y) }
     );
+    // With regiments on, an attack on a House's garrisoned land is a battle, as in runtime-combat-support.ts.
+    const battle = combat.commitEligible
+      ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId, defender: ctx.players.get(defenderId), target, x: target.x, y: target.y, commit: manpower, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort, winChanceFor: battleWinChance })
+      : undefined;
+    if (battle) return battle.winChance;
     return applyOddsScale(buildFrontierCombatPreview(combat.target, combat.modifiers).winChance, combat.oddsScale);
   };
 };
@@ -78,6 +97,8 @@ export const isPoorOddsAttack = (odds: AttackOddsFor, attack: Parameters<AttackO
 // skip counts every tile-and-launch-tile pair of every search, not distinct tiles.
 let flagTargetsSkipped = 0;
 let flagsDisbanded = 0;
+let battlesTooStrong = 0;
+let battlesRefused = 0;
 
 export const countPoorOddsFlagTargetSkipped = (): void => {
   flagTargetsSkipped += 1;
@@ -85,11 +106,24 @@ export const countPoorOddsFlagTargetSkipped = (): void => {
 export const countPoorOddsFlagDisbanded = (): void => {
   flagsDisbanded += 1;
 };
+/** A tile (per search) guarded by more regiments than an AI House stakes on one battle. */
+export const countAiBattleTooStrong = (): void => {
+  battlesTooStrong += 1;
+};
+/** A planner attack refused because no flag in reach holds what the battle takes. */
+export const countAiBattleRefused = (): void => {
+  battlesRefused += 1;
+};
+export const aiBattleCounts = (): { tooStrong: number; refused: number } => ({ tooStrong: battlesTooStrong, refused: battlesRefused });
 export const poorOddsFlagCounts = (): { targetsSkipped: number; flagsDisbanded: number } => ({ targetsSkipped: flagTargetsSkipped, flagsDisbanded });
 
 export const renderAiAttackOddsPrometheusLines = (): string[] => [
   "# TYPE sim_ai_flag_poor_odds_target_skipped_total counter",
   `sim_ai_flag_poor_odds_target_skipped_total ${flagTargetsSkipped}`,
   "# TYPE sim_ai_flag_poor_odds_disbanded_total counter",
-  `sim_ai_flag_poor_odds_disbanded_total ${flagsDisbanded}`
+  `sim_ai_flag_poor_odds_disbanded_total ${flagsDisbanded}`,
+  "# TYPE sim_ai_battle_too_strong_total counter",
+  `sim_ai_battle_too_strong_total ${battlesTooStrong}`,
+  "# TYPE sim_ai_battle_refused_total counter",
+  `sim_ai_battle_refused_total ${battlesRefused}`
 ];

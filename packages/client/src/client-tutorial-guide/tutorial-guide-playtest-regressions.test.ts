@@ -301,7 +301,7 @@ describe("Finish acknowledges the completed guide (Tom: 'No reward, no badge, no
     expect(readGuideProgress(EMAIL).status).toBe("done");
     expect(card()?.textContent).toContain("Guide complete");
     // First battle's count: the Grow your town steps belong to the other ending.
-    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow").length;
+    const battleCount = GUIDE_STEPS.filter((s) => s.path !== "grow" && !s.regimentsOnly).length;
     expect(card()?.textContent).toContain(`${battleCount}/${battleCount}`);
     expect(card()?.textContent).toContain("Every step done.");
     tickOnboardingUiGateForFrame(state, vi.fn());

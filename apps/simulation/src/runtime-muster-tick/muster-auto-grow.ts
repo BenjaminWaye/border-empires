@@ -3,7 +3,8 @@
 // decision 2026-12-08, flag orders: the player picked that kind of target). A plain Clear nearby flag
 // keeps skipping such a target for one it can afford, and the client offers Grow Flag, as before.
 // It never grows past the player's manpower cap, nor past a spending limit set with its orders (MusterState.spendCap): such a
-// target is still skipped and reported as unfundableTarget, as before. AI flags are unchanged.
+// target is still skipped and reported as unfundableTarget, as before. An AI flag grows only for a battle against
+// regiments (`aiBattle`, muster-regiment-sizing.ts).
 import { musterCapLevelToFit, type MusterState } from "@border-empires/shared";
 import type { AdvanceCandidate, UnfundableTarget } from "./muster-auto-fire-shared.js";
 
@@ -14,9 +15,10 @@ export const autoGrowForTarget = (
   nearest: AdvanceCandidate | undefined,
   picked: Picked,
   muster: MusterState | undefined,
-  manpowerCap: number
+  manpowerCap: number,
+  aiBattle = false
 ): { picked: Picked; capLevel: number } | undefined => {
-  if (!human || !nearest || !picked.unfundable || !muster?.focus) return undefined;
+  if (!nearest || !picked.unfundable || !muster || !(aiBattle || (human && muster.focus))) return undefined;
   const limit = muster?.spendCap && muster.spendCap > 0 ? Math.min(muster.spendCap, manpowerCap) : manpowerCap;
   if (nearest.required > limit) return undefined;
   return { picked: { best: undefined, unfundable: undefined }, capLevel: musterCapLevelToFit(manpowerCap, muster?.capLevel, nearest.required) };

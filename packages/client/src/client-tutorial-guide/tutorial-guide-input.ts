@@ -27,7 +27,9 @@ import { GUIDE_EXPLORE_MAX_FLIGHTS, guideExploreTarget, guideScoutStatus } from 
 import { scoutChargesReady, scoutLaunchAfc } from "../client-scout-drone/client-scout-drone-plan.js";
 import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-route.js";
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
+import { guideRegimentsOf } from "./tutorial-guide-regiments-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
+import { houseChargesUnhandled } from "../client-house-charges/client-house-charges-bubble.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
 import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
@@ -51,6 +53,7 @@ export type GuideInputState = Pick<
   | "bridgeDebugSeasonId"
   | "homeTile"
   | "outgoingTruceRequests"
+  | "metPlayerIds"
   | "activeTruces"
   | "allies"
   | "resourceSlots"
@@ -94,9 +97,10 @@ type TileScan = {
   manufactoryInstalled: boolean;
   /** Another House's land (not Planetary Defense) is among the known tiles. */
   rivalHouseMet: boolean;
+  marchingOnRival: boolean;
   ownsBuiltStructure: boolean;
   ownsRelayBeacon: boolean;
-  ownsMusterFlag: boolean;
+  musterFlagTiles: Array<{ x: number; y: number }>;
   /** Manifests a Waystation granted this player for free (its TECH effect): owned, but never commissioned. */
   waystationGiftTechIds: Set<string>;
   buildTargetTiles: Array<{ x: number; y: number }>;
@@ -145,9 +149,10 @@ const distanceFrom = (home: { x: number; y: number } | undefined) => (t: { x: nu
 export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, home: { x: number; y: number } | undefined): TileScan => {
   let ownsBuiltStructure = false;
   let ownsRelayBeacon = false;
-  let ownsMusterFlag = false;
+  const musterFlagTiles: Array<{ x: number; y: number }> = [];
   let manufactoryInstalled = false;
   let rivalHouseMet = false;
+  let marchingOnRival = false;
   const waystationGiftTechIds = new Set<string>();
   const buildCandidates: Array<{ x: number; y: number }> = [];
   const musterCandidates: Array<{ x: number; y: number }> = [];
@@ -167,7 +172,11 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
     if (tile.ownerId !== me) continue;
     if (isOwnBuiltStructure(tile, me)) ownsBuiltStructure = true;
     if (tile.economicStructure?.type === "RELAY_BEACON") ownsRelayBeacon = true;
-    if (tile.muster?.ownerId === me) ownsMusterFlag = true;
+    if (tile.muster?.ownerId === me) {
+      musterFlagTiles.push({ x: tile.x, y: tile.y });
+      const { mode, targetX, targetY } = tile.muster;
+      if (mode === "MARCH" && targetX !== undefined && targetY !== undefined && isMeetablePlayerId(tiles.get(tileKey(targetX, targetY))?.ownerId, me)) marchingOnRival = true;
+    }
     // Any own land can hold a flag (client-muster-tile-actions.ts), FRONTIER included: a settled
     // core ringed by fresh claims has its border on the FRONTIER tiles.
     const flagFree = !tile.muster && tile.terrain === "LAND" && !tile.optimisticPending;
@@ -187,9 +196,10 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
   return {
     manufactoryInstalled,
     rivalHouseMet,
+    marchingOnRival,
     ownsBuiltStructure,
     ownsRelayBeacon,
-    ownsMusterFlag,
+    musterFlagTiles,
     waystationGiftTechIds,
     buildTargetTiles: nearest(buildCandidates, MAX_BUILD_TARGETS),
     musterTargetTiles:
@@ -221,6 +231,8 @@ let cached:
       landDock: GuideLandDock | undefined;
       /** Filled on first use: only a town lead too far for one drone leg, with no dock on the player's land, asks for it. */
       dockLead?: { value: GuideDockLead | undefined; discovered: number };
+      /** Filled on first use: only Grow your town's Expand To step reads it, on an island all the player's. */
+      wayOffLand?: { value: GuideLandDock | undefined };
       /** Filled on first use: only the Relay Beacon step reads it, so other steps skip the reach scan. */
       beaconSite?: { value: { x: number; y: number } | undefined };
     }
@@ -370,6 +382,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     // Above capacity the same number explains the bonus instead ("reserve").
     manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
     chargesStage: guideChargesStage(state, Date.now()),
+    chargesCardsOut: houseChargesUnhandled(state.houseCharges, Date.now(), state.me),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.
@@ -380,7 +393,9 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     afcUpgradeReady: readyAfcUpgradeCount(state) > 0,
     afcUpgradeInstalled: state.domainIds.length > 0,
     foodSlotFree: foodSlotFreeFor(state),
-    rivalHouseMet: cached.scan.rivalHouseMet,
+    // A House that wrote first is met before its land is seen, as Diplomacy says: the guide kept asking for one
+    // while Diplomacy listed it (six-player playtest 2026-12-30, pt-oldphone).
+    rivalHouseMet: cached.scan.rivalHouseMet || state.metPlayerIds.size > 0,
     diplomacyUsed: openPanel === "alliance" || openPanel === "social" || state.outgoingTruceRequests.length > 0 || state.activeTruces.length > 0 || state.allies.length > 0,
     ownsBuiltStructure: cached.scan.ownsBuiltStructure,
     ownsRelayBeacon: cached.scan.ownsRelayBeacon,
@@ -394,13 +409,16 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     foodExplore: (stepId) => guideFoodExploreStatus(state.authEmail, state.me, stepId, Date.now(), state.scoutDroneFlight),
     buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
-    ownsMusterFlag: cached.scan.ownsMusterFlag,
+    ownsMusterFlag: cached.scan.musterFlagTiles.length > 0,
+    regiments: guideRegimentsOf(state.tiles, cached.scan.musterFlagTiles, cached.scan.buildTargetTiles[0]),
     musterTargetTiles: cached.scan.musterTargetTiles,
     attackLaunched: guideAttackLaunched(state),
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),
     truceStage: guideTruceStage(state),
+    marchingOnRival: cached.scan.marchingOnRival,
     camp: guideCampOf(state),
     grow: () => (grow ??= guideGrowOf(state, current.scan.buildTargetTiles, bodyHasClass("hud-v2-screen-town") || bodyHasClass("hud-v2-screen-towns"), current.reach)),
+    landDock: () => (current.wayOffLand ??= { value: guideLandDock(state.tiles, state.me, state.homeTile) }).value?.dock,
     allianceStanding: guideAllianceStanding(state.metPlayerIds, fealtyLookupFor({ me: state.me, leaderboard: state.leaderboard })),
     allianceSeen: guideAllianceSeen(state, typeof document === "undefined" ? undefined : document),
     manpower: { current: state.manpower, cap: state.manpowerCap },

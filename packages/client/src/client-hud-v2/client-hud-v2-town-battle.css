@@ -79,6 +79,7 @@
 .v2t-place { display: grid; gap: 8px; padding: 14px; border-color: var(--v2-edge-strong); }
 .v2t-place-name { font-family: var(--v2-display); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: var(--v2-gold-hi); }
 /* The town screen docks it at the foot of the build panel, below the scrolling list. */
+.v2t-place-march { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--v2-amber); }
 .v2t-place-cost { display: block; margin-top: 2px; font-family: var(--v2-mono); font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--v2-muted); }
 .v2t-place-docked { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: #1a1610; border: 0; border-top: 1px solid var(--v2-edge-strong); box-shadow: none; }
 /* Work on the selected tile: a card per build between the panel title and the build list. */
@@ -230,7 +231,7 @@
 /* Place button right after a press: "✓ Placed" / "✓ Queued" (buildPlacedPresses). Still pressable for the next build. */
 .v2s-btn.v2t-place-done { background: var(--v2-green); border-color: var(--v2-green-hi); color: #10170f; }
 /* Flag distance on the battle preview: mirrors the effort sheet's switch (a new muster flag can be captured). */
-.v2b-flag { display: grid; gap: 6px; padding: 10px 0 0; border-top: 1px solid var(--v2-line); }
+.v2b-flag { display: grid; gap: 6px; padding: 10px 22px 12px; border-top: 1px solid var(--v2-line); }
 .v2b-flag-warn { margin-left: 8px; font-family: var(--v2-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--v2-amber); text-transform: uppercase; }
 .v2b-flag-spot b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--v2-green); vertical-align: middle; }
 .v2b-flag-spot[data-tone="close"] b::before { background: var(--v2-amber); }
@@ -260,3 +261,7 @@ body.hud-v2-compact .v2t-biota-alert { gap: 4px; margin: 4px 12px 0; padding: 8p
 .v2t-biota-step:has(> .inline-info-link) { display: flow-root; padding: 14px 0; }
 .v2t-biota-step .inline-info-link { position: relative; white-space: nowrap; }
 .v2t-biota-step .inline-info-link::after { content: ""; position: absolute; inset: -14px 0; }
+.v2b-fold { display: block; min-height: 40px; margin: 0 22px; padding: 0; border: 0; background: none; color: var(--v2-gold-hi); font-family: var(--v2-mono); font-size: 12px; text-align: left; cursor: pointer; }
+body.hud-v2-compact .v2b-fold { margin: 0 12px; }
+.v2t-training-now { flex-basis: 100%; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-green-hi); }
+.v2t-place-docked:has(.v2t-training-now) { flex-wrap: wrap; }

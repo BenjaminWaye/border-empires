@@ -34,10 +34,10 @@ export type HudV2Deps = {
   ownerColor: (ownerId: string) => string;
 };
 
-export type HudV2ScreenId = "manifest" | "afc" | "diplomacy" | "ranks" | "towns" | "chronicle" | "town" | "battle" | "profile";
+export type HudV2ScreenId = "manifest" | "afc" | "diplomacy" | "ranks" | "towns" | "chronicle" | "town" | "battle" | "profile" | "regiments";
 
 /** Screens drawn in the shared full-screen frame over the darkened map. */
-export const FRAME_SCREENS: ReadonlySet<HudV2ScreenId> = new Set<HudV2ScreenId>(["manifest", "afc", "diplomacy", "ranks", "towns", "profile"]);
+export const FRAME_SCREENS: ReadonlySet<HudV2ScreenId> = new Set<HudV2ScreenId>(["manifest", "afc", "diplomacy", "ranks", "towns", "profile", "regiments"]);
 
 export type HudV2ScreenState = {
   id: HudV2ScreenId | null;

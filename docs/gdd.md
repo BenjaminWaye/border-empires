@@ -96,6 +96,10 @@ Three principles sit beside the pillars:
   (Palisades, forts) survives being away between visits, even when attacked on
   several fronts. A House that doesn't prepare can be knocked out. Protection
   comes from preparation, not from a rule that prevents elimination.
+  *One exception, 2026-12-31 (owner):* nobody can take a new player's first
+  town or AFC for their first 48 hours. It ends early if they attack another
+  House. A playtester who followed the guide and grew in peace had lost every
+  tile by the next morning.
 - **A knocked-out House plays on.** It redeploys with a manpower reserve and
   can fight its way back. Even when it can no longer win, it plays for its
   Charges, the records and its rating.

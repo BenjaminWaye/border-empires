@@ -14,6 +14,8 @@ import {
 import { afcCapturePlunderGold, afcPlanetaryDefenseBounty, withAfcCapturePlunder } from "./afc-capture-plunder/afc-capture-plunder.js";
 import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
+import { launchTileHeldByRegiments } from "./regiments/regiment-holds-launch-tile.js";
+import { moveMarchToCapture } from "./regiments/regiment-march-move.js";
 import { resolveLostOrigin } from "./runtime-lock-resolution-lost-origin.js";
 import { applyCombatEncirclement } from "./runtime-lock-resolution-encirclement.js";
 import { applyShieldConsumptionAndReveal } from "./runtime-lock-resolution-shield-reveal.js";
@@ -42,7 +44,9 @@ export type RuntimeLockResolutionContext = {
   buildCaptureRevealTileDeltas: (playerId: string, centerX: number, centerY: number) => SimulationTileWireDelta[];
   buildLockedCombatResolution: (lock: LockRecord) => LockedCombatResolution | undefined;
   isTileShieldedByAegisLock: (actorId: string, targetX: number, targetY: number) => boolean;
-  consumeOriginMuster: (originKey: string, playerId: string, amount: number) => void;
+  consumeOriginMuster: (originKey: string, playerId: string, amount: number, committed?: number, won?: boolean) => void;
+  /** A battle between regiments resolved: the defender's regiments take their losses, both Houses get a report. */
+  onRegimentBattle?: (input: { lock: LockRecord; defenderId: string; battle: NonNullable<LockedCombatResolution["regimentBattle"]>; attackerWon: boolean }) => void;
   applyLockedManpowerDelta: (player: DomainPlayer, manpowerDelta: number) => number;
   applySettledCapturePlunder: (input: { attacker: DomainPlayer; defender: DomainPlayer; gold: number; defenderGoldLoss: number }) => void;
   playerManpowerCap: (player: DomainPlayer) => number;
@@ -170,12 +174,18 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   // ally's hosting the attacker's flag -- unless it is no longer at stake (the
   // defender, or someone else, captured it mid-fight; launchTileStakeHolder).
   const originHostId = launchTileStakeHolder(context.tiles.get(lock.originKey), lock.playerId, context.players);
-  const originLost =
-    Boolean(combatResult?.changes.some((change) => change.x === lock.originX && change.y === lock.originY)) &&
-    originHostId !== undefined;
+  const isOriginChange = (change: { x: number; y: number }): boolean => change.x === lock.originX && change.y === lock.originY;
+  const originAtStake = Boolean(combatResult?.changes.some(isOriginChange)) && originHostId !== undefined;
+  // A battle between regiments costs the flag only its casualties; the survivors stay on it, and hold its tile.
+  const flagLoss = combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost;
+  // Routed regiments run; only ones that stayed out of the battle hold the tile.
+  const routed = !attackerWon && combatResolution?.regimentBattle?.why?.ended === "BROKE";
+  const originHeld = originAtStake && launchTileHeldByRegiments(context.tiles.get(lock.originKey), { playerId: lock.playerId, musterSourceKey: lock.musterSourceKey, loss: routed ? lock.manpowerCost : flagLoss, committed: lock.manpowerCost });
+  const originLost = originAtStake && !originHeld;
+  const resolvedChanges = originHeld ? combatResult?.changes.filter((change) => !isOriginChange(change)) : combatResult?.changes;
   const bounty = attacker ? afcPlanetaryDefenseBounty({ attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0;
   const reportedResult = withAfcCapturePlunder(
-    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(combatResult.changes, (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
+    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(resolvedChanges ?? [], (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
     afcPlunder + bounty
   );
   // Two opposing forces actually clashed (not an uncontested EXPAND onto
@@ -239,7 +249,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
       if (lock.playerId === "barbarian-1") {
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, lock.manpowerCost);
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, flagLoss, lock.manpowerCost, attackerWon);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged
@@ -247,6 +257,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     // no longer re-applies it here, only echoes the value in the
     // COMBAT_RESOLVED event above for client display.
   }
+  if (combatResolution?.regimentBattle && previousOwnerId) context.onRegimentBattle?.({ lock, defenderId: previousOwnerId, battle: combatResolution.regimentBattle, attackerWon });
   applyShieldConsumptionAndReveal(context, lock, combatResolution, previousOwnerId);
   if (attackerWon && attacker && defender && targetWasSettled && combatResolution) {
     context.applySettledCapturePlunder({
@@ -268,6 +279,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     const momentumTile = awardFlagMomentum(context, lock, combatResolution, targetWasSettled);
     if (momentumTile) context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: lock.commandId, playerId: lock.playerId, tileDeltas: [context.tileDeltaFromState(momentumTile)] });
     if (targetWasSettled) applyBreakthroughCapture(context, lock, combatResolution);
+    moveMarchToCapture(context, lock, hasDefendingForce);
   } else {
     if (originLost && previousOwnerId) resolveLostOrigin(context, lock, previousOwnerId);
     // Attacker lost and nothing about the target tile itself changed, so no

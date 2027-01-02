@@ -1,3 +1,4 @@
+import { attackAlertEvent } from "./attack-alert/attack-alert-event.js";
 import { attackFundingRefusal } from "./muster-siege-guard/muster-siege-guard.js";
 import { noteUnfundedAttack } from "./muster-own-order-hold/muster-own-order-hold.js";
 import { isAlliedFlagLaunchOrigin, isBlockedByHostTreaty } from "./allied-flag-supply/allied-flag-supply.js";
@@ -15,6 +16,7 @@ import {
   frontierClaimDurationMsAt,
   isOpaquePlayerId
 } from "@border-empires/shared";
+import { armyPaceMs } from "./regiments/regiment-march-pace.js";
 import { isFrontierAdjacent } from "./frontier-adjacency/frontier-adjacency.js";
 import { superTileActionTarget } from "./landmark-super-tile/landmark-super-tile.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
@@ -100,13 +102,14 @@ export type RuntimeFrontierCommandContext = {
   // tell "rival's border" apart from "neutral ground". Used below to open a
   // narrow EXPAND carve-out onto ground already inside a rival's reach.
   reachBorderOwnerAt: (x: number, y: number) => string | undefined;
-  /** How many FRONTIER tiles the player owns right now; EXPAND's manpower price scales with it. */
   /** This player's settled towns, AFCs and docks, for EXPAND's distance price (expand-manpower-price.ts). */
   expandPriceAnchorsForPlayer: (playerId: string) => ExpandPriceAnchor[];
   /** Releases the origin's frontier component if it is cut off from supply; true means the origin is gone. */
   releaseIfStrandedOrigin: (originKey: string, ownerId: string, commandId: string) => boolean;
   /** Ends all resource supply agreements between attacker and defender; returns how many ended. */
   endSupplyTradesOnAttack: (attackerId: string, defenderId: string) => number;
+  /** The attacker's own newcomer protection ends (newcomer-protection-runtime.ts). */
+  endNewcomerProtection?: (attackerId: string, commandId: string) => void;
   /** A Planetary Defense company set out from its camp (planetary-defense-camps/camp-march.ts). */
   onCampMarch?: (march: CampMarch) => void;
 };
@@ -348,12 +351,15 @@ export const handleFrontierCommandImpl = (
   // resolution lock (15s base, per COMBAT_LOCK_MS) — floored so it can never
   // resolve instantly. Does not apply to EXPAND's own claim timer, but a
   // MARCH-issued EXPAND still gets transitMs added on top of it, same as ATTACK.
+  const startedAt = ctx.now();
+  const paceFlag = musterOrigin && ctx.tiles.get(simulationTileKey(musterOrigin.x, musterOrigin.y));
+  const takenAt = startedAt + armyPaceMs(validation.resolvesAt - startedAt, actor, paceFlag, ctx.tiles.get(simulationTileKey(validation.target.x, validation.target.y)));
   let resolvesAt = actionType === "ATTACK"
     ? Math.max(
         ctx.now() + MIN_ATTACK_RESOLVE_MS,
-        validation.resolvesAt - additiveEffectForPlayer(actor, "attackResolveSpeedReduceMs")
+        takenAt - additiveEffectForPlayer(actor, "attackResolveSpeedReduceMs")
       ) + transitMs
-    : validation.resolvesAt + transitMs;
+    : takenAt + transitMs;
   if (actionType === "ATTACK" && ctx.relicContext && ctx.tiles.get(resolvedOriginKey)?.dockId && activeRelicTiles(ctx.relicContext, actor.id, "DEEPWATER_ENGINE").length) {
     resolvesAt = ctx.now() + Math.max(MIN_ATTACK_RESOLVE_MS, Math.round((resolvesAt - ctx.now()) * 0.75));
   }
@@ -448,32 +454,8 @@ export const handleFrontierCommandImpl = (
     ...(transitEndsAt !== undefined && musterOrigin ? { transitEndsAt, musterOriginX: musterOrigin.x, musterOriginY: musterOrigin.y } : {})
   });
   const defenderOwnerId = combatResolution?.result.defenderOwnerId;
-  if (
-    actionType === "ATTACK" &&
-    defenderOwnerId &&
-    defenderOwnerId !== command.playerId
-  ) {
-    ctx.emitEvent({
-      eventType: "PLAYER_MESSAGE",
-      commandId: command.commandId,
-      playerId: defenderOwnerId,
-      messageType: "ATTACK_ALERT",
-      payloadJson: JSON.stringify({
-        type: "ATTACK_ALERT",
-        attackerId: command.playerId,
-        attackerName: attackAlertDisplayName(command.playerId, actor.name),
-        x: validation.target.x,
-        y: validation.target.y,
-        fromX: validation.origin.x,
-        fromY: validation.origin.y,
-        resolvesAt,
-        // The attacker's locked odds (the roll was already made above). Shared
-        // with the defender so the battle card can show both sides' chances;
-        // attackerWon is deliberately not included.
-        ...(combatResolution ? { winChance: combatResolution.result.winChance } : {}),
-        ...(transitEndsAt !== undefined ? { transitEndsAt } : {})
-      })
-    });
+  if (actionType === "ATTACK" && defenderOwnerId && defenderOwnerId !== command.playerId) {
+    ctx.emitEvent(attackAlertEvent({ command, defenderOwnerId, attackerName: attackAlertDisplayName(command.playerId, actor.name), origin: validation.origin, target: validation.target, resolvesAt, winChance: combatResolution?.result.winChance, transitEndsAt, battle: ctx.players.get(defenderOwnerId)?.isAi === false ? combatResolution?.regimentBattle : undefined }));
   }
   ctx.scheduleLockResolution(lock);
   if (campOrigin && campRoute && transitEndsAt !== undefined) {
@@ -488,6 +470,7 @@ export const handleFrontierCommandImpl = (
   if (actionType === "ATTACK" && attackedHouseId && attackedHouseId !== command.playerId &&
       !attackedHouseId.startsWith("barbarian-") && !command.playerId.startsWith("barbarian-")) {
     ctx.endSupplyTradesOnAttack(command.playerId, attackedHouseId);
+    ctx.endNewcomerProtection?.(command.playerId, `${command.commandId}:newcomer-ends`);
   }
   // EXPAND's manpower cost was just charged up front (above) instead of at
   // resolution -- push the updated wallet now so a human player's HUD

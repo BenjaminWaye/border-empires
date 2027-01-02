@@ -3,6 +3,9 @@
 // the top edge and "Jump to Town" below the bottom, with no scroll and no Esc: the game soft-locked twice.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { resetFullscreenCardQueueForTests } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { showTownCaptureOverlay, type TownCaptureInfo } from "./client-town-capture.js";
 
 const report = (id: string, text: string): OccupationSurveyReport =>
@@ -113,5 +116,22 @@ describe("town capture card during a deal", () => {
     deal.remove();
     vi.advanceTimersByTime(1_000);
     begin.mockRestore();
+  });
+
+  // Six-player playtest 2026-12-30 (pt-predator): a captured City raised the regiment limit and nothing said so.
+  it("says how many regiments the town adds, only while regiments are on", () => {
+    const show = (): string => {
+      document.body.innerHTML = "";
+      resetFullscreenCardQueueForTests();
+      showTownCaptureOverlay({
+        x: 1, y: 1, townName: "Test", populationTier: "CITY", terrainProfile: "GRASS", coastal: false, population: 1000,
+        maxPopulation: 2000, empireName: "House", ownedTownCount: 0, destroyed: false, onJumpToTown: () => {}
+      });
+      return document.querySelector("#town-capture-stats")?.textContent ?? "";
+    };
+    expect(show()).not.toContain("Regiment Limit");
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    expect(show().replace(/\s+/g, " ")).toMatch(/Regiment Limit ?\+2/);
+    resetClientRegiments();
   });
 });

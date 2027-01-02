@@ -1,7 +1,8 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { attackEffortSheetTargetKey } from "../client-launch-attack-effort/client-launch-attack-effort.js";
-import { attackOddsWatchKeys } from "../client-attack-odds/client-attack-odds.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { ODDS_WATCH_CAP, attackOddsWatchKeys } from "../client-attack-odds/client-attack-odds.js";
 
 /**
  * The Launch Attack panel's win-chance line/breakdown reads from a preview
@@ -46,7 +47,8 @@ const lastExtraRequestAt = new Map<string, number>();
 
 /**
  * One keepalive pass: the open single-tile menu's target, else the open effort sheet's, then the other targets
- * of that attack whose odds are on screen (a connected region's tiles, client-attack-odds.ts).
+ * of that attack whose odds are on screen (a connected region's tiles, client-attack-odds.ts). With regiments on, also
+ * the targets of attacks waiting on a flag: their previews say how many regiments they take and whether the odds fell.
  */
 export const keepAttackPreviewAlive = (
   state: ClientState,
@@ -57,7 +59,6 @@ export const keepAttackPreviewAlive = (
   const targetKey = menuKey || (deps.effortSheetTargetKey ?? attackEffortSheetTargetKey)();
   // Spent entries go, so this holds at most the watched targets (ODDS_WATCH_CAP).
   for (const [key, at] of lastExtraRequestAt) if (nowMs - at >= EXTRA_TARGET_RETRY_MS) lastExtraRequestAt.delete(key);
-  if (!targetKey) return;
   const refresh = (key: string, extra: boolean): void => {
     const target = state.tiles.get(key);
     if (!target || !target.ownerId || target.ownerId === state.me || deps.isTileOwnedByAlly(target)) return;
@@ -66,6 +67,11 @@ export const keepAttackPreviewAlive = (
     if (extra) lastExtraRequestAt.set(key, nowMs);
     deps.requestAttackPreviewForTarget(target);
   };
+  if (flagsFillFromRegimentsOnly()) for (const entry of state.pendingMusterAttacks.slice(0, ODDS_WATCH_CAP)) {
+    const key = `${entry.targetX},${entry.targetY}`;
+    if (key !== targetKey) refresh(key, true);
+  }
+  if (!targetKey) return;
   for (const key of attackOddsWatchKeys(targetKey)) if (key !== targetKey) refresh(key, true);
   // The tapped tile last, so it holds the one pending slot its menu's "Calculating..." reads.
   refresh(targetKey, false);

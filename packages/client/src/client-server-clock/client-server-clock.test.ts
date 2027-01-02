@@ -43,6 +43,12 @@ describe("server clock alignment", () => {
     expect(clock.offsetMs()).toBe(-30);
   });
 
+  it("drops a deadline of 0, which is the wire's \"not set\", instead of shifting it", () => {
+    const clock = createServerClock();
+    const msg = alignServerDeadlines({ serverNow: 4_000, resolvesAt: 10_000, transitEndsAt: 0 }, clock, 4_005);
+    expect(msg).toEqual({ serverNow: 4_000, resolvesAt: 10_005 });
+  });
+
   it("leaves messages without serverNow untouched", () => {
     const clock = createServerClock();
     const msg = alignServerDeadlines({ type: "ATTACK_ALERT", resolvesAt: 5_000 }, clock, 9_000);

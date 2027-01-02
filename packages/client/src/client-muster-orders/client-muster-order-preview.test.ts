@@ -151,4 +151,9 @@ describe("order marks", () => {
     expect(keys(orderPreviewMarks(state, 0)!.tiles).sort()).toEqual(["49,50", "51,48", "51,52"]);
     expect(orderPreviewMarks(state, 0)!.from).toEqual({ x: 50, y: 50 });
   });
+
+  // Playtest 2026-12-26: Stay said the same sentence twice (its order line, then this summary).
+  it("adds no summary of its own for Stay, which marks nothing", () => {
+    expect(orderPreview(makeState(), 50, 50, "stay", undefined)).toEqual({ tiles: [], line: "" });
+  });
 });

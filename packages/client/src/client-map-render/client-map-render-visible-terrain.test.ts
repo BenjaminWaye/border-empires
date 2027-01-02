@@ -118,3 +118,38 @@ describe("2D visible terrain during this client's own claim", () => {
     expect(renderClaim("ATTACK", Date.now() - 1)).toContain("ownership");
   });
 });
+
+// The reach hatch used to cover these tiles; now the frontier stripes are all they have.
+it("draws the ordinary frontier stripes on a tile held inside another House's reach", () => {
+  const frontierCalls = (reachOwnerId: string): string[] => {
+    const calls: string[] = [];
+    const ctx = {
+      fillStyle: "", globalAlpha: 1, globalCompositeOperation: "source-over",
+      save: () => undefined, restore: () => undefined, beginPath: () => undefined,
+      rect: () => undefined, clip: () => undefined,
+      fillRect() { calls.push(`wash ${this.fillStyle}`); },
+      drawImage: () => calls.push("stripes")
+    };
+    const tile: Tile = { x: 5, y: 9, terrain: "LAND", ownerId: "owner", ownershipState: "FRONTIER", reachOwnerId };
+    drawVisibleTerrain2D({
+      ctx: ctx as unknown as CanvasRenderingContext2D, effectiveOverlayColor: () => "#ff0000",
+      drawForestOverlay: () => undefined, drawHillsOverlay: () => undefined,
+      keyFor: (x, y) => `${x},${y}`, wrapX: (x) => x, wrapY: (y) => y
+    }, { techIds: [], techCatalog: [], tiles: new Map([["5,9", tile]]), tilesRevision: 0 }, tile, 5, 9, 0, 0, 48);
+    return calls;
+  };
+  vi.stubGlobal("OffscreenCanvas", class {
+    getContext() {
+      return {
+        createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: () => undefined, drawImage: () => undefined, fillRect: () => undefined
+      };
+    }
+  });
+  try {
+    expect(frontierCalls("rival")).toEqual(["wash #ff0000", "stripes"]);
+    expect(frontierCalls("rival")).toEqual(frontierCalls("owner"));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

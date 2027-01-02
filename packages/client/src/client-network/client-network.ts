@@ -6,7 +6,7 @@ import { applyGlobalStatusUpdate } from "./client-network-global-status.js";
 import { aetherHijackAlertFeedEntry, applyAfcHijackMessage, applyAfcStateMessage } from "../client-afc-upgrades/client-afc-state.js";
 import { applyMapPushMessage } from "./client-map-push-messages.js";
 import { notifyCombatResult } from "./client-combat-result-notifications.js";
-import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
+import { musterReportFlagKey } from "../client-muster-combat-reports/client-muster-combat-reports.js"; import { trackOwnFightStart } from "../client-battle-banner/client-own-fight.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
 import { COMBAT_LOCK_MS, DEV_QUEUE_NO_SLOT_YET, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
 import { refusalNeedsAlert, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
@@ -71,8 +71,8 @@ import { applyInitMessage } from "../client-network-init-message/client-network-
 import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/client-tile-menu-delta-refresh.js"; import { applySeasonFullError } from "../client-season-full-error.js"; import { applyPlayerUpdateColorChange, applyProfileSaveRejection } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
-import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js";
-import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
+import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js"; import { rememberRegimentBattleOdds } from "../client-regiments/client-regiments-battle-odds.js";
+import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { forgetPlotOrders } from "../client-town-plot-placement/client-town-plot-placement.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
   state: ClientState;
@@ -1203,7 +1203,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       return;
     }
       if (msg.type === "COMBAT_START") {
-      trackMusterReportStart(state, msg as Record<string, unknown>);
+      trackOwnFightStart(state, msg as Record<string, unknown>);
       if (handleMusterAdvanceCombatStart(state, keyFor, msg as Record<string, unknown>)) return;
       if (!matchesCurrentFrontierCommand(state, msg.commandId)) {
         attackSyncLog("combat-start-ignored-command-mismatch", {
@@ -1886,7 +1886,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       console.error("[server-error]", serverErrorContext);
       let backendUnavailableRollbackKeys = new Set<string>();
       if (backendUnavailableError) {
-        backendUnavailableRollbackKeys = rollbackBackendUnavailableOptimisticState();
+        backendUnavailableRollbackKeys = rollbackBackendUnavailableOptimisticState(); forgetPlotOrders(backendUnavailableRollbackKeys);
         frontierQueueDebug("backend_unavailable_roll_back", {
           code: errorCode,
           message: errorMessage,
@@ -2152,7 +2152,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       if (typeof atkEff === "number") preview.atkEff = atkEff;
       if (typeof defEff === "number") preview.defEff = defEff;
       if (typeof defMult === "number") preview.defenseEffPct = Math.max(0, Math.min(100, defMult * 100));
-      if (attacker) preview.attacker = attacker;
+      if (attacker) preview.attacker = attacker; rememberRegimentBattleOdds(preview.toKey, msg.regimentBattle);
       if (defender) preview.defender = defender;
       state.attackPreview = preview;
       const acceptedPreviewKey = `${preview.fromKey}->${preview.toKey}`;

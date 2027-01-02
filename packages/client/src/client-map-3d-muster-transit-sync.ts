@@ -12,6 +12,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import { activeIncomingFrontierClaims } from "./client-incoming-frontier-claim/client-incoming-frontier-claim.js";
 import { TILE_CENTER_OFFSET } from "./client-map-3d-capture-overlays.js";
 import { activeInsurgentMarches } from "./client-insurgent-march/client-insurgent-march.js";
+import { regimentMarch3DCompanies } from "./client-regiments-map/client-regiments-map-3d.js";
 import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR, squadGearForOwner } from "./client-planetary-defense-style.js";
 import type { MusterTransitRoute } from "@border-empires/shared";
 import { activeTransitLeg, clientMusterTransitRoute, isStraightRoute, marchStartAt, sailPath } from "./client-muster-transit-route/client-muster-transit-route.js";
@@ -198,6 +199,10 @@ export function syncMusterTransitOverlay(
   for (const march of activeInsurgentMarches(nowEpochMs, (x, y) => state.tiles.get(keyFor(x, y))?.ownerId)) {
     addRoutedMarch(march.campX, march.campY, march.fromX, march.fromY, march.startAt, march.transitEndsAt, undefined, { route: march.route, color: PLANETARY_DEFENSE_ARMOR_COLOR, gear: PLANETARY_DEFENSE_SQUAD_GEAR });
   }
+
+  // The House's own standing regiments marching from their town to a flag (client-regiments-map/), one company
+  // per column; the ETA label and battle markers are drawn on the canvas over the map (createPersistentAlertsFrame).
+  for (const company of regimentMarch3DCompanies(nowEpochMs)) addMarch(company.fromX, company.fromY, company.toX, company.toY, company.startAt, company.arriveAt);
 
   // Reactive shield reveal (docs/replenishment-update-plan.md workstream E):
   // a resolved battle whose defender was shielded carries the shield tile's

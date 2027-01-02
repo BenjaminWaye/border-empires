@@ -1,9 +1,16 @@
-// The outline of another House's garrisoned land that the player has explored but can't see right now. Its last known
+// The outline of another House's land that the player has explored but can't see right now. Its last known
 // owner was only a faint tint there, so a neighbour's borders disappeared the moment the drone left (fast playtest
 // run 15, pt-oldphone). Shared by the 2D canvas, the true-3D map and the overview so all three draw the same line.
 import type { Tile } from "../client-types.js";
 
-export type BorderSides = { top: boolean; right: boolean; bottom: boolean; left: boolean };
+export type BorderSides = {
+  top: boolean;
+  right: boolean;
+  bottom: boolean;
+  left: boolean;
+  /** Land the House had claimed but not garrisoned: a thinner line, since it may have changed hands since. */
+  claim?: true;
+};
 
 export type RememberedBorderDeps = {
   me: string;
@@ -13,23 +20,28 @@ export type RememberedBorderDeps = {
   wrapY: (value: number) => number;
 };
 
-/** Garrisoned land of another House. Ungarrisoned claims come and go, so an old one is never outlined as still held. */
+/**
+ * Another House's land, garrisoned or only claimed. Claims had no outline until 2026-12-31: they make up most of a
+ * House's outer land, so a drone report's House led to what looked like empty forest (round 7, pt-warlord, pt-grandparent).
+ */
 export const isRememberedTerritory = (tile: Tile | undefined, me: string): tile is Tile & { ownerId: string } =>
-  Boolean(tile?.ownerId && tile.ownerId !== me && !tile.ownerId.startsWith("barbarian") && tile.ownershipState === "SETTLED");
+  Boolean(tile?.ownerId && tile.ownerId !== me && !tile.ownerId.startsWith("barbarian") && (tile.ownershipState === "SETTLED" || tile.ownershipState === "FRONTIER"));
 
-/** Sides where the House's land ends as far as the player knows; undefined when the tile has no outline. */
+/** Sides where the House's land (its garrisoned land, for a garrisoned tile) ends as far as the player knows; undefined for no outline. */
 export const rememberedBorderSides = (tile: Tile | undefined, deps: RememberedBorderDeps): BorderSides | undefined => {
   if (!isRememberedTerritory(tile, deps.me)) return undefined;
+  const claim = tile.ownershipState === "FRONTIER";
   const ends = (dx: number, dy: number): boolean => {
     const next = deps.tiles.get(deps.keyFor(deps.wrapX(tile.x + dx), deps.wrapY(tile.y + dy)));
-    return next?.ownerId !== tile.ownerId || next.ownershipState !== "SETTLED";
+    return next?.ownerId !== tile.ownerId || (!claim && next.ownershipState !== "SETTLED");
   };
   const sides = { top: ends(0, -1), right: ends(1, 0), bottom: ends(0, 1), left: ends(-1, 0) };
-  return sides.top || sides.right || sides.bottom || sides.left ? sides : undefined;
+  return sides.top || sides.right || sides.bottom || sides.left ? { ...sides, ...(claim ? { claim: true as const } : {}) } : undefined;
 };
 
 /** 2D canvas: the owner's colour over a dark line, so it stands off both sand and grass under the haze. */
-export const drawRememberedBorder2D = (ctx: CanvasRenderingContext2D, sides: BorderSides, color: string, px: number, py: number, size: number, width: number): void => {
+export const drawRememberedBorder2D = (ctx: CanvasRenderingContext2D, sides: BorderSides, color: string, px: number, py: number, size: number, fullWidth: number): void => {
+  const width = sides.claim ? fullWidth / 2 : fullWidth;
   const x1 = px + 1, y1 = py + 1, x2 = px + size - 2, y2 = py + size - 2;
   const trace = (): void => {
     ctx.beginPath();

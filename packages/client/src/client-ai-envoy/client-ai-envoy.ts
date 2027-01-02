@@ -2,6 +2,8 @@
 // replies. Sightings are noted by the tile sync (client-gateway-sync.ts), asked
 // about one at a time (client-ai-envoy-contact.ts) and shown as a card
 // (client-ai-envoy-card.ts).
+import { busyOnMap } from "../client-house-charges/client-house-charges-bubble-cover.js";
+import { mapSheetOpen } from "../client-notice-gate/client-notice-gate.js";
 import { HOUSES_SAW_YOU_MESSAGE_TYPE, type AiEnvoyPayload } from "@border-empires/shared";
 
 
@@ -16,6 +18,7 @@ import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-t
 import { fightResultShowing } from "../client-action-markers/client-action-markers.js";
 import { commissionableManifestCost, ownedWithPending } from "../client-hud-v2/client-hud-v2-manifest.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { firstLookRound } from "./client-first-look.js";
 import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteHouseDirections, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
 /** The game state, from installAiEnvoy. */
@@ -80,10 +83,9 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
       openDiplomacyForPlayer(gameState, house.targetPlayerId);
       renderHud();
     },
-    fighting: () => {
-      const now = Date.now();
-      return [...gameState.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > now) || fightResultShowing(now);
-    },
+    // Also while a tile's sheet or a placement is open: an introduction took the taps meant for it (playtest 2026-12-30).
+    // Nor over "Your empire fell": the House that took it all wrote "War is terribly expensive" (playtest 2026-12-31).
+    busy: () => gameState.houseLandless === true || firstLookRound(gameState, Date.now()) || busyOnMap(gameState, Date.now()) || mapSheetOpen(document) || fightResultShowing(Date.now()),
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
       const sheet = document.getElementById("tile-action-menu");

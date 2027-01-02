@@ -5,6 +5,7 @@
 // client-hud-v2-screens.ts, the town and battle screens in their runtimes.
 
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
+import { holdRegionDuringPress, writeRegion, writtenRegion } from "./client-hud-v2-regions.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { latestOwnFight } from "../client-detached-attacks/client-detached-attacks.js";
@@ -16,7 +17,7 @@ import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upg
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import { ownMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
-import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
+import { battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { escapeOpensSettings } from "./client-hud-v2-escape.js";
@@ -52,10 +53,14 @@ import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
 import { RELAY_BEACON_TOWARD_ACTION_ID } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { syncHouseChargesBubble } from "../client-house-charges/client-house-charges-bubble.js";
 import { celebrateFoundRegions } from "../client-house-charges/client-house-charges-found.js";
-import { houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
+import { busyOnMap, houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
+import { syncRegimentBanner } from "../client-regiments/client-regiments-promotions.js";
+import { withFlagFacts } from "../client-regiments/client-regiments-flag-facts.js";
+import { installPanelLinks } from "./client-hud-v2-panel-links.js";
+import { regimentsEntryHtml } from "./client-hud-v2-regiments.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
 import { hudPointerClick, installAlertCenterToMap } from "./client-hud-v2-pointer-clicks.js";
@@ -97,18 +102,7 @@ const shellHtml = `
   <section id="${DONE_SHEET_ID}" class="hud-v2-done" role="dialog" aria-label="I'm done" hidden></section>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
-type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
-
-const written = new Map<Region, string>();
 const pulseOrbGain = createOrbGainPulse();
-
-const writeRegion = (region: Region, html: string): void => {
-  if (written.get(region) === html) return;
-  const el = document.getElementById(`hud-v2-${region}`);
-  if (!el) return;
-  el.innerHTML = html;
-  written.set(region, html);
-};
 
 /** Opens a screen, a profile or a side panel. */
 const openTarget = (deps: HudV2Deps, open: string): void => {
@@ -174,7 +168,7 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   // Phone: resource chips open their breakdown, the tracker folds to one line (client-hud-v2-compact.ts).
   if (document.body.classList.contains("hud-v2-compact") && event.currentTarget instanceof HTMLElement && compactLayerClick(target, {
     layer: event.currentTarget,
-    barHtml: () => written.get("bar") ?? "",
+    barHtml: () => writtenRegion("bar"),
     // Bar chips toggle; Treasury rows always show their breakdown.
     openChip: (chip, mode) => openResourcePanel(deps, chip, mode),
     repaintTracker: () => renderTracker(deps.state, Date.now())
@@ -318,8 +312,8 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     isRevealed: (key) => hasRevealedResourceCategory(key, state.techIds, state.techCatalog),
     pending: isAwaitingFreshPlayer(state, nowMs)
   }));
-  syncTreasury(written.get("bar") ?? "");
-  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
+  syncTreasury(writtenRegion("bar"));
+  syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel, picking: busyOnMap(state, nowMs), fights: state });
   writeRegion("nav", navHtml(navInputForState(state, ownerColor(state.me), nowMs)));
   writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({
@@ -347,7 +341,7 @@ const renderLens = (state: ClientState): void => writeRegion("overlays", overlay
 /** The tracker's tile scans (four passes over every known tile), reused until tiles change or it goes stale. */
 const TRACKER_SCAN_MAX_AGE_MS = 5_000;
 type DevelopmentData = ReturnType<typeof deriveDevelopmentPanelData>;
-let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof ownMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan } | undefined;
+let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof ownMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan; regimentsRow: string } | undefined;
 
 const trackerScanKey = (state: ClientState): string =>
   [state.tilesRevision, state.settleProgressByTile.size, state.developmentQueue.length, state.activeDevelopmentProcessCount, state.manpower, state.manpowerCap, state.resourceSlots?.supply.FOOD, state.resourceSlots?.demand.FOOD].join("|");
@@ -363,10 +357,11 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
       key,
       at: nowMs,
       buildSlots: { busy: development.busy, limit: development.limit },
-      flags: ownMusterFlags(state),
+      flags: withFlagFacts(state, ownMusterFlags(state)),
       building: development.activeSlots,
       queue: development.queue,
-      nextStep: nextStepScanForState(state)
+      nextStep: nextStepScanForState(state),
+      regimentsRow: regimentsEntryHtml(state, "hud-v2-tracker-row")
     };
     setManufactoryPointerSource(manufactoryPointerSourceForState(state, trackerScan.nextStep.sources));
   }
@@ -384,6 +379,8 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     afcReady: readyAfcUpgradeCount(state),
     flags: trackerScan.flags,
     flagCap: musterFlagCap(state.manpowerCap, 0),
+    waitingAttacks: state.pendingMusterAttacks,
+    regimentsRow: trackerScan.regimentsRow,
     manpowerCap: state.manpowerCap,
     // Timers count down between scans without rescanning the tiles.
     building: tickSlots(trackerScan.building, elapsed),
@@ -411,6 +408,8 @@ export const installHudV2 = (deps: HudV2Deps): void => {
   layer.innerHTML = shellHtml;
   (document.getElementById("hud") ?? document.body).appendChild(layer);
   layer.addEventListener("click", (event) => onLayerClick(deps, event));
+  installPanelLinks(document, (open) => openTarget(deps, open));
+  holdRegionDuringPress("tracker");
   installAlertCenterToMap(deps);
   // Before onEscape, so Esc folds an open lens list first.
   installLens(deps, () => renderLens(deps.state));
@@ -422,11 +421,10 @@ export const installHudV2 = (deps: HudV2Deps): void => {
       return townOnMenuView(deps, view, tileKey, tapPress);
     },
     onMenuHidden: (byMapPress) => townOnMenuHidden(byMapPress),
-    onBarAction: (id, view, tileKey) => {
+    onBarAction: (id, _view, tileKey) => {
       // Relay Beacon toward here: placement on a beacon site in reach toward this tile, centred (client-relay-beacon-toward.ts).
       const [x, y] = tileKey.split(",").map(Number);
       if (id === RELAY_BEACON_TOWARD_ACTION_ID && Number.isFinite(x) && Number.isFinite(y)) startRelayBeaconPlacement(deps, { x: x!, y: y! });
-      battleOnBarAction(id, view, tileKey);
     }
   });
   installBattleWatch(deps);
@@ -463,7 +461,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const nowMs = Date.now();
     // Before the off-screen return, so the bubble also goes away on sign-out, the lobby and other waits.
     // The tile sheet, Build list and popups also hide it: the cards drew over their titles and buttons.
-    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document);
+    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document, deps.state);
     if (onScreen && deps.state.me) celebrateFoundRegions(deps.state);
     syncHouseChargesBubble(deps.state, nowMs, bubbleHidden, () => {
       deps.setActivePanel("charges");
@@ -473,6 +471,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const diplomacyTarget = takeRequestedDiplomacyTarget(deps.state, onScreen && Boolean(deps.state.me));
     if (!onScreen || !deps.state.me) return;
     syncTechRequests(deps);
+    syncRegimentBanner(deps.state, document, screen.id === null && !document.hidden, nowMs);
     renderFast(deps.state, deps.ownerColor, nowMs);
     syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);

@@ -31,6 +31,8 @@ import { structureManpowerCostForState } from "../client-structure-manpower-cost
 import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structure-upkeep-text.js";
 import { afcModuleInstalled, hasBuildTech } from "../client-afc-module-access/client-afc-module-access.js";
 import type { StructureTierOption, Tile } from "../client-types.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentFortStat, regimentSiegeStat } from "../client-regiments/client-regiments-fort-copy.js";
 import { FORT_MODULE_TECH_ID, fortModuleWaived, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
 import { additionalResourceSlotRequirements, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
@@ -39,6 +41,7 @@ const SIEGE_MODULE_TECH_ID = "leatherworking";
 type OptionState = ClientState;
 
 const fortTierStat = (variant: FortVariant): string => {
+  if (flagsFillFromRegimentsOnly()) return regimentFortStat(variant);
   const ring = fortPerimeterSummary(variant);
   return `Defense ×${FORT_TIER_LADDER[variant].defenseMult.toFixed(2)} · perimeter ×${ring.mult}, ${ring.reach}`;
 };
@@ -144,7 +147,7 @@ export const siegeTierOptionsForTile = (state: OptionState, tile: Tile, outOfRea
         tier: variant as SiegeBatteryVariant,
         variant,
         label: SIEGE_VARIANT_LABELS[variant],
-        stat: `Attack ×${tier.attackMult.toFixed(2)} · Range ${siegeRangeRadius(variant)}`,
+        stat: flagsFillFromRegimentsOnly() ? regimentSiegeStat(variant) : `Attack ×${tier.attackMult.toFixed(2)} · Range ${siegeRangeRadius(variant)}`,
         cost: costLine([`${manpower} manpower`, buildTimeLabel(siegeBuildMsForState(state, variant))], upkeepSuffixFor(variant))
       },
       blocked

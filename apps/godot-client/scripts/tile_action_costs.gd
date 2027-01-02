@@ -11,8 +11,6 @@ const FRONTIER_CLAIM_COST := 0
 const SETTLE_COST := 0
 const EXPAND_MANPOWER_COST := 10
 const SETTLE_MANPOWER_COST := 20
-const EXPAND_FREE_DISTANCE := 3
-const EXPAND_PER_TILE := 5
 const FRONTIER_CLAIM_MS := 7500.0
 const FOREST_CLAIM_MULT := 1.5
 const HILLS_CLAIM_PENALTY_MS := 3750.0
@@ -90,24 +88,10 @@ static func afc_offline(session: LiveSession) -> bool:
 	return recovery is Dictionary and recovery.get("requiredSince") != null
 
 
-## expandManpowerCostForClaim: the base price within 3 tiles of a settled
-## town, AFC or dock of ours, +5 a tile beyond (Expansion Doctrine scales the surcharge).
-static func expand_cost(session: LiveSession, world: WorldData, index: int) -> int:
-	var anchors: Variant = session.player.get("expandPriceAnchors")
-	if not (anchors is Array) or anchors.is_empty():
-		return EXPAND_MANPOWER_COST
-	var x := index % world.width
-	var y := index / world.width
-	var best := 1 << 30
-	for anchor: Variant in anchors:
-		if anchor is Dictionary:
-			var dx := absi(x - int(anchor.get("x", 0)))
-			var dy := absi(y - int(anchor.get("y", 0)))
-			best = mini(best, maxi(mini(dx, world.width - dx), mini(dy, world.height - dy)))
-	if best <= EXPAND_FREE_DISTANCE:
-		return EXPAND_MANPOWER_COST
-	var mult := clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)
-	return EXPAND_MANPOWER_COST + int(floor((best - EXPAND_FREE_DISTANCE) * EXPAND_PER_TILE * mult))
+## expandManpowerCostForClaim: the same price everywhere (owner decision
+## 2026-12-31); Expansion Doctrine halves it.
+static func expand_cost(session: LiveSession) -> int:
+	return int(floor(EXPAND_MANPOWER_COST * clampf(float(session.player.get("expandDistanceCostMult", 1.0)), 0.0, 1.0)))
 
 
 ## frontierClaimDurationMsAt: forest takes half again as long, hills add 3.75s.

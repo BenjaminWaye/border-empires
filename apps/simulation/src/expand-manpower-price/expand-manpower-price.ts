@@ -8,14 +8,13 @@ export type ExpandPricingPlayer = {
   domainIds?: Iterable<string> | undefined;
 };
 
-/** Scales EXPAND's distance surcharge (Expansion Doctrine, AFC Dominion IV, halves it). */
+/** Scales EXPAND's price (Expansion Doctrine, AFC Dominion IV, halves it). */
 export const expandDistanceCostMultForPlayer = (player: ExpandPricingPlayer): number =>
   multiplicativeEffectForPlayer({ techIds: player.techIds ?? [], domainIds: player.domainIds }, "expandDistanceCostMult");
 
 /**
- * The manpower an EXPAND onto (x, y) costs this player: the base price within
- * 3 tiles of their nearest settled town, AFC or dock, +5 a tile beyond
- * (expand-manpower-cost.ts), the surcharge scaled by Expansion Doctrine.
+ * The manpower an EXPAND onto (x, y) costs this player: the same everywhere
+ * (expand-manpower-cost.ts), halved by Expansion Doctrine.
  *
  * The runtime charges this, the client is shown this (it gets the same
  * anchors and multiplier on PLAYER_UPDATE) and the AI planners judge EXPAND

@@ -85,7 +85,7 @@ export const TWO_D_NOTICE_AUTO_DISMISS_MS = 12_000;
  * Counts `ms` of visible, untouched time, then removes `notice`. A pointer on it or focus inside it pauses the count
  * (it restarts in full on leave), and so does a hidden page, so it never expires unseen or under a finger.
  */
-const armAutoDismiss = (notice: HTMLElement, ms: number): void => {
+const armAutoDismiss = (notice: HTMLElement, ms: number): { hold: () => void; release: () => void } => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let held = false;
   const stop = (): void => {
@@ -119,7 +119,15 @@ const armAutoDismiss = (notice: HTMLElement, ms: number): void => {
     document.removeEventListener("visibilitychange", onVisibility);
   });
   start();
+  return { hold, release };
 };
+
+/** The timed notice on screen, for stepTwoDimensionalNoticeAside. */
+let timedNotice: { element: HTMLElement; aside: boolean; hold: () => void; release: () => void } | undefined;
+
+/** The browser's own error runs to a paragraph and says nothing to a player; diagnostics keep it (six-player playtest 2026-12-31). */
+const NO_WEBGL = "This device or browser can't draw it right now.";
+const LONGEST_REASON = 80;
 
 /** Mounts the banner. Returns false (and does nothing) if one was already shown or there is no DOM. */
 const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs?: number): boolean => {
@@ -139,7 +147,7 @@ const showNotice = (content: NoticeContent, onAction?: () => void, autoDismissMs
 
   document.getElementById(`${NOTICE_ID}-close`)?.addEventListener("click", () => notice.remove());
   document.getElementById(`${NOTICE_ID}-retry`)?.addEventListener("click", () => onAction?.());
-  if (autoDismissMs !== undefined) armAutoDismiss(notice, autoDismissMs);
+  if (autoDismissMs !== undefined) timedNotice = { element: notice, aside: false, ...armAutoDismiss(notice, autoDismissMs) };
   return true;
 };
 
@@ -152,7 +160,7 @@ export const showRendererFallbackNotice = (reason: string, options?: RendererFal
   showNotice(
     {
       title: "3D map unavailable — showing the 2D map",
-      detail: escapeHtml(reason),
+      detail: escapeHtml(reason.length > LONGEST_REASON ? NO_WEBGL : reason),
       footnote: SETTINGS_POINTER,
       ...(options?.onRetry ? { actionLabel: "Try 3D again" } : {})
     },
@@ -210,8 +218,21 @@ export const showTwoDimensionalModeNotice = (options: { readonly onSwitchTo3D: (
   markTwoDimensionalNoticeSeen();
 };
 
+/**
+ * Hides the chosen-2D notice while something else is open, and brings it back with its full time after. It mounts the
+ * moment the map is ready, and the Chronicle opened under it a moment later (seen on a phone, 2026-12-31).
+ */
+export const stepTwoDimensionalNoticeAside = (aside: boolean): void => {
+  if (!timedNotice || timedNotice.aside === aside) return;
+  timedNotice.aside = aside;
+  timedNotice.element.style.display = aside ? "none" : "";
+  if (aside) timedNotice.hold();
+  else timedNotice.release();
+};
+
 /** Test-only: clears the once-per-session latch. */
 export const resetRendererFallbackNotice = (): void => {
   shown = false;
+  timedNotice = undefined;
   twoDimensionalNoticeHandled = false;
 };

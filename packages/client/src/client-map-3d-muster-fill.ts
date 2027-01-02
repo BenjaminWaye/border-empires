@@ -1,4 +1,5 @@
 import { MUSTER_ATTACK_COST, musterFlagCap } from "@border-empires/shared";
+import { ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
 import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "./client-muster-prediction/client-muster-prediction.js";
 import { musterFlagDesignFor } from "./client-cosmetics/client-cosmetics.js";
 import { crestFor } from "./client-house-crest/client-house-crest.js";
@@ -23,7 +24,7 @@ export const musterFillRatioForTile = (
   manpower: number,
   musterAmountRateByTile: MusterRateCache
 ): number => {
-  const cap = musterFlagCap(manpowerCap, tile.muster?.capLevel);
+  const cap = tile.ownerId === me ? ownFlagCap(manpowerCap, tile.muster?.capLevel) : musterFlagCap(manpowerCap, tile.muster?.capLevel);
   const predictedAmount = predictedMusterAmount(musterAmountRateByTile, tileKey, tile, me, tile.muster ? musterFillCeiling(tile.muster, cap) : cap, manpower);
   return Math.min(1, predictedAmount / MUSTER_ATTACK_COST);
 };

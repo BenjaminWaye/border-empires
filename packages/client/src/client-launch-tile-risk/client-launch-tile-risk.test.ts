@@ -19,6 +19,14 @@ describe("launch tile risk", () => {
     expect(launchTileRiskNote("me", origin, dock, undefined)).toContain("(556, 302)");
   });
 
+  // Owner 2026-12-27: regiments left on the flag hold its tile; before, one lost attack took the flag and all of them.
+  it("says the launch tile goes only when the regiments on your flag there all fall", () => {
+    const flagTile = { ...origin, muster: { ownerId: "me", amount: 300, mode: "HOLD", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }, { id: "b", homeX: 0, homeY: 0, size: 100 }, { id: "c", homeX: 0, homeY: 0, size: 100 }] } } as Tile;
+    expect(launchTileRiskNote("me", flagTile, dock, 0.6)).toBe("If all 3 regiments there fall, you lose (556, 302) and your flag there · a fort there prevents it");
+    expect(launchTileRiskNote("me", { ...flagTile, ownerId: "ally" } as Tile, dock, 0.6)).toContain("your ally loses (556, 302) and your flag there");
+    expect(launchTileRiskNote("me", { ...origin, muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } } as Tile, dock, 0.6)).toBe("If beaten back, you lose (556, 302) and your flag there · a fort there prevents it");
+  });
+
   // Playtest: a player lost an Ancillary Depot to a warning that gave only the tile.
   it("names the town, AFC or building that goes with the tile, as the march sheet does", () => {
     const on = (extra: object): string => launchTileRiskNote("me", { ...origin, ...extra } as Tile, dock, 0.37);

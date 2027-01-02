@@ -35,6 +35,12 @@ describe("HUD v2 bar on a deep enemy tile", () => {
     expect(actionBarHtml(view)).toContain("From a new flag");
   });
 
+  // Six-player playtest 2026-12-30 (pt-warlord): the flag with four regiments was missing, and nothing said why.
+  it("says when the player's own flags can't reach the target", () => {
+    const view = deepTile([{ id: "march_attack_new_flag", label: "March Attack from New Flag", originKey: "5,5", cost: "yours can't reach" }]);
+    expect(actionBarHtml(view)).toMatch(/From a new flag · yours can(&#39;|'|&#039;)t reach/);
+  });
+
   it("leaves out Attack Connected Region when the Attack sheet offers it", () => {
     const html = actionBarHtml(deepTile([
       { id: "launch_attack", label: "Launch Attack" },

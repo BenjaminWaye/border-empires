@@ -1,5 +1,7 @@
+import { flagArrivalText } from "./client-march-arrival/client-march-arrival.js";
 import { stopRegionAttacks, stopRegionAttacksNearFlag } from "./client-region-attack/client-region-attack.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { raiseFlagLabel, ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -13,10 +15,16 @@ import { musterFillCeiling, predictedMusterAmount } from "./client-muster-predic
 import { musterSiegeReason, ownTileSiegeAt } from "./client-muster-siege/client-muster-siege.js";
 import type { MusterOrdersSheetOptions } from "./client-muster-orders/client-muster-orders-sheet.js";
 import { openMusterOrders } from "./client-muster-orders/client-muster-orders-flow.js";
-import { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
+import { flagOrderName } from "./client-muster-orders/client-muster-order-name.js";
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { EXPOSED_FLAG_SHORT, exposedFlagNote, landIsExposed } from "./client-regiments/client-regiments-flag-exposed.js";
+import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
+import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
+import { healingNote, regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
+import { REGIMENT_FLAG_ACTION_IDS, STEADY_REGIMENT_ROWS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
+import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
 type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile">;
@@ -25,7 +33,7 @@ type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "mu
 export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged: number; cap: number } | undefined => {
   const muster = tile.muster;
   if (!muster) return undefined;
-  const cap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
+  const cap = Math.floor(ownFlagCap(state.manpowerCap, muster.capLevel));
   const fillsTo = musterFillCeiling(muster, cap);
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
@@ -39,13 +47,16 @@ const flagsFullReason = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick
   return flags >= state.musterFlagLimit ? `Muster flags full (${flags}/${state.musterFlagLimit})` : undefined;
 };
 
-type FlagStatusState = Pick<ClientState, "me" | "tiles">;
+type FlagStatusState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "serverReach" | "manpower" | "dockPairs" | "activeAetherBridges">>;
 
-/** What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination. */
-export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number): string => {
+/**
+ * What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination.
+ * `rosterShown`: the Flag menu draws the regiments on their way (client-regiments-roster.ts), so the text leaves them out.
+ */
+export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number, rosterShown = false): string => {
   const muster = tile.muster;
   if (!muster) return "";
-  return musterStatusText({
+  const status = musterStatusText({
     mode: muster.mode,
     amount: staged,
     x: tile.x,
@@ -55,18 +66,27 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     inFlight: muster.inFlight,
     inFlightCount: muster.inFlightCount,
     nextActionAt: muster.nextActionAt,
+    regroupUntil: muster.regroupUntil,
     fightX: muster.fightX,
     fightY: muster.fightY,
     fightClaim: musterFightIsClaim(muster, state.me, (x, y) => state.tiles.get(`${x},${y}`)),
     noTargetInRange: muster.noTargetInRange,
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
+    regimentWait: muster.regimentWait,
+    regiments: muster.regiments,
+    arrival: muster.ownerId === state.me ? flagArrivalText(state, { x: tile.x, y: tile.y, mode: muster.mode, targetX: muster.targetX, targetY: muster.targetY, regiments: muster.regiments, regroupUntil: muster.regroupUntil }) : undefined,
     focus: muster.focus,
     spendCap: muster.spendCap,
     marchStopped: muster.marchStopped,
     awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
+  if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
+  const onTheWay = regimentsOnTheWayNote(tile);
+  const note = onTheWay ? (rosterShown ? "" : onTheWay) : emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount });
+  const healing = healingNote(muster, state.serverReach?.has(`${tile.x},${tile.y}`), state.manpower);
+  return regimentFlagStatus(status, muster.regiments, [healing, note, exposedFlagNote(state, tile)].filter(Boolean).join(" "));
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
@@ -99,7 +119,7 @@ export const buildMusterActions = (
     ClientState,
     | "me" | "authEmail" | "manpowerCap" | "manpower" | "musterAmountRateByTile" | "bridgeDebugSeasonId" | "incomingAttacksByTile" | "tiles"
     | "pendingMusterAttacks" | "dockPairs" | "musterTransitByCommand" | "activeAetherBridges"
-  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit">>,
+  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit" | "launchFlagOrders">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
   // Your land, or an ally's land connected to yours. Your own flag shows its
@@ -116,14 +136,16 @@ export const buildMusterActions = (
     // No muster flag — offer to set one in HOLD mode.
     out.push({
       id: "muster_hold",
-      label: "Stage Muster",
-      detail: `Gathers up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower to attack with.`,
-      ...(full ? { disabled: true, disabledReason: full } : avail())
+      label: raiseFlagLabel(),
+      detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
+        ? `Gathers up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower to attack with.`
+        : "Raise a flag here, then send regiments to it.",
+      ...(full ? { disabled: true, disabledReason: full } : { ...avail(), ...(landIsExposed(state, tile) ? { cost: EXPOSED_FLAG_SHORT } : {}) })
     });
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };
     // Live auto-fire status (traveling/fighting/cooldown), synced from the server.
-    const status = musterFlagStatus(tile, state, staged);
+    const status = musterFlagStatus(tile, state, staged, true);
     // An enemy attack on this flag's tile pins its troops until the fight
     // resolves (the server refuses these with MUSTER_UNDER_SIEGE): no
     // advancing or marching out, and no clearing the flag to pull the troops
@@ -136,11 +158,15 @@ export const buildMusterActions = (
     // change its standing orders, cancel a queued attack, disband it. Set Hold / Set Advance / Cancel
     // March moved into Orders (client-muster-orders/), and the Attack commitment tab's effort is chosen
     // on each attack instead.
+    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby. The rows
+    // that are always there keep one order, and those that come and go stand below them: an empty flag led with Train,
+    // so a regiment arriving put Train under a thumb on its way to Attack (round 19, pt-predator, three times).
+    const regimentRows = regimentFlagActions(tile, state);
     out.push({
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
       detail: muster.mode === "MARCH"
-        ? `${status} · tap or drag to change target`
+        ? `${status ? `${status} · tap` : "Tap"} or drag to change target`
         : `Pick a target within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles.`,
       flagMenu: true,
       ...siegeLock()
@@ -148,11 +174,27 @@ export const buildMusterActions = (
     out.push({
       id: "muster_orders",
       label: "Orders",
-      cost: musterOrderName(muster.mode, muster.focus),
-      detail: `${status} (${staged}/${cap} staged)`,
+      cost: flagOrderName(state, tile),
+      detail: Number.isFinite(cap) ? `${status} (${staged}/${cap} staged)` : status,
       flagMenu: true,
       ...avail()
     });
+    out.push(...regimentRows.filter((row) => STEADY_REGIMENT_ROWS.has(row.id)));
+    // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
+    const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
+    const sendsHome = flagRegimentsDisband(tile.muster?.regiments, staged);
+    const disband: TileActionDef = {
+      id: "muster_clear",
+      // "I thought it would dissolve my regiments" (six-player playtest 2027-01-01, pt-oldphone).
+      label: sendsHome ? "Send All Home" : "Disband Flag",
+      cost: sendsHome?.cost ?? musterDisbandCostText(staged, refund),
+      detail: sendsHome?.detail ?? musterDisbandDetailText(staged, refund),
+      flagMenu: true,
+      ...siegeLock()
+    };
+    // Without regiments it stays last, as it was.
+    if (regimentRows.length > 0) out.push(disband);
+    out.push(...regimentRows.filter((row) => !STEADY_REGIMENT_ROWS.has(row.id)));
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
     // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a
@@ -182,16 +224,7 @@ export const buildMusterActions = (
         ...avail()
       });
     }
-    // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
-    const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
-    out.push({
-      id: "muster_clear",
-      label: "Disband Flag",
-      cost: musterDisbandCostText(staged, refund),
-      detail: musterDisbandDetailText(staged, refund),
-      flagMenu: true,
-      ...siegeLock()
-    });
+    if (regimentRows.length === 0) out.push(disband);
   }
 
   return out;
@@ -224,10 +257,14 @@ export type MusterTileActionDeps = {
  * which can be a different flag entirely when this tile is only a march
  * *destination*, not itself marching.
  */
+/** Flag actions pressed several times in a row keep the menu open (it re-renders in place): Grow Flag, and the regiment rows. */
+export const keepsFlagMenuOpen = (actionId: string): boolean => actionId === "muster_expand_cap" || REGIMENT_FLAG_ACTION_IDS.has(actionId);
+
 export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: MusterTileActionDeps): boolean => {
   const { x, y } = tile;
   const announceFirstMuster = (): void => {
-    if (deps.state.discoveryTipQueue) announceDiscoveryTipForState(deps.state, "FIRST_MUSTER", deps.renderHud, { x, y });
+    // A flag of regiments opens on its own Train and Call rows; the tip came after the army had marched (playtest 2027-01-07, pt-oldphone).
+    if (deps.state.discoveryTipQueue && !flagsFillFromRegimentsOnly()) announceDiscoveryTipForState(deps.state, "FIRST_MUSTER", deps.renderHud, { x, y });
   };
   if (actionId === "muster_hold") {
     const stage = (): void => {
@@ -239,7 +276,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     // "Set Hold" on an existing flag shares this id and stays instant; only
     // raising a new flag gets the first-time explainer.
     if (tile.muster) stage();
-    else confirmFirstMusterStage({ authEmail: deps.state.authEmail, flagCap: Math.floor(musterFlagCap(deps.state.manpowerCap, 0)), x, y, proceed: stage, ...(deps.showStageMusterSheet ? { show: deps.showStageMusterSheet } : {}) });
+    else confirmFirstMusterStage({ authEmail: deps.state.authEmail, flagCap: Math.floor(musterFlagCap(deps.state.manpowerCap, 0)), x, y, exposed: landIsExposed(deps.state, deps.state.tiles.get(`${x},${y}`) ?? { x, y }), proceed: stage, ...(deps.showStageMusterSheet ? { show: deps.showStageMusterSheet } : {}) });
     return true;
   }
   if (actionId === "muster_orders") {
@@ -248,7 +285,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       state: deps.state,
       sendGameMessage: deps.sendGameMessage,
       pushFeed: deps.pushFeed,
-      status: musterFlagStatus(tile, deps.state, musterStagedAndCap(tile, deps.state)?.staged ?? 0),
+      status: musterFlagStatus(tile, deps.state, musterStagedAndCap(tile, deps.state)?.staged ?? 0) || regimentCountText(tile.muster?.regiments),
       flagCap: musterStagedAndCap(tile, deps.state)?.cap,
       onAttackOrderSent: announceFirstMuster,
       showSupplyTradeSheet: deps.showSupplyTradeSheet,
@@ -272,6 +309,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     }
     return true;
   }
+  if (dispatchRegimentFlagAction(actionId, tile, deps)) return true;
   if (actionId === "muster_expand_cap") {
     deps.sendGameMessage({ type: "UPGRADE_MUSTER_CAP", x, y });
     return true;

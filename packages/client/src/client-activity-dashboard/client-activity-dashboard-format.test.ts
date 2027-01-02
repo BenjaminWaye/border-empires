@@ -48,7 +48,7 @@ describe("activityCardText / activityCardCoordinates", () => {
     };
     expect(activityCardText(lost as any, "me", namesFrom({ k: "Konrad" }))).toBe("Lost your AFC (Automated Fabrication Complex, not a town) to Konrad · 3 tiles · incl. your Dock");
     const captured = { ...lost, direction: "GAINED" };
-    expect(activityCardText(captured as any, "me", namesFrom({ k: "Konrad" }))).toBe("+3 tiles claimed (Konrad) · incl. their Automated Fabrication Complex and Dock");
+    expect(activityCardText(captured as any, "me", namesFrom({ k: "Konrad" }))).toBe("Took 3 tiles from Konrad · incl. their Automated Fabrication Complex and Dock");
   });
 
   it("has no Center coordinates for a truncation-note card", () => {
@@ -116,6 +116,10 @@ describe("activityCardText / activityCardCoordinates", () => {
     expect(activityCardText(captured, "me", names)).toBe("Captured muster flag from Kara · +240 manpower");
     expect(activityCardText(capped, "me", names)).toBe("Captured muster flag from Kara · +90 manpower (240 on flag, at cap)");
     expect(activityCardText(lost, "me", names)).toBe("Lost muster flag to Kara · −240 manpower");
+    expect(activityCardText({ ...lost, regiments: 2 }, "me", names)).toBe("Lost muster flag to Kara · 2 regiments destroyed");
+    expect(activityCardText({ ...lost, regiments: 1, fellBack: 2 }, "me", names)).toBe("Lost muster flag to Kara · 1 regiment destroyed, 2 fell back");
+    expect(activityCardText({ ...lost, regiments: 1, cutOff: true }, "me", names)).toBe("Lost muster flag · cut off by Kara · 1 regiment destroyed");
+    expect(activityCardText({ ...lost, regiments: 4, purged: true }, "me", names)).toBe("Lost muster flag · Aether Purge by Kara · 4 regiments destroyed");
     expect(activityCardTone(captured, "me")).toBe("gain");
     expect(activityCardTone(lost, "me")).toBe("loss");
   });

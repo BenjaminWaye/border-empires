@@ -8,6 +8,7 @@
 // While any of them is up, the body carries `scout-focus`, which tucks away the House charges speech bubble
 // (client-scout-drone-hud.css): first-time players found the landing report buried under it (player review
 // 2026-11-21). The guide card stays and moves off the pill and report (tutorial-guide-placement.ts).
+import { watchingOwnFight } from "../client-house-charges/client-watching-fight.js";
 import { noteScoutReportShownHere } from "./client-scout-drone-seen-reports.js";
 import { syncScoutCampLeadRelease } from "./client-scout-drone-camp-release.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, scoutDronePositionAt, type ScoutFind } from "@border-empires/shared";
@@ -15,6 +16,8 @@ import { depositIconKey, resourceIconHtml } from "../client-resource-icons/clien
 import type { ClientState } from "../client-state/client-state.js";
 import { isMapUnobstructed } from "../client-map-unobstructed/client-map-unobstructed.js";
 import { activeFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
+import { noticesHeld } from "../client-notice-gate/client-notice-gate.js";
 import { hudPanelOpen } from "./client-scout-drone-panel-open.js";
 import { renderScoutDroneDock, scoutClock, type ScoutDockDeps } from "./client-scout-drone-dock.js";
 import { canPlanScoutFlight, scoutChargesReady } from "./client-scout-drone-plan.js";
@@ -56,11 +59,13 @@ type Chip = {
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The report's finds as chips: tiles explored, then the most valuable finds first, each resource on its own. */
-export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
+export const scoutReportChips = (report: ScoutDroneLandingReport, nameOf?: (id: string) => string): Chip[] => {
   const chips: Chip[] = [];
   // Every flight uncovers map, so the card always has something to show, even on open sea (review 2026-11-21).
   if (report.explored) chips.push({ kind: "explored", count: report.explored, label: FIND_LABEL.explored });
   if (report.surveyBounty) chips.push({ kind: "coin", count: report.surveyBounty.coin, label: FIND_LABEL.coin });
+  // First after the tiles: the rarest thing a drone can find.
+  if (report.relics) chips.push({ kind: "relic", count: report.relics, label: plural(FIND_LABEL.relic, report.relics), find: { kind: "relic" } });
   const paid = Math.min(report.paidTowns ?? 0, report.towns);
   if (report.towns > 0) chips.push({ kind: "town", count: report.towns, label: plural(FIND_LABEL.town, report.towns), find: { kind: "town" }, ...(paid > 0 ? { paid } : {}) });
   if (report.docks > 0) chips.push({ kind: "dock", count: report.docks, label: plural(FIND_LABEL.dock, report.docks), find: { kind: "dock" } });
@@ -76,15 +81,17 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
     chips.push(iconKey ? { kind: "resource-icon", count, label, html: resourceIconHtml(iconKey), find } : { kind: "resource", count, label, find });
   }
   if (sighted.length === 0 && report.resourceTiles > 0) chips.push({ kind: "resource", count: report.resourceTiles, label: FIND_LABEL.resource });
-  if (report.empiresSighted.length > 0) chips.push({ kind: "empire", count: report.empiresSighted.length, label: plural(FIND_LABEL.empire, report.empiresSighted.length), tone: "warn", find: { kind: "empire" } });
+  // One House goes by its name: "Empire 1" told nobody whose land it was (round 7, pt-warlord).
+  const [onlyHouse] = report.empiresSighted.length === 1 ? report.empiresSighted : [];
+  if (report.empiresSighted.length > 0) chips.push({ kind: "empire", count: report.empiresSighted.length, label: (onlyHouse && nameOf?.(onlyHouse)) || plural(FIND_LABEL.empire, report.empiresSighted.length), tone: "warn", find: { kind: "empire" } });
   if (report.planetaryDefenseTiles > 0) chips.push({ kind: "defense", count: report.planetaryDefenseTiles, label: FIND_LABEL.defense, tone: "warn", find: { kind: "defense" } });
   return chips;
 };
 
 /** True while the report card should be on screen: not while planning or with a drone back in the air. */
-export const scoutReportCardVisible = (state: Pick<ClientState, "scoutDroneReport" | "scoutDronePicking" | "scoutDroneFlight">, nowMs: number): boolean => {
+export const scoutReportCardVisible = (state: Pick<ClientState, "scoutDroneReport" | "scoutDronePicking" | "scoutDroneFlight"> & Partial<Pick<ClientState, "outgoingMusterAttacksByTile">>, nowMs: number): boolean => {
   const report = state.scoutDroneReport;
-  if (!report || state.scoutDronePicking.active || nowMs - report.at >= SCOUT_REPORT_CARD_MS) return false;
+  if (!report || state.scoutDronePicking.active || watchingOwnFight(state, nowMs) || nowMs - report.at >= SCOUT_REPORT_CARD_MS) return false;
   const flight = state.scoutDroneFlight;
   return !(flight && nowMs < flight.landsAt);
 };
@@ -101,7 +108,7 @@ const chipHtml = (chip: Chip, i: number, framable: boolean): string => {
 };
 
 const reportCardHtml = (report: ScoutDroneLandingReport, nameOf: (id: string) => string, framable: (chip: Chip) => boolean): string => {
-  const chips = scoutReportChips(report);
+  const chips = scoutReportChips(report, nameOf);
   const body = chips.length > 0 ? chips.map((chip, i) => chipHtml(chip, i, framable(chip))).join("") : `<span class="srs-empty">Nothing new</span>`;
   // Says what happened, not just a name: "⟲ Red Reaper" read as one more find (Playtest Run 5, d3-1415-craftseeker).
   const turned = report.blockedBy ? `<span class="srs-turned">⟲ Turned back · ${escapeHtml(nameOf(report.blockedBy))} border</span>` : "";
@@ -156,7 +163,7 @@ let ticker: ReturnType<typeof setInterval> | undefined;
 let current: { state: ClientState; deps: ScoutHudDeps } | undefined;
 /** When a full-screen card covered the HUD (undefined while none does): the report's 90 s pause under it. */
 let coveredSince: number | undefined;
-/** Whether a card or screen covered the HUD last time: a report read before a tile sheet still goes when a screen opens from it. */
+/** Whether a card, screen or tile sheet covered the HUD last time: a report goes when one opens, not while it stays. */
 let screenWasOver = false;
 
 /** Nothing else holds the bottom slot, the House can send a drone, and it is the first days this season. */
@@ -291,6 +298,7 @@ const renderCard = (state: ClientState, deps: ScoutHudDeps, nowMs: number): bool
     };
     countUp(el.querySelector<HTMLElement>(".srs-chip.is-explored b"), report.explored ?? 0);
   }
+  if (el.style.display !== "flex") settleFreshPopup(el);
   el.style.display = "flex";
   return true;
 };
@@ -321,19 +329,20 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const cardOver = activeFullscreenCard() !== undefined || hudPanelOpen(state);
   const mapUp = isMapUnobstructed(state) && !cardOver;
   hookVisibility();
-  // A report already on screen when a card covers it gets back the time it spent hidden, so it is still there
-  // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
-  // One the player has had time to read goes when they open a screen themselves: it came back after every one of
-  // them (fast playtest run 12, five of six players).
-  if (cardOver && !screenWasOver && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && (coveredSince ?? nowMs) - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
-    state.scoutDroneReport = undefined;
-    state.scoutFindFocus = undefined;
-  }
-  screenWasOver = cardOver;
-  const shown = state.scoutDroneReport;
   // On a phone the report waits for an open tile sheet: it lay over the sheet's title and its ✕, so closing the report
   // closed the sheet instead (fast playtest run 16, pt-techtree). Its time stands still meanwhile, as under a card.
   const sheetOver = document.body.classList.contains("hud-v2-compact") && document.querySelector("#hud-v2-tile:not([hidden])") !== null;
+  // A report already on screen when a card covers it gets back the time it spent hidden, so it is still there
+  // when the card closes (review of PR #2931: a slow Garrison choice let it expire unseen, already acked).
+  // One the player has had time to read goes when they open a screen themselves: it came back after every one of
+  // them (fast playtest run 12, five of six players), and after every tile, over the town it had just pointed to
+  // (six-player playtest 2027-01-01, pt-explorer).
+  if ((cardOver || sheetOver) && !screenWasOver && activeFullscreenCard() === undefined && state.scoutDroneReport && state.scoutDroneReport.viewed !== false && (coveredSince ?? nowMs) - state.scoutDroneReport.at >= SCOUT_REPORT_READ_MS) {
+    state.scoutDroneReport = undefined;
+    state.scoutFindFocus = undefined;
+  }
+  screenWasOver = cardOver || sheetOver;
+  const shown = state.scoutDroneReport;
   if (cardOver || sheetOver) coveredSince ??= nowMs;
   else if (coveredSince !== undefined) {
     if (shown && shown.viewed !== false && shown.at <= coveredSince && coveredSince - shown.at < SCOUT_REPORT_CARD_MS) shown.at += nowMs - coveredSince;
@@ -345,7 +354,9 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   const report = state.scoutDroneReport;
   // Only when its card can actually show: not while planning or with the next drone up (scoutReportCardVisible).
   const cardCanShow = !state.scoutDronePicking.active && !(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt);
-  if (report?.viewed === false && mapUp && !sheetOver && cardCanShow && document.visibilityState !== "hidden") {
+  // Nor while the player taps or a confirm sheet is open: it took the taps meant for them (playtest 2026-12-30).
+  const reportHeld = report?.viewed === false && noticesHeld(document, Date.now());
+  if (!reportHeld && report?.viewed === false && mapUp && !sheetOver && cardCanShow && document.visibilityState !== "hidden") {
     report.viewed = true;
     report.at = nowMs;
     if (report.id) {
@@ -356,7 +367,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // Only on a live session: the send path reports an auth error otherwise, and this retries on every render.
   if (state.scoutReportUnacked && state.connection === "initialized" && deps.send({ type: "SCOUT_REPORT_SEEN", id: state.scoutReportUnacked })) state.scoutReportUnacked = undefined;
   syncScoutCampLeadRelease(state, deps.send);
-  const card = mapUp && !sheetOver ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
+  const card = mapUp && !sheetOver && !reportHeld ? renderCard(state, deps, nowMs) : (hide(CARD_ID), false);
   renderScoutRefillNotice(state, nowMs, mapUp);
   const pillMode = mapUp ? renderPill(state, deps, nowMs, card) : (hide(PILL_ID), undefined);
   const pill = pillMode !== undefined;
@@ -380,7 +391,7 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // Closing a tile's sheet draws no HUD of its own, so the pill came back only when something else did, seconds
   // later (fast playtest run 4, pt-explorer): keep looking while a sheet or screen is all that hides it.
   const covered = state.authSessionReady && (state.tileActionMenu.visible || hudPanelOpen(state));
-  const keepLooking = Boolean(pill || card || waiting || covered);
+  const keepLooking = Boolean(pill || card || waiting || covered || reportHeld);
   if (keepLooking && !ticker) {
     ticker = setInterval(() => {
       if (current) renderScoutDroneHud(current.state, current.deps);

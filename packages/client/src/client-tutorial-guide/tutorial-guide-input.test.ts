@@ -49,7 +49,7 @@ describe("scanGuideTiles", () => {
     ]);
     const scan = scanGuideTiles(tiles, ME, { x: 0, y: 0 });
     expect(scan.musterTargetTiles).toEqual([{ x: 1, y: 0 }]);
-    expect(scan.ownsMusterFlag).toBe(false);
+    expect(scan.musterFlagTiles).toEqual([]);
   });
 
   it("falls back to the border tiles facing the enemy when no own tile touches another owner", () => {
@@ -204,6 +204,17 @@ describe("rival House contact on chunk loads", () => {
     expect(buildGuideInput(state).rivalHouseMet).toBe(false);
     state.tiles.set(tileKey(6, 5), { x: 6, y: 5, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED" } as Tile);
     state.chunkFullCount += 1;
+    expect(buildGuideInput(state).rivalHouseMet).toBe(true);
+  });
+});
+
+describe("a House that made contact first", () => {
+  it("counts as met for the guide, as it does in Diplomacy, though none of its land is seen", () => {
+    resetGuideInputCacheForTests();
+    const state = createInitialState();
+    state.me = ME;
+    expect(buildGuideInput(state).rivalHouseMet).toBe(false);
+    state.metPlayerIds.add("ai-3");
     expect(buildGuideInput(state).rivalHouseMet).toBe(true);
   });
 });

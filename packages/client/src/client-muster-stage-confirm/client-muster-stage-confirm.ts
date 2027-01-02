@@ -7,6 +7,8 @@
 // slowed down. Remembered per account in localStorage only: a fresh browser
 // shows the sheet once more, which costs one extra tap.
 import { showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
+import { EXPOSED_FLAG_NOTE } from "../client-regiments/client-regiments-flag-exposed.js";
+import { raiseFlagLabel, flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 
 const MUSTER_STAGE_EXPLAINED_STORAGE_KEY = "be-muster-stage-explained";
@@ -30,7 +32,11 @@ const markMusterStageExplained = (authEmail: string | null | undefined): void =>
 };
 
 /** What staging a flag does, one short line each. */
-export const stageMusterConsequences = (flagCap: number): string[] => [
+export const stageMusterConsequences = (flagCap: number): string[] => flagsFillFromRegimentsOnly() ? [
+  "Holds the regiments you call or train for it. Takes nothing from your pool.",
+  "Send All Home walks them back and takes the flag down.",
+  "Tap the flag, then Attack… or Orders to fight with them."
+] : [
   `Moves up to ${flagCap} manpower from your pool onto this tile over time.`,
   "Disband Flag returns it to your pool.",
   "Tap the flag, then Attack… or Orders to fight with it."
@@ -46,6 +52,8 @@ export const confirmFirstMusterStage = (input: {
   flagCap: number;
   x: number;
   y: number;
+  /** An enemy stands beside the tile and no garrison does (client-regiments-flag-exposed.ts). */
+  exposed?: boolean;
   proceed: () => void;
   show?: (options: BreakPactSheetOptions) => boolean;
 }): void => {
@@ -56,10 +64,10 @@ export const confirmFirstMusterStage = (input: {
     proceed();
   };
   const shown = (input.show ?? showBreakPactSheet)({
-    title: "Stage Muster?",
+    title: `${raiseFlagLabel()}?`,
     subtitle: `Raises a muster flag on (${input.x}, ${input.y}).`,
-    consequences: stageMusterConsequences(input.flagCap),
-    confirmLabel: "Stage Muster",
+    consequences: [...stageMusterConsequences(input.flagCap), ...(input.exposed ? [`${EXPOSED_FLAG_NOTE} A tile further back is safer.`] : [])],
+    confirmLabel: raiseFlagLabel(),
     onConfirm: confirm,
     sheetId: "stage-muster"
   });

@@ -36,7 +36,16 @@ describe("the guide's House charges step", () => {
 
   it("comes right after Manpower and asks to open the sealed cards", () => {
     expect(before.at(-1)).toBe("manpower-open");
-    expect(viewOf(stateWith(deal(["a", "b"])))).toMatchObject({ kind: "step", step: { id: CHARGES_STEP_ID }, chapterTitle: "House charges", title: "Open your sealed House charges", anchor: "charges" });
+    expect(viewOf(stateWith(deal(["a", "b"])))).toMatchObject({ kind: "step", step: { id: CHARGES_STEP_ID }, chapterTitle: "House charges", title: "Open your sealed House charges", anchor: "chargesCards" });
+  });
+
+  // Six-player playtest 2026-12-31, pt-oldphone: a drone report hid the cards, so the crest was ringed instead.
+  it("rings nothing while the sealed cards are hidden, and never the crest", () => {
+    document.body.innerHTML = '<button class="hud-v2-crest"></button>';
+    const crest = document.querySelector(".hud-v2-crest")!;
+    crest.getBoundingClientRect = () => ({ left: 10, top: 10, right: 50, bottom: 50, width: 40, height: 40 }) as DOMRect;
+    expect(findGuideAnchorElement("charges")).toBe(crest);
+    expect(findGuideAnchorElement("chargesCards")).toBeUndefined();
   });
 
   it("is passed over until the charges are dealt", () => {

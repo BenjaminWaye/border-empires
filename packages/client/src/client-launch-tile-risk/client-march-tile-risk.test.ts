@@ -31,6 +31,12 @@ describe("what a march could lose", () => {
     expect(marchLaunchTileRisk(state, [target], keyFor)).toContain("Could lose Varn (603, 131) and 1 more");
   });
 
+  // Owner 2026-12-27: regiments left on a flag hold its tile.
+  it("leaves out a building under a flag that holds regiments", () => {
+    const flag = { muster: { ownerId: "me", amount: 100, mode: "MARCH", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }] } } as Partial<Tile>;
+    expect(marchLaunchTileRisk(stateWith(target, mine(603, 130, { ...depot, ...flag })), [target], keyFor)).toBe(MARCH_LAUNCH_TILE_RISK);
+  });
+
   it("names nothing on bare land, away from the fight, or under a working fort", () => {
     const forted = { ...depot, fort: { ownerId: "me", status: "active" } } as Partial<Tile>;
     const state = stateWith(target, mine(603, 129), mine(601, 130, depot), mine(603, 130, forted));

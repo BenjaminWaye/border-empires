@@ -15,4 +15,13 @@ describe("winChancePaintColorForTile2D", () => {
     const paint = { targetX: 5, targetY: 5, expiresAt: Date.now() + 1000, entries: [{ x: 6, y: 4, winChance: 0.7, color: "#def" }] };
     expect(winChancePaintColorForTile2D(paint, 6, 4)).toEqual({ winChance: 0.7, color: "#def" });
   });
+
+  // Six-player playtest 2027-01-01 (pt-warlord): zoomed out, a march's odds read "10100%".
+  it("drops labels that would run into each other when tiles are small, never the target's", () => {
+    const entries = [1, 2, 3, 4, 5].map((x) => ({ x, y: 0, winChance: 1, color: "#fff" }));
+    const paint = { targetX: 5, targetY: 0, expiresAt: 1, entries };
+    const shown = (size: number): number[] => entries.filter((e) => winChancePaintColorForTile2D(paint, e.x, e.y, size)).map((e) => e.x);
+    expect(shown(40)).toEqual([1, 2, 3, 4, 5]);
+    expect(shown(16)).toEqual([1, 3, 5]);
+  });
 });

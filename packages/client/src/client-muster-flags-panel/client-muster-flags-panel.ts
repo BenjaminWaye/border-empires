@@ -1,4 +1,5 @@
-import { musterFlagCap } from "@border-empires/shared";
+import { exposedFlagNote } from "../client-regiments/client-regiments-flag-exposed.js";
+import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { Tile } from "../client-types.js";
 import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
@@ -19,6 +20,13 @@ import { forgetMusterDrawsExcept, musterDrawLog, musterDrawnRecently, observeMus
  * Each call also feeds the draw log (client-muster-draw-log.ts), so every flag
  * carries what it drew lately and whether it is refilling from the pool now.
  */
+const tilesByKey = (tileAt: (x: number, y: number) => Tile | undefined): { get(key: string): Tile | undefined } => ({
+  get: (key) => {
+    const [x, y] = key.split(",").map(Number);
+    return tileAt(x!, y!);
+  }
+});
+
 export const buildManpowerPanelMusterFlags = (
   tiles: Iterable<Tile>,
   me: string,
@@ -35,7 +43,7 @@ export const buildManpowerPanelMusterFlags = (
   for (const tile of tiles) {
     if (!tile.muster || tile.muster.ownerId !== me) continue;
     const key = `${tile.x},${tile.y}`;
-    const cap = musterFlagCap(manpowerCap, tile.muster.capLevel);
+    const cap = ownFlagCap(manpowerCap, tile.muster.capLevel);
     const amount = predictedMusterAmount(musterAmountRateByTile, key, tile, me, musterFillCeiling(tile.muster, cap), manpower, nowMs);
     seen.add(key);
     observeMusterSample(drawLog, key, tile.muster, nowMs);
@@ -48,6 +56,7 @@ export const buildManpowerPanelMusterFlags = (
       amount,
       cap,
       ...(strike !== undefined ? { strike } : {}),
+      ...(exposedFlagNote({ me, tiles: tilesByKey(tileAt) }, tile) ? { exposed: true as const } : {}),
       ...(strikeInMs !== undefined ? { strikeInMs } : {}),
       drawnRecently: musterDrawnRecently(drawLog, key, nowMs),
       // Inflow stops at the flag's cap and when the pool is empty (runtime-muster-tick.ts).
@@ -58,6 +67,7 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.inFlight !== undefined ? { inFlight: tile.muster.inFlight } : {}),
       ...(tile.muster.inFlightCount !== undefined ? { inFlightCount: tile.muster.inFlightCount } : {}),
       ...(tile.muster.nextActionAt !== undefined ? { nextActionAt: tile.muster.nextActionAt } : {}),
+      ...(tile.muster.regroupUntil !== undefined ? { regroupUntil: tile.muster.regroupUntil } : {}),
       ...(tile.muster.fightX !== undefined ? { fightX: tile.muster.fightX } : {}),
       ...(tile.muster.fightY !== undefined ? { fightY: tile.muster.fightY } : {}),
       ...(musterFightIsClaim(tile.muster, me, tileAt) ? { fightClaim: true } : {}),
@@ -68,6 +78,8 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.spendCap !== undefined ? { spendCap: tile.muster.spendCap } : {}),
       ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
       ...(tile.muster.routeBlockedBy !== undefined ? { routeBlockedBy: tile.muster.routeBlockedBy } : {}),
+      ...(tile.muster.regimentWait !== undefined ? { regimentWait: tile.muster.regimentWait } : {}),
+      ...(tile.muster.regiments !== undefined ? { regiments: tile.muster.regiments } : {}),
       ...(tile.muster.marchStopped !== undefined ? { marchStopped: tile.muster.marchStopped } : {}),
       ...(tile.muster.awaitingOrders !== undefined ? { awaitingOrders: tile.muster.awaitingOrders } : {}),
       ...(tile.muster.clearing !== undefined ? { clearing: tile.muster.clearing } : {})

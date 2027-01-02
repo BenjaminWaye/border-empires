@@ -47,8 +47,8 @@ export const AFC_DOMINION = [
     "tier": 4,
     "branch": "dominion",
     "name": "Expansion Doctrine",
-    "description": "Expanding far from home costs half the usual extra manpower per tile, and garrisoning costs half the usual manpower. Prepared settlement packages let crews secure new ground quickly.",
-    "mechanicalSummary": "Expand distance cost −50% | Garrison −50% manpower.",
+    "description": "Claiming empty land and garrisoning both cost half the usual manpower. Prepared settlement packages let crews secure new ground quickly.",
+    "mechanicalSummary": "Expand −50% | Garrison −50% manpower.",
     "category": "ongoing",
     "requiresTechId": "",
     "effects": {

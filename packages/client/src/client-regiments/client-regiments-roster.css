@@ -1,0 +1,28 @@
+/* A flag's regiments as units (client-regiments-roster.ts). */
+.regiment-roster { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.regiment-tile { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 68px; height: 32px; padding: 0 8px; border: 1px solid var(--v2-edge-strong, #7a6236); background: #221c13; }
+.regiment-tile-coming { border-style: dashed; background: transparent; }
+.regiment-pennant { flex: none; width: 15px; height: 15px; color: var(--v2-gold, #d6a94a); }
+.regiment-tile-coming .regiment-pennant { opacity: 0.55; }
+.regiment-tile-note { font-family: var(--v2-mono, monospace); font-size: 11px; line-height: 1; color: var(--v2-text, #f0e6d2); }
+.regiment-tile .regiment-bar { width: 30px; }
+.regiment-tile-word { font-size: 10.5px; line-height: 1; color: var(--v2-soft, #cbbd9d); }
+.regiment-bar { display: inline-block; box-sizing: border-box; width: 100%; height: 6px; overflow: hidden; background: #0b0a07; border: 1px solid rgba(255, 255, 255, 0.22); }
+.regiment-bar > span { display: block; height: 100%; background: #93c47a; }
+.regiment-worn > span { background: #e8b04a; }
+.regiment-low > span { background: #e0664f; }
+.regiment-bars { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 0; }
+.regiment-bars .regiment-bar { width: 26px; }
+.regiment-more { align-self: center; font-family: var(--v2-mono, monospace); font-size: 11px; color: var(--v2-soft, #cbbd9d); }
+.v2t-regiments .regiment-bar { width: 44px; margin-right: 6px; vertical-align: middle; }
+/* A short screen gives the list below less room, so the panel's top stays on screen. */
+.regiment-roster + .hud-v2-flag-menu { max-height: clamp(150px, 100vh - 618px, 260px); }
+.regiment-keep { flex: 1 0 100%; font-size: 12px; color: var(--v2-soft, #cbbd9d); }
+.v2t-build-ico .regiment-pennant { width: 26px; height: 26px; }
+.regiment-stars { flex: none; font-size: 12px; line-height: 1; color: var(--v2-gold-hi, #f2cf7a); }
+.regiment-records { display: flex; flex-wrap: wrap; gap: 6px; }
+.regiment-record { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; border: 1px solid var(--v2-line, #3a3122); font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-text, #f0e6d2); }
+.regiment-record .regiment-bar { width: 32px; }
+.regiment-record small { font-size: 11px; color: var(--v2-soft, #cbbd9d); }
+.v2t-army { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin: 0 18px; padding: 0 12px; border: 1px solid var(--v2-gold-hi, #f3d07a); background: rgba(243, 208, 122, 0.1); color: var(--v2-gold-hi, #f3d07a); font: inherit; font-size: 13px; cursor: pointer; }
+.v2t-army svg { width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px; }

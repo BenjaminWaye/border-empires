@@ -1,67 +1,28 @@
 // What an attack costs, said on its confirm before Go (Playtest Run 6, pt-warlord / pt-predator: players
 // attacked without knowing the price). Each line mirrors a sim rule:
-// - Manpower (runtime-combat-support.ts buildLockedCombatResolution): a SETTLED target, or a FRONTIER tile still
-//   holding captured ground, costs exactly the commitment, win or lose. Any other fight costs
-//   attackManpowerLoss (frontier-combat.ts): max(10, 16%) of the commitment when won, up to 125% when beaten back.
+// - Manpower (runtime-combat-support.ts buildLockedCombatResolution): exactly the commitment, win or lose. A battle
+//   between regiments differs and has its own line (client-regiments-attack-sheet.ts).
 // - Town growth (runtime-population-growth.ts): while an ATTACK is in flight, the minute growth tick pauses for an
 //   hour every town within NEARBY_WAR_RADIUS of its launch or target tile, unless the owner has Citadel Reserves
 //   (townGrowthIgnoresNearbyWar). The tick samples once a minute, so a short fight may slip between two ticks:
 //   "may", not "will".
-import { AFC_SPECIALIZATIONS, attackManpowerLoss, type AfcSpecializationEffects } from "@border-empires/shared";
+import { AFC_SPECIALIZATIONS, type AfcSpecializationEffects } from "@border-empires/shared";
 import { NEARBY_WAR_PAUSE_MS, NEARBY_WAR_RADIUS } from "@border-empires/game-domain";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
-export type AttackSpendTarget = {
-  /** Manpower the attack carries: the chosen commitment, else the target's floor. */
-  commit: number;
-  /** True when the loss is the whole commitment whatever the outcome (SETTLED, or holding captured ground). */
-  fixedLoss: boolean;
-  /** False for a guaranteed capture (undefended frontier): it can't be beaten back. */
-  canFail: boolean;
-  /** Both sides' strength from the attack preview, when it has arrived; the loss when beaten back depends on them. */
-  atkEff?: number | undefined;
-  defEff?: number | undefined;
-};
-
-/** Worst case when beaten back with the strengths unknown: attackManpowerLoss caps at 125% of the commitment. */
-const MAX_LOSS_SHARE = 1.25;
-
-/** "Spends 120 MP win or lose", or "Spends 10 MP if won · 42 if beaten back"; "" with no targets. */
-export const attackSpendLine = (targets: readonly AttackSpendTarget[]): string => {
-  if (targets.length === 0) return "";
-  let onWin = 0;
-  let onLoss = 0;
-  let bound = false;
-  for (const t of targets) {
-    if (t.commit <= 0) continue;
-    if (t.fixedLoss) {
-      onWin += t.commit;
-      onLoss += t.commit;
-      continue;
-    }
-    const won = attackManpowerLoss(t.commit, true, t.atkEff ?? 1, t.defEff ?? 1);
-    onWin += won;
-    if (!t.canFail) onLoss += won;
-    else if (typeof t.atkEff === "number" && typeof t.defEff === "number") onLoss += attackManpowerLoss(t.commit, false, t.atkEff, t.defEff);
-    else {
-      onLoss += t.commit * MAX_LOSS_SHARE;
-      bound = true;
-    }
-  }
-  const win = Math.round(onWin);
-  const loss = Math.round(onLoss);
-  if (win <= 0 && loss <= 0) return "";
-  if (loss === win) return `Spends ${win} MP win or lose`;
-  return `Spends ${win} MP if won · ${bound ? "up to " : ""}${loss} if beaten back`;
+/** "Spends 120 MP win or lose" for the summed commitments (each the chosen one, else the target's floor); "" for none. */
+export const attackSpendLine = (commits: readonly number[]): string => {
+  const total = Math.round(commits.reduce((sum, commit) => sum + Math.max(0, commit), 0));
+  return total > 0 ? `Spends ${total} MP win or lose` : "";
 };
 
 /**
  * "Pool and flag hold 101 MP · may stop short" when the attack can spend more than the player has: the pool plus
  * what the flags already hold. Fast playtest run 4: "Spends 1210 MP" said nothing about the 101 on hand. "" when it fits.
  */
-export const attackShortfallLine = (state: Pick<ClientState, "tiles" | "me" | "manpower">, targets: readonly AttackSpendTarget[]): string => {
-  const need = targets.reduce((sum, target) => sum + Math.max(0, target.commit), 0);
+export const attackShortfallLine = (state: Pick<ClientState, "tiles" | "me" | "manpower">, commits: readonly number[]): string => {
+  const need = commits.reduce((sum, commit) => sum + Math.max(0, commit), 0);
   let held = 0;
   for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) held += tile.muster.amount;
   const onHand = Math.floor(state.manpower) + Math.floor(held);

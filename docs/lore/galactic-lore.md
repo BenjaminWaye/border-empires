@@ -380,6 +380,13 @@ horizon. The Houses nearest the landing know that someone has come, and roughly
 where from, so their envoys often call before anyone has crossed the ground
 between. They give no position, only the quarter of the sky.
 
+The Court lets a newcomer find its feet. For the first days its ships overhead
+screen the landing pad and the first town the House garrisons, and neither a
+rival nor Insurgents can take them. The rest of the House's land is its own
+affair. The peace binds both ways: a House that marches on another has shown it
+needs no shelter, and the ships withdraw. A House that comes down again after
+losing everything is no newcomer.
+
 ### House Charges
 
 Before landing, a House gives its leader a few sealed **charges**: the House's
@@ -613,6 +620,7 @@ Do not infer gameplay rules from these while doing unrelated work.
 | Relic reactivation risk | Repair costs, activation encounters and breakdowns are ideas, not mechanics. |
 | Umbrite in forests | Since 2026-11-23 the 3D map draws every Umbrite deposit as violet Umbrite inside wood: a mineralized elder tree, a bed of split roots, or a fallen log. Why Umbrite grows through wood, and what it is doing in deserts and tundra, is still undecided. |
 | Envoys (2026-11-29) | Canon in §8 (Fealty). In play every House met sends a first-contact card, but only AI-led Houses speak through an envoy; a player-led House's card invites the player to write instead. Whether player-led Houses get envoys of their own is open. |
+| Standing regiments (proposal, staging test 2026-12-22) | Being tried on staging only ([plan](../standing-regiments-plan.md)): towns and AFCs hold trained formations of Ancillaries ready, send them to a muster flag, and with a town's militia fight battles for the land nearby. Not canon. Proposed reading: a regiment is a formation held ready on a town's command channel, fed by its FOOD. Its Ancillaries are never paid; Coin buys the offworld weapons it carries (owner 2026-12-27), and a fort's own stores arm the regiments standing in it. Supplies travel the House's command network, so they reach a flag inside its reach and its regiments recover there; beyond it, a worn regiment has to come home (2026-12-28). An army on the march carries its muster flag along: it re-forms on the ground it wins before it goes on, and stands on its goal (2026-12-31); across its own House's ground it carries the flag wherever it is told (2027-01-01). A formation that wins keeps its number and a record, and fights better for it: its Ancillaries learn nothing, the Mothership refines the routine it runs for that formation, and the routine is lost when the formation is destroyed (2026-12-31). A beaten formation is not spent to the last Ancillary: the Mothership recalls what is left of it to the command channel it was raised on (2027-01-01). An Insurgent camp that sees an army marching on it keeps behind its walls until the assault comes (2027-01-01). The Mothership sees the other Houses' landing craft come down, so it can say which way the nearest one lies, not what it holds (2027-01-01). |
 | Town focus and the sale of labour | Canon since 2026-11-25 as contracted labour (§11, "Manpower and materials"; [town focus plan](../town-focus-plan.md)). Undecided: whether Houses also sell people outright, and whether creditors lend against population generally or only through a Commerce focus. |
 | Private campaigns | Decided 2026-11-30: a campaign its backers keep private earns no Planet, Outpost or Stipend, and its winner is not recognised as holding a Sector of the Imperium (§2). Built 2026-12-04: only an open campaign's crowning is credited to the galaxy. Still undecided: whether its world is shown anywhere in the galaxy afterwards. See [`sector-map-plan.md`](../sector-map-plan.md) §8. |
 

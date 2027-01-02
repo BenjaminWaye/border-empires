@@ -30,6 +30,9 @@ const flight: ScoutDroneFlight = { endReason: "TARGET", launchedAt: 0, landsAt: 
 describe("scout drone HUD (player review 2026-11-21)", () => {
   it("turns a report into icon chips, most valuable first", () => {
     expect(scoutReportChips(report).map((chip) => `${chip.kind}:${chip.count}`)).toEqual(["town:1", "dock:3", "waystation:2", "empire:1"]);
+    // One House goes by its name (round 7, pt-warlord: "Empire 1" led to a forest with no name on it).
+    expect(scoutReportChips(report, () => "House Fennimore").at(-1)?.label).toBe("House Fennimore");
+    expect(scoutReportChips({ ...report, empiresSighted: ["rival", "other"] }, () => "House Fennimore").at(-1)?.label).toBe("Empires");
   });
 
   // Player report 2026-12-02: the chip read "Defense" under a shield; Insurgents carry the map's raised-fist mark.

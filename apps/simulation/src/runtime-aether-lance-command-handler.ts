@@ -2,7 +2,7 @@
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { hasAbilityAccess } from "./afc-module-build-access/afc-module-build-access.js";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { razedWreckFieldsOnCapture } from "@border-empires/shared";
+import { isNewcomerProtected, razedWreckFieldsOnCapture } from "@border-empires/shared";
 import { abandonedStructureFields } from "./capture-structures/capture-structures.js";
 import { parseTilePayload } from "./runtime-command-parsers.js";
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
@@ -35,6 +35,12 @@ export function handleAetherLanceCommand(context: RuntimeAbilityCommandContext, 
     !targetIsPurgeableOwnership
   ) {
     reject("AETHER_LANCE_INVALID", "target hostile garrisoned or frontier land");
+    return;
+  }
+  // A purge took a newcomer's base on the first night: the tile turned neutral without an attack (six-player playtest
+  // 2027-01-06, pt-grandparent).
+  if (isNewcomerProtected(target, context.now())) {
+    reject("SHIELDED", "a new House's first town and AFC can't be taken yet");
     return;
   }
   if (context.isTileShieldedByEnemyAegisDome(actor.id, target.x, target.y)) {
@@ -92,6 +98,7 @@ export function handleAetherLanceCommand(context: RuntimeAbilityCommandContext, 
       tileDeltas: [{ x: updatedTile.x, y: updatedTile.y, ownerId: updatedTile.ownerId, ownershipState: updatedTile.ownershipState, musterJson: "" }]
     });
   }
+  if (target.muster) context.onFlagPurged?.({ commandId: command.commandId, x: target.x, y: target.y, muster: target.muster, takenBy: actor.id, purged: true });
   // Purging the tile can strand the defender's other frontier tiles that
   // routed through it back to a settled tile or dock -- same re-check as
   // UNCAPTURE_TILE and combat capture.

@@ -1,0 +1,34 @@
+/* A battle's end, under the HUD's top bar (client-battle-banner.ts). */
+#battle-banner { position: fixed; z-index: 3; top: 210px; left: 50%; transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+#battle-banner[hidden] { display: none; }
+.battle-banner { display: grid; gap: 3px; box-sizing: border-box; width: 100%; padding: 10px 16px 11px; border: 1px solid var(--v2-gold, #d6a94a); background: rgba(15, 13, 10, 0.94); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); color: var(--v2-text, #f0e6d2); font: inherit; text-align: center; pointer-events: auto; animation: battle-banner-in 220ms ease-out; }
+.battle-banner-title { font-family: var(--v2-display, serif); font-size: 21px; line-height: 1.1; color: var(--v2-gold-hi, #f3d07a); }
+.battle-banner-line { font-size: 15px; overflow-wrap: anywhere; }
+.battle-banner-detail { text-wrap: balance; font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-soft, #cbbd9d); }
+.battle-banner-lost { border-color: var(--v2-red, #b4513f); }
+.battle-banner-lost .battle-banner-title { color: var(--v2-red-hi, #e98a76); }
+/* High on a phone, under the tracker's line: lower, it lay over the fight it told of (round 22, pt-oldphone). Under the raid bar when that is up. */
+body.hud-v2-compact #battle-banner { top: calc(var(--v2c-top) + 42px); }
+body.hud-v2-compact:has(#battle-warning-banner[style*="block"]) #battle-banner { top: calc(var(--v2c-top) + 104px); }
+@keyframes battle-banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .battle-banner { animation: none; } }
+body.battle-banner-up .onb-root, body.battle-banner-up #scout-report-card, body.battle-banner-up #hud-v2-integrity-tip { visibility: hidden; }
+/* The fight as it goes (client-battle-course.ts): each side's strength wears down towards the middle, or one line moves. */
+.battle-fight { display: flex; align-items: center; gap: 6px; margin: 4px 0 3px; }
+.battle-fight-count { font-family: var(--v2-mono, monospace); font-size: 12px; white-space: nowrap; }
+.battle-fight-count b { display: inline-block; min-width: 3ch; }
+.battle-fight-mine, .battle-fight-theirs { display: flex; flex: 1; height: 9px; background: rgba(255, 255, 255, 0.09); }
+.battle-fight-mine { justify-content: flex-end; }
+.battle-fight i { display: block; height: 100%; transition: width 380ms ease-out; }
+.battle-fight-mine i { background: var(--v2-gold, #d6a94a); }
+.battle-fight-theirs i { background: var(--v2-red, #b4513f); }
+.battle-fight.is-line .battle-fight-mine { justify-content: flex-start; background: var(--v2-red, #b4513f); }
+.battle-fight.is-line i { border-right: 2px solid var(--v2-text, #f0e6d2); }
+@media (prefers-reduced-motion: reduce) { .battle-fight i { transition: none; } }
+.battle-fight-standing { display: block; font-size: 15px; }
+.hud-v2-fight { display: grid; gap: 2px; margin: 6px 0; }
+/* One line above an open tile sheet on a phone. */
+.battle-banner-strip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; }
+.battle-banner-strip .battle-banner-title { flex: none; font-size: 16px; }
+.battle-banner-strip .battle-banner-line { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.battle-banner-strip > :not(.battle-banner-title, .battle-banner-line) { display: none; }

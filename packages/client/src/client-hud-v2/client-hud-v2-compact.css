@@ -170,6 +170,7 @@ body.hud-v2-compact .hud-v2-tracker:has(.v2c-track-next-go) .v2c-track-line { fl
   flex: 0 0 auto; min-height: 36px; padding: 4px 10px; border: 0; border-left: 1px solid var(--v2-line); background: transparent;
   font-family: var(--v2-mono); font-size: 11px; white-space: nowrap; cursor: pointer;
 }
+.v2c-track-army:not(.v2c-track-next) { color: var(--v2-soft); }
 body.hud-v2-compact .hud-v2-tracker-row { min-height: var(--v2c-touch); }
 
 /* ---- Bottom corners: lens button left, manpower orb right, above the tab bar ---- */
@@ -304,3 +305,5 @@ body.hud-v2-compact #placement-overlay {
 }
 body.hud-v2-compact #placement-label { white-space: normal; text-align: center; flex: 1 1 100%; }
 body.hud-v2-compact #placement-overlay .v2s-btn { flex: 1 1 0; min-height: var(--v2c-touch); }
+/* The panel itself scrolls on a phone: a second scrolling box inside it hid Disband Flag (playtest 2026-12-30, Gerald). */
+body.hud-v2-compact .hud-v2-flag-menu { max-height: none; overflow-y: visible; }

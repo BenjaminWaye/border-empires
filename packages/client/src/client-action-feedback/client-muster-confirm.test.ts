@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
@@ -75,5 +77,28 @@ describe("flag order confirmation", () => {
     expectMusterConfirmation("4,5", "clear", withFlag, "p1", 0);
     confirmMusterOrdersFromTiles(["4,5"], () => tile(), "p1", MUSTER_CONFIRM_WAIT_MS + 1);
     expect(labels()).toEqual([]);
+  });
+});
+
+// Six-player playtest 2026-12-29 (pt-techtree): raised a flag, its panel had closed, and no regiment ever came to it.
+describe("a new flag of regiments", () => {
+  const raise = (selected: { x: number; y: number }): ReturnType<typeof vi.fn> => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
+    const state = createInitialState();
+    state.me = "p1";
+    state.selected = selected;
+    state.tiles.set("4,5", tile());
+    const deps = batchDeps(state);
+    expectMusterConfirmation("4,5", "raise", tile(), "p1");
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "p1", ownershipState: "SETTLED", musterJson: JSON.stringify({ ...flag("p1"), amount: 0 }) }] }, deps);
+    resetClientRegiments();
+    return deps.openSingleTileActionMenu as ReturnType<typeof vi.fn>;
+  };
+
+  it("opens its panel once it stands", () => {
+    expect(raise({ x: 4, y: 5 })).toHaveBeenCalledTimes(1);
+  });
+  it("leaves you alone when you have moved on", () => {
+    expect(raise({ x: 9, y: 9 })).not.toHaveBeenCalled();
   });
 });

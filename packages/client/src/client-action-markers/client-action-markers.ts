@@ -11,6 +11,8 @@
 // player is mid-tap, it waits, and its fade clock starts only once the map is clear. A deal agreed while
 // the Diplomacy screen is open still shows when the player closes it. A marker that waits too long is dropped.
 
+import { wrappedChebyshevDistance } from "@border-empires/shared";
+
 /** How long a marker is on screen once shown: a pulse, the label, then a fade. */
 export const ACTION_MARKER_MS = 4_000;
 /** A longer line (a march's result) takes longer to read; players never reached its end (fast playtest run 7, pt-warlord). */
@@ -52,6 +54,24 @@ export const showActionMarker = (x: number, y: number, label: string, nowMs = Da
   if (same >= 0 && delayMs === 0) markers.splice(same, 1);
   markers.push({ id: nextId++, x, y, label: label.trim(), win, queuedAt: nowMs + delayMs, startedAt: undefined });
   while (markers.length > ACTION_MARKER_CAP) markers.shift();
+};
+
+/** Won land with nothing else to say about it. */
+const PLAIN_WIN_LABEL = "Victory";
+const TILES_TAKEN = /^(\d+) tiles taken$/;
+/** Wins this close share one marker. */
+const WINS_MERGE_TILES = 5;
+
+/**
+ * A plain "Victory" on (x, y). A march takes several tiles of open land at once, and their labels lay on top of each
+ * other over the fight (six-player playtest 2026-12-31, pt-warlord): wins nearby count up on one marker instead.
+ */
+export const showWinMarker = (x: number, y: number, label: string, nowMs = Date.now(), win = false): void => {
+  if (label !== PLAIN_WIN_LABEL || win) return showActionMarker(x, y, label, nowMs, 0, win);
+  const near = markers.findIndex((marker) => (marker.label === PLAIN_WIN_LABEL || TILES_TAKEN.test(marker.label)) && wrappedChebyshevDistance(marker.x, marker.y, x, y) <= WINS_MERGE_TILES);
+  const [other] = near >= 0 ? markers.splice(near, 1) : [];
+  const before = other ? Number(TILES_TAKEN.exec(other.label)?.[1] ?? 1) : 0;
+  showActionMarker(x, y, before > 0 ? `${before + 1} tiles taken` : label, nowMs);
 };
 
 const QUEUE_PLACE_PREFIX = "Queued #";
@@ -105,7 +125,7 @@ export const actionMarkerOpacity = (marker: ShownActionMarker, nowMs: number): n
 export const FIGHT_RESULT_READ_MS = 6_000;
 /** A fight just ended and its result ("Camp taken", "Victory", "Beaten back") is on the map, or about to be. */
 export const fightResultShowing = (nowMs: number): boolean =>
-  markers.some((marker) => (marker.win || marker.label.startsWith(LOST_FIGHT_LABEL) || marker.label.startsWith("Victory")) && nowMs - (marker.startedAt ?? marker.queuedAt) < FIGHT_RESULT_READ_MS);
+  markers.some((marker) => (marker.win || marker.label.startsWith(LOST_FIGHT_LABEL) || marker.label.startsWith(PLAIN_WIN_LABEL) || TILES_TAKEN.test(marker.label)) && nowMs - (marker.startedAt ?? marker.queuedAt) < FIGHT_RESULT_READ_MS);
 
 /** Test helper. */
 export const resetActionMarkers = (): void => {

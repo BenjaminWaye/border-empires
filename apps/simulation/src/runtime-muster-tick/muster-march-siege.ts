@@ -1,8 +1,10 @@
+import { MUSTER_MAX_CONCURRENT_ACTIONS, isNewcomerProtected } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { flagCommitForTarget, isCommitOddsEligibleTarget, marchCommitAfterStep, marchStepCommit } from "@border-empires/shared";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
+import { regimentSizingActive } from "./muster-regiment-sizing.js";
 
 /**
  * How much longer than the straightest flag -> target route a MARCH may walk
@@ -25,6 +27,14 @@ export const MARCH_ROUTE_CORRIDOR_SLACK = 3;
 export const MARCH_SIEGE_ATTACK_VECTORS = 2;
 
 /**
+ * A flag of regiments strikes from the first tile it holds beside the target. Every open hostile tile takes 15 off a
+ * regiment, so winning a second front wore one of two below 70: it left to rest, the Insurgents took the ground back,
+ * and the march won the same tiles for good without ever attacking the camp (six-player playtest 2026-12-31,
+ * pt-warlord: 20 of 21 fights won, one tile short).
+ */
+export const siegeFrontsWanted = (input: MusterTickInput, playerId: string): number => (regimentSizingActive(input, playerId) ? 1 : MARCH_SIEGE_ATTACK_VECTORS);
+
+/**
  * True when a march target is an enemy town or structure: something the
  * player picked to take, not just ground to cross. Those marches set up
  * attack vectors next to the target and then focus on capturing it.
@@ -32,12 +42,21 @@ export const MARCH_SIEGE_ATTACK_VECTORS = 2;
 export const isMarchSiegeTarget = (
   target: DomainTileState | undefined,
   playerId: string,
-  actor: Parameters<typeof isAlliedOrTruced>[0] | undefined
+  actor: Parameters<typeof isAlliedOrTruced>[0] | undefined,
+  nowMs: number
 ): target is DomainTileState => {
   if (!target || target.terrain !== "LAND" || !target.ownerId || target.ownerId === playerId) return false;
-  if (actor && isAlliedOrTruced(actor, target.ownerId)) return false;
+  if ((actor && isAlliedOrTruced(actor, target.ownerId)) || isNewcomerProtected(target, nowMs)) return false;
   return Boolean(target.town || target.fort || target.observatory || target.siegeBattery || target.afc || target.economicStructure);
 };
+
+/**
+ * How many tiles a march fights at once. An army of regiments goes down its route one tile at a time: the tiles beside
+ * it cost 15 strength each too, and took a regiment from 100 to 25 in the 20 seconds before a town two tiles away.
+ * `approach`: an ADVANCE flag closing on a hostile, whose other fights count as well.
+ */
+export const marchFightsAtOnce = (input: MusterTickInput, playerId: string, approach: boolean): number =>
+  !approach && regimentSizingActive(input, playerId) ? 1 : MUSTER_MAX_CONCURRENT_ACTIONS;
 
 /** Tiles we own next to the target: each is a front an attack on it can launch from. */
 export const countSiegeAttackVectors = (
@@ -61,9 +80,12 @@ export const touchesSiegeTarget = (tile: Pick<DomainTileState, "x" | "y">, targe
 const claimShortfall = (input: MusterTickInput, playerId: string, tile: DomainTileState): number =>
   Math.max(0, (input.expandPriceAt?.(playerId, tile.x, tile.y) ?? 0) - (input.players.get(playerId)?.manpower ?? 0));
 
-/** What a march's flag holds beyond what its target is to get: its commitment, or the target's floor when that is more. */
+/**
+ * What a march's flag holds beyond what its target is to get: its commitment, or the target's floor when that is more.
+ * Nothing on a flag of regiments: its strength is its regiments, which never go back into the pool.
+ */
 export const marchSpareManpower = (input: MusterTickInput, playerId: string, target: DomainTileState | undefined, commit: number | undefined, available: number): number =>
-  Math.max(0, available - Math.max(commit ?? 0, target?.ownerId && target.ownerId !== playerId ? input.requiredMusterForTarget(target, playerId) : 0));
+  regimentSizingActive(input, playerId) ? 0 : Math.max(0, available - Math.max(commit ?? 0, target?.ownerId && target.ownerId !== playerId ? input.requiredMusterForTarget(target, playerId) : 0));
 
 /**
  * Before a claim on the way: what the pool lacks for it comes back from the flag's spare manpower. The flag fills
@@ -111,17 +133,25 @@ export const widensSiegeFoothold = (input: MusterTickInput, playerId: string, ti
 
 type FlagMarch = { target: { x: number; y: number }; to: DomainTileState; commit: number | undefined };
 
-/** What the march's attack on `to` commits: all of it at the target, a capped share on the way (march-budget.ts). */
+/**
+ * What the march's attack on `to` commits: all of it at the target, a capped share on the way (march-budget.ts). A flag
+ * of regiments sends its effort's worth per defending unit at every tile instead, which `input` already sizes.
+ */
 export const marchAttackCommit = (input: MusterTickInput, playerId: string, { target, to, commit }: FlagMarch): number | undefined =>
-  to.x === target.x && to.y === target.y
+  regimentSizingActive(input, playerId)
+    ? input.requiredMusterForTarget(to, playerId)
+    : to.x === target.x && to.y === target.y
     ? flagCommitForTarget(to, commit, input.nowMs)
     : marchStepCommit(to, commit, input.requiredMusterForTarget(to, playerId), input.nowMs);
 
-/** After an accepted fight on the way: the flag keeps for its target what the pool can't put back (marchCommitAfterStep). */
+/**
+ * After an accepted fight on the way: the flag keeps for its target what the pool can't put back (marchCommitAfterStep).
+ * On a flag of regiments the commitment is its effort ratio, not manpower to use up, so it stays.
+ */
 export const chargeMarchStep = (input: MusterTickInput, originKey: string, playerId: string, march: FlagMarch, held: number, spent: number | undefined): void => {
   const { target, to, commit } = march;
   const tile = input.tiles.get(originKey);
-  if (!commit || !tile?.muster || (to.x === target.x && to.y === target.y)) return;
+  if (!commit || regimentSizingActive(input, playerId) || !tile?.muster || (to.x === target.x && to.y === target.y)) return;
   const targetTile = input.tiles.get(`${target.x},${target.y}`);
   const left = marchCommitAfterStep({
     commit,

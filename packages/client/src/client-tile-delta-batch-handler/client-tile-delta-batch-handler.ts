@@ -5,6 +5,7 @@ import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyGatewayTileDeltaBatch } from "../client-gateway-sync/client-gateway-sync.js";
+import { marchCardFollowsArmy } from "../client-march-follow/client-march-card-army.js";
 import { arrowGestureConfirmInvalidatedByTileDeltaBatch } from "../client-arrow-gesture-confirm-invalidate.js";
 import { hideArrowGestureConfirmSheet } from "../client-arrow-gesture-confirm-sheet.js";
 import { emitTownCaptureIfCaptured } from "../client-town-capture/client-town-capture-detect.js";
@@ -19,6 +20,7 @@ import { siegeAlreadyFiredAtLaunch } from "../client-battle-overlay/client-siege
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
 import { detectAfcModuleDeliveries, recordAfcModuleDeliveries, snapshotAfcModules } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { announceLostAfcs } from "../client-afc-slot-notices/client-afc-lost-alert.js";
+import { followMovedFlags, withoutOwnFlagGlimpses } from "../client-march-follow/client-march-follow.js";
 import { announceEndedMarches, marchingFlagsAmong } from "../client-march-summary/client-march-summary.js";
 import { celebrateTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-celebration.js";
 import { emitTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-detect.js";
@@ -26,9 +28,11 @@ import { announceTownTierUpgrade } from "../client-town-tier-upgrade-fx/client-t
 import { detectWaystationOpenings, recordWaystationOpenings } from "../client-waystation-holo-crates/holo-crate-open-fx.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { emitSalvageDeliveries } from "../client-salvage-delivery-fx/client-salvage-delivery-detect.js";
-import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
+import { announceBeatenStrikes } from "../client-battle-warnings/client-beaten-strike.js";
+import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesCutOff, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
 import { snapshotSalvageLoadsShipped } from "../client-salvage-delivery-fx/client-salvage-delivery-fx.js";
 import { confirmMusterOrdersFromTiles } from "../client-action-feedback/client-muster-confirm.js";
+import { opensNewFlag } from "../client-regiments/client-regiments-new-flag.js";
 import { announceAfcModulesDocked, announceColonialCharterEngines } from "../client-action-feedback/client-unlock-notices.js";
 import { confirmBuildsFromTiles } from "../client-action-markers/client-build-confirm.js";
 
@@ -60,7 +64,7 @@ export type TileDeltaBatchHandlerDeps = {
  * announces a town-capture hero popup when a tracked capture lands. */
 export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: TileDeltaBatchHandlerDeps): void => {
   const { state, keyFor } = deps;
-  const tileUpdates = msg.tiles as TileDeltaBatchUpdate[] | undefined;
+  const tileUpdates = Array.isArray(msg.tiles) ? withoutOwnFlagGlimpses(msg.tiles as TileDeltaBatchUpdate[], state.me) : undefined;
   const batchTouchesFrontierQueue =
     Array.isArray(tileUpdates) &&
     tileUpdates.some((update) => {
@@ -110,6 +114,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     { state, keyFor, mergeIncomingTileDetail: deps.mergeIncomingTileDetail, mergeServerTileWithOptimisticState: deps.mergeServerTileWithOptimisticState, clearRenderCaches: deps.clearRenderCaches, buildMiniMapBase: deps.buildMiniMapBase },
     tileUpdates
   );
+  if (tileUpdates) followMovedFlags(state, tileUpdates, marchingBefore, keyFor);
   if (Array.isArray(tileUpdates)) {
     // performance.now(), not Date.now(): the battle overlay's render loop
     // (client-map-3d.ts) ticks against performance.now(), so stamping
@@ -163,10 +168,12 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
   if (Array.isArray(tileUpdates)) {
     const keys = tileUpdates.map((u) => keyFor(u.x, u.y));
     confirmBuildsFromTiles(keys, (key) => state.tiles.get(key), state.me);
-    confirmMusterOrdersFromTiles(keys, (key) => state.tiles.get(key), state.me);
+    const raised = confirmMusterOrdersFromTiles(keys, (key) => state.tiles.get(key), state.me);
+    if (raised && opensNewFlag(state, raised)) deps.openSingleTileActionMenu(raised, state.tileActionMenu.x, state.tileActionMenu.y, { requestAttackPreview: false });
   }
   // F5: dismiss a stale arrow-gesture confirm sheet if this batch reveals the
   // armed origin flag is no longer ours (see client-arrow-gesture-confirm-invalidate.ts).
+  marchCardFollowsArmy(state);
   if (Array.isArray(tileUpdates) && arrowGestureConfirmInvalidatedByTileDeltaBatch(state, tileUpdates, keyFor)) {
     state.pendingArrowGestureConfirm = undefined;
     hideArrowGestureConfirmSheet();
@@ -208,7 +215,9 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).
     const tileLosses = detectOwnTileLosses(state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (tileLosses.length > 0) recordOwnTileLosses(battleWarnings, state, tileLosses, nowMs);
+    announceBeatenStrikes(battleWarnings, state, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId, nowMs);
     recordTilesTakenBack(battleWarnings, state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
+    recordTilesCutOff(battleWarnings, state.me, tileUpdates, (x, y) => state.tiles.get(keyFor(x, y)));
     if (waystationOpenings.length) recordWaystationOpenings(state, waystationOpenings, keyFor, nowMs);
     emitSalvageDeliveries({ state, tileUpdates, previousShippedByKey, keyFor, nowEpochMs: Date.now() });
     const afcDeliveries = detectAfcModuleDeliveries({ tileUpdates, previousAfcModulesByKey, tiles: state.tiles, me: state.me, keyFor, nowMs: performance.now() });

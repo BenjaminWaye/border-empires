@@ -1,3 +1,4 @@
+import { watchingOwnFight } from "../client-house-charges/client-watching-fight.js";
 import { scoutFindingRingTiles } from "../client-scout-drone/client-scout-finding-highlight.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { DiscoveryTipId, DiscoveryTipTarget } from "../client-discovery-tips/client-discovery-tips.js";
@@ -16,7 +17,7 @@ import { firstSightExplainEligible } from "../client-hud-explain/client-hud-expl
 // onboarding checklist bubble, so every caller applies the same
 // client-onboarding-ui-gate.ts deferral instead of each re-deriving it.
 
-export type DiscoveryTipUiState = OnboardingUiGateState & FeedMutableState & Pick<ClientState, "discoveryTipQueue" | "authEmail"> & Partial<Pick<ClientState, "scoutFindingHighlight">>;
+export type DiscoveryTipUiState = OnboardingUiGateState & FeedMutableState & Pick<ClientState, "discoveryTipQueue" | "authEmail"> & Partial<Pick<ClientState, "scoutFindingHighlight" | "outgoingMusterAttacksByTile">>;
 export type OnboardingChecklistUiState = OnboardingUiGateState & GuideInputState & Pick<ClientState, "onboardingHighlightTiles" | "firstChunkAt"> & Partial<Pick<ClientState, "camX" | "camY">>;
 
 /** Tips the tutorial guide's "Find a town" / "Find food" steps already teach: retired while it holds tips. */
@@ -26,6 +27,8 @@ export const GUIDE_TAUGHT_DISCOVERY_TIPS: ReadonlySet<DiscoveryTipId> = new Set<
 const URGENT_DISCOVERY_TIPS: ReadonlySet<DiscoveryTipId> = new Set<DiscoveryTipId>(["OUT_OF_REACH_EXPAND", "ENEMY_EMPIRE", "FIRST_MUSTER", "FIRST_DOCK"]);
 
 const NOT_HELD = (): boolean => false;
+/** The player's own fight is on the map: every pin waits for it to end. */
+const ALL_HELD = (): boolean => true;
 const HELD_UNLESS_URGENT = (id: DiscoveryTipId): boolean => !URGENT_DISCOVERY_TIPS.has(id);
 
 /**
@@ -37,6 +40,7 @@ const HELD_UNLESS_URGENT = (id: DiscoveryTipId): boolean => !URGENT_DISCOVERY_TI
  * Returns which queued tips are held.
  */
 const holdDiscoveryTipsForGuide = (state: DiscoveryTipUiState): ((id: DiscoveryTipId) => boolean) => {
+  if (watchingOwnFight(state)) return ALL_HELD;
   if (!isTutorialGuideHoldingTips(state.authEmail)) return NOT_HELD;
   retireQueuedDiscoveryTips(state.discoveryTipQueue, GUIDE_TAUGHT_DISCOVERY_TIPS, state.authEmail);
   return HELD_UNLESS_URGENT;

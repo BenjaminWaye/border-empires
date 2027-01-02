@@ -19,7 +19,10 @@ export type PlannerTile = {
   resource?: string | undefined;
   dockId?: string | undefined;
   town?: unknown;
+  afc?: unknown;
   naturalWonder?: unknown;
+  /** What a flag here does (the camp planner leaves an army marching on it to its fight). */
+  muster?: { mode?: string | undefined; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined } | undefined;
 };
 
 export type PlannerTileLookup = ReadonlyMap<string, PlannerTile>;

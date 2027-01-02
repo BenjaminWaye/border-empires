@@ -4,7 +4,8 @@ import {
   TWO_D_NOTICE_AUTO_DISMISS_MS,
   resetRendererFallbackNotice,
   showRendererFallbackNotice,
-  showTwoDimensionalModeNotice
+  showTwoDimensionalModeNotice,
+  stepTwoDimensionalNoticeAside
 } from "./client-renderer-fallback-notice.js";
 
 const noticeText = (): string => document.body.textContent ?? "";
@@ -49,6 +50,21 @@ describe("2D mode notice", () => {
       expect(notice()).not.toBeNull();
       notice()?.dispatchEvent(new Event("focusout"));
       vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS);
+      expect(notice()).toBeNull();
+    });
+
+    // Seen on a phone 2026-12-31: it mounted just before the Chronicle opened and lay over its title.
+    it("steps aside while something else is open, and comes back for its full time", () => {
+      showTwoDimensionalModeNotice({ onSwitchTo3D: () => undefined });
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS - 1);
+      stepTwoDimensionalNoticeAside(true);
+      expect(notice()?.style.display).toBe("none");
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS * 2);
+      stepTwoDimensionalNoticeAside(false);
+      expect(notice()?.style.display).toBe("");
+      vi.advanceTimersByTime(TWO_D_NOTICE_AUTO_DISMISS_MS - 1);
+      expect(notice()).not.toBeNull();
+      vi.advanceTimersByTime(1);
       expect(notice()).toBeNull();
     });
 
@@ -117,6 +133,12 @@ describe("fallback banner", () => {
   beforeEach(() => {
     resetRendererFallbackNotice();
     document.body.innerHTML = "";
+  });
+
+  it("says a long browser error in plain words", () => {
+    showRendererFallbackNotice(`THREE.WebGLRenderer: Error creating WebGL context. ${"Could not create a WebGL context, VENDOR = 0xffff, ".repeat(4)}`);
+    expect(noticeText()).toContain("This device or browser can't draw it right now.");
+    expect(noticeText()).not.toContain("VENDOR");
   });
 
   it("points at the settings field even when it has no retry button", () => {

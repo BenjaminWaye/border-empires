@@ -3,7 +3,8 @@
 // category (towns, or that one resource) in the player's server-side auto-settle prefs (shared auto-settle-prefs.ts, same ones the
 // Settings panel edits). Until a category is answered, a Yes/No question replaces the checkbox (new players
 // missed the small box); "No" swaps in the checkbox, highlighted. All of it lives inside the tile menu.
-import { AUTO_SETTLE_CATEGORIES, SETTLE_MANPOWER_COST, autoSettleCategoryForTile, townFoodSlotDemandForTier, type AutoSettleCategory } from "@border-empires/shared";
+import { townGarrisonFood, type TownGarrisonFoodState } from "../client-town-food-demand/client-town-garrison-food.js";
+import { AUTO_SETTLE_CATEGORIES, SETTLE_MANPOWER_COST, autoSettleCategoryForTile, type AutoSettleCategory } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { autoSettleCategoryLabel } from "./client-auto-settle-labels.js";
@@ -35,14 +36,14 @@ export const autoSettleShortLabel = (category: AutoSettleCategory): string =>
 const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** "Gain: … Upkeep: …" for settling this tile; empty for a plain tile with nothing to report. */
-export const settleOutcomeText = (state: Pick<ClientState, "resourceSlots">, tile: Tile): string => {
+export const settleOutcomeText = (state: TownGarrisonFoodState, tile: Tile): string => {
   const gains: string[] = [];
   const upkeep: string[] = [];
   if (tile.town) {
     gains.push("+ Coin", "+ Manpower");
-    const demand = townFoodSlotDemandForTier(tile.town.populationTier);
-    if (demand > 0) {
-      const short = state.resourceSlots.demand.FOOD + demand - state.resourceSlots.supply.FOOD;
+    const food = townGarrisonFood(state, tile.town.populationTier);
+    if (food) {
+      const { demand, short } = food;
       upkeep.push(`${plural(demand, "food slot")}${short > 0 ? ` (${short} short – idle until you garrison more food)` : ""}`);
     }
   } else if (tile.dockId) {

@@ -5,7 +5,7 @@
  * that file stays within the repo's file-line-limit gate (see AGENTS.md).
  */
 import type { EconomicStructureType, FortVariant, Terrain } from "@border-empires/shared";
-import { FORT_TIER_LADDER } from "@border-empires/shared";
+import { FORT_TIER_LADDER, parseNewcomerProtection, type NewcomerProtection } from "@border-empires/shared";
 import type { PlannerTileView } from "./planner-world-view.js";
 
 export type SimulationTileDelta = {
@@ -42,6 +42,7 @@ export const parseTownSupport = (
       population?: unknown;
     };
     return {
+      ...parseProtection(townJson),
       ...(typeof parsed.population === "number" && Number.isFinite(parsed.population) ? { population: parsed.population } : {}),
       ...(typeof parsed.supportMax === "number" ? { supportMax: parsed.supportMax } : {}),
       ...(typeof parsed.supportCurrent === "number" ? { supportCurrent: parsed.supportCurrent } : {}),
@@ -57,6 +58,17 @@ export const parseTownSupport = (
     };
   } catch {
     return undefined;
+  }
+};
+
+/** The newcomer protection on a town's or AFC's JSON, so no AI House or Insurgent camp plans on taking it. */
+export const parseProtection = (json: string | undefined): { newcomerProtection?: NewcomerProtection } => {
+  if (typeof json !== "string") return {};
+  try {
+    const newcomerProtection = parseNewcomerProtection((JSON.parse(json) as { newcomerProtection?: unknown } | null)?.newcomerProtection);
+    return newcomerProtection ? { newcomerProtection } : {};
+  } catch {
+    return {};
   }
 };
 

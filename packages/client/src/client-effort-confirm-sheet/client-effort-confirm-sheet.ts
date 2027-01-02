@@ -1,9 +1,10 @@
+import { flagFoldHtml, paintFlagFold } from "./client-effort-flag-fold.js";
 import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./client-effort-scope-section.js";
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
 import { renderGoGateSection, wireGoGateSection, type EffortGoGate } from "./client-effort-go-gate-section.js";
 import { renderFlagOrderSection, wireFlagOrderSection, type EffortSheetFlagOrders } from "./client-effort-flag-order-section.js";
-import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { musterCommitPresetAmount, musterCommitPresets, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 // The effort-level (Normal / Extra / Double, per docs/replenishment-update-
 // plan.md D6) confirm sheet shared by every "commit manpower to a fight"
@@ -30,6 +31,8 @@ export type EffortConfirmSheetOptions = {
    * nothing; used when the sheet is only asking where to raise a flag.
    */
   mode: "slider" | "presets" | "none";
+  /** The small line under each preset; its manpower ("60 MP") when absent. With regiments on, a ratio ("2:1"). */
+  presetNote?: (preset: MusterCommitPreset, amount: number) => string;
   /** Where to raise a new muster flag, when the attack would raise one. */
   flagSpots?: EffortSheetFlagSpots;
   /** What a new muster flag does after the attack (Launch Attack, client-launch-flag-orders.ts). */
@@ -43,6 +46,8 @@ export type EffortConfirmSheetOptions = {
   describe?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /** Second live line, for how long the attack's muster flag takes to fill (client-muster-fill-eta.ts); hidden when empty. */
   note?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
+  /** Lines behind a "Details" button: the march card was eight lines of small print (six-player playtest 2027-01-01, pt-oldphone and pt-grandparent). */
+  details?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /**
    * Why Go is held for this choice, if it is (client-effort-go-gate-section.ts): no land route, or a draw above
    * the pool that needs the player's explicit override. Re-run on every change and refresh.
@@ -56,7 +61,7 @@ export type EffortConfirmSheetOptions = {
 
 export type EffortConfirmSheetHandle = { close: () => void };
 
-const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
+const PRESET_LABELS: Record<MusterCommitPreset, string> = { light: "Light", normal: "Normal", extra: "Extra", double: "Double" };
 const DESCRIBE_REFRESH_MS = 400;
 
 let activeSheet: { overlay: HTMLDivElement; teardown: () => void } | undefined;
@@ -71,11 +76,15 @@ export const isEffortConfirmSheetOpen = (): boolean => activeSheet !== undefined
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-const presetAmounts = (floor: number, cap: number): Array<{ key: MusterCommitPreset; amount: number }> =>
-  (Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[]).map((key) => ({
+// A sheet with a preset note is sized in regiments (client-regiments-attack-sheet.ts), and only it offers Light (1:1).
+const presetAmounts = (floor: number, cap: number, withLight = false): Array<{ key: MusterCommitPreset; amount: number }> =>
+  musterCommitPresets(withLight).map((key) => ({
     key,
     amount: Math.min(cap, musterCommitPresetAmount(key, floor))
   }));
+
+const noteHtml = (note: string): string =>
+  note.split("\n").map((line) => (isWarningNote(line) ? `<span class="effort-confirm-warning">${escapeHtml(line)}</span>` : escapeHtml(line))).join("\n");
 
 export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): EffortConfirmSheetHandle | undefined => {
   if (typeof document === "undefined" || !document.body) return undefined;
@@ -83,7 +92,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
 
   const floor = Math.max(1, options.floor);
   const cap = Math.max(floor, options.cap);
-  const presets = presetAmounts(floor, cap);
+  const presets = presetAmounts(floor, cap, Boolean(options.presetNote));
   let preset: MusterCommitPreset | undefined = options.preset ?? "normal";
   let commitManpower = presets.find((p) => p.key === preset)?.amount ?? floor;
   let closed = false;
@@ -106,8 +115,6 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     <h3 class="effort-confirm-title">${escapeHtml(options.title)}</h3>
     ${options.subtitle ? `<p class="effort-confirm-subtitle">${escapeHtml(options.subtitle)}</p>` : ""}
     ${options.targetScope ? renderScopeSection(options.targetScope) : ""}
-    ${options.flagSpots ? renderFlagSpotSection(options.flagSpots) : ""}
-    ${options.flagOrders ? renderFlagOrderSection(options.flagOrders) : ""}
     ${
       options.mode === "none"
         ? ""
@@ -120,7 +127,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
       ${presets
         .map(
           ({ key, amount }) =>
-            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${amount} MP</small></button>`
+            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${escapeHtml(options.presetNote ? options.presetNote(key, amount) : `${amount} MP`)}</small></button>`
         )
         .join("")}
       </div>
@@ -133,6 +140,8 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     }
     <p class="effort-confirm-info" data-effort-info></p>
     ${options.note ? `<p class="effort-confirm-fill" data-effort-fill hidden></p>` : ""}
+    ${options.details ? `<button type="button" class="effort-confirm-details" data-effort-details aria-expanded="false" hidden>Details ▸</button><p class="effort-confirm-fill" data-effort-details-lines hidden></p>` : ""}
+    ${flagFoldHtml(`${options.flagSpots ? renderFlagSpotSection(options.flagSpots) : ""}${options.flagOrders ? renderFlagOrderSection(options.flagOrders) : ""}`)}
     ${options.goGate ? renderGoGateSection() : ""}
     <div class="effort-confirm-actions">
       <button type="button" class="effort-confirm-cancel" data-effort-cancel>Cancel</button>
@@ -145,12 +154,20 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   const valueEl = card.querySelector<HTMLElement>("[data-effort-value]");
   const infoEl = card.querySelector<HTMLElement>("[data-effort-info]");
   const fillEl = card.querySelector<HTMLElement>("[data-effort-fill]");
+  const detailsBtn = card.querySelector<HTMLButtonElement>("[data-effort-details]");
+  const detailsEl = card.querySelector<HTMLElement>("[data-effort-details-lines]");
+  let detailsOpen = false;
+  detailsBtn?.addEventListener("click", () => {
+    detailsOpen = !detailsOpen;
+    refresh();
+  });
   const presetButtons = Array.from(card.querySelectorAll<HTMLButtonElement>("[data-effort-preset]"));
   const goBtn = card.querySelector<HTMLButtonElement>("[data-effort-go]");
   // refresh is a const arrow declared below; the toggle only runs on a later click.
   const gate = options.goGate ? wireGoGateSection(card, goBtn, () => refresh()) : undefined;
 
   const refresh = (): void => {
+    paintFlagFold(card);
     if (slider) {
       slider.value = String(commitManpower);
       // Drives the brass fill left of the thumb (WebKit has no ::-range-progress).
@@ -165,8 +182,16 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     if (infoEl && options.describe) infoEl.textContent = options.describe(commitManpower, preset);
     if (fillEl && options.note) {
       const note = options.note(commitManpower, preset);
-      fillEl.innerHTML = note.split("\n").map((line) => (isWarningNote(line) ? `<span class="effort-confirm-warning">${escapeHtml(line)}</span>` : escapeHtml(line))).join("\n");
+      fillEl.innerHTML = noteHtml(note);
       fillEl.hidden = note === "";
+    }
+    if (detailsBtn && detailsEl && options.details) {
+      const details = options.details(commitManpower, preset);
+      detailsEl.innerHTML = noteHtml(details);
+      detailsEl.hidden = details === "" || !detailsOpen;
+      detailsBtn.hidden = details === "";
+      detailsBtn.textContent = detailsOpen ? "Details ▾" : "Details ▸";
+      detailsBtn.setAttribute("aria-expanded", String(detailsOpen));
     }
     gate?.update(options.goGate?.(commitManpower, preset));
   };

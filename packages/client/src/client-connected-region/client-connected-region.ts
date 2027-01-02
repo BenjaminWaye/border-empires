@@ -1,3 +1,4 @@
+import { isNewcomerProtected } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -20,7 +21,8 @@ const cardinalNeighbors = (
 export const connectedEnemyRegionKeys = (
   state: Pick<ClientState, "me" | "tiles">,
   root: Tile | undefined,
-  deps: ConnectedRegionDeps
+  deps: ConnectedRegionDeps,
+  nowMs = Date.now()
 ): string[] => {
   if (!root || root.terrain !== "LAND" || root.fogged || !root.ownerId || root.ownerId === state.me) return [];
   const ownerId = root.ownerId;
@@ -33,7 +35,8 @@ export const connectedEnemyRegionKeys = (
     const current = queue.shift();
     if (!current) continue;
     if (current.terrain !== "LAND" || current.fogged || current.ownerId !== ownerId) continue;
-    regionKeys.push(deps.keyFor(current.x, current.y));
+    // The land around a new House's protected town can be attacked, the town can't.
+    if (!isNewcomerProtected(current, nowMs)) regionKeys.push(deps.keyFor(current.x, current.y));
     for (const neighborKey of cardinalNeighbors(current, deps)) {
       if (visited.has(neighborKey)) continue;
       visited.add(neighborKey);

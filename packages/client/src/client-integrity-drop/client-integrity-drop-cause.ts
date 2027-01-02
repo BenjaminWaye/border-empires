@@ -29,6 +29,8 @@ export type IntegrityDropNotice = {
   readonly fix: string;
   /** The tile the cause points at, when there is one. */
   readonly focus?: { readonly x: number; readonly y: number };
+  /** What Integrity does to coin income now, as the Integrity panel says it; negative when it costs coin. */
+  readonly coinPerMinute?: number;
   readonly at: number;
 };
 

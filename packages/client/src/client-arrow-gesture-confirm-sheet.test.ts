@@ -75,15 +75,14 @@ describe("March To sheet claim cost", () => {
     expect(sheets[0]!.note!(438, undefined)).toContain("The flag fills to 600");
   });
 
-  it("prices each claim on the way by its own distance from home", () => {
+  it("prices the claims on the way, the same however far from home", () => {
     sheets.length = 0;
     const state = createInitialState();
     state.me = "me";
     state.expandPriceAnchors = [{ x: 1, y: 1 }];
     state.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "me" });
     showArrowGestureConfirmSheet(state, { x: 1, y: 1 }, { x: 8, y: 1 }, keyFor, { sendGameMessage: vi.fn(() => true), pushFeed: vi.fn(), renderHud: vi.fn() });
-    // Distances 1..7 cost 10, 10, 10, 15, 20, 25, 30.
-    expect(sheets[0]!.describe!(60, "normal")).toContain("about 7 tiles to claim on the way: ~120 more manpower (10–30 each)");
+    expect(sheets[0]!.describe!(60, "normal")).toContain("about 7 tiles to claim on the way: ~70 more manpower (10 each)");
   });
 
   it("adds nothing when the cost is unknown", () => {

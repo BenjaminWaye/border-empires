@@ -12,31 +12,58 @@
 // replace, so saved progress carries over. With no camp in sight they still
 // teach against whatever borders the player (a rival House), as before.
 
+import { raiseFlagLabel } from "../client-regiments/client-regiments-flag-note.js";
+import { REGIMENT_SIZE } from "@border-empires/shared";
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 
 const NO_CAMP_NOTE = "Explore to find Insurgents or a rival House: this starts when you meet one.";
 /** The camp stands but no flag of the player's could march there over land they know of (round 2, pt-oldphone). */
 export const NO_LAND_ROUTE_NOTE = "No land route to the camp yet: expand toward it.";
 
-/** The camp stands and no flag can march to it: the march steps wait with NO_LAND_ROUTE_NOTE. */
-const campCutOff = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won && !i.camp.landRoute;
-const marchNote = (i: GuideInput): string => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : NO_CAMP_NOTE);
+/** The way there costs more than a full pool (GuideCamp.tooDear). */
+export const CAMP_TOO_DEAR_NOTE = "The way to this camp costs more manpower than you can hold: expand toward it first.";
+
+/** The camp stands and no flag can march to it, or not on the player's manpower: the march steps wait, saying why. */
+const campCutOff = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won && (!i.camp.landRoute || i.camp.tooDear === true);
+const cutOffNote = (i: GuideInput): string => (i.camp.landRoute ? CAMP_TOO_DEAR_NOTE : NO_LAND_ROUTE_NOTE);
+const marchNote = (i: GuideInput): string => (campCutOff(i) ? cutOffNote(i) : NO_CAMP_NOTE);
 
 /** The chapter's camp is on the map and still standing. */
 const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
+/**
+ * Something to fight: a camp on the map, or an enemy tile touching the player's land. A House seen only across water or
+ * neutral land is not: the guide had a flag raised on a coast and two regiments trained for 200 manpower, and the flag
+ * then said "Nothing in reach yet" (six-player playtest 2026-12-31, pt-oldphone).
+ */
+const fightInReach = (i: GuideInput): boolean => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0);
+const fightNote = (i: GuideInput): string => (campCutOff(i) ? cutOffNote(i) : i.musterUnlocked ? "Expand until an enemy tile borders your land: this starts then." : NO_CAMP_NOTE);
 const campTile = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => (i.camp.target ? [i.camp.target] : []);
 
 const scoutTitle = (i: GuideInput): string =>
   i.scout === "out" ? "Your drone is out: the Insurgent camp is next" : "An Insurgent camp is near: tap the mark, then Go";
 
+// The buttons' own words: "Raise a muster flag" and "March Attack" were on no button (six-player playtest 2026-12-29).
 const musterTitle = (i: GuideInput): string => {
-  if (!campStands(i)) return "Raise a muster flag on a marked border tile";
-  return i.camp.bordersMine ? "Raise a muster flag on a marked tile by the camp" : "Raise a muster flag on your marked land nearest the camp";
+  if (!campStands(i)) return `Tap a marked border tile, then ${raiseFlagLabel()}`;
+  return i.camp.bordersMine ? `Tap a marked tile by the camp, then ${raiseFlagLabel()}` : `Tap your marked land nearest the camp, then ${raiseFlagLabel()}`;
 };
 
 const attackTitle = (i: GuideInput): string => {
   if (!campStands(i)) return "Tap a marked enemy tile, then Launch Attack";
-  return i.camp.bordersMine ? "Tap the camp, then Launch Attack" : "Tap the camp, then March Attack from your flag";
+  return i.camp.bordersMine ? "Tap the camp, then Launch Attack" : "Tap the camp, then Attack";
+};
+
+/** The regiments this fight sends are still on their way to a flag. */
+const awaitsRegiments = (i: GuideInput): boolean => i.regiments !== undefined && i.regiments.onFlags === 0;
+
+const musterWhy = (i: GuideInput): string => {
+  if (i.regiments) return "Your regiments gather at a flag and march out from it.";
+  return campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack.";
+};
+
+const attackWhy = (i: GuideInput): string => {
+  if (i.regiments) return "Your flag sends its regiments, and calls more if it needs them.";
+  return campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours.";
 };
 
 export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
@@ -59,10 +86,10 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: musterTitle,
-    why: (i) => (campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack."),
+    why: musterWhy,
     isDone: (i) => i.ownsMusterFlag,
-    isAvailable: (i) => i.musterUnlocked && !campCutOff(i),
-    waitingNote: marchNote,
+    isAvailable: fightInReach,
+    waitingNote: fightNote,
     // A camp with no land route yet shows its line ("expand toward it") rather than skipping on to Finish.
     waitBlocksFinish: campCutOff,
     highlight: (i) => (campStands(i) ? i.camp.flagTiles : i.musterTargetTiles),
@@ -70,12 +97,28 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     anchor: "muster"
   },
   {
+    // Six-player playtest 2026-12-29: with regiments on, the guide raised a flag and ordered an attack nobody was there to make.
+    id: "camp-regiment",
+    chapter: "contest",
+    path: "battle",
+    regimentsOnly: true,
+    title: (i) => (i.regiments?.waiting ? "Tap your flag, then Call Regiment" : "Tap your flag, then Train Regiment"),
+    why: `Only regiments attack. One takes ${REGIMENT_SIZE} manpower and a minute, then marches to your flag.`,
+    isDone: (i) => (i.regiments !== undefined && i.regiments.onFlags + i.regiments.coming > 0) || i.attackLaunched || i.camp.won,
+    isAvailable: (i) => i.ownsMusterFlag,
+    waitingNote: "Raise a muster flag again: your regiments gather there.",
+    // Players already past it when it was added.
+    doneIfLaterStepDone: true,
+    highlight: (i) => i.regiments?.flagTiles ?? [],
+    anchor: "regiment"
+  },
+  {
     id: "camp-odds",
     chapter: "contest",
     path: "battle",
     title: () => "Tap the marked camp to see your odds",
     // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
-    why: "Hills lower your odds.",
+    why: (i) => (i.regiments ? "Hills lower your odds; more regiments raise them." : "Hills lower your odds."),
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,
@@ -88,13 +131,11 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: attackTitle,
-    why: (i) => (campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours."),
+    why: attackWhy,
     // A march to the camp is the attack ordered: without it this step kept asking for one already on its way (run 5, pt-oldphone).
     isDone: (i) => i.attackLaunched || i.camp.marching || i.camp.won,
-    // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
-    // (an enemy seen only across neutral land has nothing to attack yet, and would block Finish).
-    isAvailable: (i) => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0),
-    waitingNote: (i) => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : "Expand until an enemy tile borders your land: this starts then."),
+    isAvailable: fightInReach,
+    waitingNote: fightNote,
     highlight: (i) => (campStands(i) ? campTile(i) : i.attackTargetTiles()),
     anchor: "attack"
   },
@@ -103,7 +144,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: (i) => {
-      if (i.attackLaunched) return "Your troops are fighting for the camp";
+      if ((i.attackLaunched || i.camp.marching) && awaitsRegiments(i)) return "Waiting for your regiments to reach the flag";
+      if (i.attackLaunched) return "Your troops are fighting their way to the camp";
       return i.camp.marching ? "Your troops are marching to the camp" : "Attack the marked camp again";
     },
     why: "Take the camp tile and the rest of its land goes neutral.",

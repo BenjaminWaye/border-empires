@@ -109,6 +109,18 @@ describe("explain on first sight", () => {
     expect(hudExplainSeen("dev")).toBe(false);
   });
 
+  // Six-player playtest 2026-12-30: the "Domain" tip lay over the charge card's text, "Bonus" over the drone's report.
+  it.each([
+    [`<div class="hcd-card"><span id="word"${firstSightAttr("domain")}>+1 Domain</span><div class="hc-text" id="reading">Find it</div></div>`, "domain"],
+    [`<span id="word"${hudExplainAttr("dev")}>Dev 0/3</span><div id="scout-report-card">2 towns found</div>`, "dev"],
+    // 2026-12-31 (pt-explorer): the waystation's and the vault's own lines, under the tips.
+    [`<span id="word"${hudExplainAttr("dev")}>Dev 0/3</span><p class="hud-v2-tile-text">Banks of ancillary bodies</p>`, "dev"]
+  ])("never covers what the player is reading", (html, key) => {
+    document.body.innerHTML = html;
+    expect(tick()).toBeUndefined();
+    expect(hudExplainSeen(key as "dev")).toBe(false);
+  });
+
   it("dismisses on a tap anywhere", () => {
     document.body.innerHTML = `<span${hudExplainAttr("victory")}>Victory race</span><div id="map"></div>`;
     tick();

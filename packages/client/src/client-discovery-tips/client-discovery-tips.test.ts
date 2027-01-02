@@ -1,3 +1,6 @@
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
+import { discoveryTipDef } from "./client-discovery-tips.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DISCOVERY_TIPS,
@@ -303,5 +306,15 @@ describe("Waystation discovery tip order", () => {
   it("offers no Discovered tip for a Waystation first seen already activated", () => {
     expect(discoveryTipIdForNewlySeenTile({ waystation: { activated: false } as never })).toBe("WAYSTATION");
     expect(discoveryTipIdForNewlySeenTile({ waystation: { activated: true } as never })).toBeUndefined();
+  });
+});
+
+// Six-player playtest 2026-12-29 (pt-techtree): the tip said the flag gathers manpower, its sheet that it takes none.
+describe("the first flag's tip", () => {
+  it("says to call or train regiments when flags hold only those", () => {
+    expect(discoveryTipDef("FIRST_MUSTER").body).toContain("gathers");
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
+    expect(discoveryTipDef("FIRST_MUSTER").body).toContain("regiments");
+    resetClientRegiments();
   });
 });

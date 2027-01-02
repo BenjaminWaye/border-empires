@@ -42,6 +42,8 @@ export type ChronicleInput = {
   respawn?: ChronicleRespawn | undefined;
   /** The server's welcome-back summary (client-welcome-back.ts). */
   welcomeBack?: WelcomeBackSummary | undefined;
+  /** Where your regiments are now, for the "since you left" block. */
+  regiments?: string | undefined;
   /** Marches ordered before this visit that have not reached their target. */
   openMarches?: readonly OpenMarch[];
   /** The treasury and the next Manifest's cost (client-hud-v2-chronicle-headline.ts). */
@@ -237,7 +239,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? rankMove
-    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, openMarches: input.openMarches, manifest: input.manifest })
+    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments, openMarches: input.openMarches, manifest: input.manifest })
       + rankMove
       + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and

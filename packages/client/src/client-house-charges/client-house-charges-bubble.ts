@@ -20,6 +20,8 @@
 // already confirmed also counts as seen. Taps on the bubble never reach the map or controls under it.
 import { hudExplainAttr, interceptHudExplainTap } from "../client-hud-explain/client-hud-explain.js";
 import { HOUSE_CHARGES_KEPT, type HouseChargeView, type HouseChargesPayload } from "@border-empires/shared";
+import { settleFreshPopup } from "../client-fresh-popup/client-fresh-popup.js";
+import { noticePressRecent } from "../client-notice-gate/client-notice-gate.js";
 import { houseChargeInDeck } from "./client-house-charges-status.js";
 // Shared pieces first, so the bubble's own rules come after them.
 import { houseChargeCardBackHtml } from "./client-house-charge-cards.js";
@@ -252,6 +254,8 @@ export const syncHouseChargesBubble = (
     return;
   }
   hideHouseChargesCrestPointer();
+  // Coming (back) on screen: never while the player taps, and its first moment lets taps through.
+  if (!root && noticePressRecent(nowMs)) return;
   current = { state, payload, nowMs, overUi, openCharges, refreshMap };
   if (!root) {
     root = document.createElement("div");
@@ -260,6 +264,7 @@ export const syncHouseChargesBubble = (
     for (const type of SWALLOWED_EVENTS) root.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
     root.addEventListener("click", onBubbleClick);
     document.body.appendChild(root);
+    settleFreshPopup(root);
     lastHtml = "";
   }
   root.classList.toggle("is-docked", !unhandled);

@@ -46,7 +46,9 @@ export const processAutoBuilds = (state: ClientState, deps: AutoBuildDeps = {}):
       else if (now - since >= AUTO_BUILD_ORPHAN_GRACE_MS) {
         state.autoBuildTargets.delete(targetKey);
         state.autoBuildOrphanedSince.delete(targetKey);
-        deps.pushFeed?.(`Queued ${structureDisplayName(structureType)} at (${tile.x}, ${tile.y}) dropped: its garrison never started.`, "info", "warn");
+        // The server keeps its own order and may still carry it out: "dropped" was wrong for a Relay Beacon that stood
+        // there a moment later (playtest 2026-12-30, pt-grandparent).
+        if (!tile.economicStructure && !tile.fort && !tile.observatory) deps.pushFeed?.(`No word yet on ${structureDisplayName(structureType)} at (${tile.x}, ${tile.y}). Tap the tile to check it.`, "info", "warn");
       }
       continue;
     }

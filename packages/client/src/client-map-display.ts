@@ -1,10 +1,11 @@
 import { tileCoinPerMinute } from "./client-coin-income/client-coin-income.js";
 import { escapeHtml } from "./client-duke-panel/client-duke-escape.js";
-import { OUTPOST_REACH_RADIUS, REFINERY_REACH_LAND_TILES, RESOURCE_NETWORKS, isNetworkResource, networkResourceForBuilding } from "@border-empires/shared";
+import { SIEGE_TIER_LADDER, OUTPOST_REACH_RADIUS, REFINERY_REACH_LAND_TILES, RESOURCE_NETWORKS, isNetworkResource, networkResourceForBuilding } from "@border-empires/shared";
 import { converterInfoEffects } from "./client-structure-info-catalog/converter-info.js";
 import { structureDisplayName, type StructureDisplayKey } from "@border-empires/shared";
 import { STRUCTURE_PRESENTATION } from "./client-structure-info-catalog/structure-presentation.js";
 import { structureModelBriefFor } from "./client-structure-info-catalog/structure-model-briefs.js";
+import { regimentStructureModifiers } from "./client-regiments/client-regiments-fort-copy.js";
 import {
   economicStructureBuildDurationMs, type SlotStructureType
 } from "@border-empires/shared";
@@ -189,6 +190,7 @@ export const structureInfoForKey = (
     if (key === "OBSERVATORY") return ["Crystal range grows with Manifests"];
     if (key === "PALISADE") return ["Light defensive fortification", "No iron upkeep"];
     if (key === "RELAY_BEACON") return ["Relays the Mothership AI’s command signal to your ancillaries", `Extends your reach ${OUTPOST_REACH_RADIUS} tiles around it, so you can garrison and build there`, "Widens frontier vision", "Supplied frontier can advance beyond reach"];
+    if (regimentStructureModifiers(key) && key in SIEGE_TIER_LADDER) return [];
     if (key === "SIEGE_BATTERY") return ["Improves attacks launched from this tile"];
     if (key === "SIEGE_TOWER") return ["Upgrades Siege Batteries into Siege Towers"];
     if (key === "DREAD_TOWER") return ["Upgrades Siege Towers into Dread Towers, effective against heavy fortified targets"];
@@ -225,7 +227,7 @@ export const structureInfoForKey = (
     if (key === "UMBRITE_WEAPONS_FACTORY") return ["Escalating manpower cost — each additional copy you own costs more", "No per-town limit — raiding doctrine"];
     return [];
   };
-  const modifiersFor = (key: StructureInfoKey): StructureModifier[] => structureModifiersFor(key, {});
+  const modifiersFor = (key: StructureInfoKey): StructureModifier[] => regimentStructureModifiers(key) ?? structureModifiersFor(key, {});
   const structure = (base: Omit<StructureInfoView, "image" | "effects" | "modifiers" | "upkeepBits" | "branch">, image?: string): StructureInfoView => {
     const branch = STRUCTURE_BRANCH_BY_KEY[type];
     return image

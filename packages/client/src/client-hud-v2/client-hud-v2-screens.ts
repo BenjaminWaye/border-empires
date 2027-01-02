@@ -3,7 +3,7 @@
 // over the live map; town and battle have their own runtimes. Opening one
 // hides the map HUD (CSS, keyed off body classes set in the context module).
 
-import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
+import { unseenHouseWhere } from "../client-regiments/client-regiments-rival.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { profileCrestClick, profileCrestFields } from "./client-hud-v2-profile-crest.js";
 import { profileCourtFields } from "./client-hud-v2-profile-court.js";
@@ -13,6 +13,7 @@ import { battleClick, battleEscape, renderBattle } from "./client-hud-v2-battle-
 import { chronicleTabClick, loadChronicleTab, renderChronicle } from "./client-hud-v2-chronicle-runtime.js";
 import { chronicleViewerClick, syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { backToChronicle, CHRONICLE_SHOWING_BAR_HTML, chronicleRowShowClick, isShowingChronicleRow } from "./client-hud-v2-chronicle-show.js";
+import { leaveScreen } from "./client-hud-v2-leave-screen.js";
 import {
   clearScreen,
   focusCamera,
@@ -26,11 +27,12 @@ import {
 } from "./client-hud-v2-context.js";
 import { dealPactClick, dealPactHtml } from "./client-hud-v2-diplomacy-pact.js";
 import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, diplomacyResponseMessage, empireStance, unmetDealHtml } from "./client-hud-v2-diplomacy.js";
-import { coinShortText } from "./client-hud-v2-next-step.js";
+import { manifestScreenKey } from "./client-hud-v2-manifest-key.js";
+import { unseenResources } from "../client-manifest-detail/client-manifest-unseen-resources.js";
 import { sweepTower } from "./client-hud-v2-sweep-pointer.js";
 import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
-import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
+import { MANIFEST_JUMP_HTML, MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
 import { clientManifestSlotNeeds } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestClick, revealManifestSelection } from "./client-hud-v2-manifest-click.js";
 import { forgetSeenEmpireTile, hasSeenEmpireTile, nearestSeenEmpireTile } from "../client-empire-map-focus/client-empire-map-focus.js";
@@ -45,6 +47,7 @@ import { closeTownScreen, renderTownScreen } from "./client-hud-v2-town-runtime.
 import { cancelTownPlotPick } from "./client-hud-v2-town-plot-pick.js";
 import { townClick } from "./client-hud-v2-town-click.js";
 import { renderTownsScreen, townsClick } from "./client-hud-v2-towns-runtime.js";
+import { regimentsClick, renderRegimentsScreen } from "./client-hud-v2-regiments.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { allyStatusLabel } from "../client-fealty/client-fealty.js";
@@ -55,7 +58,7 @@ import { getGuestSave } from "../client-guest-save/client-guest-save.js";
 import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
 import { houseThreadClick, leaveHouseThread, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
-const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
+const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns", regiments: "Regiments" };
 
 /** Which body is in the frame now, so the diplomacy deal (hosting foreign DOM) is never rewritten under itself. */
 let bodyMode = "";
@@ -112,9 +115,7 @@ export const closeScreen = (deps: HudV2Deps, options: { toMap?: boolean } = {}):
     battleEscape();
     return;
   }
-  if (id === "afc" && deps.state.activePanel === "domains") deps.state.activePanel = null;
-  // A row shown from the Chronicle: its ring goes with it.
-  if (id === "chronicle") backToChronicle(deps.state);
+  leaveScreen(deps.state, id);
   const back = id === "profile" && deps.state.activePlayerProfileId !== deps.state.me && !options.toMap ? profileReturn : undefined;
   const backDeal = back === "diplomacy" ? profileReturnDeal : undefined;
   if (id === "profile") {
@@ -153,21 +154,20 @@ export const openRequestedTechDetail = (deps: HudV2Deps): void => {
 let manifestKey = "";
 
 const renderManifest = (deps: HudV2Deps): void => {
-  const nextCost = deps.state.techCatalog.find((t) => !deps.state.techIds.includes(t.id))?.requirements.gold ?? 0;
   const pendingId = pendingTechCommissionId(deps.state, Date.now());
   const netPerMinute = empireCoinIncome(deps.state).netPerMinute;
   const manufactory = manufactoryPointer(), tower = sweepTower(deps.state);
-  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", tower ? `${tower.x},${tower.y}` : "", pendingId, deps.state.pendingTechUnlockInDoubt, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode, JSON.stringify(deps.state.resourceSlots.supply), JSON.stringify(deps.state.resourceSlots.demand), deps.state.domainIds.join(",")].join("|");
+  const unseen = unseenResources(deps.state), key = manifestScreenKey(deps.state, { selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, unseen, pendingId, netPerMinute, manufactory, tower, bodyMode });
   if (key === manifestKey) return;
   manifestKey = key;
   const owned = ownedWithPending(deps.state.techIds, deps.state.pendingTechUnlockInDoubt ? "" : pendingId);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
-  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, sweepTower: tower, slotNeedsFor: clientManifestSlotNeeds(deps.state) };
+  const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, sweepTower: tower, slotNeedsFor: clientManifestSlotNeeds(deps.state), unseen };
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
   const opening = bodyMode !== "manifest";
   if (opening) {
-    writeHtml("v2s-body", `<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
+    writeHtml("v2s-body", `${MANIFEST_JUMP_HTML}<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
     bodyMode = "manifest";
     forgetWritten("v2m-scroll", "v2m-detail");
   }
@@ -334,7 +334,7 @@ const renderProfile = (deps: HudV2Deps): void => {
     truceBreaks: self ? state.truceBreaksThisSeason : social === "loading" || social === undefined ? social : social.truceBreaksThisSeason,
     nameOf: (other) => nameOf(deps, other) || undefined,
     nowMs: Date.now(),
-    ...(self ? {} : { mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen", direction: houseDirection(id) }),
+    ...(self ? {} : { mapFocus: hasSeenEmpireTile({ tiles: state.tiles, discoveredTiles: state.discoveredTiles, ownerId: id, revision: state.tilesRevision, chunkCount: state.chunkFullCount }) ? "seen" : "unseen", where: unseenHouseWhere(id) }),
     ...(self ? { combat: { attack: state.modBreakdown.attack ?? [], defense: state.modBreakdown.defense ?? [] }, houseCharges: houseChargesWithLiveNames(state.houseCharges, state.playerNames) ?? null, ...(state.achievements ? { achievements: state.achievements } : {}), ownNetCoinPerMinute: empireCoinIncome(state).netPerMinute, share: state.authIsGuest && getGuestSave() ? "guest" : ownPublicProfileShareView() } : {})
   }));
 };
@@ -355,6 +355,7 @@ export const renderScreen = (deps: HudV2Deps): void => {
     case "towns":
       bodyMode = "towns";
       return renderTownsScreen(deps);
+    case "regiments": return renderRegimentsScreen(deps);
     case "diplomacy": return renderDiplomacy(deps);
     case "chronicle": return renderChronicle(deps);
     case "town": return renderTownScreen(deps);
@@ -448,6 +449,7 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     renderScreen(deps);
     return true;
   }
+  if (screen.id === "regiments" && regimentsClick(deps, target, () => closeScreen(deps, { toMap: true }))) return true;
   if (screen.id === "towns" && townsClick(deps, target, () => closeScreen(deps, { toMap: true }))) return true;
   const chronicle = { press: (stop: HTMLElement) => { screenClick(deps, stop); }, back: () => backToChronicle(deps.state), close: () => closeScreen(deps) };
   if (screen.id === "chronicle" && chronicleViewerClick(target, chronicle)) {

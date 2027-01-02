@@ -86,7 +86,7 @@ func cost(index: int) -> Array:
 		"garrison":
 			var settle := TileActionCosts.settle_manpower(session)
 			return [settle + build, settle]
-	var expand := TileActionCosts.expand_cost(session, world, index)
+	var expand := TileActionCosts.expand_cost(session)
 	return [expand + TileActionCosts.settle_manpower(session) + build, expand]
 
 

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tileKey } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
 import { refreshOnboardingChecklistHighlight, tickOnboardingUiGateForFrame } from "../client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
 import { resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
@@ -63,7 +64,8 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
 /** Everything before the choice done (Diplomacy still waits on a first contact). */
 const beforeChoice = (): Set<string> => {
   const at = GUIDE_STEPS.findIndex((s) => s.id === "turn-path");
-  return new Set(GUIDE_STEPS.slice(0, at).map((s) => s.id));
+  // Regiments are off here: their steps neither show nor count.
+  return new Set(GUIDE_STEPS.slice(0, at).filter((s) => !s.regimentsOnly).map((s) => s.id));
 };
 
 const growWith = (grow: Partial<GuideGrow>): Pick<GuideInput, "grow"> => ({ grow: () => ({ ...EMPTY_GUIDE_GROW, town, ...grow }) });
@@ -118,6 +120,68 @@ describe("the choice between the guide's two endings", () => {
   });
 });
 
+// Six-player playtest 2026-12-31, pt-oldphone: three regiments trained, a camp 9 steps away, and the guide never got to it.
+describe("First battle once a regiment is ready", () => {
+  const regiments = { onFlags: 0, coming: 0, waiting: true, owned: 1, flagTiles: [] };
+  const early = new Set(["look-pan", "look-zoom", "look-explore", "foothold-take-town", "foothold-take-food"]);
+  const notYet = { activityDashboardOpen: false, afcUpgradeInstalled: false, afcUpgradeReady: true };
+
+  beforeEach(() => applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 0, regiments: [] }, 0));
+  afterEach(() => resetClientRegiments());
+
+  it("offers the choice right away, First battle first", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), early);
+    expect(view).toMatchObject({ step: { id: "turn-path" }, title: "Your regiment is ready: pick what's next", choice: { recommended: "battle" }, waiting: false });
+  });
+
+  // Six-player playtest 2027-01-06 (pt-techtree): "ready" two minutes before it was.
+  it("doesn't call a regiment ready that is still training or marching", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments: { ...regiments, waiting: false, coming: 1 }, ...notYet }), early);
+    expect(view).toMatchObject({ step: { id: "turn-path" }, title: "Your regiment is on its way: pick what's next" });
+  });
+
+  it("keeps the usual order without a regiment, a camp in reach, or a town", () => {
+    const stepId = (over: Partial<GuideInput>, done = early) => {
+      const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet, ...over }), done);
+      return view.kind === "step" ? view.step.id : "done";
+    };
+    expect(stepId({ regiments: { ...regiments, waiting: false } })).not.toBe("turn-path");
+    expect(stepId({ regiments: undefined })).not.toBe("turn-path");
+    // Round 21 (pt-warlord, pt-predator): "First battle" stayed up through a war they were winning.
+    expect(stepId({ regiments: { ...regiments, fought: true } })).not.toBe("turn-path");
+    expect(stepId({ camp: noCamp })).not.toBe("turn-path");
+    expect(stepId({ camp: { ...leadCamp, inFog: false, sighted: true, landRoute: true, tooDear: true } })).not.toBe("turn-path");
+  });
+
+  it("then fights before the shared steps left, and comes back to them before Finish", () => {
+    const picked = new Set([...early, "path-battle"]);
+    expect(evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), picked)).toMatchObject({ step: { id: "camp-scout" } });
+    const won = { ...leadCamp, inFog: false, sighted: true, won: true, landRoute: true };
+    const after = evaluateGuide(input({ camp: won, regiments: { ...regiments, onFlags: 1 }, ownsMusterFlag: true, attackLaunched: true, ...notYet }), picked);
+    expect(after.kind === "step" && after.step.path).toBeUndefined();
+    expect(after.kind === "step" && after.step.id).not.toBe("turn-finish");
+  });
+
+  // pt-grandparent, same round: she grew in peace, never trained one, and lost everything that night.
+  it("asks every player for a regiment to guard the town, before Diplomacy", () => {
+    const ids = GUIDE_STEPS.map((s) => s.id);
+    expect(ids.indexOf("build-guard")).toBe(ids.indexOf("diplomacy-truce") - 1);
+    const upToGuard = new Set(ids.slice(0, ids.indexOf("build-guard")));
+    const none = { ...regiments, waiting: false, owned: 0 };
+    expect(evaluateGuide(input({ regiments: none }), upToGuard)).toMatchObject({ step: { id: "build-guard" }, anchor: "trainRegiment", highlightTiles: [town] });
+    const trained = evaluateGuide(input({ regiments }), upToGuard);
+    expect(trained.kind === "step" && trained.newlyCompleted).toContain("build-guard");
+    resetClientRegiments();
+    const off = evaluateGuide(input(), upToGuard);
+    expect(off.kind === "step" && off.step.id).not.toBe("build-guard");
+  });
+
+  it("Grow your town picked early goes on with the usual steps", () => {
+    const view = evaluateGuide(input({ camp: leadCamp, regiments, ...notYet }), new Set([...early, "path-grow"]));
+    expect(view.kind === "step" && view.step.path).toBeUndefined();
+  });
+});
+
 describe("Grow your town", () => {
   const done = (): Set<string> => new Set([...beforeChoice(), "path-grow"]);
 
@@ -149,6 +213,14 @@ describe("Grow your town", () => {
     const viewed = evaluateGuide(input(growWith({ townViewed: true })), set);
     expect(viewed).toMatchObject({ newlyCompleted: ["grow-watch"], step: { id: "grow-finish", acknowledge: true }, title: "That's the basics." });
     expect(viewed.kind === "step" && viewed.totalCount).toBe(beforeChoice().size + 1 + 5);
+  });
+
+  // Six-player playtest 2026-12-31, pt-grandparent: the island was all hers and the step had nothing to mark.
+  it("points at the dock when no free land is left", () => {
+    for (const [action, button] of [["expand", "Expand To"], ["garrison", "Garrison"], ["cross", "Cross the sea"]] as const) {
+      const view = evaluateGuide(input({ ...growWith({ noLandLeft: true }), landDock: () => ({ action, x: 7, y: 8 }) }), done());
+      expect(view).toMatchObject({ step: { id: "grow-expand" }, title: `This land is all yours: tap the marked dock, then ${button}`, highlightTiles: [{ x: 7, y: 8 }] });
+    }
   });
 
   it("without a town of its own, asks for a town first", () => {
@@ -249,5 +321,21 @@ describe("the choice card in the corner", () => {
     setGuideStatus("active", EMAIL);
     markGuideStepsCompleted([...beforeChoice()], EMAIL);
     expect(hintsSettingsFieldHtml(EMAIL)).not.toContain("data-settings-guide-path");
+  });
+});
+
+// Six-player playtest 2026-12-31, pt-oldphone and pt-grandparent: "Grow your town" led straight to "Swear fealty".
+describe("Grow your town picked with shared steps left", () => {
+  beforeEach(() => applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 0, regiments: [] }, 0));
+  afterEach(() => resetClientRegiments());
+
+  it("goes to the town first, and to the shared steps before its Finish", () => {
+    const regiments = { onFlags: 0, coming: 0, waiting: true, owned: 1, flagTiles: [] };
+    const done = new Set([...beforeChoice(), "path-grow"]);
+    done.delete("diplomacy-alliance");
+    const met = { rivalHouseMet: true, diplomacyUsed: true, truceStage: "active" as const, regiments };
+    expect(evaluateGuide(input({ ...met, ...growWith({}) }), done)).toMatchObject({ chapterTitle: "Grow your town" });
+    for (const step of GUIDE_STEPS) if (step.path === "grow" && !step.acknowledge) done.add(step.id);
+    expect(evaluateGuide(input({ ...met, ...growWith({}) }), done)).toMatchObject({ step: { id: "diplomacy-alliance" } });
   });
 });

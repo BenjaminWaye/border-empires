@@ -84,6 +84,8 @@ describe("two-dimensional mode notice visibility", () => {
   });
   it("never shows when 3D was wanted", () => {
     expect(shouldShowTwoDimensionalNotice({ ...ready, prefers2D: false })).toBe(false);
+    // It lay over the landing page's title on a phone (2026-12-30).
+    expect(shouldShowTwoDimensionalNotice({ ...ready, coveringSomething: true })).toBe(false);
   });
   it("waits out sign-in, profile setup and open modals", () => {
     expect(shouldShowTwoDimensionalNotice({ ...ready, authSessionReady: false })).toBe(false);

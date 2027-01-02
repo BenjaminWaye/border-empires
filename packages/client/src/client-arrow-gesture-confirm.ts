@@ -1,7 +1,9 @@
+import { confirmProtectionEnd } from "./client-newcomer-protection/client-newcomer-protection-confirm.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "./client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { musterMarchDistanceTiles, musterMarchTooFarAdvice } from "@border-empires/shared";
 import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
+import { armyAt } from "./client-march-follow/client-march-card-army.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
@@ -49,14 +51,20 @@ export const handleArrowGestureConfirm = (
   }
   // The march ends in an ATTACK on the target's owner: a trade partner gets
   // the "End supply trades?" confirm before the effort sheet opens.
-  const supplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(deps.keyFor(target.x, target.y))?.ownerId);
-  confirmSupplyTradeEnd(supplyWarning, "March", () => {
-    state.pendingArrowGestureConfirm = { origin, target, ...(options.newFlag ? { newFlag: true } : {}) };
-    state.arrowGesture = { origin, target };
-    showArrowGestureConfirmSheet(state, origin, target, deps.keyFor, {
+  const targetOwner = state.tiles.get(deps.keyFor(target.x, target.y))?.ownerId;
+  const openSheet = (): void => {
+    // Its own copy: the card's start moves along with the army (client-march-card-army.ts).
+    const from = { x: origin.x, y: origin.y };
+    const army = options.newFlag ? undefined : armyAt(state, from);
+    state.pendingArrowGestureConfirm = { origin: from, target, ...(options.newFlag ? { newFlag: true } : {}), ...(army ? { army } : {}) };
+    state.arrowGesture = { origin: from, target };
+    showArrowGestureConfirmSheet(state, from, target, deps.keyFor, {
       sendGameMessage: deps.sendGameMessage,
+      // Asked last, with the odds seen: asked first, it had to be answered blind (playtest 2026-12-31, pt-grandparent).
+      confirmGo: (go) => confirmProtectionEnd(state, [targetOwner], "March", go, deps.showSupplyTradeSheet),
       pushFeed: deps.pushFeed,
       renderHud: deps.renderHud
     });
-  }, deps.showSupplyTradeSheet);
+  };
+  confirmSupplyTradeEnd(supplyTradeAttackWarningText(state, targetOwner), "March", openSheet, deps.showSupplyTradeSheet);
 };

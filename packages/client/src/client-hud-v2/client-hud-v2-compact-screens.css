@@ -38,6 +38,10 @@ body.hud-v2-compact.hud-v2-screen-manifest .v2s-back { grid-area: back; }
 body.hud-v2-compact.hud-v2-screen-manifest .v2s-head-right { grid-area: meta; }
 body.hud-v2-compact.hud-v2-screen-manifest:has(.v2s-head-right:not(:empty)) .v2s-body { top: calc(var(--v2c-top) + 52px); }
 body.hud-v2-compact .v2m-legend { padding: 4px; }
+body.hud-v2-compact .v2m-jump { flex: none; display: flex; gap: 6px; padding: 0 0 6px; }
+body.hud-v2-compact .v2m-jump-btn {
+  flex: 1 1 0; min-width: 0; height: 34px; padding: 0 2px; background: var(--v2-well); border: 1px solid var(--v2-line); color: var(--v2-gold); font-family: var(--v2-display); font-size: 12px; font-weight: 700;
+}
 /* Manifest: the tree scrolls both ways under a finger; the selected node's detail stacks. */
 body.hud-v2-compact .v2m-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 body.hud-v2-compact .v2m-detail { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; max-height: 42dvh; overflow-y: auto; }
@@ -139,6 +143,8 @@ body.hud-v2-compact .v2u-row { min-height: var(--v2c-touch); }
   body.hud-v2-compact .v2c-chips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   /* The Manifest detail card took 42% of a 580px screen and left the tree a thin strip (no rows at all with the
      guide docked): the tree keeps a floor and the card shrinks and scrolls. */
+  /* The branch buttons take the legend's row: the cards carry the same tick, blue and hatching. */
+  body.hud-v2-compact .v2m-legend { display: none; }
   body.hud-v2-compact .v2m-scroll { flex: 1 1 0; min-height: max(96px, 34%); }
   body.hud-v2-compact .v2m-detail { flex: 0 1 auto; min-height: 0; max-height: 30dvh; }
   /* Pinned over the scrolling text, so it must be opaque: a disabled button's 0.55 opacity let the lines scrolling
@@ -250,6 +256,7 @@ body.hud-v2-compact .v2b-eff b { font-size: 20px; }
 body.hud-v2-compact .v2b-panel { left: 0; right: 0; bottom: 0; transform: none; width: auto; max-height: var(--v2c-battle-panel, 290px); overflow-y: auto; border-width: 1px 0 0; }
 body.hud-v2-compact .v2b-panel-top { gap: 12px; padding: 10px 12px 8px; }
 /* The Attack scope and Flag distance rows sit under the panel top: same side padding, not edge to edge. */
+body.hud-v2-compact .v2b-notes { padding: 0 12px 8px; }
 body.hud-v2-compact .v2b-flag { padding: 10px 12px 0; }
 body.hud-v2-compact .v2b-notes { padding: 0 12px 8px; }
 body.hud-v2-compact .v2b-ring, body.hud-v2-compact .v2b-result-ico { width: 78px; height: 78px; }
@@ -259,7 +266,8 @@ body.hud-v2-compact .v2b-result-ico { font-size: 32px; }
 body.hud-v2-compact .v2b-result-title { font-size: 17px; }
 body.hud-v2-compact .v2b-effort { min-height: var(--v2c-touch); }
 body.hud-v2-compact .v2b-facts { flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
-body.hud-v2-compact .v2b-panel-actions { padding: 8px 12px calc(var(--v2c-safe-bottom) + 10px); }
+/* Pinned: with notes and flag rows above them, Confirm and Back scrolled out of the panel's foot (six-player playtest 2026-12-31, pt-oldphone). */
+body.hud-v2-compact .v2b-panel-actions { position: sticky; bottom: 0; background: rgb(15, 13, 10); padding: 8px 12px calc(var(--v2c-safe-bottom) + 10px); }
 /* Less padding so "Cancel attack" fits on one line at phone width; narrower panels (landscape) wrap inside the button. */
 body.hud-v2-compact .v2b-panel-actions .v2s-btn { height: 50px; padding: 0 10px; line-height: 1.15; text-align: center; }
 body.hud-v2-compact .v2b-panel-actions .v2s-btn:last-child { width: auto; flex: 0 0 38%; }

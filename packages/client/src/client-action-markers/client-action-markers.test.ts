@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   actionMarkerLifeMs, ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
-  actionMarkerOpacity, FIGHT_RESULT_READ_MS, fightResultShowing, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
+  actionMarkerOpacity, FIGHT_RESULT_READ_MS, fightResultShowing, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker, showWinMarker
 } from "./client-action-markers.js";
 
 afterEach(() => resetActionMarkers());
@@ -90,6 +90,20 @@ describe("action markers", () => {
     expect(liveActionMarkers(1_000, false).map((m) => m.label)).toEqual(["Masonry docked"]);
     expect(liveActionMarkers(1_500, false).map((m) => m.label)).toEqual(["Trade docked"]);
     expect(pendingActionMarkers()).toHaveLength(1);
+  });
+
+  // Six-player playtest 2026-12-31 (pt-warlord): "The 'Victory' labels pile on top of each other and hide the tower being fought over."
+  it("counts nearby plain wins on one marker, and leaves prizes, battles and far wins their own", () => {
+    showWinMarker(10, 10, "Victory", 100);
+    showWinMarker(11, 10, "Victory", 200);
+    showWinMarker(12, 11, "Victory", 300);
+    showWinMarker(40, 40, "Victory", 300);
+    showWinMarker(12, 12, "Victory · lost 78 of 400", 300);
+    showWinMarker(13, 12, "Camp taken", 300, true);
+    expect(liveActionMarkers(300, false).map((m) => `${m.label} @${m.x},${m.y}`)).toEqual([
+      "3 tiles taken @12,11", "Victory @40,40", "Victory · lost 78 of 400 @12,12", "Camp taken @13,12"
+    ]);
+    expect(fightResultShowing(400)).toBe(true);
   });
 
   // Fast playtest run 16 (pt-predator): a House's first envoy opened over "Camp taken" the moment it came up.

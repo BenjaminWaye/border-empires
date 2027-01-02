@@ -7,8 +7,11 @@
 // (town, battle) hook in through a listener; neutral land next to yours
 // expands on the click, with no bar.
 
+import { marchShortAfterBuild } from "../client-march-arrival/client-march-build-short.js";
+import { regimentHomeAt } from "@border-empires/shared";
 import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
+import { flagMenuAnchor, flagRowJustMoved, flagRowTops, noteMovedFlagRows, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
@@ -26,6 +29,12 @@ import { autoImproveOptionForTile } from "./client-resource-improvement-action.j
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
+import { guardFacts } from "../client-regiments/client-regiments-guard.js";
+import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
+import { flagRosterHtml } from "../client-regiments/client-regiments-roster.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
+import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
+import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
 
 export type TileDockDeps = {
@@ -117,6 +126,13 @@ const trackMapTaps = (): void => {
   window.addEventListener("pointercancel", release);
 };
 
+/**
+ * The open panel once a bar action has run: closed, except the Flag panel after Train Regiment, Call or Grow Flag,
+ * which are pressed several times in a row (owner 2026-12-23: Train Regiment "closes the flag").
+ */
+export const panelAfterBarAction = (panel: BarPanel | undefined, actionId: string): BarPanel | undefined =>
+  panel === "flag" && keepsFlagMenuOpen(actionId) ? panel : undefined;
+
 /** Opens a list (Aether, Build) on the tile the bar shows now. */
 export const showDockPanel = (panel: BarPanel): void => {
   if (!dock) return;
@@ -169,23 +185,28 @@ const paintBar = (): void => {
   const tile = dock.state.tiles.get(dock.state.tileActionMenu.currentTileKey);
   const state = dock.state;
   // Your muster flag's size leads: it is why you tapped the flag.
-  const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS);
+  const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS).concat(tile ? guardFacts(tile, state) : []);
   // A wonder's tile only knows its terrain ("Sand"); name the wonder instead.
   const wonder = wonderName(tile);
   // So does open ground in the desert or tundra a kept charge names; a town, dock or resource there keeps its own name.
   const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
+  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ ...tile.muster, x: tile.x, y: tile.y }, Date.now() + serverClock.offsetMs(), state.manpower) : "";
+  const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
+    const menuAnchor = bar.dataset.tileKey === key ? flagMenuAnchor(bar) : undefined;
+    const rowTops = menuAnchor ? flagRowTops(bar) : undefined;
     if (!syncTileProgress(bar, dock.lastHtml, html)) {
       const before = barActionIds(bar);
       bar.innerHTML = html;
       if (before !== barActionIds(bar)) barButtonsMovedAt = performance.now();
     }
+    restoreFlagMenuAnchor(bar, menuAnchor);
+    if (rowTops) noteMovedFlagRows(bar, rowTops, performance.now());
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
@@ -204,7 +225,7 @@ const paintBar = (): void => {
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
   const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel, shots: shotsLeftAt(dock.state, key) })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
-    : tileViewPanelHtml(sidePanel, view, focusLabel);
+    : tileViewPanelHtml(sidePanel, view, focusLabel, afcRegimentsHtml(sidePanel, key));
   if (sideHtml !== dock.lastSideHtml) {
     // A repaint of the same tile's view keeps an unsaved commitment, opened reports and the socket picker.
     const sameView = isTileViewPanel(sidePanel) && side.dataset.tileKey === key && side.dataset.view === sidePanel && dock.lastSideHtml !== "";
@@ -222,9 +243,15 @@ const paintBar = (): void => {
   document.body.classList.add(BUILDING_BODY_CLASS);
 };
 
+/** An AFC's Regiments card under its Modules (empty for any other tile or panel). */
+const afcRegimentsHtml = (panel: string, key: string): string => {
+  const tile = dock?.state.tiles.get(key);
+  return panel === "modules" && dock && tile?.afc ? townRegimentsCardHtml(dock.state, tile) : "";
+};
+
 const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): string => {
   const buildings = barBuildings(view, mainBarAction(selectBarButtons(view)));
-  const place = { buildings, selection: dock?.buildSelection, targetKey: key, placeLabel: "Place", autoImprove: autoImproveOptionForTile(dock?.state.autoSettle, dock?.state.tiles.get(key)) };
+  const place = { buildings, selection: dock?.buildSelection, targetKey: key, placeLabel: "Place", autoImprove: autoImproveOptionForTile(dock?.state.autoSettle, dock?.state.tiles.get(key)), marchShort: (cost: string | undefined) => (dock ? marchShortAfterBuild(dock.state, cost, Date.now()) : "") };
   return buildListHtml({
     ...place,
     focusLabel,
@@ -232,7 +259,13 @@ const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): str
     category: dock?.buildCategory,
     emptyText: "Nothing to build here",
     closePanel: "build"
-  }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>`;
+  }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>` + fortRegimentsHtml(key);
+};
+
+/** A fort's Regiments card under its Build list: forts hold regiments too (owner 2026-12-27). */
+const fortRegimentsHtml = (key: string): string => {
+  const tile = dock?.state.tiles.get(key);
+  return dock && tile && regimentHomeAt(tile, dock.state.me)?.kind === "fort" ? townRegimentsCardHtml(dock.state, tile) : "";
 };
 
 /** A tap this soon after the bar's buttons changed was aimed at what stood there before. */
@@ -246,6 +279,8 @@ const onBarClick = (event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
   const { deps, state } = dock;
+  if (flagRowJustMoved(target, performance.now(), MOVED_BUTTON_GRACE_MS)) return;
+  rememberPressedFlagRow(event.currentTarget as HTMLElement, target);
   const structure = target.closest<HTMLButtonElement>("button[data-structure-info]");
   if (structure?.dataset.structureInfo) {
     state.structureInfoKey = structure.dataset.structureInfo;
@@ -275,10 +310,12 @@ const onBarClick = (event: MouseEvent): void => {
   const action = target.closest<HTMLButtonElement>("[data-hud-v2-action]");
   if (action && !action.disabled) {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
+    // Build ▸ Military ▸ Regiment: a message, not a tile action (client-regiments-build-action.ts).
+    if (deps.sendGameMessage && regimentBuildPlace(deps.sendGameMessage, id, action.dataset.targetKey)) return;
     // The automatic garrison finished under a tap on Garrison, and Abandon had moved there (fast playtest run 3, pt-oldphone).
     if (id === "abandon_territory" && performance.now() - barButtonsMovedAt < MOVED_BUTTON_GRACE_MS) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
-    dock.panel = undefined;
+    dock.panel = panelAfterBarAction(dock.panel, id);
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);
     paintBar();
     return;
@@ -289,6 +326,8 @@ const onBarClick = (event: MouseEvent): void => {
     deps.handleTileAction(moduleAction.dataset.action as TileActionDef["id"], moduleAction.dataset.targetKey, moduleAction.dataset.originKey);
     return;
   }
+  // A Regiments card (an AFC's under its Modules, a fort's under its Build list): Send.
+  if (deps.sendGameMessage && townRegimentsClick({ sendGameMessage: deps.sendGameMessage }, target)) return;
   // The sheet's own ✕: phones have no Esc, and on a phone the sheet fills the screen, so there is no outside to tap.
   if (target.closest("[data-hud-v2-panel-close]")) {
     dock.panel = undefined;

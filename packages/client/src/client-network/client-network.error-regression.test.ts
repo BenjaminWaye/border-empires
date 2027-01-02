@@ -324,7 +324,7 @@ describe("client network regression guards", () => {
 
   it("explains invalid attack targets separately from adjacency failures", () => {
     expect(explainActionFailureFromServer("ATTACK_TARGET_INVALID", "target must be enemy-controlled land")).toBe(
-      "Action blocked: target must be enemy-controlled land."
+      "No enemy holds that land now."
     );
     expect(explainActionFailureFromServer("NOT_ADJACENT", "target must be adjacent or valid dock crossing")).toBe(
       "Action blocked: target must border your territory or a linked dock."

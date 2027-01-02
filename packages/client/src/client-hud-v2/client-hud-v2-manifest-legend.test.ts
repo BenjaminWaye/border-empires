@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MANIFEST_LEGEND_HTML, manifestPipHtml } from "./client-hud-v2-manifest.js";
+import { MANIFEST_JUMP_HTML, MANIFEST_LEGEND_HTML, manifestPipHtml } from "./client-hud-v2-manifest.js";
 
 // Playtest 2026-11-12 (pt-oldphone, deuteranopia): the Manifest legend put green "Commissioned" next to
 // dark-brown "Locked", told apart by colour alone. Each state now has its own shape.
@@ -17,6 +17,10 @@ describe("Manifest state pips", () => {
   it("uses the shaped pips in the legend", () => {
     expect(MANIFEST_LEGEND_HTML).toContain(`${manifestPipHtml("owned")}Commissioned`);
     expect(MANIFEST_LEGEND_HTML).toContain(`${manifestPipHtml("locked")}Locked`);
+  });
+
+  it("offers a button per branch, so War is one tap away on a phone", () => {
+    expect([...MANIFEST_JUMP_HTML.matchAll(/data-v2-manifest-jump="(\w+)"/g)].map((m) => m[1])).toEqual(["economy", "manpower", "war", "aether"]);
   });
 
   it("draws available hollow and locked hatched", () => {

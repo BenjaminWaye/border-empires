@@ -342,3 +342,35 @@ describe("resolveLock muster flag capture", () => {
     expect(JSON.parse(lost!.payloadJson)).toMatchObject({ amount: 40 });
   });
 });
+
+// Owner 2026-12-27: regiments left on a flag keep its tile when an attack from it is beaten back.
+describe("resolveLock beaten back from a flag of regiments", () => {
+  const beatenBack = (attackerLoss: number) => {
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 0, homeY: 0, size: 100 }));
+    const tiles = new Map<string, DomainTileState>([
+      [ORIGIN_KEY, { x: 5, y: 5, terrain: "LAND", ownerId: ATTACKER_ID, ownershipState: "FRONTIER", muster: { ownerId: ATTACKER_ID, amount: 200, mode: "ADVANCE", updatedAt: 0, regiments } }],
+      [TARGET_KEY, { x: 6, y: 5, terrain: "LAND", ownerId: DEFENDER_ID, ownershipState: "SETTLED" }]
+    ]);
+    const { context, events } = createContext(tiles);
+    const lock = { ...makeLostAttackLock(), manpowerCost: 200 };
+    lock.combatResolution = { ...lock.combatResolution!, regimentBattle: { attackerLoss } as never };
+    context.locksByTile.addLock(lock);
+    context.locksByCommandId.set(lock.commandId, lock);
+    resolveLock(context, lock);
+    const resolved = events.find((event): event is Extract<SimulationEvent, { eventType: "COMBAT_RESOLVED" }> => event.eventType === "COMBAT_RESOLVED");
+    return { origin: tiles.get(ORIGIN_KEY), changes: resolved?.combatResult?.changes };
+  };
+
+  it("keeps the tile and flag while a regiment is left, and reports no tile lost", () => {
+    const { origin, changes } = beatenBack(120);
+    expect(origin).toMatchObject({ ownerId: ATTACKER_ID, muster: { ownerId: ATTACKER_ID } });
+    expect(changes).toEqual([]);
+  });
+
+  it("loses both when the last regiment falls", () => {
+    const { origin, changes } = beatenBack(200);
+    expect(origin?.ownerId).toBe(DEFENDER_ID);
+    expect(origin?.muster).toBeUndefined();
+    expect(changes).toHaveLength(1);
+  });
+});

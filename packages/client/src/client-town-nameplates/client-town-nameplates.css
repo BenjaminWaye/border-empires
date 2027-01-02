@@ -44,6 +44,29 @@
   font: 400 10.5px/1 var(--sp-font-mono, "Space Mono", monospace);
   color: #a8997c;
 }
+.town-plate-regiments {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 10.5px/1 var(--sp-font-mono, "Space Mono", monospace);
+  color: #e3c06a;
+  /* Takes taps: it opens the Regiments page. The hit area is taller than it looks, never wider than its own count. */
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.town-plate-regiments::before {
+  content: "";
+  position: absolute;
+  inset: -14px -6px;
+}
+.town-plate-regiments svg {
+  width: 11px;
+  height: 11px;
+}
 .town-plate-pop[data-growth="growing"] { color: #8fd99a; }
 .town-plate-pop[data-growth="paused"] { color: #e0a845; }
 .town-plate-growth {

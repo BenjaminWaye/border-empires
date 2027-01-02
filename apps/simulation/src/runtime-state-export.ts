@@ -16,7 +16,8 @@ import { activeDevelopmentProcessCountForSummary, cloneStrategicProduction, wayp
 import { toPersistedDevQueueEntries } from "./runtime-dev-queue-restore.js";
 import { visionRadiusBonusForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { FrontierCombatModifiers, SlotResource } from "@border-empires/shared";
-import { autoSettlePrefsForOutput } from "@border-empires/shared";
+import { autoSettlePrefsForOutput, regimentsEnabled } from "@border-empires/shared";
+import { regimentDefenceForPlannerView } from "./ai/ai-regiment-defence-view.js";
 import type { PlannerPlayerView, PlannerTileView } from "./ai/planner-world-view.js";
 import type { PlannerOwnedStructureCounts } from "./ai/planner-owned-structure-counts.js";
 import { toPlannerTileView } from "./ai/planner-world-view-slice.js";
@@ -45,7 +46,7 @@ export type { RuntimePlayerDebugSnapshot } from "./runtime-player-debug-snapshot
 // once per export so every tile agrees on the same border, and it feeds
 // reachOwnerId below: reveal-map / season-end / spectator snapshots are built
 // from this full-world export, and clients need reachOwnerId for rival reach
-// borders and incursion hatching.
+// borders.
 type RuntimeExportInput = { supplyStateForPlayer?: (id: string) => import("@border-empires/shared").ResourceSupplyPlayerState } & Omit<SnapshotExportInput, "recordedEventsByCommandId"> & {
   terrainEpoch: number;
   tileDeltaStringifyCache: TileDeltaStringifyCache;
@@ -153,6 +154,7 @@ export const buildRuntimeExportPlayers = (input: RuntimeExportInput): RuntimeExp
         ...(typeof player.redeploys === "number" && player.redeploys > 0 ? { redeploys: player.redeploys } : {}),
         ...(player.islandNames?.length ? { islandNames: player.islandNames.map((claim) => ({ ...claim })) } : {}),
         ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
+        ...(player.regiments?.length ? { regiments: structuredClone(player.regiments) } : {}),
         ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
         ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
         ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
@@ -410,6 +412,7 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         nonHostilePlayerIds: [...player.allies, ...(player.truces ?? [])],
         musterStagedManpower: musterStagedManpowerForPlayer(playerId, input.musterTilesByOwner.get(playerId), input.tiles),
         ...(player.truceEndsAt?.size ? { truceEndsAt: [...player.truceEndsAt.values()] } : {}),
+        ...(player.isAi && regimentsEnabled() ? { regimentDefence: regimentDefenceForPlannerView({ playerId, regiments: player.regiments, townTileKeys: summary.ownedTownTierByTile.keys(), afcTileKeys: summary.ownedAfcTileKeys, flagTileKeys: input.musterTilesByOwner.get(playerId), tiles: input.tiles }) } : {}),
         ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)), poorOddsTargetKeys: poorOddsTargetKeysFor(input.tiles, playerId, input.now?.() ?? Date.now()) } : {}),
         ownedTileCount,
         frontierTileCount,

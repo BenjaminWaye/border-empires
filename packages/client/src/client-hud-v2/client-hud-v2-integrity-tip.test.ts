@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { integrityDropNotice, type IntegritySnapshot } from "../client-integrity-drop/client-integrity-drop-cause.js";
 import {
+  integrityTipFix,
   INTEGRITY_TIP_MS,
   INTEGRITY_TIP_SLOT_ID,
   INTEGRITY_TIP_STALE_MS,
@@ -27,6 +28,14 @@ describe("Integrity drop ribbon tip", () => {
     expect(html).toContain("Hole &lt;b&gt;x&lt;/b&gt;");
     expect(html).toContain('data-hud-v2-integrity-tip="open"');
     expect(html).toContain('data-hud-v2-integrity-tip="close"');
+  });
+
+  // Six-player playtest 2026-12-30: three players read "Hole at (x, y)" and never learned what it cost or what to do.
+  it("says what the drop costs a day and what to do, and no cost while Integrity still pays", () => {
+    const notice = { fromPct: 88, toPct: 74, kind: "hole" as const, cause: "Hole at (7, 3)", fix: "Take the hole", at: 0 };
+    expect(integrityTipFix({ ...notice, coinPerMinute: -3 / 1440 })).toBe("Now costs 3 coin a day · Take the hole");
+    expect(integrityTipFix({ ...notice, coinPerMinute: 4 / 1440 })).toBe("Take the hole");
+    expect(integrityDropTipHtml({ ...notice, coinPerMinute: -3 / 1440 })).toContain("Now costs 3 coin a day");
   });
 
   it("counts its 12s only from when the player can see it, not while a screen hides the bar", () => {
@@ -99,5 +108,14 @@ describe("Integrity drop ribbon tip", () => {
     document.getElementById("hud-v2-bar")!.innerHTML = "";
     syncIntegrityDropTip(document, notice, onMap(Date.now() + 500));
     expect(slot.hidden).toBe(true);
+  });
+});
+
+// Six-player playtest 2026-12-31, pt-warlord: the tip lay over the first line of what "Attack…" had to say.
+describe("Integrity tip while picking on the map", () => {
+  it("waits until the player is done picking", () => {
+    const t = freshTrack();
+    expect(integrityDropTipVisible(noticeAt(AT), { ...onMap(AT), picking: true }, t)).toBe(false);
+    expect(integrityDropTipVisible(noticeAt(AT), onMap(AT + 1_000), t)).toBe(true);
   });
 });

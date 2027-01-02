@@ -148,23 +148,6 @@ describe("Expand To keeps to the price agreed", () => {
     expect(state.waypoint[0]!.pausedForPrice).toBe(true);
   });
 
-  it("does not take the base prices shown before the first PLAYER_UPDATE for the price agreed", () => {
-    const state = world();
-    const anchors = [{ x: 120, y: 20 }]; // a long way off, so every tile is dear
-    state.expandPriceAnchors = anchors;
-    state.waypoint[0]!.quotedManpower = planWaypoint(TARGET, { state, keyFor, isInReach: () => true }).totalManpower;
-    expect(state.waypoint[0]!.quotedManpower).toBeGreaterThan(1_000);
-    state.expandPriceAnchors = [];
-    state.waypoint = fromServer(state);
-    tick(state);
-    state.actionQueue = [];
-    delete state.waypoint[0]!.lastEnqueuedKey;
-    state.expandPriceAnchors = anchors;
-    const feed = tick(state);
-    expect(state.waypoint[0]!.pausedForPrice).toBe(false);
-    expect(feed).not.toHaveBeenCalledWith(expect.stringContaining("now costs"), "info", "warn");
-  });
-
   it("says it waits for a yes, not for manpower, and has nothing to approve once there is no way at all", () => {
     const state = world();
     state.waypoint[0]!.pausedForManpower = true;

@@ -1,7 +1,10 @@
-import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
+import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, regimentWallsModifier, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
+import { flankAt, regimentBattlePreview, type RegimentBattlePreview } from "./attack-preview-regiment-battle.js";
 import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
 import {
+  FRONTIER_ATTACK_MUSTER_COST,
+  REGIMENT_FLANK_MULT,
   buildFrontierCombatPreview,
   defendingFortVariant,
   isFortDefending,
@@ -76,6 +79,7 @@ export const buildPreviewTileMap = (tiles: PreviewTile[]): Map<string, PreviewTi
   return map;
 };
 
+/** A crossing lands on the linked dock or beside it (shared dock-landing); the sim checks that the ground there is coast. */
 const previewDockLink = (fromX: number, fromY: number, toX: number, toY: number, docks: PlayerSubscriptionDock[] | undefined): boolean => {
   if (!docks) return false;
   const dockById = new Map(docks.map((d) => [d.dockId, d] as const));
@@ -83,10 +87,9 @@ const previewDockLink = (fromX: number, fromY: number, toX: number, toY: number,
   const fromDock = dockByTileKey.get(`${fromX},${fromY}`);
   if (!fromDock) return false;
   const linkedDockIds = fromDock.connectedDockIds?.length ? fromDock.connectedDockIds : fromDock.pairedDockId ? [fromDock.pairedDockId] : [];
-  const toKey = `${toX},${toY}`;
   return linkedDockIds.some((linkedId) => {
-    const linked = dockById.get(linkedId);
-    return linked?.tileKey === toKey;
+    const [x, y] = (dockById.get(linkedId)?.tileKey ?? "").split(",").map(Number);
+    return x !== undefined && y !== undefined && ((x === toX && y === toY) || isFrontierAdjacent(x, y, toX, toY));
   });
 };
 
@@ -193,9 +196,13 @@ export const attackPreviewResult = async (
   const wardReady = defenderFacts?.targetFortWardReady ?? Boolean(targetHasActiveFort && target.fort?.wardEnabled && (target.fort.wardRechargesAt ?? 0) <= Date.now());
   const fort = targetHasActiveFort ? defendingFortVariant(target.fort) : undefined;
   const requiredMuster = Math.max(1, Math.ceil(requiredMusterForFort(fort) * (fort ? (target.fort?.attackCommitmentMult ?? 1) * (attackerDomainIds?.includes("afc-vanguard-4") ? 0.5 : 1) : 1)));
+  // The sim lists defenders on frontier land only when a flag of regiments holds the tile (isFlagHeldFrontierTile).
+  const heldByFlag = target.ownershipState === "FRONTIER" && defenderFacts?.targetRegimentDefenders !== undefined;
+  const flanked = flankAt(from, target, attackerFacts?.regimentFlags);
   const preview = buildFrontierCombatPreview(
     {
       ...target,
+      heldByFlag,
       fortVariant: targetHasActiveFort ? defendingFortVariant(target.fort) : undefined,
       // Mirrors the sim's targetFortPerimeterVariantFor (held forts project nothing).
       fortPerimeterVariant: target.ownershipState === "SETTLED"
@@ -227,6 +234,8 @@ export const attackPreviewResult = async (
       // river term is unknown and left out -- the sim may still roll one.
       // An older client sends no facts at all; its preview omits both terms.
       ...terrainCombatModifiersFromFacts({ hillsDefense: message.hillsDefense, riverCrossing: message.riverCrossing && !message.march }),
+      flankAttackMult: flanked ? REGIMENT_FLANK_MULT : undefined,
+      ...regimentWallsModifier(defenderFacts?.regimentsOn === true, playerId, target.ownerId)
     }
   );
   return {
@@ -240,9 +249,13 @@ export const attackPreviewResult = async (
     defMult: preview.defMult,
     atkMult: preview.atkMult,
     attacker: preview.attacker,
-    defender: preview.defender
+    defender: preview.defender,
+    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, bonuses: defenderFacts?.targetRegimentBonuses, launch: from, flags: attackerFacts?.regimentFlags, flanked, floor: heldByFlag ? FRONTIER_ATTACK_MUSTER_COST : requiredMuster, garrisoned: !heldByFlag, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
   };
 };
+
+// The sim lists defenders only while regiments are on (afc-player-combat-facts.ts), so no switch is read here.
+const withRegimentBattle = (battle: RegimentBattlePreview | undefined): { regimentBattle?: RegimentBattlePreview } => (battle ? { regimentBattle: battle } : {});
 
 type SnapshotLookup = (playerId: string) => {
   tiles?: PreviewTile[];

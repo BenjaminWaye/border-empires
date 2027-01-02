@@ -14,6 +14,7 @@
 // its Finish) continues it without being asked. The other path can be started
 // afterwards from the Guide complete card or Settings › Hints.
 
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 
@@ -23,6 +24,9 @@ export const GUIDE_PATHS: readonly GuidePath[] = ["battle", "grow"];
 
 /** The choice card's step id. */
 export const GUIDE_CHOICE_STEP_ID = "turn-path";
+
+/** The Diplomacy chapter's last step (tutorial-guide-steps.ts). */
+const FEALTY_STEP_ID = "diplomacy-alliance";
 
 /** Saved with the completed steps when the player picks a path. */
 export const GUIDE_PATH_MARKER: Readonly<Record<GuidePath, string>> = { battle: "path-battle", grow: "path-grow" };
@@ -56,9 +60,9 @@ export const guidePathFinished = (completed: ReadonlySet<string>): boolean => {
   return path !== undefined && completed.has(GUIDE_PATH_FINISH[path]);
 };
 
-/** The steps that count: the shared ones, the choice card, and the active path's steps. */
+/** The steps that count: the shared ones, the choice card, and the active path's steps; the regiment step only with regiments on. */
 export const guideScopeSteps = (steps: readonly GuideStepDef[], path: GuidePath | undefined): GuideStepDef[] =>
-  steps.filter((step) => !step.path || step.path === path);
+  steps.filter((step) => (!step.path || step.path === path) && (!step.regimentsOnly || flagsFillFromRegimentsOnly()));
 
 /**
  * The other path started after one was finished (Guide complete card or Settings): its own run.
@@ -76,7 +80,7 @@ export const guideRunIsSecond = (completed: ReadonlySet<string>): boolean => {
  */
 export const guideRunSteps = (steps: readonly GuideStepDef[], completed: ReadonlySet<string>): GuideStepDef[] => {
   const path = activeGuidePath(completed);
-  return guideRunIsSecond(completed) ? steps.filter((step) => step.path === path) : guideScopeSteps(steps, path);
+  return guideRunIsSecond(completed) ? guideScopeSteps(steps, path).filter((step) => step.path === path) : guideScopeSteps(steps, path);
 };
 
 /** After a path is finished, the path not yet tried: offered on the Guide complete card and in Settings. */
@@ -94,6 +98,36 @@ export const guideCampReachable = (input: Pick<GuideInput, "camp" | "scout">): b
   if (!camp.target || camp.won) return false;
   if (camp.inFog) return input.scout !== "none";
   return camp.sighted && camp.landRoute;
+};
+
+/**
+ * A regiment is ready and a camp is in reach: the choice card comes now, not after every shared step. Six-player
+ * playtest 2026-12-31: pt-oldphone trained three regiments with a camp 9 steps away and ended the session without
+ * hearing of it, First battle being the guide's last chapter. Not once they have fought: it stayed up through a whole war
+ * (round 21, pt-warlord and pt-predator).
+ */
+export const guideBattleReady = (input: Pick<GuideInput, "camp" | "scout" | "regiments">): boolean => {
+  const { regiments } = input;
+  return regiments !== undefined && !regiments.fought && (regiments.waiting || regiments.onFlags + regiments.coming > 0) && input.camp.tooDear !== true && guideCampReachable(input);
+};
+
+/**
+ * The steps in the order they are asked for. With regiments on, a First battle under way comes before the shared
+ * steps still left, which follow it; its Finish stays last. On Grow your town only the fealty step waits, until the
+ * town's own steps are done: the pick led straight to "Swear fealty" (six-player playtest 2026-12-31, pt-oldphone and
+ * pt-grandparent).
+ */
+export const guideStepOrder = (steps: readonly GuideStepDef[], input: GuideInput, path: GuidePath | undefined, townTaken: boolean): GuideStepDef[] => {
+  const first = (step: GuideStepDef): boolean => {
+    if (path === undefined) return step.id === GUIDE_CHOICE_STEP_ID && townTaken && guideBattleReady(input);
+    return path === "battle" && input.regiments !== undefined && step.path === "battle" && !step.acknowledge;
+  };
+  if (path === "grow") {
+    const fealty = steps.filter((step) => step.id === FEALTY_STEP_ID);
+    const others = steps.filter((step) => step.id !== FEALTY_STEP_ID);
+    return [...others.filter((step) => step.id !== GUIDE_PATH_FINISH.grow), ...fealty, ...others.filter((step) => step.id === GUIDE_PATH_FINISH.grow)];
+  }
+  return [...steps.filter(first), ...steps.filter((step) => !first(step))];
 };
 
 /** The path the choice card suggests: Grow your town when no camp is in reach. */

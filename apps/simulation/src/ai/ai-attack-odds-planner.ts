@@ -80,8 +80,9 @@ export const createPlannerAttackOdds = (input: {
     let poor = poorByKey.get(key);
     if (poor === undefined) {
       const odds = oddsOf(target);
-      // Ground a flag turned down may since have lost its defenders: that always falls.
-      const turnedDown = input.poorOddsTargetKeys?.has(key) === true && !isUndefendedFrontierTile(target, nowMs);
+      // Ground that has since lost its defenders is dropped from the list on the main thread (poor-odds-memory.ts),
+      // which sees what this worker can't: a flag of regiments holding frontier land.
+      const turnedDown = input.poorOddsTargetKeys?.has(key) === true;
       poorByKey.set(key, (poor = turnedDown || (odds !== undefined && odds < AI_MIN_PLANNED_ATTACK_ODDS)));
     }
     return poor;

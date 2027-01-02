@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { backStackDepth, pushBackEntry } from "./client-hud-v2-back.js";
 import { COMPACT_MIN_BOTTOM_COVER, compactFocusRowOffset } from "./client-hud-v2-compact-camera.js";
@@ -41,6 +43,42 @@ describe("compact tracker", () => {
     expect(html).toContain("Dev 2/3");
     expect(html).toContain("Battle 42s");
     expect(html).toContain("data-v2c-tracker-toggle");
+  });
+
+  // Round 19 (pt-warlord): three ready regiments and a full pool on opening, "and not a word about Brassmoor".
+  it("always leads to the Regiments page, lit while the whole army is home with a rival to march on", () => {
+    const told = (statuses: string[], rival = true): void =>
+      void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: statuses.map((status, i) => ({ id: `r${i}`, homeX: 1, homeY: 1, size: 100, status })), ...(rival ? { nearestRival: { playerId: "foe", direction: "north", tiles: 9 } } : {}) });
+    told(["STATIONED", "STATIONED", "STATIONED"]);
+    const shown = trackerSummaryHtml(tracker());
+    expect(shown).toContain('<button type="button" class="v2c-track-next v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments" aria-label="Regiments: 3">Army 3 ›</button>');
+    // Round 21 (pt-oldphone): with "Next ›" there too, the folded line was cut to a letter.
+    const both = trackerSummaryHtml(tracker({ food: undefined, nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }] }));
+    expect(both).toContain("Next ›</button>");
+    expect(both).toContain("Army 3 ›</button>");
+    expect(both).toContain('▸</span></button>');
+    expect(shown).not.toContain('▸</span></button>');
+    // A battle's countdown is not folded away for Next.
+    const battle = trackerSummaryHtml(tracker({ nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }], capture: { x: 2, y: 2, resolvesAt: 42_000, battle: true } }));
+    expect(battle).toContain("Battle 42s");
+    expect(battle).toContain("Army 3 ›</button>");
+    // Round 22 (pt-grandparent): "1 needs you · D", cut off by the button.
+    const needed = trackerSummaryHtml(tracker({ afcReady: 1 }));
+    expect(needed).toContain("1 needs you</b></button>");
+    expect(needed).not.toContain("Dev ");
+    // Round 21 (three players): the way to the page came and went with what the regiments did.
+    const steady = 'class="v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments"';
+    told(["STATIONED", "MARCHING"]);
+    expect(trackerSummaryHtml(tracker())).toContain(steady);
+    told(["TRAINING"]);
+    expect(trackerSummaryHtml(tracker({ afcReady: 1 }))).toContain(steady);
+    told(["STATIONED"], false);
+    expect(trackerSummaryHtml(tracker())).toContain(steady);
+    told([]);
+    expect(trackerSummaryHtml(tracker({ flags: [{ x: 1, y: 1, amount: 200, mode: "HOLD", regiments: [{ id: "a" }, { id: "b" }] } as never] }))).toContain("Army 2 ›");
+    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
+    resetClientRegiments();
+    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
   });
 
   it("counts queued expansions on the folded line, since each one keeps spending manpower", () => {

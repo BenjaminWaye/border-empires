@@ -295,6 +295,23 @@ describe("buildLockedCombatResolution against a SETTLED target (plunder wiring)"
     expect(recorded.defenderGoldLoss).toBe(resolution!.defenderGoldLoss);
   });
 
+  it("records an upgrade's bounty for a camp with the plunder", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const recordCombatManpowerLoss = vi.fn();
+    const taken = (domainIds: string[]): number => {
+      const context = makeSettledContext(recordCombatManpowerLoss);
+      const camp = { x: 6, y: 5, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as DomainTileState;
+      const players = new Map(context.players);
+      players.set("barbarian-1", { ...players.get(DEFENDER_ID)!, id: "barbarian-1" });
+      players.set(ATTACKER_ID, { ...players.get(ATTACKER_ID)!, domainIds: new Set(domainIds) });
+      buildLockedCombatResolution({ ...context, players, tiles: new Map([[TARGET_KEY, camp]]) }, {
+        actionType: "ATTACK", commandId: "camp", playerId: ATTACKER_ID, manpowerCost: 60, originKey: ORIGIN_KEY, originX: 5, originY: 5, targetX: 6, targetY: 5, targetKey: TARGET_KEY
+      });
+      return recordCombatManpowerLoss.mock.calls.at(-1)![0].pillagedGold;
+    };
+    expect(taken(["afc-vanguard-1"]) - taken([])).toBe(25);
+  });
+
   it("records targetWasSettled true but zero plunder when the attacker loses", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.999);
     const recordCombatManpowerLoss = vi.fn();

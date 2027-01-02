@@ -5,6 +5,7 @@
 // picked building's Build on button docks at its foot), Raise flag / Overclock
 // at the bottom. All actions reuse the tile menu's own definitions.
 
+import { TRAIN_REGIMENT_ACTION } from "../client-regiments/client-regiments-build-action.js";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townCoinNote, townPlotIncomeNote, townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
 import { biotaAdjustedTownManpower, manpowerPerBatch, townFoodSlotDemandForTier } from "@border-empires/shared";
@@ -73,8 +74,12 @@ export type TownScreenInput = {
   refineryStatusOf?: RefineryStatusOf;
   /** The "Build plots" card (client-hud-v2-town-plots.ts); the card is left out when absent. */
   plotsHtml?: string;
+  /** The regiments waiting here, as the way to the Regiments page (client-hud-v2-town-regiments.ts). */
+  armyHtml?: string;
   /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
   canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
+  /** What a building's price does to an army on the march. */
+  marchShort?: (cost: string | undefined) => string;
   /** Why a building adds nothing to this town yet (client-hud-v2-town-plot-effect.ts). */
   buildNoGain?: (actionId: TileActionDef["id"]) => string | undefined;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
@@ -196,7 +201,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
       <span class="v2t-name"><span class="v2t-title">${esc(name)}</span><span class="v2t-sub">${displayTownPopulationTierLabel(town.populationTier)} · ${biota.tagHtml ?? esc(character)}</span></span>
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
-    ${biota.alertHtml ?? ""}
+    ${input.armyHtml ?? ""}${biota.alertHtml ?? ""}
     <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${input.growthBiota && milestone ? `${growthBiotaHtml(milestone.label, input.growthBiota, input.biotaSteps)}` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
@@ -229,7 +234,8 @@ const townBuildNeeds = (input: TownScreenInput): TownBuildNeeds => {
 
 const buildPanelHtml = (input: TownScreenInput): string => {
   const supportFocus = keyOf(input.focus) !== keyOf(input.town);
-  const placeLabel = supportFocus ? `Build on (${input.focus.x}, ${input.focus.y})` : input.placedBefore ? "Place another" : "Place";
+  // A regiment trains in the town whichever of its tiles is selected.
+  const placeLabel = input.buildSelection === TRAIN_REGIMENT_ACTION ? "Train in town" : supportFocus ? `Build on (${input.focus.x}, ${input.focus.y})` : input.placedBefore ? "Place another" : "Place";
   const work = input.focusView.work ?? [];
   // The selected tile (a support tile, or the town itself, e.g. a Fort on the town) can already hold a
   // building; show what it is and does, including when it's dormant and giving nothing.
@@ -260,7 +266,8 @@ const buildPanelHtml = (input: TownScreenInput): string => {
     autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus),
     // On the town itself, a plot building can fill every open plot in one press (a selected plot builds just there).
     // On the town itself, for a building it holds many of, when two or more plots are open and affordable.
-    placeMany: (id) => !supportFocus && (input.canPlaceMany?.(id) ?? false)
+    placeMany: (id) => !supportFocus && (input.canPlaceMany?.(id) ?? false),
+    marchShort: input.marchShort
   });
   return `${list}${place}`;
 };

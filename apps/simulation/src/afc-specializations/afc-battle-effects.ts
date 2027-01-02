@@ -1,7 +1,7 @@
 import { afcCampaignGuardCounters } from "./afc-diagnostics.js";
 import { forEachFrontierNeighbor } from "../frontier-topology.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { AFC_CAMPAIGN_RECORD_LIMIT, AFC_SPECIALIZATION_BALANCE, afcMomentumStacks, afcMomentumAfterVictory, isFortDefending } from "@border-empires/shared";
+import { AFC_CAMPAIGN_RECORD_LIMIT, AFC_SPECIALIZATION_BALANCE, afcMomentumStacks, afcMomentumAfterVictory, isFortDefending, isNewcomerProtected } from "@border-empires/shared";
 import { additiveEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { LockRecord, LockedCombatResolution } from "../runtime-types.js";
@@ -88,7 +88,7 @@ export function pickBreakthroughTargets(context: BreakthroughContext, attacker: 
   forEachFrontierNeighbor(primary.x, primary.y, (x, y) => {
     const key = `${x},${y}`;
     const tile = context.tiles.get(key);
-    if (tile?.terrain !== "LAND" || tile.ownerId !== primary.ownerId || context.isLocked(key) || context.isProtected(attacker.id, x, y) || fortWardIsReady(context.players, tile, context.now)) return;
+    if (tile?.terrain !== "LAND" || tile.ownerId !== primary.ownerId || context.isLocked(key) || isNewcomerProtected(tile, context.now) || context.isProtected(attacker.id, x, y) || fortWardIsReady(context.players, tile, context.now)) return;
     candidates.push(key);
   });
   const picked: Array<{ key: string; ownerId: string }> = [];

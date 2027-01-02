@@ -249,7 +249,7 @@ export const explainActionFailureFromServer = (
   if (code === "AETHER_BRIDGE_INVALID") return `Cannot cast Aether Bridge: ${message}.`;
   if (code === "CREATE_MOUNTAIN_INVALID") return `Cannot create mountain: ${message}.`;
   if (code === "REMOVE_MOUNTAIN_INVALID") return `Cannot remove mountain: ${message}.`;
-  if (code === "ATTACK_TARGET_INVALID") return "Action blocked: target must be enemy-controlled land.";
+  if (code === "ATTACK_TARGET_INVALID") return "No enemy holds that land now.";
   if (code === "NOT_ADJACENT") return "Action blocked: target must border your territory or a linked dock.";
   if (code === "NOT_OWNER") return "Action blocked: you need to launch from one of your own tiles.";
   if (code === "ATTACK_COOLDOWN") {
@@ -265,6 +265,8 @@ export const explainActionFailureFromServer = (
     return `Action blocked: that dock crossing endpoint is still on cooldown for ${remainingLabel}.`;
   }
   if (code === "INSUFFICIENT_MANPOWER") return `Action blocked: ${message}.`;
+  // The server's own sentence: "Needs 6–8 regiments for (71, 70), defended. 1 here — call more, or attack again at a lower effort."
+  if (code === "INSUFFICIENT_REGIMENTS") return message;
   // Any of your flags within 10 tiles of the launch tile funds an attack
   // (resolveMusterSource), so "on this tile" sent players hunting for a
   // flag on the wrong tile. The server's message carries the amount needed
@@ -282,7 +284,7 @@ export const explainActionFailureFromServer = (
   if (code === "MUSTER_UNDER_SIEGE") return "Action blocked: this muster is under siege until the battle on its tile ends.";
   if (code === "BARRIER") return "Action blocked: only land tiles can be claimed or attacked.";
   if (code === "AETHER_WALL_BLOCKED") return "Action blocked: that border is sealed by an Aether Wall.";
-  if (code === "SHIELDED") return "Action blocked: that empire is still under spawn protection.";
+  if (code === "SHIELDED") return "Action blocked: a new House's first town and AFC can't be taken for its first 48 hours.";
   if (code === "ALLY_TARGET") return "Action blocked: you cannot attack a House bound to you by fealty or truce.";
   if (code === "TRUCE_TARGET") return "Cannot offer truce: target not found.";
   if (code === "TRUCE_EXISTS") return `Cannot offer truce: ${message}.`;

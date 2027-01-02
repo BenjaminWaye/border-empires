@@ -25,16 +25,17 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
-import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideBattleReady, guideRunSteps, guideScopeSteps, guideStepOrder, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
 import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
+import { GUIDE_GUARD_STEP } from "./tutorial-guide-guard-step.js";
 import { GUIDE_CHARGES_STEP } from "./tutorial-guide-charges-step.js";
 import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "charges" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "charges" | "chargesCards" | "chargesSave" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "trainRegiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
 export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
@@ -79,6 +80,8 @@ export type GuideStepDef = {
   doneIfLaterStepDone?: boolean;
   /** Belongs to one of the guide's two endings (tutorial-guide-paths.ts): counted and shown only on that path. */
   path?: GuidePath;
+  /** Only while the server runs standing regiments: otherwise it neither shows nor counts. */
+  regimentsOnly?: boolean;
   /** The card offers the two paths as buttons instead of Finish (an acknowledge step). */
   choice?: boolean;
 };
@@ -102,6 +105,8 @@ export const GUIDE_CHAPTER_TITLES: Record<GuideChapterId, string> = {
 };
 
 
+const truceWaitingNote = (i: GuideInput): string =>
+  i.marchingOnRival ? "Your army is on the march: a truce can wait." : "Explore to find a rival House: this starts when you meet one.";
 const truceTitle = (i: GuideInput): string => {
   if (i.truceStage === "incoming") return "A rival offers a truce: tap Accept";
   if (i.truceStage === "offered") return "Truce offered: waiting for their answer";
@@ -243,15 +248,16 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     waitingNote: "Commission the Industrial Tooling Module to unlock the Manufactory.",
     highlight: buildFirstHighlight
   },
+  GUIDE_GUARD_STEP,
   {
     id: "diplomacy-truce",
     chapter: "diplomacy",
-    title: () => "A rival House is near: open Diplomacy",
+    title: () => "You've met a rival House: open Diplomacy",
     why: "A truce stops a neighbour attacking you while you grow.",
     // Opening the panel before meeting anyone doesn't count: there was no one to offer a truce to.
     isDone: (i) => i.rivalHouseMet && i.diplomacyUsed,
-    isAvailable: (i) => i.rivalHouseMet,
-    waitingNote: "Explore to find a rival House: this starts when you meet one.",
+    isAvailable: (i) => i.rivalHouseMet && !i.marchingOnRival,
+    waitingNote: truceWaitingNote,
     anchor: "diplomacy"
   },
   {
@@ -262,8 +268,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     title: truceTitle,
     why: (i) => (i.truceStage === "offered" ? "They answer in a moment." : "AI Houses take this first truce for free."),
     isDone: (i) => i.truceStage === "active",
-    isAvailable: (i) => i.rivalHouseMet,
-    waitingNote: "Explore to find a rival House: this starts when you meet one.",
+    isAvailable: (i) => i.rivalHouseMet && !i.marchingOnRival,
+    waitingNote: truceWaitingNote,
     anchor: (i) => (i.truceStage === "incoming" ? "truceAccept" : "truce")
   },
   {
@@ -333,8 +339,8 @@ export type GuideView =
       choice?: { recommended: GuidePath; adds: Readonly<Record<GuidePath, number>> };
     };
 
-const pathStepCount = (path: GuidePath): number => GUIDE_STEPS.filter((s) => s.path === path).length;
-const PATH_STEP_COUNTS: Readonly<Record<GuidePath, number>> = { battle: pathStepCount("battle"), grow: pathStepCount("grow") };
+const pathStepCount = (path: GuidePath): number => guideScopeSteps(GUIDE_STEPS, path).filter((s) => s.path === path).length;
+const pathStepCounts = (): Readonly<Record<GuidePath, number>> => ({ battle: pathStepCount("battle"), grow: pathStepCount("grow") });
 
 const CHAPTER_ORDER = Object.keys(GUIDE_CHAPTER_TITLES) as GuideChapterId[];
 
@@ -371,7 +377,7 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const scope = guideRunSteps(GUIDE_STEPS, completed);
   const newlyCompleted = scope.filter((s) => !completed.has(s.id) && !s.acknowledge && (s.isDone(input) || carried.has(s.id))).map((s) => s.id);
   const done = new Set([...completed, ...newlyCompleted, ...(path ? [GUIDE_CHOICE_STEP_ID] : [])]);
-  const remaining = scope.filter((s) => !done.has(s.id));
+  const remaining = guideStepOrder(scope.filter((s) => !done.has(s.id)), input, path, done.has("foothold-take-town"));
   if (remaining.length === 0) return { kind: "done", newlyCompleted };
   // An acknowledge step (Finish) is only offered once every other step left is
   // waiting on something the player may never meet (no Planetary Defense or
@@ -379,7 +385,8 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
   const isAvailable = (s: GuideStepDef): boolean => s.isAvailable?.(input) ?? true;
   const blocksFinish = (s: GuideStepDef): boolean => (typeof s.waitBlocksFinish === "function" ? s.waitBlocksFinish(input) : Boolean(s.waitBlocksFinish));
   const finishable = remaining.every((r) => isAvailable(r) || !blocksFinish(r));
-  const available = remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
+  const choiceNow = remaining[0]!.choice === true && guideBattleReady(input);
+  const available = choiceNow ? remaining[0] : remaining.find((s) => isAvailable(s) && (!s.acknowledge || (finishable && remaining.every((r) => r === s || !isAvailable(r)))));
   const step = available ?? remaining[0]!;
   const waiting = !available;
   const stepIndex = GUIDE_STEPS.indexOf(step);
@@ -403,6 +410,6 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
     ...(anchor ? { anchor } : {}),
     ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
-    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: PATH_STEP_COUNTS } } : {})
+    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: pathStepCounts() } } : {})
   };
 };

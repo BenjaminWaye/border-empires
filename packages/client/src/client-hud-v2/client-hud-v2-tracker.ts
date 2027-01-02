@@ -9,9 +9,24 @@ import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
 import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
+import { regimentsComing, regimentsOnTheWayNote, waitingRegimentsFor } from "../client-regiments/client-regiments-flag-actions.js";
+import { waitingAttackNote, type WaitingAttack } from "../client-regiments/client-regiments-waiting-attack-note.js";
+import { EXPOSED_FLAG_NOTE } from "../client-regiments/client-regiments-flag-exposed.js";
+import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
+import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
+import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
+
+/** A flag with no regiments says so in its own warning line (owner 2026-12-23). */
+const emptyFlagRow = (flag: { x: number; y: number; amount: number; exposed?: true }): string => {
+  const note = [emptyFlagNote(flag), flag.exposed ? EXPOSED_FLAG_NOTE : ""].filter(Boolean).join(" ");
+  return note ? `<span class="hud-v2-tracker-sub hud-v2-tracker-warn">${esc(note)}</span>` : "";
+};
+import { regimentNeedText } from "@border-empires/shared";
 import type { TrackerWaypoint } from "./client-hud-v2-waypoint-status.js";
 
-export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number };
+export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number; opens?: "regiments" };
 
 export type TrackerInput = {
   /** Development slots in use (builds, garrisons) out of the limit. */
@@ -19,6 +34,10 @@ export type TrackerInput = {
   afcReady: number;
   flags: ManpowerPanelMusterFlag[];
   flagCap: number;
+  /** Attacks waiting on a flag for regiments (state.pendingMusterAttacks): the flag's row names their target. */
+  waitingAttacks?: ReadonlyArray<WaitingAttack>;
+  /** The row that opens the Regiments screen (client-hud-v2-regiments.ts); "" while regiments are off. */
+  regimentsRow?: string;
   /** The player's manpower cap: the most any flag can ever be expanded to hold. */
   manpowerCap: number;
   building: DevelopmentSlotOccupant[];
@@ -67,6 +86,9 @@ export const formatRemaining = (ms: number): string => {
 export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "manpowerCap">): TrackerNeed[] => {
   const needs: TrackerNeed[] = [];
   const awaiting: TrackerNeed[] = [];
+  // The Regiments page lists what one idle army can be sent at, with its odds: "a button for the next target" (six-player
+  // playtest 2027-01-01, pt-warlord). With several waiting, each row shows its own flag.
+  const idleArmies = input.flags.filter((flag) => flag.mode === "HOLD" && flag.awaitingOrders && flag.regiments?.length).length;
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });
   for (const flag of input.flags) {
     // A flag saving up (insufficientManpower) keeps filling from the pool, and a fighting flag is busy: neither needs you.
@@ -79,13 +101,18 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     // Listed after the other flag rows (below), so a stalled flag isn't pushed out of the capped group.
     if (flag.mode === "HOLD" && flag.awaitingOrders) {
       const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
-      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${reached}New orders or Clear`, ...at });
+      const nextTarget = idleArmies === 1 && Boolean(flag.regiments?.length) && flagsFillFromRegimentsOnly();
+      awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: nextTarget ? `${reached}${flag.noTargets ? `No enemy in reach. ${flag.rival ? `Nearest: ${flag.rival}` : "Scout, or send them home"}` : "Pick the next target"}` : `${reached}New orders or Clear`, ...at, ...(nextTarget ? { opens: "regiments" as const } : {}) });
       continue;
     }
     // A Hold the border flag fights on its own, so it can stall like an advancing one, but with nothing
     // to retake it is simply on watch (it never finishes), not stalled.
     if ((flag.mode === "HOLD" && flag.focus !== "BORDER") || flag.inFlight) continue;
     if (flag.focus === "BORDER" && flag.noTargetInRange && flag.unfundableTarget === undefined) continue;
+    if (flag.insufficientManpower && regimentsAreUnpaid()) {
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Out of Coin for regiments", ...at });
+      continue;
+    }
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
       // Below the manpower cap: a flag on standing orders grows itself (2026-12-08), so only the spending
@@ -95,6 +122,12 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
         : musterHeldByOrders(flag)
         ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
+    } else if (flag.insufficientManpower && flag.regimentWait) {
+      // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them, unless
+      // enough are already coming (six-player playtest 2026-12-29: four players opened the flag to find nothing to do).
+      if ((flag.regiments?.length ?? 0) + regimentsComing(flag) >= flag.regimentWait.regiments) continue;
+      // With none at home, "Call Regiment" led to a grey button: "No regiment is waiting" (round 20, pt-predator).
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait, flag.regiments?.length)} · ${waitingRegimentsFor(flag).length > 0 ? "Call" : "Train"} Regiment`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange && flag.mode !== "MARCH") {
@@ -175,12 +208,15 @@ export const waypointsHtml = (waypoints: TrackerInput["waypoints"]): string => {
 export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
   const needs = trackerNeeds(input);
   const parts: string[] = [];
+  // First, so nothing that comes and goes above it moves it from under a finger (playtest 2026-12-29: two taps on it hit a garrison).
+  if (input.regimentsRow) parts.push(input.regimentsRow);
   // Needs you leads, so an unfolded slot list can never push it below the tracker's scroll fold.
   if (needs.length > 0) {
     parts.push(`<div class="hud-v2-tracker-head hud-v2-tracker-head-needs"><span>Needs you · ${needs.length}</span></div>`);
     parts.push(capped(needs, (n) => {
-      const open = n.kind === "afc" ? ` data-hud-v2-open="afc"` : "";
-      return `<button type="button" class="hud-v2-tracker-row hud-v2-need-${n.kind}"${focusAttrs(n.x, n.y)}${open}><span class="hud-v2-tracker-title">${esc(n.title)}</span>${n.sub ? `<span class="hud-v2-tracker-sub">${esc(n.sub)}</span>` : ""}</button>`;
+      const screen = n.kind === "afc" ? "afc" : n.opens;
+      const open = screen ? ` data-hud-v2-open="${screen}"` : focusAttrs(n.x, n.y);
+      return `<button type="button" class="hud-v2-tracker-row hud-v2-need-${n.kind}"${open}><span class="hud-v2-tracker-title">${esc(n.title)}</span>${n.sub ? `<span class="hud-v2-tracker-sub">${esc(n.sub)}</span>` : ""}</button>`;
     }));
   }
   parts.push(buildSlotsHtml(input.buildSlots, input.slotsOpen, input.slotsPulse));
@@ -194,7 +230,13 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const cap = f.cap ?? input.flagCap;
       const goal = musterFillGoal({ cap, strike: f.strike }) ?? cap;
       const pct = goal > 0 ? Math.min(100, Math.round((f.amount / goal) * 100)) : 0;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc(musterStatusText(f, input.nowMs))}</span></button>`;
+      // With regiments on, a flag holds regiments, not pool manpower: count them, show their strength, and drop
+      // the fill bar, which has nothing to fill toward (owner 2026-12-25: "Change it too").
+      const regiments = flagsFillFromRegimentsOnly();
+      const amt = regiments ? regimentCountText(f.regiments) : musterFillText({ amount: f.amount, cap, strike: f.strike });
+      const sub = regiments ? regimentFlagStatus(musterStatusText(f, input.nowMs), f.regiments, [regimentsOnTheWayNote(f), waitingAttackNote(input.waitingAttacks ?? [], f)].filter(Boolean).join(" ")) : musterStatusText(f, input.nowMs);
+      const bar = regiments ? regimentBarsHtml(f.regiments) : `<span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(f.order ?? musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}${sub ? `<span class="hud-v2-tracker-sub">${esc(sub)}</span>` : ""}${emptyFlagRow(f)}</button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));

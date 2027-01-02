@@ -5,6 +5,7 @@
 // client-discovery-tips-storage.ts), and the player can mute all discovery
 // tips for the same window via the toast's checkbox.
 
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { RELIC_DEFINITIONS, isRedesignedRelic, relicRemainingUses, NATURAL_WONDER_LABELS, type NaturalWonderType } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { isDiscoveryTipSeen, isDiscoveryTipsMuted, markDiscoveryTipSeen, muteDiscoveryTips } from "./client-discovery-tips-storage.js";
@@ -88,7 +89,7 @@ export const DISCOVERY_TIPS: Record<DiscoveryTipId, DiscoveryTipDef> = {
   FIRST_MUSTER: {
     id: "FIRST_MUSTER",
     title: "First Muster Flag Placed!",
-    body: "It gathers manpower to attack. A garrisoned tile takes 60; a fort far more."
+    body: "It gathers your forces to attack. A garrisoned tile takes 60 manpower; a fort far more."
   },
   ENEMY_EMPIRE: {
     id: "ENEMY_EMPIRE",
@@ -126,6 +127,10 @@ const discoveryTipIdForTileResource = (resource: string | undefined): DiscoveryT
   if (resource === "UMBRITE") return "UMBRITE";
   return undefined;
 };
+
+/** The tip's words. A flag of regiments gathers nothing by itself, so its first tip says what to do instead. */
+export const discoveryTipDef = (id: DiscoveryTipId): DiscoveryTipDef =>
+  id === "FIRST_MUSTER" && flagsFillFromRegimentsOnly() ? { ...DISCOVERY_TIPS[id], body: "Call or train regiments here, then Attack." } : DISCOVERY_TIPS[id];
 
 /**
  * Called when a tile transitions from "never seen before" to "seen" (i.e.

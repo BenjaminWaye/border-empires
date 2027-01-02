@@ -10,8 +10,9 @@
 // taps, and the order's targets are marked on it as you pick (onPreview), so one Set orders sends.
 
 import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST, MUSTER_STALE_MS } from "@border-empires/shared";
-import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
-import { describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import { musterCommitPresetAmount, musterCommitPresets, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { advanceEffortPresetNote, describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { OrderHouse } from "./client-muster-order-houses.js";
 import { spendLimitHtml, spendLimitLabel } from "./client-muster-order-spend.js";
 
@@ -67,12 +68,28 @@ export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLim
 /** A flag is taken down this long after it was raised; new orders don't restart the count (MusterState.setAt). */
 const FLAG_LIFE_DAYS = MUSTER_STALE_MS / 86_400_000;
 
-const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
+const PRESET_LABELS: Record<MusterCommitPreset, string> = { light: "Light", normal: "Normal", extra: "Extra", double: "Double" };
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
+/** With regiments on, what an attacking order risks (playtest 2026-12-26: losing the flag was "a nasty surprise"). */
+export const REGIMENT_FLAG_STAKE_LINE = "If its last regiment falls attacking, you lose the flag and its tile.";
+
+/** With regiments on, each order in a few words (owner 2026-12-27: "this is a game not a book"). */
+const REGIMENT_ORDER_LINES: Record<MusterOrderId, string> = {
+  stay: "Attacks nothing.",
+  hold: `Retakes frontier within ${HOLD_BORDER_RANGE_STEPS} steps.`,
+  advance: `Attacks enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps.`,
+  towns: "Attacks toward the nearest enemy town.",
+  losses: "Attacks one House's flags and supply lines first."
+};
+
+export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] =>
+  baseMusterOrderChoices(input).map((choice) =>
+    flagsFillFromRegimentsOnly() ? { ...choice, line: `${REGIMENT_ORDER_LINES[choice.id]}${choice.attacks ? ` ${REGIMENT_FLAG_STAKE_LINE}` : ""}` } : choice);
+
+const baseMusterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
   {
     id: "stay",
     name: "Stay",
@@ -114,11 +131,12 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
 export const currentMusterOrder = (mode: MusterOrdersSheetInput["mode"], focus?: MusterOrdersSheetInput["focus"]): MusterOrderId | undefined =>
   mode === "MARCH" ? undefined : mode === "HOLD" ? (focus === "BORDER" ? "hold" : "stay") : focus === "TOWNS" ? "towns" : focus === "LOSSES" ? "losses" : "advance";
 
-const PRESETS = Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[];
+// Light (1:1) only with regiments on: without them it would commit less than a tile's own cost.
+const presetKeys = (): MusterCommitPreset[] => musterCommitPresets(flagsFillFromRegimentsOnly());
 
 /** The preset a commitment matches, or undefined for a custom amount (set on the commit slider). */
 export const presetForCommit = (commit: number | undefined): MusterCommitPreset | undefined =>
-  commit === undefined ? "normal" : PRESETS.find((key) => musterCommitPresetAmount(key, MUSTER_ATTACK_COST) === commit);
+  commit === undefined ? "normal" : presetKeys().find((key) => musterCommitPresetAmount(key, MUSTER_ATTACK_COST) === commit);
 
 const housesHtml = (houses: readonly OrderHouse[] | undefined): string =>
   houses && houses.length > 0
@@ -132,8 +150,8 @@ export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSp
   const choices = musterOrderChoices(input)
     .map((c) => `<button type="button" class="muster-order" role="radio" data-muster-order="${c.id}" title="${escapeHtml(c.disabledReason ?? c.line)}"${c.disabledReason ? " disabled" : ""}><span class="muster-order-name">${escapeHtml(c.name)}</span></button>`)
     .join("");
-  const presets = PRESETS
-    .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${musterCommitPresetAmount(key, MUSTER_ATTACK_COST)} MP</small></button>`)
+  const presets = presetKeys()
+    .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${advanceEffortPresetNote(key)}</small></button>`)
     .join("");
   return `
     <h3 class="effort-confirm-title">Orders · flag (${input.x}, ${input.y})</h3>

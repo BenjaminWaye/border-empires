@@ -57,6 +57,7 @@ export const createBattleWarningBanner = (state: CameraState, store: BattleWarni
       const banner = ensureEl();
       if (!banner) return;
       focus = { x: view.focusX, y: view.focusY };
+      banner.classList.toggle("battle-warning-banner--won", view.won === true);
       const text = `${view.title} · ${view.detail}`;
       if (text === shownText) return;
       shownText = text;

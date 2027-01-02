@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { worldSeed } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
-import { createRelicCaptureDialog, notifyRelicCapture } from "./relic-capture-dialog.js";
+import { createRelicCaptureDialog, notifyRelicActivated, notifyRelicCapture } from "./relic-capture-dialog.js";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -38,4 +38,22 @@ it.each([
   expect(effect?.classList.contains("relic-effect--status-only")).toBe(plain);
   expect(effect?.querySelector("button, [role=button]")).toBeNull();
   if (plain) expect(dialog.querySelector(".relic-status")?.textContent).toBe("Garrison to activate");
+});
+
+// Six-player playtest 2026-12-31 (pt-explorer): the vault gave 2,000 manpower and said nothing.
+it("says what a relic gives when its garrison brings it online", async () => {
+  vi.useFakeTimers();
+  const claimed: Tile = { x: 1, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", naturalWonder: { type: "CONSCRIPTION_ENGINE", relicVersion: 1, remainingUses: 1 } };
+  const garrisoned: Tile = { ...claimed, ownershipState: "SETTLED", naturalWonder: { type: "CONSCRIPTION_ENGINE", relicVersion: 1, remainingUses: 0 } };
+  const notice = () => document.querySelector(".relic-recapture-notice")?.firstChild?.textContent?.trim();
+  notifyRelicActivated(claimed, garrisoned, "me");
+  await Promise.resolve();
+  expect(notice()).toBe("Ancillary Vault active. +2,000 manpower.");
+  // Not for another House's relic, one already garrisoned, or one emptied before.
+  document.body.replaceChildren();
+  notifyRelicActivated(claimed, garrisoned, "rival");
+  notifyRelicActivated(garrisoned, garrisoned, "me");
+  notifyRelicActivated({ ...claimed, naturalWonder: garrisoned.naturalWonder! }, garrisoned, "me");
+  await Promise.resolve();
+  expect(notice()).toBeUndefined();
 });

@@ -46,6 +46,15 @@ describe("merged Chronicle", () => {
     expect(takeOverLegacyDashboard(state, "manifest")).toBeUndefined();
   });
 
+  // Six-player playtest 2026-12-31, pt-grandparent: "Your empire fell" lay hidden behind the Chronicle.
+  it("does not open by itself over a fallen House's Redeploy card", () => {
+    const state = createInitialState();
+    state.activityDashboard.open = true;
+    state.houseLandless = true;
+    expect(takeOverLegacyDashboard(state, null)).toBeUndefined();
+    expect(state.activityDashboard.open).toBe(false);
+  });
+
   it("shows unseen release notes, then marks them seen without collapsing the list", () => {
     const state = createInitialState();
     state.changelog.seenAt = 0;

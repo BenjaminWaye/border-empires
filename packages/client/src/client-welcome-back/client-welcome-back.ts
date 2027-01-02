@@ -29,6 +29,8 @@ export type WelcomeBackSummary = {
   goldEarned: number;
   manpowerRefilled: number;
   flagsDrawn: number;
+  /** Standing regiments destroyed while away; absent when none. */
+  regimentsLost?: number;
   incomeCapped: boolean;
   /** Only after more than 36h away: the activity list below it reaches no further back. */
   land?: AwayLandReport;
@@ -66,6 +68,7 @@ const parseSummary = (msg: Record<string, unknown>, receivedAt: number): Welcome
     goldEarned: num(msg.goldEarned),
     manpowerRefilled: num(msg.manpowerRefilled),
     flagsDrawn: num(msg.flagsDrawn),
+    ...(num(msg.regimentsLost) >= 1 ? { regimentsLost: num(msg.regimentsLost) } : {}),
     incomeCapped: msg.incomeCapped === true,
     ...(land ? { land } : {}),
     at
@@ -192,6 +195,7 @@ export const welcomeBackLines = (summary: WelcomeBackSummary | undefined, nameOf
   const lines: string[] = [];
   if (parts.length > 0) lines.push(`Away ${awayDurationText(summary.elapsedMs)}: ${parts.join(" · ")}.`);
   if (summary.incomeCapped) lines.push("Coin stopped after 24h away.");
+  if (summary.regimentsLost) lines.push(`${count(summary.regimentsLost)} ${summary.regimentsLost === 1 ? "regiment" : "regiments"} destroyed.`);
   lines.push(...awayLandLines(summary.land, nameOf));
   return lines;
 };

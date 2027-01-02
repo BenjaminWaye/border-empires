@@ -72,6 +72,18 @@ describe("House Charges bubble steps aside for sheets and popups", () => {
 
   it("is wired into the HUD frame's bubble hide flag", () => {
     const hud = readFileSync(new NodeUrl("../client-hud-v2/client-hud-v2.ts", import.meta.url), "utf8");
-    expect(hud).toMatch(/const bubbleHidden = [^;]*houseChargesBubbleCovered\(document\);/);
+    expect(hud).toMatch(/const bubbleHidden = [^;]*houseChargesBubbleCovered\(document, deps\.state\);/);
+  });
+});
+
+// Six-player playtest 2027-01-02 (pt-oldphone, pt-explorer): the Explore pill was drawn over the cards and took their taps.
+describe("the cards below the map and the Explore pill", () => {
+  it("stand one above the other on a phone", () => {
+    const css = (path: string): string => readFileSync(new NodeUrl(path, import.meta.url), "utf8");
+    const up = (source: string, selector: string): number => Number(new RegExp(`${selector}[^}]*bottom: calc\\(var\\(--v2c-bottom[^)]*\\) \\+ (\\d+)px`).exec(source)?.[1]);
+    const pill = up(css("../client-scout-drone/client-scout-drone-hud.css"), "#scout-drone-pill\\.is-offer \\{");
+    const cards = up(css("./client-house-charges-bubble.css"), "\\.is-below-map \\{");
+    expect(pill).toBeGreaterThan(0);
+    expect(cards).toBeGreaterThanOrEqual(pill + 44);
   });
 });

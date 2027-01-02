@@ -1,8 +1,11 @@
-import { flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
+import { REGIMENT_REGROUP_MS, flagCommitForTarget } from "@border-empires/shared";
+import { flagsFillFromRegimentsOnly, ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
+import { WORN_BELOW, armyStrengthShare } from "../client-regiments/client-regiments-worn.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { musterFillCeiling, predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { noteDrawnBadge, startBadgePass } from "./client-army-badge-tap.js";
 
 // Every muster flag of yours carries a progress badge floating over it -- a
 // round enamel disc with a ring filling up and the percentage in the middle --
@@ -22,8 +25,9 @@ import type { Tile } from "../client-types.js";
 // (client-map-3d-muster-progress-badge.ts), the 2D map paints it straight onto
 // the canvas (drawMusterBadges2D below).
 
-export type MusterBadgeKind = "attack" | "capacity";
-export type MusterBadgeInfo = { ratio: number; kind: MusterBadgeKind; staged: number; required: number };
+/** "worn": an army low on strength; its ring shows what is left. */
+export type MusterBadgeKind = "attack" | "capacity" | "worn";
+export type MusterBadgeInfo = { ratio: number; kind: MusterBadgeKind; staged: number; required: number; text?: string };
 
 type MusterBadgeState = Pick<
   ClientState,
@@ -45,6 +49,25 @@ export const pendingMusterRequiredByFlag = (state: MusterBadgeState, keyFor: (x:
 };
 
 /**
+ * With regiments on, the badge counts the army, "2", or "1/3" while it waits for the rest, and runs down the minute it
+ * regroups on a tile it won, "42s". The percentage said neither: "100%" over an army about to be struck was taken for
+ * good news (pt-grandparent), and read for a minute beside a town with no countdown (pt-predator, playtest 2027-01-01).
+ */
+const armyBadge = (muster: NonNullable<Tile["muster"]>, nowMs: number): MusterBadgeInfo | undefined => {
+  const here = muster.regiments?.length ?? 0;
+  if (here === 0 || !flagsFillFromRegimentsOnly()) return undefined;
+  const regroup = muster.mode === "MARCH" ? Math.min(REGIMENT_REGROUP_MS, (muster.regroupUntil ?? 0) - nowMs) : 0;
+  if (regroup > 0) return { ratio: 1 - regroup / REGIMENT_REGROUP_MS, kind: "capacity", staged: here, required: here, text: `${Math.ceil(regroup / 1_000)}s` };
+  const needed = muster.insufficientManpower ? Math.max(here, muster.regimentWait?.regiments ?? here) : here;
+  if (needed > here) return { ratio: here / needed, kind: "attack", staged: here, required: needed, text: `${here}/${needed}` };
+  const share = armyStrengthShare(muster.regiments);
+  return { ratio: share, kind: share < WORN_BELOW ? "worn" : "attack", staged: here, required: here, text: share < WORN_BELOW ? `${here}!` : `${here}` };
+};
+
+/** What the badge reads. */
+export const musterBadgeText = (ratio: number, text: string | undefined): string => text ?? `${musterBadgePercent(ratio)}%`;
+
+/**
  * The badge for one tile, or undefined when it isn't one of our own flags.
  * `pendingRequired` is this flag's entry in pendingMusterRequiredByFlag.
  */
@@ -52,14 +75,17 @@ export const musterBadgeForFlag = (
   state: MusterBadgeState,
   tileKey: string,
   tile: Pick<Tile, "ownerId" | "muster"> | undefined,
-  pendingRequired: number | undefined
+  pendingRequired: number | undefined,
+  nowMs: number = Date.now()
 ): MusterBadgeInfo | undefined => {
   const muster = tile?.muster;
   if (!muster || muster.ownerId !== state.me) return undefined;
   // Before INIT/PLAYER_UPDATE lands the manpower cap reads 0, and every flag
   // would show a bogus empty/full badge for a moment.
-  const flagCap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
+  const flagCap = Math.floor(ownFlagCap(state.manpowerCap, muster.capLevel));
   if (flagCap <= 0) return undefined;
+  const army = pendingRequired === undefined ? armyBadge(muster, nowMs) : undefined;
+  if (army) return army;
   const attackRequired = pendingRequired ?? flagCommitment(state, muster);
   if (attackRequired !== undefined && attackRequired > 0) {
     // Capped just *below* the requirement, never at or above it: the attack
@@ -76,6 +102,8 @@ export const musterBadgeForFlag = (
   // Nothing to fire at yet: how full the flag is. Accrual really does stop at
   // the cap (or the spending limit set with its orders), so reaching 100% here is honest.
   const fillsTo = musterFillCeiling(muster, flagCap);
+  // No cap (regiments on, ownFlagCap) and no spending limit: nothing to fill toward, so no capacity ring.
+  if (!Number.isFinite(fillsTo)) return undefined;
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, tileKey, tile, state.me, fillsTo, state.manpower));
   return { ratio: Math.max(0, Math.min(1, staged / fillsTo)), kind: "capacity", staged, required: fillsTo };
 };
@@ -116,7 +144,7 @@ export const musterBadgeLookup = (
 /** Whole percent shown on the badge. Floors, so it never reads 100% early. */
 export const musterBadgePercent = (ratio: number): number => Math.max(0, Math.min(100, Math.floor(ratio * 100)));
 
-const RING_COLOR: Record<MusterBadgeKind, string> = { attack: "#d9ad52", capacity: "#7fb8a4" };
+const RING_COLOR: Record<MusterBadgeKind, string> = { attack: "#d9ad52", capacity: "#7fb8a4", worn: "#e0543f" };
 
 /**
  * Paints the badge -- a dark enamel disc with a brass rim, a progress ring
@@ -131,7 +159,8 @@ export const drawMusterProgressBadge = (
   cy: number,
   radius: number,
   ratio: number,
-  kind: MusterBadgeKind = "attack"
+  kind: MusterBadgeKind = "attack",
+  text?: string
 ): void => {
   const rim = Math.max(1.5, radius * 0.1);
   ctx.save();
@@ -167,7 +196,7 @@ export const drawMusterProgressBadge = (
     ctx.stroke();
   }
 
-  const label = `${musterBadgePercent(ratio)}%`;
+  const label = musterBadgeText(ratio, text);
   ctx.fillStyle = "#f2e8d3";
   ctx.font = `700 ${Math.round(radius * (label.length > 3 ? 0.56 : 0.66))}px "Space Mono", Consolas, monospace`;
   ctx.textAlign = "center";
@@ -214,6 +243,7 @@ export const drawMusterBadges2D = (
   nowMs: number
 ): void => {
   const flagKeys = ownMusterFlagKeys(state, nowMs);
+  startBadgePass();
   if (flagKeys.length === 0) return;
   const pending = pendingMusterRequiredByFlag(state, keyFor);
   const radius = musterBadgeRadius2D(size);
@@ -224,6 +254,8 @@ export const drawMusterBadges2D = (
     const { sx, sy } = worldToScreen(tile.x, tile.y, size, halfW, halfH);
     const cy = sy - size * 0.15 - radius * 1.45;
     if (sx < -radius || cy < -radius * 2 || sx > ctx.canvas.width + radius || cy > ctx.canvas.height + radius) continue;
-    drawMusterProgressBadge(ctx, sx, cy, radius, badge.ratio, badge.kind);
+    drawMusterProgressBadge(ctx, sx, cy, radius, badge.ratio, badge.kind, badge.text);
+    const { width, height } = ctx.canvas;
+    noteDrawnBadge({ wx: tile.x, wy: tile.y, x: sx / width, y: cy / height, rx: radius / width, ry: radius / height });
   }
 };

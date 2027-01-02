@@ -3,7 +3,8 @@ import { dropUncoveredAttackOrders } from "../client-waypoint-attack-approval/cl
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { createNextFrontierCommandIdentity } from "../client-frontier-command/client-frontier-command.js";
-import { findClosestMuster, holdUnfundedPendingMusterAttack, isDockCrossingBetween, isPendingAttackFundedFromOrigin } from "../client-muster-attack-gate/client-muster-attack-gate.js";
+import { parkedAttackStep, parkedTargetStands, stalledAttackText } from "../client-regiments/client-regiments-parked-attack.js";
+import { findClosestMuster, isDockCrossingBetween, isPendingAttackFundedFromOrigin } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
@@ -429,7 +430,7 @@ export const processPendingMusterAttacks = (
     const targetKey = deps.keyFor(entry.targetX, entry.targetY);
     const target = state.tiles.get(targetKey);
     // Drop if target is gone or captured.
-    if (!target || target.ownerId === state.me || !target.ownerId) continue;
+    if (!parkedTargetStands(state, entry, target, deps.pushFeed)) continue;
 
     // Check for any muster closest to the target — a different muster may have
     // filled first, or the player may have placed a new flag closer to the front.
@@ -461,11 +462,7 @@ export const processPendingMusterAttacks = (
         required
       });
       state.queuedTargetKeys.delete(targetKey);
-      deps.pushFeed(
-        `Attack on (${entry.targetX}, ${entry.targetY}) stopped staging manpower — cancelled after 5 minutes without progress. Try again.`,
-        "combat",
-        "warn"
-      );
+      deps.pushFeed(stalledAttackText(entry), "combat", "warn");
       continue;
     }
 
@@ -490,10 +487,10 @@ export const processPendingMusterAttacks = (
       musterPromotionDebugLastLoggedAtByTarget.set(targetKey, Date.now());
     }
 
-    if ((!closest || !closestIsAdjacentOrLinked) && !isPendingAttackFundedFromOrigin(state, entry, required, deps.isAdjacent)) {
-      if (!holdUnfundedPendingMusterAttack(state, entry, required, { pushFeed: deps.pushFeed, keyFor: deps.keyFor, sendGameMessage: deps.sendGameMessage })) remaining.push(entry);
-      continue;
-    }
+    const funded = closestIsAdjacentOrLinked || isPendingAttackFundedFromOrigin(state, entry, required, deps.isAdjacent);
+    const next = parkedAttackStep(state, entry, { target, funded, required }, { pushFeed: deps.pushFeed, keyFor: deps.keyFor, sendGameMessage: deps.sendGameMessage });
+    if (next === "wait") remaining.push(entry);
+    if (next !== "launch") continue;
 
     // Muster is ready — promote to action queue.
     if (!state.queuedTargetKeys.has(targetKey)) {

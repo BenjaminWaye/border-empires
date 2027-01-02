@@ -37,6 +37,16 @@ describe("findScoutCampLead", () => {
   });
 });
 
+// Six-player playtest 2026-12-31 (pt-oldphone): the one camp seen lay across water, and no other was ever pointed out.
+describe("a camp the player can't march to", () => {
+  it("doesn't end the leads once explored", () => {
+    const tiles = [camp(2, 20), camp(20, 10)];
+    const input = { playerId: "me", origins: [{ x: 2, y: 10 }], campKeys: ["2,20", "20,10"], tiles: tileMap(tiles), isExplored: (_p: string, x: number, y: number) => x === 2 && y === 20, worldWidth: W, worldHeight: H };
+    expect(findScoutCampLead({ ...input, canMarchTo: (at) => at.x !== 2 })).toEqual({ x: 20, y: 10 });
+    expect(findScoutCampLead({ ...input, canMarchTo: () => true })).toBeUndefined();
+  });
+});
+
 describe("isScoutCampLeadFlight", () => {
   const launch = { x: 2, y: 10 };
   it("is exactly the straight route to the camp, stop for stop", () => {
@@ -51,8 +61,14 @@ describe("isScoutCampLeadFlight", () => {
   });
 });
 
+/** Land everywhere the harness has no tile. */
+const landRows = (h: Harness): Harness => {
+  for (let y = 0; y < 60; y += 1) for (let x = 0; x < 100; x += 1) if (!h.tiles.has(`${x},${y}`)) h.tiles.set(`${x},${y}`, land(x, y));
+  return h;
+};
+// The guide only leads to a camp the player can march to, so there is land between.
 const campHarness = (extraCamps: DomainTileState[] = []) =>
-  harness([...homeRow(), camp(2, 30), ...extraCamps], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", ...extraCamps.map((t) => `${t.x},${t.y}`)] });
+  landRows(harness([...homeRow(), camp(2, 30), ...extraCamps], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", ...extraCamps.map((t) => `${t.x},${t.y}`)] }));
 const GUIDED = [{ x: 2, y: 20 }, { x: 2, y: 30 }];
 const campLooks = (h: Harness): string[] => h.reveals.filter((r) => r.startsWith("+cells:") || r.startsWith("-cells:"));
 const campDone = (h: Harness, commandId: string): void =>
@@ -171,6 +187,7 @@ describe("scout drone camp lead", () => {
   // Rival land is open ground for the drone (owner 2026-12-05): a rival row no longer cuts a camp off.
   it("leads to the nearest camp past a rival's land, and the free flight crosses it uncharged, alerting the rival", () => {
     const h = harness([...homeRow(), camp(2, 30), camp(30, 10), ...rivalRow(25)], undefined, (_p, _x, y) => y === 25, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    landRows(h);
     expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
     h.exploreRoute(GUIDED, "me", "free");
     expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_RESOLVED", commandId: "free" });
@@ -182,7 +199,7 @@ describe("scout drone camp lead", () => {
 
   // Regression (round 2, pt-oldphone): the guide's camp was one the drone could fly to but no flag could march to,
   // so "March Attack from your flag" stopped short three times. The lead is now the nearest camp the player could
-  // also march to over land they know of; known sea walls the nearer camp off here.
+  // also march to over land; sea walls the nearer camp off here.
   const seaRows = (h: Harness): void => {
     for (const y of [20, 40]) for (let x = 0; x < 100; x += 1) {
       h.tiles.set(`${x},${y}`, land(x, y, { terrain: "SEA" }));
@@ -192,6 +209,7 @@ describe("scout drone camp lead", () => {
 
   it("prefers a camp the player can march to by land over a nearer one across known sea", () => {
     const h = harness([...homeRow(), camp(2, 30), camp(30, 10)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    landRows(h);
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
@@ -205,9 +223,23 @@ describe("scout drone camp lead", () => {
     expect(h.runtime.gauge().campLeadsSkippedNoLandRoute).toBeGreaterThan(0);
   });
 
-  it("still leads to a camp the drone can reach when no camp has a land route", () => {
+  // Six-player playtest 2026-12-30 (pt-oldphone): the flight went to a camp across water nobody had seen yet.
+  it("passes over a nearer camp across water the player hasn't explored", () => {
+    const h = harness([...homeRow(), camp(2, 30), camp(30, 10)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30", "30,10"] });
+    landRows(h);
+    for (const y of [20, 40]) for (let x = 0; x < 100; x += 1) h.tiles.set(`${x},${y}`, land(x, y, { terrain: "SEA" }));
+    expect(h.runtime.campLeadFor("me")).toEqual({ x: 30, y: 10 });
+    // The flight there is the guide's own, so it is free; it was charged while a nearer camp lay across the water.
+    h.exploreRoute([{ x: 16, y: 10 }, { x: 30, y: 10 }], "me", "free");
+    expect(h.events.at(-1)).toMatchObject({ eventType: "COMMAND_RESOLVED", commandId: "free" });
+    expect(h.playerMap.get("me")!.scoutChargeSpends ?? []).toHaveLength(0);
+  });
+
+  // Six-player playtest 2026-12-31 (pt-oldphone): it led across the water anyway, and the first battle never came.
+  it("leads nowhere when no camp has a land route", () => {
     const h = harness([...homeRow(), camp(2, 30)], undefined, () => false, { trackExplored: true, liveCampKeys: () => ["2,30"] });
+    landRows(h);
     seaRows(h);
-    expect(h.runtime.campLeadFor("me")).toEqual({ x: 2, y: 30 });
+    expect(h.runtime.campLeadFor("me")).toBeUndefined();
   });
 });

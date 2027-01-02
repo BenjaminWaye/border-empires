@@ -32,9 +32,10 @@ const bodyHtml = (panel: TileViewPanel, view: TileMenuView): string => {
   return view.modules ? afcModuleTabHtml(view.modules, tileActionButtonHtml) : `<div class="tile-menu-empty">No modules here.</div>`;
 };
 
-export const tileViewPanelHtml = (panel: TileViewPanel, view: TileMenuView, focusLabel: string): string =>
+/** `extraHtml` follows the view's own body: an AFC's Regiments card under its Modules. */
+export const tileViewPanelHtml = (panel: TileViewPanel, view: TileMenuView, focusLabel: string, extraHtml = ""): string =>
   `<div class="v2t-build-head"><span class="v2t-build-title">${TILE_VIEW_TITLE[panel]}</span><span class="v2t-focus v2t-focus-on">${esc(focusLabel)}</span>${buildPanelCloseHtml(panel)}</div>
-    <div class="v2t-build-list hud-v2-tile-view" data-v2-scroll="tile-view-${panel}" data-tile-menu-scroll>${bodyHtml(panel, view)}</div>`;
+    <div class="v2t-build-list hud-v2-tile-view" data-v2-scroll="tile-view-${panel}" data-tile-menu-scroll>${bodyHtml(panel, view)}${extraHtml}</div>`;
 
 /** What a repaint of the same tile's view must keep: an unsaved commitment, opened reports, the open socket picker. */
 export type TileViewKeep = {

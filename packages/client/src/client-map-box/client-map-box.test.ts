@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { screen } from "../client-hud-v2/client-hud-v2-context.js";
 import { renderScoutDroneHud } from "../client-scout-drone/client-scout-drone-hud.js";
 
 const withReport = () => {
@@ -48,17 +47,20 @@ describe("one box at a time over the phone's map", () => {
     expect(reportShown()).toBe(true);
   });
 
-  it("lets go of a read report when a screen is opened from the sheet", () => {
+  // Six-player playtest 2027-01-01 (pt-explorer): a read report came back after every tile the player looked at.
+  it("lets go of a read report when a tile sheet opens, and keeps one there was no time to read", () => {
     document.body.classList.add("hud-v2-compact");
-    const state = withReport();
-    renderScoutDroneHud(state, deps(2_000));
+    const unread = withReport();
+    renderScoutDroneHud(unread, deps(2_000));
+    const sheet = openSheet();
+    renderScoutDroneHud(unread, deps(3_000));
+    expect(unread.scoutDroneReport).toBeDefined();
+    sheet.remove();
+    const read = withReport();
+    renderScoutDroneHud(read, deps(2_000));
     openSheet();
-    renderScoutDroneHud(state, deps(9_000));
-    expect(state.scoutDroneReport).toBeDefined();
-    screen.id = "manifest";
-    renderScoutDroneHud(state, deps(10_000));
-    screen.id = null;
-    expect(state.scoutDroneReport).toBeUndefined();
+    renderScoutDroneHud(read, deps(9_000));
+    expect(read.scoutDroneReport).toBeUndefined();
   });
 
   it("keeps the report over the map beside a sheet on a desktop, which has room for both", () => {

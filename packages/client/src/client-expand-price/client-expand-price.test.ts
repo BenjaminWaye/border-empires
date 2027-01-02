@@ -9,21 +9,14 @@ const state = (overrides: Partial<ExpandPriceState> = {}): ExpandPriceState => (
 });
 
 describe("expandManpowerCostForTarget", () => {
-  it("charges the base price near home and more per tile beyond 3", () => {
+  it("charges the same near home, far away, over a crossing and with no home at all", () => {
     expect(expandManpowerCostForTarget(state(), { x: 12, y: 10 })).toBe(EXPAND_MANPOWER_COST);
-    expect(expandManpowerCostForTarget(state(), { x: 15, y: 10 })).toBe(EXPAND_MANPOWER_COST + 10);
-  });
-
-  it("prices an adjacent claim at its target tile", () => {
-    expect(expandManpowerCostForTarget(state(), { x: 15, y: 10 }, { x: 14, y: 10 })).toBe(EXPAND_MANPOWER_COST + 10);
-  });
-
-  it("prices a non-adjacent (dock/bridge crossing) claim at the base price", () => {
+    expect(expandManpowerCostForTarget(state(), { x: 60, y: 10 }, { x: 59, y: 10 })).toBe(EXPAND_MANPOWER_COST);
     expect(expandManpowerCostForTarget(state(), { x: 30, y: 10 }, { x: 20, y: 10 })).toBe(EXPAND_MANPOWER_COST);
+    expect(expandManpowerCostForTarget(state({ expandPriceAnchors: [] }), { x: 99, y: 99 })).toBe(EXPAND_MANPOWER_COST);
   });
 
-  it("applies the distance multiplier and charges base with no anchors", () => {
-    expect(expandManpowerCostForTarget(state({ expandDistanceCostMult: 0.5 }), { x: 15, y: 10 })).toBe(EXPAND_MANPOWER_COST + 5);
-    expect(expandManpowerCostForTarget(state({ expandPriceAnchors: [] }), { x: 99, y: 99 })).toBe(EXPAND_MANPOWER_COST);
+  it("halves it with Expansion Doctrine", () => {
+    expect(expandManpowerCostForTarget(state({ expandDistanceCostMult: 0.5 }), { x: 60, y: 10 })).toBe(EXPAND_MANPOWER_COST / 2);
   });
 });

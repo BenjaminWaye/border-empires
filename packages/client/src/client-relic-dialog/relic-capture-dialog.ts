@@ -71,6 +71,37 @@ export function showRelicDetails(state: NaturalWonderState, garrisoned: boolean,
 
 const SEEN_KEY = "be-relic-reveals-v1";
 let noticeTimer: number | undefined;
+
+/** One line at the foot of the map, with View relic; replaces the one before it. */
+const showRelicNotice = (text: string, tile: Tile, state: NaturalWonderState, garrisoned: boolean): void => {
+  document.querySelector(".relic-recapture-notice")?.remove();
+  if (noticeTimer !== undefined) window.clearTimeout(noticeTimer);
+  const notice = document.createElement("div");
+  notice.className = "relic-recapture-notice";
+  notice.setAttribute("role", "status");
+  notice.textContent = text;
+  const button = document.createElement("button");
+  button.textContent = "View relic";
+  button.onclick = () => { showRelicDetails(state, garrisoned, { x: tile.x, y: tile.y }); notice.remove(); };
+  notice.append(button);
+  document.body.append(notice);
+  noticeTimer = window.setTimeout(() => { notice.remove(); noticeTimer = undefined; }, 12000);
+};
+
+/**
+ * The garrison brought the player's relic online: says what it gives. The card before it only says "Garrison to
+ * activate", and nothing said more: 2,000 manpower arrived unannounced (six-player playtest 2026-12-31, pt-explorer).
+ */
+export function notifyRelicActivated(existing: Tile | undefined, tile: Tile, viewerId: string | undefined): void {
+  const relic = tile.naturalWonder;
+  if (typeof document === "undefined" || !viewerId || !relic || !isRedesignedRelic(relic) || tile.fogged) return;
+  if (existing?.ownerId !== viewerId || tile.ownerId !== viewerId || existing.ownershipState === "SETTLED" || tile.ownershipState !== "SETTLED") return;
+  // Emptied by an earlier owner: it gives nothing now.
+  if (existing.naturalWonder && relicRemainingUses(existing.naturalWonder) === 0) return;
+  const { name, benefit } = RELIC_DEFINITIONS[relic.type];
+  queueMicrotask(() => showRelicNotice(`${name} active. ${relic.type === "CONSCRIPTION_ENGINE" ? "+2,000 manpower." : benefit} `, tile, relic, true));
+}
+
 /** One bounded list for the current world/viewer, independent of reserve accounting. */
 export function notifyRelicCapture(existing: Tile | undefined, tile: Tile, viewerId: string | undefined): void {
   if (typeof document === "undefined" || !existing || !viewerId || tile.ownerId !== viewerId || existing?.ownerId === viewerId || !tile.naturalWonder || !isRedesignedRelic(tile.naturalWonder) || tile.fogged) return;
@@ -87,15 +118,10 @@ export function notifyRelicCapture(existing: Tile | undefined, tile: Tile, viewe
       const dialog = createRelicCaptureDialog(state, garrisoned, true, { x: tile.x, y: tile.y });
       dialog.addEventListener("close", () => dialog.remove(), { once: true }); document.body.append(dialog); dialog.showModal();
     } else {
-      document.querySelector(".relic-recapture-notice")?.remove();
-      if (noticeTimer !== undefined) window.clearTimeout(noticeTimer);
-      const notice = document.createElement("div"); notice.className = "relic-recapture-notice"; notice.setAttribute("role", "status");
       const status = relicOperationalState(state, garrisoned);
       const reserve = status === "active" ? relicReserveLabel(state) : undefined;
       const detail = status === "dormant" ? "Garrison to activate." : status === "depleted" ? "Depleted." : reserve ? `${reserve}.` : "";
-      notice.textContent = `${RELIC_DEFINITIONS[state.type].name} secured. ${detail} `;
-      const button = document.createElement("button"); button.textContent = "View relic"; button.onclick = () => { showRelicDetails(state, garrisoned, { x: tile.x, y: tile.y }); notice.remove(); }; notice.append(button); document.body.append(notice);
-      noticeTimer = window.setTimeout(() => { notice.remove(); noticeTimer = undefined; }, 12000);
+      showRelicNotice(`${RELIC_DEFINITIONS[state.type].name} secured. ${detail} `, tile, state, garrisoned);
     }
   });
 }

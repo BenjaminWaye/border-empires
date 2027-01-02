@@ -12,10 +12,12 @@ import { resourceIconHtml } from "../client-resource-icons/client-resource-icons
 import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
 import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
-import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter } from "@border-empires/shared";
+import { unseenResourceLines } from "../client-manifest-detail/client-manifest-unseen-resources.js";
+import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter, type SlotResource } from "@border-empires/shared";
 import { sweepPointerHtml } from "./client-hud-v2-sweep-pointer.js";
 import { abilityGainLine, revealWhere, SWEEP_WHERE, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
+import { coinReadyClock } from "./client-hud-v2-coin-clock.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { MANUFACTORY_POINTER_LABEL, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
 
@@ -183,6 +185,12 @@ export const manifestUnlocks = (tech: TechInfo): Unlock[] => {
   return out;
 };
 
+/** A Manifest that only raises the flag limit unlocks no building, and its card said nothing at all: two players bought it blind (six-player playtest 2027-01-01, pt-warlord and pt-predator). */
+const flagGainLine = (tech: Pick<TechInfo, "effects">): string | undefined => {
+  const flags = tech.effects?.musterMaxTilesAdd;
+  return typeof flags === "number" && flags > 0 ? `+${flags} flag${flags === 1 ? "" : "s"}: one more army in the field at the same time` : undefined;
+};
+
 const shortName = (name: string): string => name.replace(/ (Module|Consignment|Dossier)$/, "");
 
 export type ManifestInput = {
@@ -205,6 +213,8 @@ export type ManifestInput = {
   sweepTower?: { x: number; y: number } | undefined;
   /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); greys those chips and says why. */
   slotNeedsFor?: (tech: TechInfo) => readonly ManifestSlotNeed[];
+  /** Resources with no sign on the player's map (unseenResources): said before they pay for a Manifest that needs one. */
+  unseen?: ReadonlySet<SlotResource>;
 };
 
 /**
@@ -242,14 +252,16 @@ export const manifestDiscountNote = (tech: Pick<TechInfo, "requirements">): stri
   return `${base.toLocaleString("en-US")} − ${Math.round(fraction * 100)}% ${source}`;
 };
 
-export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId">): string => {
+export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId"> & Partial<Pick<ManifestInput, "gold" | "netPerMinute">>, nowMs = Date.now()): string => {
   const next = input.techs.find((t) => !input.owned.has(t.id));
   const raised = input.pendingId !== undefined && input.owned.has(input.pendingId);
   // The catalog still holds the old price until the server confirms, so work out the raised one here.
   const cost = next && raised ? manifestCostAfterCommission(new Set([...input.owned].filter((id) => id !== input.pendingId)), input.pendingId ?? "", next.requirements.goldDiscountFraction ?? 0, pricedCountOf(next)) : nextManifestCost(input.techs, input.owned);
   const note = next && !raised ? manifestDiscountNote(next) : undefined;
   const count = input.techs.filter((t) => input.owned.has(t.id)).length;
-  return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
+  // When the coin is there: it stood in the Chronicle, and on a Manifest only once tapped (six-player playtest 2026-12-31, pt-techtree).
+  const ready = cost !== undefined && input.gold !== undefined && input.netPerMinute !== undefined ? coinReadyClock(input.gold, cost, input.netPerMinute, nowMs) : undefined;
+  return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""}${ready ? ` ${esc(ready)}` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
 };
 
 const nodeHtml = (tech: TechInfo, pos: { x: number; y: number }, input: ManifestInput): string => {
@@ -312,7 +324,11 @@ const manifestCoinShortHtml = (input: ManifestInput, cost: number): string => {
   return `<span class="v2m-req v2m-coin-short">${esc(text)}</span>${pointer}`;
 };
 
+/** `selectedId` once the card is closed: none shows until an item is tapped. On a phone it left four rows of the tree in view, with no way to close it (six-player playtests, pt-techtree, three times by 2027-01-01). */
+export const MANIFEST_CARD_CLOSED = "-";
+
 export const manifestDetailHtml = (input: ManifestInput): string => {
+  if (input.selectedId === MANIFEST_CARD_CLOSED) return "";
   const open = input.techs.filter((t) => manifestNodeState(t, input.owned, input.choices) === "available");
   // The guide's pick first: with 10 coin, its big Commission button stood on another Manifest (fast playtest run 3, pt-oldphone).
   const tech = input.techs.find((t) => t.id === input.selectedId) ?? open.find((t) => t.id === RECOMMENDED_FIRST_MANIFEST_ID) ?? open[0];
@@ -334,10 +350,12 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : u.infoKey === "survey_sweep" ? [SWEEP_WHERE] : []))
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-where">${esc(line)}</span>`).join("");
-  const gains = unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : u.gain))
+  const gains = [...unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : u.gain)), flagGainLine(tech)]
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-gain">${esc(line)}</span>`).join("");
   const needs = slotNeeds.map((n) => `<span class="v2m-req v2m-req-missing v2m-slot-need">${esc(n.text)}</span>`).join("");
+  const unseen = (state === "owned" || !input.unseen ? [] : unseenResourceLines(tech, slotNeeds, input.unseen))
+    .map((line) => `<span class="v2m-req v2m-req-missing v2m-unseen">${esc(line)}</span>`).join("");
   const byId = new Map(input.techs.map((t) => [t.id, t]));
   const prereqs = tech.prereqIds ?? [];
   const missing = prereqs.some((id) => !input.owned.has(id));
@@ -364,9 +382,12 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   // The current price is out of date while another commission is on its way.
   const priced = state === "available" && !input.pendingId;
   // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
-  return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
-    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
+  return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span><button type="button" class="v2m-detail-close" data-v2-manifest-close aria-label="Close">×</button></div>
+    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${unseen}${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
+
+/** Straight to a branch: on a phone the tree shows two or three rows, and War sits off screen (six-player playtest 2026-12-31, pt-warlord). */
+export const MANIFEST_JUMP_HTML = `<nav class="v2m-jump" aria-label="Go to a branch">${LANES.map(([branch, label]) => `<button type="button" class="v2m-jump-btn" data-v2-manifest-jump="${branch}">${label}</button>`).join("")}</nav>`;
 
 export const MANIFEST_LEGEND_HTML = `<div class="v2m-legend"><span>${manifestPipHtml("owned")}Commissioned</span><span>${manifestPipHtml("available")}Available</span><span>${manifestPipHtml("locked")}Locked</span></div>`;

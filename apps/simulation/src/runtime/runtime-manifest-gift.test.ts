@@ -22,6 +22,17 @@ describe("a Manifest from a waystation leaves the next price alone", () => {
     expect(ai?.affordable).toBe(true);
   });
 
+  // Six-player playtest 2026-12-31 (pt-techtree): the price at login read 100 Coin and the Manifest took 70. Logging in reads
+  // its own export, which left the gift out; and the Calculating Engine's discount, which said the full price until a purchase.
+  it("is priced as charged at login too", () => {
+    const player = gifted();
+    const runtime = new SimulationRuntime({ initialPlayers: new Map([["p1", player]]) });
+    const live = () => runtime.exportVisibleStateForPlayer("p1").players.find((entry) => entry.id === "p1");
+    expect(live()?.manifestsGifted).toBe(1);
+    player.wonderTechGoldDiscount = 0.1; // derived from owned wonders at boot, so set after it
+    expect(live()?.wonderTechGoldDiscount).toBe(0.1);
+  });
+
   it("is remembered over a save, and over a replay of the event that gave it", () => {
     const runtime = new SimulationRuntime({ initialPlayers: new Map([["p1", gifted()]]) });
     const saved = runtime.exportState();

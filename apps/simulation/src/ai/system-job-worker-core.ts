@@ -14,6 +14,7 @@
  * call so the caller controls message shape (e.g. adding a `channel` tag).
  */
 
+import { parseProtection } from "./planner-tile-delta-parse.js";
 import {
   ATTACK_MANPOWER_MIN,
   EXPAND_MANPOWER_COST,
@@ -36,6 +37,7 @@ type SimulationTileDelta = {
   ownerId?: string | undefined;
   ownershipState?: string | undefined;
   townJson?: string | undefined;
+  afcJson?: string | undefined;
 };
 
 export const createSystemJobWorkerCore = (post: (msg: Record<string, unknown>) => void) => {
@@ -55,6 +57,7 @@ export const createSystemJobWorkerCore = (post: (msg: Record<string, unknown>) =
     try {
       const parsed = JSON.parse(townJson) as { supportMax?: unknown; supportCurrent?: unknown };
       return {
+        ...parseProtection(townJson),
         ...(typeof parsed.supportMax === "number" ? { supportMax: parsed.supportMax } : {}),
         ...(typeof parsed.supportCurrent === "number" ? { supportCurrent: parsed.supportCurrent } : {})
       };
@@ -91,6 +94,12 @@ export const createSystemJobWorkerCore = (post: (msg: Record<string, unknown>) =
       const town = parseTownSupport(delta.townJson);
       if (town) next.town = town;
       else delete next.town;
+    }
+
+    if ("afcJson" in delta) {
+      const cover = parseProtection(delta.afcJson);
+      if (delta.afcJson) next.afc = { ...(next.ownerId ? { ownerId: next.ownerId } : {}), ...cover };
+      else delete next.afc;
     }
 
     tilesByKey.set(key, next);

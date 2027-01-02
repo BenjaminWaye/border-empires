@@ -9,6 +9,7 @@ import {
 import { drawMusterBadges2D } from "./client-muster-flag-badge/client-muster-flag-badge.js";
 import { drawExpandCrews2D } from "./client-expand-crew-2d/client-expand-crew-2d.js";
 import { drawInsurgentMarches2D } from "./client-insurgent-march/client-insurgent-march-2d.js";
+import { drawRegimentMapMarkers } from "./client-regiments-map/client-regiments-map-canvas.js";
 import type { ClientState } from "./client-state/client-state.js";
 import { pruneRouteSeenAt, routedSupplyLine, strokeRoutedSupplyLine } from "./client-muster-route-2d/client-muster-route-2d.js";
 
@@ -83,6 +84,8 @@ export function drawMusterOverlays2D(
   drawExpandCrews2D(state, keyFor, worldToScreen, ctx, effectiveOverlayColor(state.me ?? ""), size, halfW, halfH);
   drawInsurgentMarches2D(ctx, worldToScreen, size, halfW, halfH, { ownerAt: (x, y) => state.tiles.get(keyFor(x, y))?.ownerId });
   drawMusterSupplyLines2D(state, keyFor, worldToScreen, ctx, effectiveOverlayColor, size, halfW, halfH, nowMs);
+  // The House's own marching regiments and fresh battles (client-regiments-map/); 3D: createPersistentAlertsFrame + the muster transit overlay.
+  drawRegimentMapMarkers(ctx, worldToScreen, size, halfW, halfH, { drawColumns: true, color: effectiveOverlayColor(state.me ?? "") });
   drawDockLandings2D(state, keyFor, worldToScreen, ctx, effectiveOverlayColor, size, halfW, halfH, nowMs);
   drawMusterBadges2D(state, keyFor, worldToScreen, ctx, size, halfW, halfH, nowMs);
 }

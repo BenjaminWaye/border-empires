@@ -6,6 +6,8 @@ import { orbFill, orbHtml } from "./client-hud-v2-orb.js";
 import { resourceBarHtml, slotChipState } from "./client-hud-v2-resource-bar.js";
 import { RIVAL_STRIP_CAP, rivalTokens, rivalsHtml } from "./client-hud-v2-rivals.js";
 import { TRACKER_GROUP_CAP, trackerHtml, trackerNeeds } from "./client-hud-v2-tracker.js";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 
 const truce = (otherPlayerId: string, endsAt: number): ActiveTruceView => ({ otherPlayerId, otherPlayerName: otherPlayerId, startedAt: 0, endsAt, createdByPlayerId: "me" });
 
@@ -119,6 +121,19 @@ describe("tracker", () => {
       { kind: "flag", title: "Flag (5, 6) awaiting orders", sub: "Took (7, 6) · New orders or Clear", x: 5, y: 6 },
       { kind: "flag", title: "Flag (8, 9) awaiting orders", sub: "New orders or Clear", x: 8, y: 9 }
     ]);
+  });
+
+  it("sends an idle army to the page that lists its next targets", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      const army = { x: 5, y: 6, amount: 80, mode: "HOLD" as const, awaitingOrders: { at: 0, x: 7, y: 6 }, regiments: [{ id: "a", homeX: 1, homeY: 1, size: 80 }] };
+      const needs = (flags: object[]) => trackerNeeds({ afcReady: 0, manpowerCap: 1_000, flags: flags as never });
+      expect(needs([army])).toMatchObject([{ sub: "Took (7, 6) · Pick the next target", opens: "regiments" }]);
+      expect(needs([{ ...army, noTargets: true }])).toMatchObject([{ sub: "Took (7, 6) · No enemy in reach. Scout, or send them home", opens: "regiments" }]);
+      expect(needs([army, { ...army, x: 9 }]).every((need) => need.opens === undefined)).toBe(true);
+    } finally {
+      resetClientRegiments();
+    }
   });
 
   it("lists flags awaiting orders after a stalled flag, so the cap never hides the stall", () => {

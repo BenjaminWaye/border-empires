@@ -340,3 +340,24 @@ describe("attackPreviewResult", () => {
     expect(callsForPlayerTwo).toHaveLength(1);
   });
 });
+
+// Six-player playtest 2026-12-31 (pt-oldphone): the attack crossed the sea to a camp beside the far dock, and its screen
+// stayed on "Reading the odds…": the preview only knew the dock tile itself.
+describe("odds for an attack across the sea", () => {
+  const docks = [
+    { dockId: "home", tileKey: "1,1", pairedDockId: "far" },
+    { dockId: "far", tileKey: "20,20", pairedDockId: "home" }
+  ];
+  const at = async (x: number, y: number) => {
+    const tiles = [
+      { x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", dockId: "home" },
+      { x, y, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" }
+    ];
+    return attackPreviewResult("me", tiles as never, docks as never, { fromX: 1, fromY: 1, toX: x, toY: y });
+  };
+  it("scores the linked dock and the land beside it, and nothing further inland", async () => {
+    expect(await at(20, 20)).toMatchObject({ valid: true });
+    expect(await at(21, 19)).toMatchObject({ valid: true });
+    expect(await at(22, 20)).toMatchObject({ valid: false, reason: "target not adjacent" });
+  });
+});

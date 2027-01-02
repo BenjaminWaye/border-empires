@@ -6,6 +6,9 @@ import {
   commitOddsMultiplier,
   defendingFortVariant,
   isCommitOddsEligibleTarget,
+  isFlagHeldFrontierTile,
+  regimentWallsModifier,
+  regimentsEnabled,
   shieldDefenseMultiplier,
   terrainCombatModifiers,
   type FrontierCombatModifiers,
@@ -18,6 +21,8 @@ import { targetFortPerimeterVariantFor, targetHasActiveFortFor, targetTownBesieg
 import { dockAttackMultiplierForOrigin } from "../runtime-natural-wonders.js";
 import { activeRelicTiles, fieldGeneratorForTarget } from "../runtime-relics.js";
 import { findShieldForDefender, shieldMatchAmount } from "../runtime-shield-flags.js";
+import { regimentStandMultiplier } from "../regiments/regiment-stand.js";
+import { regimentTacticsModifiers } from "../regiments/regiment-tactics-runtime.js";
 import { multiplicativeEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import {
   noWarIndustryEdgeForAttacker,
@@ -96,7 +101,17 @@ export const attackCombatFor = (
   attack: AttackCombatInput,
   previousTarget: DomainTileState | undefined,
   known: { sides: FrontierCombatModifiers; outpostMult: number }
-): { target: FrontierCombatPreviewTile; modifiers: FrontierCombatModifiers; oddsScale: number; shield?: ShieldConsumption } => {
+): {
+  target: FrontierCombatPreviewTile;
+  modifiers: FrontierCombatModifiers;
+  oddsScale: number;
+  shield?: ShieldConsumption;
+  /** The attack-muster floor the odds scale against (and a regiment battle sizes from). */
+  base: number;
+  /** Whether the commitment shapes the odds at all (SETTLED or held FRONTIER, not barbarians). */
+  commitEligible: boolean;
+  targetHasActiveFort: boolean;
+} => {
   const defenderOwnerId = previousTarget?.ownerId;
   const attacker = ctx.players.get(attack.playerId);
   const defender = defenderOwnerId ? ctx.players.get(defenderOwnerId) : undefined;
@@ -110,7 +125,18 @@ export const attackCombatFor = (
     attackerStatMult: (known.sides.attackerStatMult ?? 1) * flagMomentumAttackMult(attacker, ctx.tiles.get(attack.musterSourceKey ?? attack.originKey)?.muster, ctx.now()),
     defenderStatMult: (known.sides.defenderStatMult ?? 1) * (targetHasActiveFort && previousTarget?.town && defender ? multiplicativeEffectForPlayer(defender, "fortifiedTownDefenseMult") : 1),
     // Hills defense / river crossing (terrain-combat.ts), mirrored by the gateway's attack preview.
-    ...terrainCombatModifiers({ x: attack.originX, y: attack.originY }, { x: attack.targetX, y: attack.targetY })
+    ...terrainCombatModifiers({ x: attack.originX, y: attack.originY }, { x: attack.targetX, y: attack.targetY }),
+    ...regimentWallsModifier(regimentsEnabled(), attack.playerId, defenderOwnerId),
+    ...regimentTacticsModifiers({
+      tiles: ctx.tiles,
+      flagKeys: ctx.musterTilesByOwner.get(attack.playerId),
+      attackerId: attack.playerId,
+      launch: { x: attack.originX, y: attack.originY },
+      target: { x: attack.targetX, y: attack.targetY },
+      payingFlag: ctx.tiles.get(attack.musterSourceKey ?? attack.originKey),
+      committed: attack.manpowerCost,
+      battle: defenderOwnerId !== undefined && !defenderOwnerId.startsWith("barbarian")
+    })
   };
   const target: FrontierCombatPreviewTile = previousTarget
     ? {
@@ -122,7 +148,8 @@ export const attackCombatFor = (
         fortPerimeterVariant: targetFortPerimeterVariantFor(ctx, previousTarget, defenderOwnerId),
         townBesieged: targetTownBesiegedFor(ctx, previousTarget, defenderOwnerId),
         breachShockUntil: previousTarget.breachShockUntil,
-        captureHoldUntil: previousTarget.captureHoldUntil
+        captureHoldUntil: previousTarget.captureHoldUntil,
+        heldByFlag: isFlagHeldFrontierTile(previousTarget)
       }
     : { terrain: "LAND" };
   // docs/replenishment-update-plan.md D6, revised: the odds ratio is scaled by
@@ -153,7 +180,10 @@ export const attackCombatFor = (
   return {
     target,
     modifiers,
-    oddsScale: commitMultiplier / shieldMultiplier,
+    oddsScale: commitMultiplier / shieldMultiplier / regimentStandMultiplier(attack.playerId, previousTarget, base),
+    base,
+    commitEligible: isCommitEligible,
+    targetHasActiveFort,
     ...(shieldFlag && shieldMatched > 0 ? { shield: { tileKey: shieldFlag.tileKey, x: shieldFlag.x, y: shieldFlag.y, matched: shieldMatched } } : {})
   };
 };

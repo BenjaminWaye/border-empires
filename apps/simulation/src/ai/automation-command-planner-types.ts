@@ -1,5 +1,8 @@
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
 import type { HostileNeighbour } from "./ai-defence-threat.js";
+import type { AiRegimentSendOutcome } from "./ai-regiment-send-planner.js";
+import type { AiFlagSite } from "./ai-flag-site.js";
+import type { AiRegimentTrainOutcome } from "./ai-regiment-train-planner.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 /**
  * Public types, constants, and small helpers for the automation command planner.
@@ -60,6 +63,8 @@ export const AUTOMATION_PREPLAN_REASONS = [
   "upgrade_town_tier",
   "choose_tech",
   "choose_domain",
+  "train_regiment",
+  "send_regiment",
   "defer_no_reachable_progression",
   "defer_unaffordable_progression",
   "defer_to_main_planner"
@@ -311,6 +316,12 @@ export type AutomationPlannerDiagnostic = {
   relayBeaconSiteSkips?: { spacing: number };
   /** Rival tiles this plan turned down because the House would most likely lose (ai-attack-odds-planner.ts); feeds sim_ai_poor_odds_target_total. */
   poorOddsTargetCount?: number;
+  /** The preplan's regiment decision (ai-regiment-train-planner.ts); feeds sim_ai_regiment_train_total. */
+  regimentTrain?: AiRegimentTrainOutcome;
+  /** The preplan's send decision (ai-regiment-send-planner.ts); feeds sim_ai_regiment_send_total. */
+  regimentSend?: AiRegimentSendOutcome;
+  /** Where a newly raised flag went (ai-flag-site.ts); feeds sim_ai_flag_site_total. */
+  flagSite?: AiFlagSite;
   /** A Weapons Factory was affordable but no town had an open support tile; feeds sim_ai_arms_build_no_site_total. */
   armsBuildNoSite?: boolean;
   /** Debug-only: "x,y:STRUCTURE_TYPE" of the Weapons Factory chooseArmsBuild picked. */

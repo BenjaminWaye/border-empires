@@ -16,7 +16,7 @@ type ForecastState = Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "waypoint"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt" | "seasonVictory" | "activeTruces"
-> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks" | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "incomePerMinute" | "upkeepPerMinute" | "economyBreakdown">>;
+> & Partial<Pick<ClientState, "capture" | "settleManpowerCost" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks" | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "incomePerMinute" | "upkeepPerMinute" | "economyBreakdown">>;
 
 /** Further off than this, today's income says too little to promise a time. */
 const MANIFEST_FORECAST_MAX_MS = 3 * 86_400_000;
@@ -94,6 +94,8 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
     active: development.activeSlots.map((slot) => ({ label: slot.label, x: slot.x, y: slot.y, remainingMs: slot.remainingMs, ...(slot.paused ? { paused: true } : {}) })),
     // Only the first DEV_QUEUE_SERVER_CAP entries are held by the server; the rest wait in this browser.
     queued: Math.min(development.queue.length, DEV_QUEUE_SERVER_CAP),
+    // "Starts when a slot is free" stood over three free slots and 0 manpower (round 20, pt-grandparent).
+    ...(state.developmentQueue[0]?.kind === "SETTLE" && state.manpower < (state.settleManpowerCost ?? 0) ? { queuedNeedsManpower: state.settleManpowerCost } : {}),
     planned: Math.max(0, development.queue.length - DEV_QUEUE_SERVER_CAP),
     expansions: {
       total: state.waypoint.length,

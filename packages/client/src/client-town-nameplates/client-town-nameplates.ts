@@ -9,6 +9,9 @@ import { formatPlatePopulation, STATUS_LABEL, townNameplateFor, type TownNamepla
 import { foodFixLabel, requestFoodFix } from "../client-food-fix/client-food-fix-store.js";
 import { forgetUnreadTownCapture, hasUnreadTownCapture, openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { regimentsAtHomeByTile } from "../client-regiments/client-regiments-at-home.js";
+import { openHudTarget } from "../client-hud-v2/client-hud-v2-panel-links.js";
+import { PENNANT } from "../client-regiments/client-regiments-roster.js";
 import "./client-town-nameplates.css";
 
 interface NameplateTile { readonly wx: number; readonly wy: number; readonly wk: string; readonly px: number; readonly py: number; readonly vis: string; readonly t?: Tile | undefined }
@@ -64,11 +67,19 @@ const UNGARRISONED_TAG = "Not garrisoned", UNGARRISONED_TAG_W = 106;
 // First-15 playtest 2026-11-28: an unfed town said so only in the Towns panel. Its plate now spells it out and
 // offers the HUD's one-tap FOOD fix ("Garrison grain ›", client-food-fix-store.ts) when one is in reach.
 const UNFED_TAG = "Unfed", UNFED_TAG_W = 46, FIX_CHAR_W = 7, FIX_PAD_W = 22;
-const unfedFix = (plate: TownNameplate): string | undefined => (plate.status === "unfed" ? foodFixLabel() : undefined);
+// On a phone a long one ("Build 3 Farm Plots · 900 MP") made the banner wider than half the screen, over the towns and
+// the relic beside it (six-player playtest 2026-12-30, pt-explorer): there it stays in the tracker and the town's sheet.
+const PHONE_FIX_MAX_CHARS = 16;
+const unfedFix = (plate: TownNameplate): string | undefined => {
+  const fix = plate.status === "unfed" ? foodFixLabel() : undefined;
+  return fix && fix.length > PHONE_FIX_MAX_CHARS && document.body.classList.contains("hud-v2-compact") ? undefined : fix;
+};
 // A capture after the first leaves a tappable mark instead of a full-screen card (client-town-capture-pending.ts).
 // An ungarrisoned town's tag becomes the button ("Not garrisoned ›"); any other town gets a sealed-report mark.
 // Not the fist: that badge means "recently captured: growth paused" (owner, 2026-12-06), and stays on its own.
 const CAPTURE_MARK_W = 24, CAPTURE_TAG_ARROW_W = 12, CAPTURE_MARK_RANK = 40;
+/** The pennant and the count of the regiments waiting in the town. */
+const REGIMENTS_W = 30;
 const CAPTURE_TITLE = "Capture report";
 const CAPTURE_REPORT_ICON = "/icons/simple/town-capture-report.svg";
 type CaptureMark = "tag" | "mark";
@@ -77,7 +88,7 @@ const captureMarkFor = (plate: TownNameplate, unreadCapture: boolean | undefined
 const plateWidth = (plate: TownNameplate, unreadCapture = false): number => {
   const fix = unfedFix(plate);
   const mark = captureMarkFor(plate, unreadCapture);
-  return (mark === "mark" ? CAPTURE_MARK_W : mark === "tag" ? CAPTURE_TAG_ARROW_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) +
+  return (mark === "mark" ? CAPTURE_MARK_W : mark === "tag" ? CAPTURE_TAG_ARROW_W : 0) + 22 + Math.min(NAME_MAX_W, plate.name.length * NAME_CHAR_W) + (plate.status ? 22 : 0) + (plate.population === undefined ? 0 : 40) + (plate.growth ? 12 : 0) + (plate.regiments ? REGIMENTS_W : 0) +
     (plate.status === "ungarrisoned" ? UNGARRISONED_TAG_W : 0) + (plate.status === "unfed" ? UNFED_TAG_W : 0) + (fix ? FIX_PAD_W + (fix.length + 2) * FIX_CHAR_W : 0);
 };
 
@@ -130,6 +141,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const population = plate.population === undefined
     ? ""
     : `<span class="town-plate-pop"${plate.growth ? ` data-growth="${plate.growth}"` : ""}>${formatPlatePopulation(plate.population)}${growth}</span>`;
+  const regiments = plate.regiments ? `<button type="button" class="town-plate-regiments" tabindex="-1" data-town-plate-regiments aria-label="Regiments">${PENNANT}${plate.regiments}</button>` : "";
   const fix = unfedFix(plate);
   const tag = mark === "tag" ? `<button type="button" class="town-plate-tag town-plate-capture-tag" ${captureAttrs}>${UNGARRISONED_TAG} ›</button>`
     : plate.status === "ungarrisoned" ? `<span class="town-plate-tag">${UNGARRISONED_TAG}</span>`
@@ -138,7 +150,7 @@ const plateHtml = (plate: TownNameplate, unreadCapture = false): string => {
   const captureMark = mark === "mark"
     ? `<button type="button" class="town-plate-badge town-plate-capture-mark" ${captureAttrs}><img src="${CAPTURE_REPORT_ICON}" alt="" draggable="false"></button>`
     : "";
-  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${tag}</span>${captureMark}`;
+  return `${badge}<span class="town-plate-body"><span class="town-plate-name"></span>${population}${regiments}${tag}</span>${captureMark}`;
 };
 
 /** Screen-space town plates over either map renderer, fed the frame's visible tiles and real projection. */
@@ -163,10 +175,14 @@ export function createTownNameplates(
   const onFix = (event: Event): void => {
     if (!(event.target instanceof Element)) return;
     const capture = event.target.closest("[data-town-plate-capture]");
-    if (!capture && !event.target.closest("[data-town-plate-fix]")) return;
+    // Two regiments ready and "no idea what to do with them": the count opens the Regiments page, with what is in
+    // range (six-player playtest 2027-01-01, pt-warlord).
+    const regiments = event.target.closest("[data-town-plate-regiments]");
+    if (!capture && !regiments && !event.target.closest("[data-town-plate-fix]")) return;
     if (!event.type.startsWith("touch")) event.preventDefault();
     event.stopPropagation();
     if (event.type !== "click") return;
+    if (regiments) { openHudTarget("regiments"); return; }
     if (!capture) { requestFoodFix(); return; }
     const key = capture.closest<HTMLElement>("[data-town-plate-key]")?.dataset.townPlateKey;
     // Already opened elsewhere (the Towns list): leave the plate as is; the next render drops the button.
@@ -185,6 +201,7 @@ export function createTownNameplates(
       const unruly = unrulyTownKeys(state.manpowerBreakdown?.biotaTowns);
       const garrisoning = garrisonPlannedTileKeys(state);
       const hasPlots = plotsToGarrison?.();
+      const regimentsAtHome = regimentsAtHomeByTile();
       const candidates: Placed[] = [];
       const marked = new Set((state.onboardingHighlightTiles ?? []).map((tile) => `${tile.x},${tile.y}`));
       const marks: Mark[] = [];
@@ -201,8 +218,10 @@ export function createTownNameplates(
           marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY - label.lift, halfWidth: label.halfWidth, halfHeight: label.halfHeight });
         }
         if (vis !== "visible") continue;
-        const plate = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);
-        if (!plate) continue;
+        const town = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);
+        if (!town) continue;
+        const waiting = town.own ? regimentsAtHome.get(wk) : undefined;
+        const plate = waiting ? { ...town, regiments: waiting } : town;
         const at = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
         // 3D: the tile's on-screen width comes from the camera (zoom alone doesn't say it);
         // 2D: it's the zoom. It sizes the plate.

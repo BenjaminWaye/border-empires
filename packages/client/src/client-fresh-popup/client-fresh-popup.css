@@ -1,0 +1,4 @@
+/* client-fresh-popup.ts: a popup that has just appeared lets taps through to whatever was there before it. */
+.popup-settling, .popup-settling * { pointer-events: none !important; }
+/* A confirm sheet is up: these stand on <body> and stacked over it (playtest 2026-12-30, pt-grandparent). */
+body:has(.break-pact-overlay) :is(#scout-report-card, #scout-drone-pill) { visibility: hidden; }

@@ -1,3 +1,4 @@
+import type { NewcomerProtection } from "./newcomer-protection/newcomer-protection.js";
 import type { PopulationTier, TownGrowthUpgradeTier, TownType } from "./types.js";
 import type { TownTerrainProfileId } from "./town-terrain-profile.js";
 import type { TownFocusFields } from "./town-focus/town-focus.js";
@@ -78,6 +79,8 @@ export type TownWireSummary = TownFocusFields & {
   // Hit by a Worldbreaker Shot and survived: its population never grows again
   // this season, whoever owns it.
   growthEndedByWorldbreaker?: boolean;
+  /** Can't be taken until then (newcomer-protection.ts). */
+  newcomerProtection?: NewcomerProtection;
   nearbyWarPausedUntil?: number;
   nearbyWarLastAt?: number;
   growthModifiers?: Array<{ label: "Recently captured" | "Nearby war" | "Long time peace"; deltaPerMinute: number }>;

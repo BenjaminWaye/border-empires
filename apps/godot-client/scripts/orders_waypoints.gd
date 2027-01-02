@@ -172,7 +172,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	if parked:
 		_let_others_pass(key, flags, count, now)
 		return _steps_of(plan)
-	var needed := maxi(int(step["manpowerCost"]), route.expand_cost(hop, int(step["origin"])))
+	var needed := maxi(int(step["manpowerCost"]), route.expand_cost())
 	flags["paused_mp"] = step["action"] == "EXPAND" and float(session.player.get("manpower", 0)) < needed
 	if bool(flags["paused_mp"]):
 		return _steps_of(plan)

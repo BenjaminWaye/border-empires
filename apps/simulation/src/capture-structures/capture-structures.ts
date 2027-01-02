@@ -83,7 +83,7 @@ const capturedAfc = (tile: DomainTileState | undefined, nextOwnerId: string, now
   // taken. It stays installed, but the winner cannot redeploy it away.
   // Modules still in transit (incomingModules) never land: they are lost.
   // landedAt marks the lander's guaranteed footprint (runtime-reach-anchors.ts) and never transfers.
-  const { incomingModules: _inTransit, landedAt: _landedAt, ...afc } = tile.afc;
+  const { incomingModules: _inTransit, landedAt: _landedAt, newcomerProtection: _newcomer, ...afc } = tile.afc;
   // The founder survives every capture, so a Writ of Correction can still name whose AFC it was.
   const foundedBy = afcFoundedBy(tile.afc);
   // The loser's House copies become captured copies here: remember whose they were

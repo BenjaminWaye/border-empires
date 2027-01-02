@@ -10,6 +10,8 @@ import type {
   AutomationSessionPrefix
 } from "./automation-command-planner.js";
 import { economyWeak, foodCoverageLow } from "./ai-economic-heuristics.js";
+import { chooseAiRegimentTrain, type AiRegimentTrainInput } from "./ai-regiment-train-planner.js";
+import { chooseAiRegimentSend } from "./ai-regiment-send-planner.js";
 import type { DecisionCooldownMap } from "./ai-rejection-cooldown.js";
 import { chooseAiDomainChoiceForPlayer, chooseAiTechChoiceForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 
@@ -81,6 +83,8 @@ export type AutomationPreplanInput<TTile extends AutomationPreplanTile> = {
   // doesn't re-propose the exact same doomed command every tick and starve
   // tech/domain/the main planner in the process.
   decisionCooldowns?: DecisionCooldownMap;
+  // Regiment training and sending (ai-regiment-train-planner.ts, ai-regiment-send-planner.ts); the worker path only.
+  regimentTrain?: AiRegimentTrainInput;
 };
 
 const createDiagnostic = (
@@ -263,13 +267,33 @@ export const chooseAutomationPreplanCommand = <TTile extends AutomationPreplanTi
     };
   }
 
+  // A flag saving up for its fight comes before the next recruit: sending costs nothing.
+  const sendChoice = input.regimentTrain ? chooseAiRegimentSend(input.regimentTrain.defence, input.decisionCooldowns?.SEND_REGIMENT === true) : undefined;
+  const sendDiagnostic = sendChoice ? { regimentSend: sendChoice.outcome } : {};
+  if (sendChoice?.target) {
+    return {
+      command: createAutomationCommand(input.sessionPrefix, input.playerId, input.clientSeq, input.issuedAt, "SEND_REGIMENT", sendChoice.target),
+      diagnostic: createDiagnostic(input.playerId, input.sessionPrefix, { ...diagnosticBase, ...sendDiagnostic, preplanReason: "send_regiment" })
+    };
+  }
+
+  const regimentChoice = input.regimentTrain ? chooseAiRegimentTrain({ ...input.regimentTrain, coolingDown: input.decisionCooldowns?.TRAIN_REGIMENT === true }) : undefined;
+  const regimentDiagnostic = { ...sendDiagnostic, ...(regimentChoice ? { regimentTrain: regimentChoice.outcome } : {}) };
+  if (regimentChoice?.target) {
+    return {
+      command: createAutomationCommand(input.sessionPrefix, input.playerId, input.clientSeq, input.issuedAt, "TRAIN_REGIMENT", regimentChoice.target),
+      diagnostic: createDiagnostic(input.playerId, input.sessionPrefix, { ...diagnosticBase, ...regimentDiagnostic, preplanReason: "train_regiment" })
+    };
+  }
+
   if (input.sessionPrefix === "ai-runtime" && input.domainIds?.includes("afc-exchequer-4") && (input.manpower ?? 0) < 20 && input.points >= 50) {
-    return { command: createAutomationCommand(input.sessionPrefix, input.playerId, input.clientSeq, input.issuedAt, "RECRUIT_ANCILLARIES", { coin: Math.min(10, Math.floor(input.points / 10)) }), diagnostic: createDiagnostic(input.playerId, input.sessionPrefix, diagnosticBase) };
+    return { command: createAutomationCommand(input.sessionPrefix, input.playerId, input.clientSeq, input.issuedAt, "RECRUIT_ANCILLARIES", { coin: Math.min(10, Math.floor(input.points / 10)) }), diagnostic: createDiagnostic(input.playerId, input.sessionPrefix, { ...diagnosticBase, ...regimentDiagnostic }) };
   }
 
   return {
     diagnostic: createDiagnostic(input.playerId, input.sessionPrefix, {
       ...diagnosticBase,
+      ...regimentDiagnostic,
       preplanReason: summarizeDeferReason({
         techChoiceAffordable,
         domainChoiceAffordable,

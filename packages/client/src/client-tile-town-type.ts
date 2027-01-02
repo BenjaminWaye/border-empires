@@ -1,3 +1,4 @@
+import type { NewcomerProtection } from "@border-empires/shared";
 // Tile["town"] wire shape, split out of client-types.ts to keep that file
 // from growing past its 500-line cap (packages/shared/src/types.ts carries
 // the matching server-side contract — see its Tile["town"] field for the
@@ -62,6 +63,7 @@ export type ClientTownWireSummary = {
   forcedAncillarificationCooldownUntil?: number;
   /** Hit by a Worldbreaker Shot: its population never grows again this season. */
   growthEndedByWorldbreaker?: boolean;
+  newcomerProtection?: NewcomerProtection;
   // Stored-record timers the sim's growth tick sets on a nearby-war pause.
   // They ride every town payload (growthModifiers only ride the full town
   // summary), so the client can explain the pause between tile-detail fetches.

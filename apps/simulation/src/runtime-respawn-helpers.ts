@@ -1,3 +1,4 @@
+import { landingProtection } from "./newcomer-protection/newcomer-protection-runtime.js";
 import { emitStartingManifest } from "./starting-manifest/starting-manifest.js";
 import { TOWN_REACH_RADIUS, WORLD_WIDTH, WORLD_HEIGHT, isAfcFootprintClear, wrapX, wrapY, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
 import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_MODULE_TECH_ID, TOWN_MANPOWER_BY_TIER, starterSiteQuality, type DomainTileState } from "@border-empires/game-domain";
@@ -334,7 +335,7 @@ export const ensurePlayerHasSpawnTerritory = (
     ...withoutLandingWaystation(tile),
     ownerId: playerId,
     ownershipState: "SETTLED",
-    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID] }
+    afc: { ownerId: playerId, status: "active", activatedAt: ctx.now(), landedAt: ctx.now(), modules: [STARTING_MODULE_TECH_ID], houseModules: [STARTING_MODULE_TECH_ID], ...landingProtection(player, !hasPendingNotice, ctx.now()) }
   };
   const commandId = `bootstrap-spawn:${playerId}:${ctx.now()}`;
   const flattenedTiles = prepareAfcLandingFootprint(ctx, spawn.x, spawn.y, commandId);

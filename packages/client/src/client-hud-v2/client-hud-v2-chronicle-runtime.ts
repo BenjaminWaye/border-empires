@@ -3,6 +3,7 @@
 // activity dashboard, which never opens while the new HUD is on.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
+import { regimentsLine } from "./client-hud-v2-regiments.js";
 import { awayNewsSince, latestWelcomeBack, welcomeBackKey } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
@@ -105,6 +106,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(welcomeBackKey(state)),
+      regiments: regimentsLine(state),
       openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack(welcomeBackKey(state)))),
       manifest: { gold: state.gold, cost: commissionableManifestCost(state.techCatalog, new Set(state.techIds ?? []), new Set(state.techChoices ?? [])) },
       progress: chronicleProgressForState(state),
@@ -216,5 +218,6 @@ export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => 
 export const takeOverLegacyDashboard = (state: HudV2Deps["state"], openScreenId: string | null): ChronicleTab | undefined => {
   if (!state.activityDashboard.open) return undefined;
   state.activityDashboard.open = false;
-  return openScreenId ? undefined : chronicleTabForDashboardView(state.activityDashboard.activeView);
+  // A fallen House hears that first, with Redeploy: the Chronicle opened over it (playtest 2026-12-31, pt-grandparent).
+  return openScreenId || state.houseLandless === true ? undefined : chronicleTabForDashboardView(state.activityDashboard.activeView);
 };

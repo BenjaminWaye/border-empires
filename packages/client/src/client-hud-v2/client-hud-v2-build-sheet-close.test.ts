@@ -3,7 +3,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { TileActionDef, TileMenuView } from "../client-types.js";
-import { buildListHtml } from "./client-hud-v2-build-list.js";
+import { buildListHtml, buildPlaceHtml } from "./client-hud-v2-build-list.js";
 import { dockTileActionMenuForHudV2, type TileDockDeps } from "./client-hud-v2-tile-dock.js";
 
 const act = (id: string, extra: Partial<TileActionDef> = {}): TileActionDef =>
@@ -65,5 +65,25 @@ describe("Build ▸ / Aether ▸ sheet close", () => {
       emptyText: "", targetKey: "1,1", placeLabel: "Place"
     });
     expect(html).not.toContain("data-hud-v2-panel-close");
+  });
+});
+
+describe("the Regiment row", () => {
+  // Seen in play 2026-12-30: an empty icon box, and "Place" on something you train.
+  it("carries the pennant, and its button says Train", () => {
+    const buildings = [{ id: "train_regiment", label: "Regiment", cost: "100 manpower" }] as TileActionDef[];
+    expect(buildListHtml({ buildings, selection: "train_regiment", category: "military", targetKey: "1,1", placeLabel: "Place", focusLabel: "", focusHighlighted: false, emptyText: "" })).toContain("regiment-pennant");
+    expect(buildPlaceHtml({ buildings, selection: "train_regiment", targetKey: "1,1", placeLabel: "Place" })).toContain(">Train</button>");
+  });
+
+  // Six-player playtest round 18 (pt-oldphone): the guide said "Build, Military and Regiment", and only Fortify showed.
+  it("leads the Military tab, after a recommended building", () => {
+    const named = (...extra: Partial<TileActionDef>[]) => {
+      const buildings = [{ id: "build_fortification", label: "Fortify", ...extra[0] }, { id: "train_regiment", label: "Regiment" }] as TileActionDef[];
+      const html = buildListHtml({ buildings, selection: undefined, category: "military", targetKey: "1,1", placeLabel: "Place", focusLabel: "", focusHighlighted: false, emptyText: "" });
+      return [...html.matchAll(/data-v2-build-pick="([a-z_]+)"/g)].map((match) => match[1]);
+    };
+    expect(named()).toEqual(["train_regiment", "build_fortification"]);
+    expect(named({ recommended: true })).toEqual(["build_fortification", "train_regiment"]);
   });
 });

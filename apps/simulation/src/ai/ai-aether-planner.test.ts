@@ -23,6 +23,12 @@ describe("AI aether tactics", () => {
   it("never targets allies or truce partners", () => {
     expect(chooseAiAetherCommand(input([tower(), enemy()], { nonHostilePlayerIds: new Set(["enemy"]) }))).toBeUndefined();
   });
+  // Six-player playtest 2027-01-06 (pt-grandparent): a House purged a newcomer's base on the first night.
+  it("leaves a newcomer's protected town alone until its time is up", () => {
+    const town = tile(12, { ownerId: "enemy", ownershipState: "SETTLED", town: { populationTier: "TOWN", newcomerProtection: { ownerId: "enemy", until: 5_000 } } as AutomationPlannerTile["town"] });
+    expect(chooseAiAetherCommand(input([tower(), town]))).toBeUndefined();
+    expect(chooseAiAetherCommand(input([tower(), town], { issuedAt: 5_000 }))?.command?.type).toBe("AETHER_LANCE");
+  });
   it("cannot use another AI's hidden tiles in the shared worker map", () => {
     const data = input([tower(), enemy()]);
     data.tacticalView = { visibleTileKeys: ["10,10"], dormantObservatoryKeys: [], castRange: 20 };

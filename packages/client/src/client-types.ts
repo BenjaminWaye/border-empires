@@ -1,6 +1,6 @@
 export type { AllianceRequest, TruceRequest } from "./client-diplomacy-trade/client-treaty-requests.js";
 import type { ClientTileObservatory, ClientTileSiegeBattery } from "./client-tile-defense-types.js";
-import type { FrontierDecayKind, MusterState, ProspectSignature, Terrain, WaystationTileState } from "@border-empires/shared";
+import type { FrontierDecayKind, MusterState, NewcomerProtection, ProspectSignature, Terrain, WaystationTileState } from "@border-empires/shared";
 import type { ClientTileEconomicStructure } from "./client-tile-economic-structure-type.js";
 import type { ClientTownWireSummary } from "./client-tile-town-type.js";
 import type { ClientTileFort } from "./client-tile-fort-type.js";
@@ -215,7 +215,7 @@ export type Tile = {
   optimisticPending?: "expand" | "settle" | "structure_build" | "structure_cancel" | "structure_remove";
   muster?: MusterState;
   /** Automated Fabrication Complex (Phase 6, docs/manifest-tree-mapping-plan.md). */
-  afc?: { ownerId: string; status: "active" | "inactive"; activatedAt?: number; capturedAt?: number; foundedBy?: string; modules?: string[]; houseModules?: string[]; capturedModuleHouses?: Record<string, string>; incomingModules?: Array<{ techId: string; arrivesAt: number }> };
+  afc?: { ownerId: string; status: "active" | "inactive"; newcomerProtection?: NewcomerProtection; activatedAt?: number; capturedAt?: number; foundedBy?: string; modules?: string[]; houseModules?: string[]; capturedModuleHouses?: Record<string, string>; incomingModules?: Array<{ techId: string; arrivesAt: number }> };
 };
 
 export type SeasonVictoryObjectiveView = {

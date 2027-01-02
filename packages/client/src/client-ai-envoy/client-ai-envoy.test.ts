@@ -356,7 +356,7 @@ describe("envoy card", () => {
   it("waits for the player's own fight, but never longer than its limit", () => {
     vi.useFakeTimers();
     let fighting = true;
-    setAiEnvoyCardDeps({ ...cardDeps(), fighting: () => fighting });
+    setAiEnvoyCardDeps({ ...cardDeps(), busy: () => fighting });
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-1" }) });
     vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS);
     expect(card()).toBeNull();

@@ -460,12 +460,9 @@ describe("muster MARCH auto-fire", () => {
 
       const commands = acceptedMusterMarchCommands(seen);
       expect(commands).toHaveLength(1);
-      // FRONTIER loss is attackManpowerLoss(manpowerCost, won=true, ...) =
-      // max(10, manpowerCost * 0.16). With the FRONTIER_ATTACK_MUSTER_COST
-      // floor (15) as manpowerCost: max(10, 2.4) = 10. Without this fix,
-      // manpowerCost would instead be the flag's commitManpower (120):
-      // max(10, 19.2) = 19.2 -- a real, if smaller, manpower waste too.
-      expect(commands[0]?.combatResult?.manpowerDelta).toBeCloseTo(-10, 6);
+      // The FRONTIER_ATTACK_MUSTER_COST floor (15), what the flag pays and what is reported (it said 10 until
+      // 2026-12-27). Without this fix it would be the flag's commitManpower (120).
+      expect(commands[0]?.combatResult?.manpowerDelta).toBeCloseTo(-15, 6);
     } finally {
       randomSpy.mockRestore();
     }

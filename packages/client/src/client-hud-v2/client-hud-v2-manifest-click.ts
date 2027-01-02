@@ -1,4 +1,5 @@
 import { screen, screenJustOpened, type HudV2Deps } from "./client-hud-v2-context.js";
+import { MANIFEST_CARD_CLOSED } from "./client-hud-v2-manifest.js";
 
 /**
  * Clicks on the Manifest screen: lane folds, node picks, building/ability info chips, the Reveal
@@ -33,6 +34,17 @@ export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => 
     const id = lane.dataset.v2ManifestLane ?? "";
     if (screen.manifestClosedLanes.has(id)) screen.manifestClosedLanes.delete(id);
     else screen.manifestClosedLanes.add(id);
+    rerender();
+    return true;
+  }
+  const jump = target.closest<HTMLElement>("[data-v2-manifest-jump]")?.dataset.v2ManifestJump;
+  if (jump) {
+    if (screen.manifestClosedLanes.delete(jump)) rerender();
+    document.querySelector(`[data-v2-manifest-lane="${jump}"]`)?.scrollIntoView({ block: "start", inline: "start" });
+    return true;
+  }
+  if (target.closest("[data-v2-manifest-close]")) {
+    screen.manifestSelectedId = MANIFEST_CARD_CLOSED;
     rerender();
     return true;
   }

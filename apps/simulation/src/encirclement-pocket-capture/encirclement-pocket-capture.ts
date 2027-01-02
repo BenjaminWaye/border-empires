@@ -1,6 +1,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import { razedWreckFieldsOnCapture, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { capturedStructureFields } from "../capture-structures/capture-structures.js";
+import type { CutOffFlag } from "../muster-capture/muster-capture.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 
 const BARBARIAN_PLAYER_ID = "barbarian-1";
@@ -13,6 +14,8 @@ export type EncirclementPocketCaptureContext = {
   hasTileLock?: (tileKey: string) => boolean;
   /** A tile was handed over, for the loser's absence report. */
   onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
+  /** A flag went with the tile, for its owner. */
+  onFlagCutOff?: (cut: CutOffFlag) => void;
 };
 
 const neighborKeys = (key: string): string[] => {
@@ -156,6 +159,7 @@ export function captureEncirclementPocket(
     const delta = context.tileDeltaFromState(captured);
     if (tile.muster) {
       delta.musterJson = "";
+      context.onFlagCutOff?.({ commandId, x: tile.x, y: tile.y, muster: tile.muster, takenBy: claimantId });
       broadcastMusterClears.push({ x: captured.x, y: captured.y, ownerId: claimantId, ownershipState: "FRONTIER", musterJson: "" });
     }
     tileDeltas.push(delta);

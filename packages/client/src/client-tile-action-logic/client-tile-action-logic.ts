@@ -1,3 +1,5 @@
+import { attackShieldReason } from "../client-newcomer-protection/client-newcomer-protection.js";
+import { aetherPurgeAction } from "./client-aether-purge-action.js";
 import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
@@ -312,26 +314,9 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       economicStructureType === "ASTRAL_DOCK";
     const isMonumentPartType = Boolean(economicStructureType && MONUMENT_COMPONENT_KEYS.has(economicStructureType));
 
-    // Aether Purge (wire command remains AETHER_LANCE for compatibility).
     if (hasAbilityAccess(state, "aether_lance")) {
-      const lanceCooldown = Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_lance"));
-      const reason =
-        !obsInRange
-          ? "Need active Aether Tower in range"
-          : isOwnOrAllyTile
-            ? "Cannot purge your own tiles or those of a House bound to you"
-            : isUnclaimed || !targetHasPurgeableOwnership
-              ? "Target enemy garrisoned or frontier land"
-              : observatoryProtection
-                ? "Blocked by Aether Tower field"
-                : lanceCooldown > 0
-                  ? `Tower out of shots · next in ${deps.formatCooldownShort(lanceCooldown)}`
-                  : "";
-      out.push({
-        id: "aether_lance",
-        label: "Aether Purge",
-        ...tileActionAvailability(reason === "", reason, "turn enemy control neutral • 1 tower shot")
-      });
+      const cooldownMs = Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_lance"));
+      out.push(aetherPurgeAction(tile, { towerInRange: Boolean(obsInRange), ownOrAlly: isOwnOrAllyTile, purgeable: !isUnclaimed && targetHasPurgeableOwnership, shielded: Boolean(observatoryProtection), cooldownMs, formatCooldownShort: deps.formatCooldownShort }));
     }
 
     // Aether EMP
@@ -1194,8 +1179,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
   }
   const originForDock = deps.pickOriginForTarget(tile.x, tile.y, false);
   const reachable = Boolean(originForDock);
-  const targetShielded = Boolean(tile.ownerId && tile.ownerId !== state.me && deps.ownerSpawnShieldActive(tile.ownerId));
-  const targetShieldedReason = "Empire is under spawn protection";
+  const shieldedReason = attackShieldReason(tile, state.me, deps.ownerSpawnShieldActive);
   const previewDetail = deps.attackPreviewDetailForTarget(tile);
   const previewPending = deps.attackPreviewPendingForTarget(tile);
   const previewManpowerCost = deps.attackPreviewManpowerCostForTarget(tile);
@@ -1206,16 +1190,16 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       label: "Launch Attack",
       ...(previewDetail || previewPending ? { detail: previewDetail ?? "Calculating win chance...", loading: previewPending } : {}),
       ...tileActionAvailability(
-        !targetShielded && reachable,
-        targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
+        !shieldedReason && reachable,
+        shieldedReason ?? "No bordering origin tile or linked dock",
         previewManpowerCost
       )
     }
   ];
   if (regionKeys.length > 1) {
     out.push(regionAttackAction(state, tile, regionKeys, {
-      enabled: !targetShielded && reachable,
-      reason: targetShielded ? targetShieldedReason : "No bordering origin tile or linked dock",
+      enabled: !shieldedReason && reachable,
+      reason: shieldedReason ?? "No bordering origin tile or linked dock",
       cost: previewManpowerCost ? `${previewManpowerCost} each` : undefined
     }, deps));
   }

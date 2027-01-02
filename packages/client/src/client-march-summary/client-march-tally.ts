@@ -135,6 +135,18 @@ export const recordMarchStrike = (
   addStrike(state, tally, flagKey, msg.commandId, msg, targetBefore, prizeLabelFor);
 };
 
+/** A camp that fell to its own failed strike on the marching army: no strike of the march took it. */
+export const noteMarchPrize = (state: TallyState, flagKey: string, at: { x: number; y: number }, label: string): void => {
+  if (!isMarchingFlag(state, flagKey)) return;
+  const muster = state.tiles.get(flagKey)?.muster;
+  const tallies = talliesFor(state);
+  let tally = tallies.get(flagKey);
+  if (!tally || tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY) tallies.set(flagKey, (tally = newMarchTally(muster?.targetX, muster?.targetY)));
+  (tally.prizes ??= new Map()).set(`${at.x},${at.y}`, label);
+  tally.won += 1;
+  (tally.wonKeys ??= new Set()).add(`${at.x},${at.y}`);
+};
+
 /**
  * A FRONTIER_RESULT: a march step that claimed open ground. The gateway answers those with this and no
  * COMBAT_RESULT, and only when they land (combat-resolved-payloads.ts). Any other claim is ignored.

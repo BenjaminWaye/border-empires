@@ -6,6 +6,7 @@
 // (client-hud-v2-integrity-tip.ts; it replaced a warn alert card, owner
 // 2026-12-02) and the Integrity panel shows it as the "Why it fell" card.
 
+import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
@@ -13,7 +14,8 @@ import { integrityDropNotice, type IntegritySnapshot } from "./client-integrity-
 import { createIntegrityDropTracker, observeIntegrity } from "./client-integrity-drop-tracker.js";
 import { scanIntegrityShape } from "./client-integrity-shape.js";
 
-type DropState = Pick<ClientState, "me" | "tiles" | "defensibilityPct" | "ownedT" | "settledT" | "settledE" | "integrityDropNotice">;
+type DropState = Pick<ClientState, "me" | "tiles" | "defensibilityPct" | "ownedT" | "settledT" | "settledE" | "integrityDropNotice"> &
+  Partial<Pick<ClientState, "incomePerMinute" | "upkeepPerMinute" | "economyBreakdown">>;
 
 export type IntegrityDropDeps = {
   readonly keyFor: (x: number, y: number) => string;
@@ -63,7 +65,9 @@ const observe = (state: DropState, deps: IntegrityDropDeps): void => {
   const scan = scanIntegrityShape(shapeArgs(state, deps));
   const notice = integrityDropNotice(decision.before, decision.after, scan, baselineKeys, nowMs);
   baselineKeys = new Set([...scan.holes, ...scan.thinLines].map((spot) => spot.key));
-  state.integrityDropNotice = notice;
+  const { incomePerMinute, upkeepPerMinute, economyBreakdown } = state;
+  const coinPerMinute = incomePerMinute === undefined || !upkeepPerMinute ? undefined : empireCoinIncome({ incomePerMinute, upkeepPerMinute, economyBreakdown }).integrityPerMinute;
+  state.integrityDropNotice = coinPerMinute === undefined ? notice : { ...notice, coinPerMinute };
   deps.renderHud();
 };
 

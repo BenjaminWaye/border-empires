@@ -21,6 +21,8 @@ export type ForecastInput = {
   active: ReadonlyArray<{ label: string; x: number; y: number; remainingMs: number; paused?: boolean }>;
   /** Builds and garrisons waiting for a slot that the server holds: they start whether or not the game is open. */
   queued: number;
+  /** Manpower the next garrison in line needs, when the pool is short of it: a free slot alone won't start it. */
+  queuedNeedsManpower?: number;
   /** Entries planned past the server's queue: kept in this browser only, so they start only while the game is open. */
   planned: number;
   /** The player's muster flags that are marching or advancing (a HOLD flag only waits, so it is not "underway"). */
@@ -121,7 +123,7 @@ const workItems = (input: ForecastInput): ForecastItem[] => {
     items.push({ kind: "builds", text: `${running.length} builds and garrisons finish within ${formatAhead(last)}`, inMs: last });
   }
   if (paused > 0) items.push({ kind: "paused", text: `${paused} build${paused === 1 ? " is" : "s are"} paused by an attack on the tile` });
-  if (input.queued > 0) items.push({ kind: "queue", text: `${count(input.queued)} more queued: each starts when a slot is free` });
+  if (input.queued > 0) items.push({ kind: "queue", text: `${count(input.queued)} more queued: ${input.queuedNeedsManpower ? `the next waits for ${count(input.queuedNeedsManpower)} manpower` : "each starts when a slot is free"}` });
   if (input.planned > 0) items.push({ kind: "planned", text: `${count(input.planned)} more planned past the queue: ${input.planned === 1 ? "it starts" : "they start"} only while the game is open` });
   const { total, paused: waiting, held = 0 } = input.expansions;
   if (total > 0 && held >= total) {

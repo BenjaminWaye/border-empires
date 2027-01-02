@@ -117,7 +117,7 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
 };
 
 /**
- * Another House's garrisoned land out of sight, in its colour with an outline, over the dimmed ground: the overview
+ * Another House's land out of sight (claims fainter), in its colour with an outline, over the dimmed ground: the overview
  * showed only the player's own land once the drone was gone (fast playtest run 15, pt-oldphone).
  */
 export const drawMiniMapRememberedRivals = (
@@ -131,7 +131,8 @@ export const drawMiniMapRememberedRivals = (
     if (!at) continue;
     const r = miniMapTileRect(at.x, at.y, box, w, h);
     const color = deps.overlayColor(tile.ownerId!);
-    cctx.fillStyle = deps.withAlpha(color, border === 0 ? 0.7 : 0.4);
+    const fill = border === 0 ? 0.7 : 0.4;
+    cctx.fillStyle = deps.withAlpha(color, tile.ownershipState === "FRONTIER" ? fill / 2 : fill);
     cctx.fillRect(r.x, r.y, r.w, r.h);
     if (border === 0) continue;
     const other = (dx: number, dy: number): boolean =>

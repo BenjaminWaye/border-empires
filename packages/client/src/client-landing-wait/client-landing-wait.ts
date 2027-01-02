@@ -7,6 +7,8 @@
 // hasOwnedTileInCache is sticky mid-session (it only resets at INIT), so it is
 // only the fallback before the first update, behind a longer delay so a map
 // still loading does not flash it.
+import { REGIMENT_GARRISON_RADIUS_TILES } from "@border-empires/shared";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import "./client-landing-wait.css";
 
 const PANEL_ID = "landing-wait-notice";
@@ -18,6 +20,8 @@ export const REDEPLOY_TITLE = "Your empire fell";
 export const REDEPLOY_BUTTON_TEXT = "Redeploy";
 /** What Redeploy does, under the button: the card used to offer it with no cost or effect (playtest run 6, pt-optimiser). */
 export const REDEPLOY_EFFECT_TEXT = "Calls down a new AFC on free land, if any is left.";
+/** Why land falls, with regiments on: "nobody told me I needed them until I had lost everything" (playtest 2026-12-31). */
+export const REDEPLOY_REGIMENT_TEXT = `Then train regiments: they defend your land within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.`;
 /** How long the button stays disabled after a press before it can be pressed again. */
 export const REDEPLOY_RETRY_MS = 5_000;
 
@@ -82,7 +86,7 @@ const buildPanel = (doc: Document, redeploy: () => boolean): HTMLElement => {
   });
   const effect = doc.createElement("p");
   effect.className = "landing-wait-effect";
-  effect.textContent = REDEPLOY_EFFECT_TEXT;
+  effect.textContent = flagsFillFromRegimentsOnly() ? `${REDEPLOY_EFFECT_TEXT} ${REDEPLOY_REGIMENT_TEXT}` : REDEPLOY_EFFECT_TEXT;
   panel.append(title, cause, button, effect);
   return panel;
 };

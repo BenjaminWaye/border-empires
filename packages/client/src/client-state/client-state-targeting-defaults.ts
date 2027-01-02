@@ -19,7 +19,7 @@ export type InitialTargetingState = {
   arrowGesture: ArrowGesture | undefined;
   // newFlag: the origin tile had no flag when the sheet opened -- "Go" raises
   // one there (March Attack from New Flag), so a missing flag isn't stale.
-  pendingArrowGestureConfirm: (ArrowGesture & { newFlag?: boolean }) | undefined;
+  pendingArrowGestureConfirm: (ArrowGesture & { newFlag?: boolean; army?: readonly string[] }) | undefined;
   garrisonMany: GarrisonManyState;
 };
 

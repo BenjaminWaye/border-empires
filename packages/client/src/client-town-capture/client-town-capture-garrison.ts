@@ -2,7 +2,7 @@
 // manpower until it is garrisoned, which players missed (2026-11-21 playtest). The card can show long after
 // the capture (it waits out an open deal and other cards), so its state is read from the live tiles when it
 // mounts and again on the press, never from the capture snapshot.
-import { townFoodSlotDemandForTier } from "@border-empires/shared";
+import { townGarrisonFood } from "../client-town-food-demand/client-town-garrison-food.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonPlannedTileKeys, isOwnTownUngarrisoned } from "../client-town-growth/client-town-growth.js";
 
@@ -35,25 +35,15 @@ export const townCaptureGarrisonStatus = (x: number, y: number): TownCaptureGarr
 };
 
 /**
- * FOOD slots Founding Concession takes off the next town garrisoned: only the first three get it
- * (maintainAfcCoreTownForTileChange). The card said 4 where the town took 2 (fast playtest run 13, pt-techtree).
- */
-const coreTownDiscount = (state: GarrisonState | undefined): number => {
-  const discount = Math.max(0, ...(state?.domainCatalog ?? []).filter((domain) => state?.domainIds?.includes(domain.id)).map((domain) => Number(domain.effects?.firstThreeTownsFoodSlotReduction ?? 0)));
-  if (!state || discount === 0) return 0;
-  const towns = [...state.tiles.values()].filter((tile) => tile.town && tile.ownerId === state.me && tile.ownershipState === "SETTLED" && tile.town.populationTier !== "SETTLEMENT");
-  return towns.length < 3 ? discount : 0;
-};
-
-/**
  * "Takes 4 food slots, 3 short: it idles until you garrison more food." Unsaid, a newcomer garrisoned the town and
  * then found it hungry (fast playtest run 7, pt-grandparent). Undefined when it eats nothing or supply is unknown.
  */
 export const capturedTownFoodText = (x: number, y: number): string | undefined => {
-  const slots = installed?.state.resourceSlots;
-  const demand = Math.max(0, townFoodSlotDemandForTier(installed?.state.tiles.get(`${x},${y}`)?.town?.populationTier) - coreTownDiscount(installed?.state));
-  if (!slots || demand <= 0) return undefined;
-  const short = slots.demand.FOOD + demand - slots.supply.FOOD;
+  const { state } = installed ?? {};
+  if (!state?.resourceSlots) return undefined;
+  const food = townGarrisonFood({ ...state, resourceSlots: state.resourceSlots }, state.tiles.get(`${x},${y}`)?.town?.populationTier);
+  if (!food) return undefined;
+  const { demand, short } = food;
   return short > 0 ? `Takes ${demand} food slots, ${short} short: it idles until you garrison more food.` : `Takes ${demand} food slots. You have them free.`;
 };
 

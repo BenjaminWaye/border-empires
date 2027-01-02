@@ -144,6 +144,13 @@ export const recordMusterCombatReport = (state: ReportState, msg: Record<string,
 };
 export const musterCombatReports = (state: ReportState, flagKey: string): MusterCombatReport[] =>
   storeFor(state).reports.filter((report) => report.flagKey === flagKey);
+/** The flag moved onto a tile it won, and its reports with it (client-march-follow.ts). */
+export const moveMusterReports = (state: ReportState, fromKey: string, toKey: string): void => {
+  const store = storeFor(state);
+  for (const report of store.reports) if (report.flagKey === fromKey) report.flagKey = toKey;
+  for (const pending of store.pending.values()) if (pending.flagKey === fromKey) pending.flagKey = toKey;
+  persist(store);
+};
 export const markMusterReportsRead = (state: ReportState, ids: readonly string[]): void => {
   const store = storeFor(state);
   const visible = new Set(ids);

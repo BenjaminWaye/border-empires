@@ -66,6 +66,8 @@ export const laneForCommand = (command: Pick<CommandEnvelope, "type" | "sessionI
     case "SET_AUTO_SETTLE_PREFS":
     case "NAME_ISLAND":
     case "CHOOSE_HOUSE_CHARGES":
+    case "TRAIN_REGIMENT":
+    case "SEND_REGIMENT":
     case "EXPLORE":
     case "RECALL_SCOUT":
     case "SCOUT_REPORT_SEEN":

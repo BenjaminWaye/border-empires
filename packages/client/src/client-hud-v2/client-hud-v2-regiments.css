@@ -1,0 +1,41 @@
+/* The Regiments screen (client-hud-v2-regiments.ts) and the buttons that open it. */
+.v2r { max-height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; align-self: center; width: min(620px, 100%); padding: 10px 16px 16px; background: rgba(15, 13, 10, 0.94); border: 1px solid var(--v2-edge); }
+.v2r-head { font-family: var(--v2-mono); font-size: 13px; color: var(--v2-soft); }
+.v2r-head strong { font-size: 17px; color: var(--v2-gold-hi); }
+.v2r-h { margin: 12px 0 4px; font-family: var(--v2-mono); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v2-muted); }
+.v2r-list { margin: 0; padding: 0; list-style: none; }
+.v2r-item { display: grid; gap: 4px; padding: 6px 0 8px; border-top: 1px solid var(--v2-line); }
+.v2r-place { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: var(--v2-text); font: inherit; font-size: 15px; }
+.v2r-place:hover { color: var(--v2-gold-hi); }
+/* A long time ("~4 min, waiting for manpower") goes under the name: beside it a target's name was six letters wide on a phone (playtest 2027-01-04). */
+.v2r-place { flex-wrap: wrap; }
+.v2r-name { flex: 1 1 60%; min-width: 0; overflow-wrap: anywhere; }
+.v2r-name small, .v2r-to small { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-muted); }
+.v2r-amt { flex: 0 1 auto; max-width: 100%; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-gold-hi); }
+.v2r-send { display: flex; align-items: center; gap: 8px; }
+.v2r-to { flex: 1; min-width: 0; font-size: 13px; color: var(--v2-soft); }
+.v2r-warn { color: var(--v2-warn, #e8b04a); }
+.v2r-btn { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--v2-edge-strong); background: #221c13; color: var(--v2-text); font: inherit; font-size: 14px; }
+.v2r-btn:hover:not(:disabled) { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
+.v2r-btn-gold { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
+.v2r-btn:disabled { opacity: 0.5; }
+.v2r-empty { margin: 10px 0 4px; font-size: 14px; color: var(--v2-soft); }
+.v2r .regiment-bars .regiment-bar { width: 36px; height: 8px; }
+.manpower-regiments-btn { display: grid; gap: 2px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--v2-gold, #d6a94a); background: #221c13; color: var(--v2-text, #f0e6d2); text-align: left; font: inherit; }
+.manpower-regiments-btn .hud-v2-tracker-title { display: flex; justify-content: space-between; font-size: 15px; }
+.v2r-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-bottom: 4px; text-align: center; }
+.v2r-count { display: grid; gap: 2px; min-height: 70px; align-content: start; font-size: 13px; color: var(--v2-soft); }
+.v2r-count strong { font-family: var(--v2-mono); font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--v2-gold-hi); }
+.v2r-count small { min-height: 16px; font-family: var(--v2-mono); font-size: 12px; color: var(--v2-muted); }
+.v2r-count-none strong { color: var(--v2-muted); }
+.v2r-alert { margin: 4px 0; padding: 10px 12px; border: 1px solid var(--v2-red-hi); font-size: 15px; color: var(--v2-red-hi); }
+.v2r-next { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--v2-gold); background: rgba(214, 169, 74, 0.08); }
+.v2r-next-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 17px; color: var(--v2-text); }
+.v2r-next-head strong { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.v2r-next-head .v2r-amt { flex: none; }
+.v2r-btn-wide { width: 100%; margin-top: 4px; font-size: 15px; }
+.v2r-amt.v2r-warn { color: var(--v2-warn, #e8b04a); }
+/* A home is one line: its name over what its regiments do, its room, then Train. */
+.v2r-send .v2r-place { flex: 1; min-width: 0; flex-wrap: nowrap; }
+.v2r-send .v2r-place .v2r-amt { flex: none; }
+.v2r-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--v2-soft); }
