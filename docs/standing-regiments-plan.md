@@ -677,6 +677,11 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   (`regiment-nearest-rival.ts`), so the page offers a march there, or the far shore
   to take first when that is out of march range. Past the first crossing any dock carries on, as for a march;
   only that first shore is told.
+- **A march towards an unseen rival** goes up to 24 tiles while the pool pays
+  10 manpower a tile, else 12, and always stops on empty land before the rival.
+  The page and the card say how long it is and how long it takes (round 20).
+- **Targets** are also towns nobody holds and a rival's towers. An unclaimed town
+  takes no fight, so it is work for an army with no war to go to (round 20).
 - **A march over empty land** takes the ready regiments along, as many as its
   effort says, and trains none (`regiment-march-call.ts`, `regimentMarchCall`).
   Before, "March that way" raised a flag and left the army at home (round 18).

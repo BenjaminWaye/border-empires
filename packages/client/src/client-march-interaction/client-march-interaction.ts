@@ -64,13 +64,13 @@ const offeredTargets = (state: MarchState, nowMs: number): MarchTarget[] => {
   return !drag && t.active && !state.pendingArrowGestureConfirm ? marchTargetsCached(state, { x: t.originX, y: t.originY }, nowMs) : [];
 };
 
-/** With nothing to attack: a stage of the way to the nearest rival, offered as a row of its own. */
+/** With nobody to attack (a town nobody holds is no enemy): a stage of the way to the nearest rival, offered as a row of its own. */
 const offeredStage = (state: MarchState, nowMs: number): MarchTarget[] => {
   const t = state.musterMarchTargeting;
-  if (drag || !t.active || state.pendingArrowGestureConfirm || offeredTargets(state, nowMs).length > 0) return [];
+  if (drag || !t.active || state.pendingArrowGestureConfirm || offeredTargets(state, nowMs).some(({ x, y }) => state.tiles.get(`${x},${y}`)?.ownerId)) return [];
   const from = { x: t.originX, y: t.originY };
   const stage = rivalStage(state, from);
-  return stage ? [{ x: stage.x, y: stage.y, tiles: stage.tiles, label: `Towards ${stage.name}`, arrival: marchArrivalText(state, from, stage, nowMs) }] : [];
+  return stage ? [{ x: stage.x, y: stage.y, tiles: stage.tiles, whole: stage.whole, label: `Towards ${stage.name}`, arrival: marchArrivalText(state, from, stage, nowMs) }] : [];
 };
 
 /** Houses the banner names when no enemy is in sight. */
@@ -182,7 +182,7 @@ export const syncMarchInteraction = (nowMs: number): void => {
   const offered = offeredTargets(state, nowMs);
   const from = { x: t.originX, y: t.originY };
   requestTargetOdds(from, offered, deps.sendGameMessage, nowMs);
-  const rows = offered.length > 0 ? offered : offeredStage(state, nowMs);
+  const rows = [...offered, ...offeredStage(state, nowMs)];
   const listKey = `${from.x},${from.y}>${rows.map((target) => `${target.x},${target.y}`).join("|")}`;
   if (listHtml?.key !== listKey || Math.abs(nowMs - listHtml.at) >= LIST_REFRESH_MS) {
     listHtml = { key: listKey, at: nowMs, html: marchTargetsHtml(rows, (target) => (offered.length > 0 ? targetOddsText(state, from, target, nowMs) : "")) };

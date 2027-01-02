@@ -73,9 +73,16 @@ describe("March To targeting banner", () => {
     syncMarchInteraction(0);
     const button = document.querySelector<HTMLButtonElement>("[data-march-target]");
     expect(button?.textContent).toContain("Towards House Rival");
-    expect(button?.textContent).toContain("14 tiles");
+    expect(button?.textContent).toContain("14 of 45 tiles");
     button!.click();
     expect(pickTarget).toHaveBeenCalledWith(24, 10);
+    // Beside a town nobody holds too (round 20).
+    state.tiles.set("12,10", { x: 12, y: 10, terrain: "LAND", town: { name: "Steamerlock", populationTier: "TOWN" } } as never);
+    resetMarchTargetsForTest();
+    syncMarchInteraction(5_000);
+    expect(Array.from(document.querySelectorAll("[data-march-target]"), (el) => el.querySelector("span")?.textContent)).toEqual(["Steamerlock · unclaimed", "Towards House Rival"]);
+    state.tiles.delete("12,10");
+    resetMarchTargetsForTest();
     // Out of march range from here: the words say where the rival lies, as before.
     told({ playerId: "rival", direction: "east", tiles: 60, toward: { x: 60, y: 10 } });
     expect(marchHintText(state, 0)).toContain("Nearest rival: House Rival, 60 tiles east");

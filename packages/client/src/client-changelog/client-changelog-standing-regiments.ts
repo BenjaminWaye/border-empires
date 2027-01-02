@@ -283,6 +283,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march takes regiments already in training before it pays for new ones",
     "A House you made a truce with is no longer named as your next rival",
     "The march towards an unseen rival says it stops short of their land",
+    "One march goes up to 24 tiles towards an unseen rival while you have the manpower, and says how far the whole way is",
+    "Armies are offered towns nobody holds and rivals' towers as targets",
     "On the staging server only, to try it out"
   ]
 };

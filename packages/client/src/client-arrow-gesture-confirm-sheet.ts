@@ -25,6 +25,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { rivalStageName } from "./client-regiments/client-regiments-rival.js";
 import { marchPlaceName } from "./client-march-targets/client-march-targets.js";
 import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
 import { UNEXPLORED_ON_THE_WAY, aboutTimeText, marchArrivalMs, marchCrossesUnexplored, marchLaunchTile } from "./client-march-arrival/client-march-arrival.js";
@@ -247,7 +248,7 @@ export const showArrowGestureConfirmSheet = (
     if (state.arrowGesture === gesture) state.arrowGesture = undefined;
   };
   // Named as on the button that led here: "Dock · House Brassmoor" opened a card for "(349, 204)".
-  const place = inRegiments ? marchPlaceName(state, marchTarget) : undefined;
+  const place = inRegiments ? marchPlaceName(state, marchTarget) ?? rivalStageName(state, target) : undefined;
   handle = showEffortConfirmSheet({
     title: place ? `March: ${place}` : `${inRegiments ? "March" : "Commit march"} to (${target.x}, ${target.y})`,
     subtitle: `${place ? `To (${target.x}, ${target.y}) from` : "From"} (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
@@ -261,6 +262,7 @@ export const showArrowGestureConfirmSheet = (
       preview.poll();
       paint(commitManpower);
       const shortHanded = inRegiments ? shortHandedOddsLine(keyFor(target.x, target.y), callFor(commitManpower), regimentBattleWinChanceAt(keyFor(target.x, target.y), regimentAttackRatio(commitManpower, floor))) : undefined;
+      if (inRegiments && enemyOnLine.length === 0) return "No enemy seen on the way";
       return shortHanded ?? `${describeMarchWinChance(state, target, keyFor, { committedManpower: budgetFor(commitManpower).leftForTarget, baseMusterCost: floor, strength: strengthSent(commitManpower) }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import { marchTargets, marchTargetsHtml, nearestFartherTarget, targetRewardText, resetMarchTargetsForTest, unreachableTargetText, type MarchTargetsState } from "./client-march-targets.js";
 
@@ -46,6 +48,16 @@ describe("marchTargets", () => {
     expect(labels([{ x: 7, y: 10 }, camp, { x: 24, y: 10, ...town("Theirs") }])).toEqual(["Elsewhere", "Theirs · House Saltmarsh"]);
     // Land farther off than the place adds nothing.
     expect(labels([{ x: 22, y: 10 }, camp])).toEqual(["Elsewhere"]);
+  });
+
+  // Round 20 (pt-predator): a town and a tower stood before the army, and the only button said "Land · House Emberwick".
+  it("lists a rival's tower, and a town nobody holds once flags take regiments", () => {
+    const state = world([{ x: 7, y: 10 }, { x: 9, y: 10, economicStructure: { ownerId: "ai-1", type: "RELAY_BEACON", status: "active" } as NonNullable<Tile["economicStructure"]> }, { x: 12, y: 10, ...town("Steamerlock"), ownerId: undefined as never, ownershipState: undefined as never }]);
+    const labels = (): string[] => marchTargets(state, { x: 5, y: 10 }, NOW).map((t) => t.label);
+    expect(labels()).toEqual(["Relay Beacon · House Saltmarsh"]);
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
+    expect(labels()).toEqual(["Relay Beacon · House Saltmarsh", "Steamerlock · unclaimed"]);
+    resetClientRegiments();
   });
 
   it("leaves out friends, truces and what a march can't reach", () => {

@@ -35,11 +35,23 @@ export const nearestRival = (state: RivalState): (NearestRival & { name: string 
  * A stage of the way to the nearest rival that a march from `from` can be sent at, with the rival's name; undefined when
  * there is none in range. Three players beat the only camp in reach and sent the army home (six-player playtest round 18).
  */
-export const rivalStage = (state: RivalState, from: { x: number; y: number }): { x: number; y: number; tiles: number; name: string } | undefined => {
+export const rivalStage = (state: RivalState, from: { x: number; y: number }): { x: number; y: number; tiles: number; name: string; whole: number } | undefined => {
   const rival = nearestRival(state);
   if (!rival?.toward) return undefined;
   const tiles = musterMarchDistanceTiles(from.x, from.y, rival.toward.x, rival.toward.y);
-  return tiles > 0 && tiles <= MUSTER_MARCH_MAX_DISTANCE_TILES ? { ...rival.toward, tiles, name: rival.name } : undefined;
+  return tiles > 0 && tiles <= MUSTER_MARCH_MAX_DISTANCE_TILES ? { ...rival.toward, tiles, name: rival.name, whole: wholeWay(rival, tiles) } : undefined;
+};
+
+/** The way to the rival through the stage's end, that stage being `tiles` long. */
+const wholeWay = (rival: NearestRival, tiles: number): number => {
+  const walked = rival.from && rival.toward && !rival.crossing ? musterMarchDistanceTiles(rival.from.x, rival.from.y, rival.toward.x, rival.toward.y) : tiles;
+  return Math.max(tiles + 1, tiles + rival.tiles - walked);
+};
+
+/** "Towards House Lanternholt" for a march that ends at its stage: the card was titled "March to (230, 299)" (round 20, pt-warlord). */
+export const rivalStageName = (state: RivalState, target: { x: number; y: number }): string | undefined => {
+  const rival = nearestRival(state);
+  return rival?.toward?.x === target.x && rival.toward.y === target.y ? `Towards ${rival.name}` : undefined;
 };
 
 /** Farther than a march goes: "scout that way" sent a player's drones to the end of their range, with the rival 53 tiles off (six-player playtest 2027-01-07, pt-predator). */

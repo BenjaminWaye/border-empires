@@ -107,17 +107,25 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([afc, fort]).next)).toMatch(/^Next Fort · Lanternholt \d+ tiles Too far to march Show ›$/);
     });
 
+    // Round 20: with no enemy seen, a town nobody holds gives the army something to take; the rival stays on the page.
+    it("takes a town nobody holds, with no odds to quote", () => {
+      told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
+      const parts = nextWith([town, afc, ...way, { ...enemy, ownerId: undefined, ownershipState: undefined } as unknown as Tile]);
+      expect(words(parts.next)).toMatch(/^Next Ironelford · unclaimed 4 tiles ~\S+( min)? March$/);
+      expect(words(parts.also)).toContain("Mateo");
+    });
+
     // Six-player playtest round 18 (pt-predator): "Go to border" led to a tile, and there was nothing to do there.
     it("sends the army a stage of the way to a rival nobody has seen", () => {
       told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
       const { next } = nextWith([town, afc]);
-      expect(words(next)).toBe("Next Mateo 43 tiles Northwest of your border · stops short of their land · ~75s March 12 tiles that way");
+      expect(words(next)).toBe("Next Mateo 43 tiles Northwest of your border · stops short of their land · ~75s March the first 12 tiles");
       expect((elementOf(next, "[data-v2-regiments-march]") as HTMLElement).dataset).toMatchObject({ v2RegimentsMarch: "30,30", targetKey: "18,18" });
       // Round 19 (pt-techtree): what the way takes stands on the offer, not only on the card behind it.
       const land: Tile[] = [];
       for (let x = 18; x <= 30; x++) for (let y = 18; y <= 30; y++) if (x !== 30 || y !== 30) land.push({ x, y, terrain: "LAND" } as Tile);
       const prices = { expandPriceAnchors: [], expandDistanceCostMult: 1, manpowerRegenPerMinute: 1, nextManpowerBatchAmount: 240, nextManpowerBatchAmountAt: NOW + 4 * 3_600_000 };
-      expect(words(nextWith([...land, town, afc], { ...prices, manpower: 0 }, NOW + 10_000).next)).toMatch(/stops short of their land · ~\S+ (min|h)[^,]*, waiting for manpower March 12 tiles that way$/);
+      expect(words(nextWith([...land, town, afc], { ...prices, manpower: 0 }, NOW + 10_000).next)).toMatch(/stops short of their land · ~\S+ (min|h)[^,]*, waiting for manpower March the first 12 tiles$/);
       expect(words(nextWith([...land, town, afc], { ...prices, manpower: 500 }, NOW + 20_000).next)).not.toContain("waiting for manpower");
       // Too far from the regiments' home: from the border tile it was measured from.
       told({ playerId: "near", direction: "east", tiles: 43, from: { x: 55, y: 30 }, toward: { x: 65, y: 30 } });
@@ -170,7 +178,7 @@ describe("the Regiments screen", () => {
       told(far(36));
       expect(words(nextWith([town, afc]).next)).toContain("Next Lanternholt 36 tiles");
       told(far(79), [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
-      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* that way$/);
+      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* March the first 24 tiles$/);
     });
 
     // Six-player playtest round 19 (pt-warlord): docks on three islands, and the rival across the water was a dead row.

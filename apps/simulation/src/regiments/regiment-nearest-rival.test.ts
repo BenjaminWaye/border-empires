@@ -1,6 +1,6 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
-import { createNearestRivals, findNearestRival, RIVAL_CACHE_MS, RIVAL_LAND_CHANGED_MS, RIVAL_STAGE_TILES, type NearestRivalDeps } from "./regiment-nearest-rival.js";
+import { createNearestRivals, findNearestRival, RIVAL_CACHE_MS, RIVAL_LAND_CHANGED_MS, RIVAL_STAGE_TILES, RIVAL_STAGE_TILES_MAX, type NearestRivalDeps } from "./regiment-nearest-rival.js";
 
 const house = (id: string, extra: Partial<DomainPlayer> = {}): DomainPlayer => ({ id, name: `House ${id}`, isAi: id !== "me", points: 0, manpower: 0, techIds: new Set(), allies: new Set(), ...extra }) as DomainPlayer;
 
@@ -106,5 +106,15 @@ describe("the nearest rival", () => {
     expect(toward({ 10: "me", 18: "near", 15: "barbarian-1" })).toEqual({ x: 14, y: 50 });
     expect(toward({ 10: "me", 14: "near" })).toBeUndefined();
     expect(toward({ 10: "me", 30: "near" }, 20)).toBeUndefined();
+  });
+
+  // Round 20 (pt-warlord): three stages of 12, and still no enemy.
+  it("goes up to twice as far in one march, as far as the pool pays for the land", () => {
+    const stage = (manpower: number, rivalAt = 45) => findNearestRival(...(({ deps, me }) => [deps, me] as const)(world({ 10: "me", [rivalAt]: "near" }, { players: [house("me", { manpower }), house("near")] })))?.toward?.x;
+    expect(stage(1_000)).toBe(10 + RIVAL_STAGE_TILES_MAX);
+    expect(stage(180)).toBe(10 + 18);
+    expect(stage(50)).toBe(10 + RIVAL_STAGE_TILES);
+    // Never the last two before the rival.
+    expect(stage(1_000, 30)).toBe(27);
   });
 });

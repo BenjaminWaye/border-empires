@@ -2,16 +2,17 @@
 // drone flights looking for an enemy he already had on the map, and Gerald was asked to tap one when there was none
 // (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
 import { AETHER_BRIDGE_NEEDS } from "../client-march-sheet-truth/client-march-sheet-truth.js";
-import { MUSTER_MARCH_MAX_DISTANCE_TILES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, STRUCTURE_DISPLAY_NAMES, isNewcomerProtected, musterMarchDistanceTiles } from "@border-empires/shared";
 import { marchArrivalText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
 import { campCoin } from "../client-attack-sheet-notes/client-camp-reward-note.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
 type Point = { x: number; y: number };
 export type MarchTargetsState = MarchArrivalState & Pick<ClientState, "playerNames"> & Partial<Pick<ClientState, "allies" | "activeTruces" | "tilesRevision">>;
-export type MarchTarget = Point & { label: string; tiles: number; arrival: string };
+export type MarchTarget = Point & { label: string; tiles: number; arrival: string; /** The whole way, for a march that is a stage of it. */ whole?: number };
 
 export const MARCH_TARGETS_SHOWN = 3;
 /** Each candidate's route is a search over the map, so only the nearest few are looked at. */
@@ -24,8 +25,18 @@ const prize = (tile: Tile): string | undefined => {
   if (tile.town) return tile.town.name ?? (tile.town.populationTier === "SETTLEMENT" ? "Settlement" : "Town");
   if (tile.afc) return "AFC";
   if (tile.fort) return "Fort";
+  // A rival's tower stood before the army, and the list said only "Land" (round 20, pt-predator).
+  if (tile.observatory) return "Aether Tower";
+  if (tile.siegeBattery) return "Siege Battery";
+  if (tile.economicStructure?.type === "RELAY_BEACON") return STRUCTURE_DISPLAY_NAMES.RELAY_BEACON;
   return tile.dockId ? "Dock" : undefined;
 };
+
+/**
+ * A town nobody holds: an army takes it by walking in. It stood beside one and wasn't listed (round 20, pt-predator), and
+ * with no enemy near it gives an army something to do that starts no war.
+ */
+const isOpenTown = (tile: Tile): boolean => Boolean(tile.town) && !tile.ownerId && tile.terrain === "LAND" && flagsFillFromRegimentsOnly();
 
 const owned = (state: Pick<MarchTargetsState, "playerNames">, tile: Tile, what: string): string => {
   if (isPlanetaryDefenseCampTile(tile)) return what;
@@ -33,10 +44,11 @@ const owned = (state: Pick<MarchTargetsState, "playerNames">, tile: Tile, what: 
   return house ? `${what} · ${house}` : what;
 };
 
-/** "Dock · House Brassmoor" for somebody else's place worth a march, as its button reads; undefined for plain land. */
+/** "Dock · House Brassmoor" or "Steamerlock · unclaimed" for a place worth a march, as its button reads; undefined for plain land. */
 export const marchPlaceName = (state: Pick<MarchTargetsState, "me" | "playerNames">, tile: Tile | undefined): string | undefined => {
-  const what = tile?.ownerId && tile.ownerId !== state.me ? prize(tile) : undefined;
-  return tile && what && owned(state, tile, what);
+  const openTown = tile !== undefined && isOpenTown(tile);
+  const what = tile && (openTown || (tile.ownerId && tile.ownerId !== state.me)) ? prize(tile) : undefined;
+  return tile && what && (openTown ? `${what} · unclaimed` : owned(state, tile, what));
 };
 
 const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =>
@@ -44,7 +56,7 @@ const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =
   !state.activeTruces?.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs);
 
 /**
- * The nearest camps, towns, AFCs, forts and docks in march range that a route reaches, nearest first. The nearest enemy
+ * The nearest camps, towns (nobody's too), AFCs, forts, towers and docks in march range that a route reaches, nearest first. The nearest enemy
  * land joins them when nothing of that House is listed nearer: with a rival's town just taken, only a camp 15 tiles
  * behind the army was offered, not the land it stood beside (round 19, pt-predator). Only what the player's map shows.
  */
@@ -52,11 +64,12 @@ export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date
   const prizes: Array<{ tile: Tile; label: string; tiles: number }> = [];
   let land: { tile: Tile; label: string; tiles: number } | undefined;
   for (const tile of state.tiles.values()) {
-    if (!isEnemy(state, tile, nowMs)) continue;
+    const openTown = isOpenTown(tile);
+    if (!openTown && !isEnemy(state, tile, nowMs)) continue;
     const tiles = musterMarchDistanceTiles(flag.x, flag.y, tile.x, tile.y);
     if (tiles > MUSTER_MARCH_MAX_DISTANCE_TILES) continue;
     const what = prize(tile);
-    if (what) prizes.push({ tile, label: owned(state, tile, what), tiles });
+    if (what) prizes.push({ tile, label: openTown ? `${what} · unclaimed` : owned(state, tile, what), tiles });
     else if (!land || tiles < land.tiles) land = { tile, label: owned(state, tile, "Land"), tiles };
   }
   prizes.sort((a, b) => a.tiles - b.tiles || a.tile.x - b.tile.x || a.tile.y - b.tile.y);
@@ -138,7 +151,7 @@ const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, 
 
 /** `oddsText`: the win chance shown first, "" while unknown. */
 export const marchTargetsHtml = (targets: readonly MarchTarget[], oddsText: (target: MarchTarget) => string = () => ""): string =>
-  targets.map((t) => `<button type="button" class="v2s-btn march-target" data-march-target="${t.x},${t.y}"><span>${esc(t.label)}</span><small>${[oddsText(t), `${t.tiles} tiles`, t.arrival].filter(Boolean).join(" · ")}</small></button>`).join("");
+  targets.map((t) => `<button type="button" class="v2s-btn march-target" data-march-target="${t.x},${t.y}"><span>${esc(t.label)}</span><small>${[oddsText(t), t.whole ? `${t.tiles} of ${t.whole} tiles` : `${t.tiles} tiles`, t.arrival].filter(Boolean).join(" · ")}</small></button>`).join("");
 
 /** Test seam. */
 export const resetMarchTargetsForTest = (): void => {
