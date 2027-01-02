@@ -103,11 +103,12 @@ export const guideCampReachable = (input: Pick<GuideInput, "camp" | "scout">): b
 /**
  * A regiment is ready and a camp is in reach: the choice card comes now, not after every shared step. Six-player
  * playtest 2026-12-31: pt-oldphone trained three regiments with a camp 9 steps away and ended the session without
- * hearing of it, First battle being the guide's last chapter.
+ * hearing of it, First battle being the guide's last chapter. Not once they have fought: it stayed up through a whole war
+ * (round 21, pt-warlord and pt-predator).
  */
 export const guideBattleReady = (input: Pick<GuideInput, "camp" | "scout" | "regiments">): boolean => {
   const { regiments } = input;
-  return regiments !== undefined && (regiments.waiting || regiments.onFlags + regiments.coming > 0) && input.camp.tooDear !== true && guideCampReachable(input);
+  return regiments !== undefined && !regiments.fought && (regiments.waiting || regiments.onFlags + regiments.coming > 0) && input.camp.tooDear !== true && guideCampReachable(input);
 };
 
 /**

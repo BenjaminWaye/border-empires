@@ -40,6 +40,21 @@ export const restoreFlagMenuAnchor = (bar: HTMLElement, anchor: FlagMenuAnchor |
   if (!menu || !anchor) return;
   const row = Array.from(menu.querySelectorAll<HTMLElement>(ROW)).find((r) => rowKey(r) === anchor.rowKey);
   menu.scrollTop = row ? Math.max(0, menu.scrollTop + row.getBoundingClientRect().top - anchor.screenTop) : anchor.scrollTop;
+  if (row) holdInPhoneSheet(bar, menu, row, anchor.screenTop);
+};
+
+/**
+ * On a phone the menu doesn't scroll: the whole sheet does, and it is held at its bottom. A called regiment took Call All
+ * away, every row dropped by one, and a tap on Orders opened Attack, two days in a row (round 21, pt-predator). The sheet
+ * scrolls by what is left, and keeps the lost row's room at its foot until it is opened anew.
+ */
+const holdInPhoneSheet = (bar: HTMLElement, menu: HTMLElement, row: HTMLElement, screenTop: number): void => {
+  if (getComputedStyle(menu).overflowY !== "visible") return;
+  const off = (): number => row.getBoundingClientRect().top - screenTop;
+  if (Math.abs(off()) >= 1) bar.scrollTop = Math.max(0, bar.scrollTop + off());
+  if (off() < 1) return;
+  menu.style.paddingBottom = `${Math.round(off())}px`;
+  if (off() >= 1) bar.scrollTop += off();
 };
 
 // Only one row can be held still; the others move when a line or row comes or goes. Six-player playtest 2027-01-05

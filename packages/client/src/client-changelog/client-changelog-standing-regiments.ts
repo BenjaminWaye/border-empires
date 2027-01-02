@@ -295,6 +295,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page says when the next regiment is ready while several train",
     "The nearest rival's Diplomacy page has a March on them button that opens your Regiments page",
     "No more Action blocked message at the moment your army wins the tile you ordered it to attack",
+    "On phones, the rows of a flag's menu stay put when a regiment arrives or is called",
+    "A flag out of supply says how its hurt regiments can heal",
+    "The Regiments page no longer suggests a march to land your army already holds",
+    "A tile lost or held in battle names the House that attacked it",
+    "The guide stops offering First battle once you have fought one",
     "On the staging server only, to try it out"
   ]
 };

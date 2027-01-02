@@ -18,6 +18,8 @@ export type GuideRegiments = {
   waiting: boolean;
   /** Every regiment the player has, on flags included. */
   owned: number;
+  /** They have attacked with regiments already: no First battle to lead to. */
+  fought?: true;
   /** How long the player's first town and AFC still can't be taken: "46h 10m". */
   protectedFor?: string;
   /** The player's flags: where the step points. */
@@ -33,5 +35,5 @@ export const guideRegimentsOf = (tiles: ReadonlyMap<string, Tile>, flagTiles: Re
     onFlags += tiles.get(`${flag.x},${flag.y}`)?.muster?.regiments?.length ?? 0;
     coming += regimentsComing(flag);
   }
-  return { onFlags, coming, waiting: waitingRegimentsFor(flagTiles[0] ?? { x: 0, y: 0 }).length > 0, owned: onFlags + (clientRegiments()?.regiments.length ?? 0), ...(protectedUntil === undefined ? {} : { protectedFor: socialRemainingLabel(protectedUntil, nowMs) }), flagTiles };
+  return { onFlags, coming, waiting: waitingRegimentsFor(flagTiles[0] ?? { x: 0, y: 0 }).length > 0, owned: onFlags + (clientRegiments()?.regiments.length ?? 0), ...(clientRegiments()?.battles.some((battle) => battle.side === "ATTACKER") ? { fought: true as const } : {}), ...(protectedUntil === undefined ? {} : { protectedFor: socialRemainingLabel(protectedUntil, nowMs) }), flagTiles };
 };

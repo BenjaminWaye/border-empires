@@ -260,7 +260,7 @@ describe("regiments runtime", () => {
     t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: "r2", x: 15, y: 12 }));
     expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", message: "That regiment is still refilling" });
     const payload = t.pushes.at(-1) as { battles?: Array<Record<string, unknown>> };
-    expect(payload.battles?.[0]).toMatchObject({ side: "DEFENDER", won: false, x: 11, y: 10, defenderLoss: 176, regimentsLost: 1, refilling: 1, attackerLoss: 120, rounds: 4 });
+    expect(payload.battles?.[0]).toMatchObject({ side: "DEFENDER", foeId: "p2", won: false, x: 11, y: 10, defenderLoss: 176, regimentsLost: 1, refilling: 1, attackerLoss: 120, rounds: 4 });
   });
 
   // Review 2026-12-25: a town could train past its capacity by sending each regiment to a flag, then Disband

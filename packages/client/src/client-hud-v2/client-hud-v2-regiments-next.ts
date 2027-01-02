@@ -143,7 +143,10 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   const rivalListed = targets.some((t) => state.tiles.get(`${t.x},${t.y}`)?.ownerId === rival?.playerId);
   if (targets.length > 0 && rival?.from && !rivalListed) rows.push(rivalRow(rival));
   const also = rows.join("");
-  if (busy) return { next: "", also };
+  // The rest of the army stands at the end of that way already: the page offered them a 30-tile march to the land they
+  // stood on (round 21, pt-predator).
+  const reached = !first && !idle && all.onFlags > 0 && rival?.toward !== undefined && state.tiles.get(`${rival.toward.x},${rival.toward.y}`)?.ownerId === state.me;
+  if (busy || reached) return { next: "", also };
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
   const rivalStep = rivalBox(state, all, from, nowMs);
   // A rival farther than two marches is no evening's war: an open town comes first, then the long way there.

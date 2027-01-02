@@ -91,3 +91,43 @@ describe("the Flag menu across a repaint", () => {
     expect(flagRowJustMoved(rowOf(bar, "muster_train_regiment"), 5_100, 800)).toBe(false);
   });
 });
+
+/** A phone's sheet: held at the bottom of the screen, as tall as its rows up to SHEET_MAX, and the sheet is what scrolls. */
+describe("the Flag menu in a phone's sheet", () => {
+  const SCREEN = 667;
+  const SHEET_MAX = 413;
+  const paintSheet = (bar: HTMLElement, rows: string[], above: number): void => {
+    bar.innerHTML = `<div class="hud-v2-flag-menu" style="overflow-y: visible">${rows.map((id) => `<button data-hud-v2-action="${id}"></button>`).join("")}</div>`;
+    const menu = menuOf(bar);
+    const content = (): number => above + rows.length * ROW_H + (parseFloat(menu.style.paddingBottom) || 0);
+    const top = (): number => SCREEN - Math.min(SHEET_MAX, content()) - Math.min(bar.scrollTop, Math.max(0, content() - SHEET_MAX));
+    menu.getBoundingClientRect = () => ({ top: top() + above, bottom: top() + content() }) as DOMRect;
+    rows.forEach((id, i) => {
+      rowOf(bar, id).getBoundingClientRect = () => ({ top: top() + above + i * ROW_H, bottom: top() + above + (i + 1) * ROW_H }) as DOMRect;
+    });
+  };
+  const without = ROWS.filter((id) => id !== "muster_call_all_regiments");
+
+  // Round 21 (pt-predator): a regiment was called, the rows dropped by one, and the tap on Orders opened Attack.
+  it("keeps every row above it in place when Call All goes", () => {
+    const bar = document.body.appendChild(document.createElement("div"));
+    paintSheet(bar, ROWS, 100);
+    const before = flagRowTops(bar);
+    const anchor = flagMenuAnchor(bar);
+    paintSheet(bar, without, 100);
+    expect(screenTop(bar, "muster_orders")).toBe(before.get("muster_orders")! + ROW_H);
+    restoreFlagMenuAnchor(bar, anchor);
+    expect(screenTop(bar, "muster_march")).toBe(before.get("muster_march"));
+    expect(screenTop(bar, "muster_orders")).toBe(before.get("muster_orders"));
+  });
+
+  it("scrolls the sheet when a line above the rows comes in a full one", () => {
+    const bar = document.body.appendChild(document.createElement("div"));
+    paintSheet(bar, ROWS, 200);
+    const before = screenTop(bar, "muster_orders");
+    const anchor = flagMenuAnchor(bar);
+    paintSheet(bar, ROWS, 240);
+    restoreFlagMenuAnchor(bar, anchor);
+    expect(screenTop(bar, "muster_orders")).toBe(before);
+  });
+});

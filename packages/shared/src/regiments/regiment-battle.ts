@@ -205,6 +205,8 @@ export type RegimentBattleReport = {
   y: number;
   /** "ATTACKER" when this House attacked. */
   side: "ATTACKER" | "DEFENDER";
+  /** The other House. Absent on older reports. */
+  foeId?: string;
   won: boolean;
   rounds: number;
   attackerStart: number;

@@ -52,8 +52,8 @@ export const regimentBattleWhyText = (battle: RegimentBattleReport): string => {
   return `Odds ${odds}% · ${edgeText} · ${luck} (${ours.toFixed(2)} vs ${theirs.toFixed(2)}). ${ended}`;
 };
 
-/** The alert text for one battle, from this House's side. */
-export const regimentBattleAlert = (battle: RegimentBattleReport): { title: string; text: string } => {
+/** The alert text for one battle, from this House's side. `foe`: the other House's name, when known. */
+export const regimentBattleAlert = (battle: RegimentBattleReport, foe?: string): { title: string; text: string } => {
   const where = `(${battle.x}, ${battle.y})`;
   const theirs = battle.regiments > 0 ? `garrison ${n(battle.militia)}, ${battle.regiments} regiment${battle.regiments === 1 ? "" : "s"}` : `garrison ${n(battle.militia)}`;
   const rounds = `${battle.rounds} round${battle.rounds === 1 ? "" : "s"}`;
@@ -72,7 +72,8 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
   // Lost with the garrison alone: say what was missing (playtest 2026-12-27).
   const alone = !battle.won && battle.regiments === 0 ? ` No regiment was waiting within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.` : "";
   return {
-    title: battle.won ? `Held ${where}` : `Lost ${where} in battle`,
+    // "Lost (430, 29) in battle" didn't say who took it (round 21, pt-warlord).
+    title: battle.won ? `Held ${where}${foe ? ` against ${foe}` : ""}` : foe ? `${foe} took ${where}` : `Lost ${where} in battle`,
     text: [`${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}${alone}`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
   };
 };
@@ -133,7 +134,7 @@ const markBattle = (battle: RegimentBattleReport, nowMs: number): void => {
 };
 
 /** Pushes an alert for each battle not announced before, and marks its tile; returns how many. */
-export const announceRegimentBattles = (state: FeedMutableState, battles: readonly RegimentBattleReport[] | undefined, serverNow = Date.now()): number => {
+export const announceRegimentBattles = (state: FeedMutableState & { playerNames?: ReadonlyMap<string, string> }, battles: readonly RegimentBattleReport[] | undefined, serverNow = Date.now()): number => {
   if (!battles?.length) return 0;
   const seen = readSeen();
   const known = new Set(seen);
@@ -144,7 +145,7 @@ export const announceRegimentBattles = (state: FeedMutableState, battles: readon
     if (known.has(key)) continue;
     known.add(key);
     seen.push(key);
-    const { title, text } = regimentBattleAlert(battle);
+    const { title, text } = regimentBattleAlert(battle, battle.foeId ? state.playerNames?.get(battle.foeId) : undefined);
     pushFeedEntry(state, { title, text, type: "combat", severity: battle.won ? "success" : "warn", at: battle.at, focusX: battle.x, focusY: battle.y, actionLabel: "Show on map" });
     if (serverNow - battle.at < MARKER_FRESH_MS) markBattle(battle, Date.now());
     announced += 1;

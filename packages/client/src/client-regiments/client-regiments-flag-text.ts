@@ -23,7 +23,7 @@ export const healingNote = (muster: Pick<MusterState, "regiments" | "inFlight">,
   if (hurt === 0 || muster.inFlight) return "";
   const who = hurt === 1 ? "1 regiment" : `${hurt} regiments`;
   if (inReach === undefined) return "";
-  if (!inReach) return `Out of supply: ${who} can't heal here.`;
+  if (!inReach) return `Out of supply: ${who} can't heal here. Send ${hurt === 1 ? "it" : "them"} home to heal.`;
   return manpower !== undefined && manpower < HEAL_STEP ? `${who} waiting for manpower to heal.` : `${who} healing: ${Math.ceil(worn.reduce((sum, regiment) => sum + REGIMENT_SIZE - regiment.size, 0))} MP from your pool.`;
 };
 

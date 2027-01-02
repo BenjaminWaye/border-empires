@@ -21,6 +21,15 @@ describe("battle alerts", () => {
     });
   });
 
+  // Round 21 (pt-warlord): "Lost (430, 29) in battle", and it took the map to learn who had done it.
+  it("names the House that attacked", () => {
+    const state = createInitialState();
+    state.playerNames.set("foe", "House Hollowmere");
+    announceRegimentBattles(state, [report({ side: "DEFENDER", won: false, foeId: "foe" })]);
+    expect(state.feed[0]?.title).toBe("House Hollowmere took (5, 5)");
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: true }), "House Hollowmere").title).toBe("Held (5, 5) against House Hollowmere");
+  });
+
   it("says when a tile fell with no regiment near enough to help", () => {
     expect(regimentBattleAlert(report({ side: "DEFENDER", won: false, regiments: 0, regimentsLost: 0 })).text).toContain("No regiment was waiting within 3 tiles.");
     // Six-player playtest 2027-01-06 (pt-grandparent): "1 regiment destroyed" over "1 ready".

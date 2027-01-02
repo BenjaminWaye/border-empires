@@ -50,7 +50,7 @@ describe("a flag's regiment roster", () => {
     const regiments = [regiment("a", 100), regiment("b", 64)];
     expect(healingNote({ regiments }, true, 500)).toBe("1 regiment healing: 36 MP from your pool.");
     expect(healingNote({ regiments }, true, 3)).toBe("1 regiment waiting for manpower to heal.");
-    expect(healingNote({ regiments }, false, 500)).toBe("Out of supply: 1 regiment can't heal here.");
+    expect(healingNote({ regiments }, false, 500)).toBe("Out of supply: 1 regiment can't heal here. Send it home to heal.");
     expect(healingNote({ regiments, inFlight: true }, true, 500)).toBe("");
     expect(healingNote({ regiments: [regiment("a", 100)] }, true, 500)).toBe("");
   });

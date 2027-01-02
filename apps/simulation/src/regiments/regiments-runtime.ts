@@ -484,8 +484,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         if (player && deps.isPlayerSubscribed(playerId)) push(player, `regiment-battle:${playerId}:${at}`);
       };
       const id = `battle:${x},${y}:${at}`;
-      record(attackerId, { id, side: "ATTACKER", won: attackerWon, regimentsLost: 0, ...shared });
-      record(defenderId, { id, side: "DEFENDER", won: !attackerWon, regimentsLost, ...(refilling > 0 ? { refilling } : {}), ...shared });
+      record(attackerId, { id, side: "ATTACKER", foeId: defenderId, won: attackerWon, regimentsLost: 0, ...shared });
+      record(defenderId, { id, side: "DEFENDER", foeId: attackerId, won: !attackerWon, regimentsLost, ...(refilling > 0 ? { refilling } : {}), ...shared });
     },
     sendTo: (playerId) => {
       const player = deps.players().get(playerId);

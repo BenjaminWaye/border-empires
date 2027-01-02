@@ -147,6 +147,8 @@ describe("First battle once a regiment is ready", () => {
     };
     expect(stepId({ regiments: { ...regiments, waiting: false } })).not.toBe("turn-path");
     expect(stepId({ regiments: undefined })).not.toBe("turn-path");
+    // Round 21 (pt-warlord, pt-predator): "First battle" stayed up through a war they were winning.
+    expect(stepId({ regiments: { ...regiments, fought: true } })).not.toBe("turn-path");
     expect(stepId({ camp: noCamp })).not.toBe("turn-path");
     expect(stepId({ camp: { ...leadCamp, inFog: false, sighted: true, landRoute: true, tooDear: true } })).not.toBe("turn-path");
   });

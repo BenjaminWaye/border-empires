@@ -24,7 +24,7 @@ describe("what a flag's row says about its regiments", () => {
     state.serverReach = new Set(["5,5"]);
     const flag = { x: 5, y: 5, mode: "HOLD" as const, amount: 164, regiments: [regiment("a", 88), regiment("b", 76)] };
     expect(musterStatusText(withFlagFacts(state, [flag])[0]!, 0)).toContain("2 regiments healing: 36 MP from your pool.");
-    expect(withFlagFacts(state, [{ ...flag, x: 9 }])[0]!.healing).toBe("Out of supply: 2 regiments can't heal here.");
+    expect(withFlagFacts(state, [{ ...flag, x: 9 }])[0]!.healing).toBe("Out of supply: 2 regiments can't heal here. Send them home to heal.");
   });
 
   // Six-player playtest 2027-01-04 (pt-oldphone): "Pick the next target" stood there all day with none in reach.

@@ -139,6 +139,14 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([town, afc], { musterFlagLimit: 0 }).next)).toContain("Go to border");
     });
 
+    // Round 21 (pt-predator): the army stood on the rival's border, and the ones at home were offered the same march.
+    it("offers no march to land the army has already reached", () => {
+      told({ playerId: "near", direction: "northwest", tiles: 43, from: { x: 28, y: 28 }, toward: { x: 18, y: 18 } });
+      const army = { x: 18, y: 18, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER", muster: { ownerId: "me", mode: "MARCH", targetX: 17, targetY: 17, amount: 100, inFlight: true, updatedAt: NOW, regiments: [{ id: "out", homeX: 30, homeY: 30, size: 100 }] } } as unknown as Tile;
+      expect(words(nextWith([town, afc, army]).next)).not.toContain("that way");
+      expect(nextWith([town, afc, army]).next).not.toContain('data-target-key="18,18"');
+    });
+
     // Six-player playtest round 18 (pt-grandparent): trained one regiment, and nothing said what for.
     it("names the rival in the tracker's row while the whole army is home", () => {
       const near = { playerId: "near", direction: "northwest", tiles: 16, from: { x: 28, y: 28 } };
