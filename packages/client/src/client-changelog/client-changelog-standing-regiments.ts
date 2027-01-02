@@ -267,6 +267,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march over empty land takes your ready regiments along, as many as its effort says",
     "Placing a building warns when it leaves your march short of manpower",
     "A battle's card waits while a warning is up, instead of covering it",
+    "Attack on an open tile waits until you have a regiment to send, and says so",
     "On the staging server only, to try it out"
   ]
 };

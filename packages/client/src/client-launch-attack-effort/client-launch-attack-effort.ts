@@ -43,7 +43,7 @@ import { launchLandWatch, attackSheetNotes, marchingFlagDrainNote, rivalReachLan
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
-import { plainTileRegimentLine, regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
+import { plainAttackGate, plainTileRegimentLine, regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
 import { attackOddsReason, waitOutHoldLine } from "../client-battle-progress/client-odds-reason.js";
 import { noteAttackSheetTarget } from "./client-attack-sheet-target.js";
 import { queueAndReport } from "./client-launch-attack-queue.js";
@@ -405,6 +405,7 @@ const promptPlainAttackConfirm = (
     floor: 1,
     cap: Math.max(1, state.manpowerCap),
     mode: "none",
+    goGate: () => plainAttackGate(state, origin, first),
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",

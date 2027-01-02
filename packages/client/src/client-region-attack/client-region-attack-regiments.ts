@@ -4,6 +4,8 @@
 // the front calls more regiments, or waits for worn ones to heal, before it says it is over.
 import { REGIMENT_SIZE } from "@border-empires/shared";
 import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
+import type { EffortGoGate } from "../client-effort-confirm-sheet/client-effort-go-gate-section.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { payingRegimentFlag } from "../client-regiments/client-regiments-attack-need.js";
 import { regimentAttackDraw } from "../client-regiments/client-regiments-attack-sheet.js";
 import { regimentCallLine, regimentCallPlan } from "../client-regiments/client-regiments-call-plan.js";
@@ -77,8 +79,22 @@ export const plainTileRegimentLine = (state: ClientState, origin: Tile | undefin
   if (flag && (flag.muster?.amount ?? 0) >= commit) return takes;
   if (flag?.muster?.regiments?.length) return `${takes} · your flag has only ${Math.floor(flag.muster.amount)} left`;
   const plan = regimentCallPlan(state, flag ?? origin ?? tile, 1);
-  const line = plan.missing > 0 ? `Needs a regiment${plan.shortOfManpower ? ` (${REGIMENT_SIZE} MP)` : ""}` : regimentCallLine(plan);
+  // The gate under the button says that none can be had (plainAttackGate).
+  if (plan.missing > 0) return takes;
+  const line = regimentCallLine(plan);
   return `${takes} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+};
+
+/**
+ * Holds Attack on plain tiles while no flag near has a regiment and none can be raised: the card said "Win 100%" with
+ * Attack lit at 10 manpower, and that it took a regiment only in small print (six-player playtest round 18, pt-techtree).
+ */
+export const plainAttackGate = (state: ClientState, origin: Tile | undefined, target: Tile | undefined): EffortGoGate | undefined => {
+  if (!flagsFillFromRegimentsOnly() || !target) return undefined;
+  const flag = origin && payingRegimentFlag(state, origin, 1);
+  if (flag?.muster?.regiments?.length) return undefined;
+  const plan = regimentCallPlan(state, flag ?? origin ?? target, 1);
+  return plan.missing > 0 ? { reason: `Needs a regiment${plan.shortOfManpower ? ` (${REGIMENT_SIZE} MP)` : ""}` } : undefined;
 };
 
 /**
