@@ -50,6 +50,12 @@ export const REGIMENT_BATTLE_EDGE_KNEE = 0.5;
  * luck"); with battles fought to the end that jumped from no chance at 1:1 to certain at 2:1 (owner 2026-12-27).
  */
 export const REGIMENT_BATTLE_LUCK_WIDTH = 1.4;
+/**
+ * Of an attacker whose morale broke, the share of its strength that runs and lives. Morale and strength run out
+ * together, so "your morale broke" meant every soldier dead, and no beaten army was ever left to fall back: 338 of 338 at
+ * 87% ended a player's evening (round 20, pt-predator). It changes what a defeat costs, never who wins.
+ */
+export const REGIMENT_ROUT_SURVIVORS_SHARE = 0.25;
 export const REGIMENT_BATTLE_REPORTS_KEPT = 5;
 export const MILITIA_UNIT_ID = "militia";
 
@@ -138,6 +144,11 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
     if (defenderOut && attackerOut) broke = defenderMorale < attackerMorale ? "DEFENDER" : "ATTACKER";
     else if (defenderOut) broke = "DEFENDER";
     else if (attackerOut) broke = "ATTACKER";
+  }
+  // Those who ran are out of the fight and alive: every round's count has them, so the numbers never jump back up.
+  if (broke === "ATTACKER") {
+    attacker = Math.max(attacker, attackerStart * REGIMENT_ROUT_SURVIVORS_SHARE);
+    for (const fought of rounds) fought.attacker = round1(attackerStart - (attackerStart - fought.attacker) * (1 - REGIMENT_ROUT_SURVIVORS_SHARE));
   }
   const defenderLosses: Record<string, number> = {};
   for (const unit of units) if (unit.start - unit.left > 0) defenderLosses[unit.id] = round1(unit.start - unit.left);

@@ -9,7 +9,7 @@ import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
 import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
-import { regimentsComing, regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
+import { regimentsComing, regimentsOnTheWayNote, waitingRegimentsFor } from "../client-regiments/client-regiments-flag-actions.js";
 import { waitingAttackNote, type WaitingAttack } from "../client-regiments/client-regiments-waiting-attack-note.js";
 import { EXPOSED_FLAG_NOTE } from "../client-regiments/client-regiments-flag-exposed.js";
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
@@ -126,7 +126,8 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
       // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them, unless
       // enough are already coming (six-player playtest 2026-12-29: four players opened the flag to find nothing to do).
       if ((flag.regiments?.length ?? 0) + regimentsComing(flag) >= flag.regimentWait.regiments) continue;
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · Call Regiment`, ...at });
+      // With none at home, "Call Regiment" led to a grey button: "No regiment is waiting" (round 20, pt-predator).
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · ${waitingRegimentsFor(flag).length > 0 ? "Call" : "Train"} Regiment`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange && flag.mode !== "MARCH") {

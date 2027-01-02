@@ -47,7 +47,10 @@ describe("a flag waiting for regiments", () => {
 
   it("lists the flag in the tracker as needing regiments", () => {
     const input = { buildSlots: { busy: 0, limit: 1 }, afcReady: 0, flags: [waitingFlag], flagCap: 1, manpowerCap: 1_000, building: [], queue: [], slotsOpen: false } as unknown as TrackerInput;
-    expect(trackerNeeds(input)).toEqual([expect.objectContaining({ title: "Flag (5, 5) waiting for regiments", sub: "Needs 6–8 · Call Regiment" })]);
+    // Round 20 (pt-predator): with nobody at home, "Call Regiment" led to a grey button, "No regiment is waiting".
+    expect(trackerNeeds(input)).toEqual([expect.objectContaining({ title: "Flag (5, 5) waiting for regiments", sub: "Needs 6–8 · Train Regiment" })]);
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [{ id: "r1", homeX: 0, homeY: 0, size: 100, status: "STATIONED" }] }, 1_000);
+    expect(trackerNeeds(input)).toEqual([expect.objectContaining({ sub: "Needs 6–8 · Call Regiment" })]);
   });
 
   // Six-player playtest 2026-12-29: "Needs you · Call Regiment" right after an attack had ordered all of them.

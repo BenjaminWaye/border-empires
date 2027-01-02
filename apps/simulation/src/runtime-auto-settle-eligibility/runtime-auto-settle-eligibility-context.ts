@@ -48,6 +48,12 @@ export interface AutoSettleEligibilityRuntimeDeps {
   }) => void;
   readonly nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, nowMs: number) => string;
   readonly now: () => number;
+  /**
+   * True while a march goes before this player's automatic garrisons (regiments/regiment-march-priority.ts). Asked wherever
+   * one starts: only the tick did, and a freed slot or claimed tile started ten, 500 manpower, during one march
+   * (round 20, pt-warlord).
+   */
+  readonly holdsForMarch?: (playerId: string) => boolean;
 }
 
 export interface AutoSettleEligibilityRuntime {
@@ -147,7 +153,7 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
     isInReach: (playerId, tile) => deps.isPlayerTileInReach(playerId, tile.x, tile.y),
     settleRejectionForActor: (playerId) => {
       const actor = deps.players.get(playerId);
-      return Boolean(actor && settleRejectionForActor(actor));
+      return Boolean(actor && settleRejectionForActor(actor)) || Boolean(deps.holdsForMarch?.(playerId));
     },
     hasAvailableDevelopmentSlot: (playerId) => deps.hasAvailableDevelopmentSlot(playerId),
     isAutoSettleAllowed: (playerId, tile) => {
@@ -236,7 +242,7 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
     },
     runTickForOwner: (ownerId, nowMs) => {
       const actor = deps.players.get(ownerId);
-      if (!actor) return 0;
+      if (!actor || deps.holdsForMarch?.(ownerId)) return 0;
       purgeStaleQueueEntries(ownerId);
       // Bounded reconciliation safety net -- see reconcileEligibleFrontierQueueForOwner's doc comment.
       const frontierKeys = deps.frontierTilesByOwner.get(ownerId);
@@ -259,7 +265,8 @@ export const buildAutoSettleEligibilityRuntime = (deps: AutoSettleEligibilityRun
       }
       return settledCount;
     },
-    orderedQueueForPlayer: (playerId) =>
+    // The client sends a garrison of its own for every tile listed here.
+    orderedQueueForPlayer: (playerId) => deps.holdsForMarch?.(playerId) ? [] :
       orderedEligibleFrontierTiles(deps.eligibleFrontierByOwner, playerId).filter(({ x, y }) => !isBlocked(simulationTileKey(x, y)))
   };
 };

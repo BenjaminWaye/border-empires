@@ -85,6 +85,8 @@ export function resolveLostOrigin(context: RuntimeLockResolutionContext, lock: L
       captorId: previousOwnerId,
       x: previousOrigin.x,
       y: previousOrigin.y,
+      // The flag that launched the battle has paid its losses: what ran from it keeps its strength.
+      ...(lock.combatResolution?.regimentBattle && (lock.musterSourceKey ?? lock.originKey) === lock.originKey ? { fought: previousOrigin.muster.regiments?.map((regiment) => regiment.id) } : {}),
       muster: { ...previousOrigin.muster, amount: Math.max(0, previousOrigin.muster.amount - reserved) }
     });
   }

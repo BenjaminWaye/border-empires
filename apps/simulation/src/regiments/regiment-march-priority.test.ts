@@ -46,6 +46,36 @@ describe("a march goes before automatic garrisons", () => {
     return seen.filter((event: SimulationEvent) => event.eventType === "SETTLEMENT_STARTED").length;
   };
 
+  // Round 20 (pt-warlord): a freed slot started ten, 500 manpower, while the tick held them.
+  it("starts none when a garrison ends and frees its slot, nor lists any for the client to send", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv("REGIMENTS_ENABLED", "true");
+      const garrisoned = async (mode: "HOLD" | "MARCH"): Promise<number> => {
+        const runtime = new SimulationRuntime({
+          now: () => Date.now(),
+          initialPlayers: new Map([["player-1", buildPlayer("player-1", { points: 10_000, manpower: 10_000, manpowerUpdatedAt: Date.now() })]]),
+          seedTiles: new Map(),
+          initialState: {
+            tiles: [
+              { x: 40, y: 40, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { name: "Home", type: "FARMING", populationTier: "TOWN" }, muster: { ownerId: "player-1", amount: 0, mode, ...(mode === "MARCH" ? { targetX: 50, targetY: 40 } : {}), updatedAt: Date.now() } },
+              ...[[41, 40], [39, 40], [40, 41], [40, 39]].map(([x, y]) => ({ x: x!, y: y!, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "FRONTIER" as const }))
+            ],
+            activeLocks: []
+          }
+        });
+        const seen = collectEvents(runtime);
+        runtime.submitCommand({ commandId: "garrison-1", sessionId: "s", playerId: "player-1", clientSeq: 1, issuedAt: Date.now(), type: "SETTLE", payloadJson: JSON.stringify({ x: 41, y: 40 }) });
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        return seen.filter((event: SimulationEvent) => event.eventType === "SETTLEMENT_STARTED").length;
+      };
+      expect(await garrisoned("MARCH")).toBe(1);
+      expect(await garrisoned("HOLD")).toBeGreaterThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("starts none on the tick while the flag marches, and does while it stands", async () => {
     expect(await garrisonsStarted("MARCH")).toBe(0);
     expect(await garrisonsStarted("HOLD")).toBe(1);

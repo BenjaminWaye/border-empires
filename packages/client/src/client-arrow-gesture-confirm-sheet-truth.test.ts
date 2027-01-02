@@ -102,4 +102,19 @@ describe("March sheet: when the regiments get there", () => {
       applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
     }
   });
+
+  // Round 20 (pt-oldphone): for a town nobody holds there is no fight to weigh, and the drop was found out afterwards.
+  it("says it on the card for a town nobody holds", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      const { sheet } = open((state) => {
+        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND", ...(x === 6 ? { town: { name: "Aetherwick", type: "MARKET", populationTier: "TOWN" } } : {}) } as never);
+        Object.assign(state, { ownedT: 9, settledT: 9, settledE: 12, defensibilityPct: 100 });
+      });
+      expect(sheet.note!(100, "normal")).toMatch(/Integrity 100% → \d+%/);
+      expect(sheet.details!(100, "normal")).not.toContain("Integrity");
+    } finally {
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
+    }
+  });
 });

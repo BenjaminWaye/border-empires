@@ -25,6 +25,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { townGarrisonFood } from "./client-town-food-demand/client-town-garrison-food.js";
 import { rivalStageName } from "./client-regiments/client-regiments-rival.js";
 import { marchPlaceName } from "./client-march-targets/client-march-targets.js";
 import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
@@ -125,7 +126,7 @@ export const marchSheetNote = (
 export const showArrowGestureConfirmSheet = (
   state: Pick<ClientState, "tiles" | "manpowerCap" | "pendingArrowGestureConfirm" | "arrowGesture" | "me" | "winChancePaint" | "attackPreviewCacheByKey" | "captureAlert"> &
     Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult"> & Partial<Pick<ClientState, "manpower">> &
-    Partial<Pick<ClientState, "allies" | "dockPairs" | "activeAetherBridges" | "defensibilityPct" | "ownedT" | "settledT" | "settledE">> &
+    Partial<Pick<ClientState, "allies" | "dockPairs" | "activeAetherBridges" | "defensibilityPct" | "ownedT" | "settledT" | "settledE" | "resourceSlots">> &
     SupplyWarningState & Partial<Pick<ClientState, "domainIds" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
@@ -184,10 +185,15 @@ export const showArrowGestureConfirmSheet = (
     const battle = regimentBattleWinChanceAt(keyFor(target.x, target.y), ratio);
     return garrisoned && (shortHandedOddsLine(keyFor(target.x, target.y), callAt(ratio), battle) !== undefined || (battle ?? serverWinChance() ?? 1) < LIKELY_LOSS);
   };
+  // For a town nobody holds, what taking it does to the House is what there is to weigh: the card quoted 150 manpower
+  // alone, and the town went unfed and Integrity fell (round 20, pt-oldphone).
+  const openTown = marchTarget?.ownerId ? undefined : marchTarget?.town;
+  const openTownFood = openTown && state.resourceSlots ? townGarrisonFood({ ...state, resourceSlots: state.resourceSlots }, openTown.populationTier)?.short ?? 0 : 0;
+  const openTownLines = (): string => openTown ? sheetNoteLines(openTownFood > 0 ? `${openTownFood} food short once garrisoned` : "", integrityLine) : "";
   const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower), openTownLines());
   const regimentDetails = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }), supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
+    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && !openTown ? attackSheetNotes({ warnings: [integrityLine] }) : "", supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

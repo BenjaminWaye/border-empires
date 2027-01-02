@@ -80,6 +80,27 @@ describe("a marching army stands on what it takes", () => {
     expect(only(w).muster.regroupUntil).toBeUndefined();
   });
 
+  // Round 20 (pt-predator): 338 of 338 lost at 87%. "Your morale broke", and nobody had run.
+  it("routed, loses the tile it attacked from and walks home with a quarter of its strength", () => {
+    // Each battle rolls the attacker's luck, then the defender's: the worst and the best.
+    const rout = (count: number) => {
+      let calls = 0;
+      vi.spyOn(Math, "random").mockImplementation(() => (calls++ % 2 === 0 ? 0 : 0.999));
+      const w = leaveHouse({ flag: march(1, onFlag(count)), manpower: 0, rival: (x, y) => (x === FLAG.x + 1 && y === FLAG.y ? { fort: { ownerId: "p2", status: "active", variant: "FORT" } } : undefined) });
+      until(w, () => w.attacks() === 1);
+      expect(w.tileAt(FLAG.x + 1, FLAG.y)?.ownerId).toBe("p2");
+      return w;
+    };
+    const all = rout(3);
+    expect(all.tileAt(FLAG.x, FLAG.y)?.ownerId).toBe("p2");
+    expect(all.flags()).toEqual([]);
+    expect(all.house().regiments).toMatchObject([0, 1, 2].map((i) => ({ id: `f${i}`, size: 25 })));
+    // One that stayed out of the battle holds the tile.
+    const held = rout(4);
+    expect(only(held)).toMatchObject({ x: FLAG.x, y: FLAG.y });
+    expect(only(held).muster.regiments?.map((r) => r.size)).toEqual([25, 25, 25, 100]);
+  });
+
   it("sends its player the rounds of each battle as it starts", () => {
     const w = leaveHouse({ flag: march(1) });
     const courses: unknown[] = [];

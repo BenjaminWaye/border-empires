@@ -165,6 +165,11 @@ Each regiment the effort sends lifts that roll (2026-12-29).
 - **Morale** falls with losses as a share of the side's whole starting
   strength. The first side at 0 breaks; after 30 rounds the attacker gives
   up (10 until 2026-12-27, which let a big garrison outlast any attack).
+- **A rout** (2027-01-02): a quarter of an attacker whose morale broke gets away
+  (`REGIMENT_ROUT_SURVIVORS_SHARE`) and walks home to refill, keeping number and
+  rank. Until then morale and strength ran out together, so every defeat killed
+  all it sent and the fall-back rule (§5.5) had nobody left. Odds are unchanged,
+  and the tile it launched from still falls unless other regiments hold it.
 - **Frontage.** The defender fields 2 units (the garrison counts as one; 3 behind
   a fort), the attacker 100 strength more than that. The attacker's regiments
   behind the front add a quarter of their strength

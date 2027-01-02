@@ -2358,7 +2358,7 @@ export class SimulationRuntime {
 
   // Event-driven auto-settle eligibility -- see runtime-auto-settle-eligibility[-context].ts.
   private autoSettleEligibilityRuntime(): AutoSettleEligibilityRuntime {
-    return buildAutoSettleEligibilityRuntime({
+    return buildAutoSettleEligibilityRuntime({ holdsForMarch: (playerId) => this.marchHoldsAutoGarrisons(playerId),
       tiles: this.state.tiles,
       players: this.state.players,
       locksByTile: this.state.locksByTile,
@@ -2387,6 +2387,7 @@ export class SimulationRuntime {
     const player = this.state.players.get(playerId); if (player) activateUnallocatedFoundries(this.combatSupportContext(), player, this.now(), { supply: this.resourceSlotSupplyForPlayer(playerId), demand: this.resourceSlotDemandForPlayer(playerId) });
   }
 
+  private marchHoldsAutoGarrisons(playerId: string): boolean { return marchHoldsAutoGarrisons({ players: this.state.players, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, tiles: this.state.tiles }, playerId); }
   private autoSettlementQueueForPlayer(playerId: string): Array<{ x: number; y: number }> {
     return this.autoSettleEligibilityRuntime().orderedQueueForPlayer(playerId);
   }
@@ -2602,7 +2603,7 @@ export class SimulationRuntime {
   private tryDrainWaypointQueue(playerId: string): void { tryDrainWaypointQueueImpl(this.waypointQueueCommandContext(), playerId); }
 
   /** Once per territory-automation tick: auto-settle (gated by autoSettle prefs, shared auto-settle-prefs.ts), then auto-improve (runtime-auto-improve.ts). Both only remove the click, and wait for a march (regiment-march-priority.ts). */
-  private runAutoSettleForPlayer(playerId: string, nowMs: number): number { if (marchHoldsAutoGarrisons({ players: this.state.players, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, tiles: this.state.tiles }, playerId)) return 0;
+  private runAutoSettleForPlayer(playerId: string, nowMs: number): number { if (this.marchHoldsAutoGarrisons(playerId)) return 0;
     const started = this.autoSettleEligibilityRuntime().runTickForOwner(playerId, nowMs);
     runAutoImproveForPlayer({ players: this.state.players, structureContext: () => this.structureCommandContext(), improvableTilesByOwner: this.ownerIndexes.improvableTilesByOwner, hasAvailableDevelopmentSlot: (id) => this.hasAvailableDevelopmentSlot(id) }, playerId, nowMs);
     return started;

@@ -178,6 +178,17 @@ describe("a flag's Attack… sheet", () => {
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });
 
+  // Round 20 (pt-oldphone): "Claims on the way 150 MP" and nothing else; the town went unfed and Integrity fell.
+  it("with no fight, says what taking the town does to food", () => {
+    open((state) => {
+      state.tiles.set("2,0", { x: 2, y: 0, terrain: "LAND", town: { name: "Aetherwick", type: "MARKET", populationTier: "TOWN" } } as unknown as Tile);
+      Object.assign(state, { resourceSlots: { supply: { FOOD: 1 }, demand: { FOOD: 1 } } });
+    });
+    expect(document.querySelector(".effort-confirm-title")?.textContent).toBe("March: Aetherwick · unclaimed");
+    expect(info()).toContain("No enemy seen on the way");
+    expect(notes()).toMatch(/\d+ food short once garrisoned/);
+  });
+
   // Round 19: "Against you" stood on a 96% march, and the card for "Dock · House Brassmoor" was titled "(349, 204)".
   it("is titled with the place, and keeps what is against you behind Details when a win is likely", () => {
     const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };

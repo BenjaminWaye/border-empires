@@ -178,7 +178,9 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   const originAtStake = Boolean(combatResult?.changes.some(isOriginChange)) && originHostId !== undefined;
   // A battle between regiments costs the flag only its casualties; the survivors stay on it, and hold its tile.
   const flagLoss = combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost;
-  const originHeld = originAtStake && launchTileHeldByRegiments(context.tiles.get(lock.originKey), { playerId: lock.playerId, musterSourceKey: lock.musterSourceKey, loss: flagLoss, committed: lock.manpowerCost });
+  // Routed regiments run; only ones that stayed out of the battle hold the tile.
+  const routed = !attackerWon && combatResolution?.regimentBattle?.why?.ended === "BROKE";
+  const originHeld = originAtStake && launchTileHeldByRegiments(context.tiles.get(lock.originKey), { playerId: lock.playerId, musterSourceKey: lock.musterSourceKey, loss: routed ? lock.manpowerCost : flagLoss, committed: lock.manpowerCost });
   const originLost = originAtStake && !originHeld;
   const resolvedChanges = originHeld ? combatResult?.changes.filter((change) => !isOriginChange(change)) : combatResult?.changes;
   const bounty = attacker ? afcPlanetaryDefenseBounty({ attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0;

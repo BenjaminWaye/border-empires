@@ -47,7 +47,8 @@ export const regimentBattleWhyText = (battle: RegimentBattleReport): string => {
   // Each factor as this House felt it: the attacker's Fort ×0.67 is the defender's Fort ×1.5.
   const factors = why.factors.map((f) => `${f.label} ×${Math.round((attacking ? f.mult : 1 / Math.max(0.01, f.mult)) * 100) / 100}`);
   const edgeText = `edge ×${Math.round(edge * 100) / 100}${factors.length ? ` (${factors.join(", ")})` : ""}`;
-  const ended = why.ended === "GAVE_UP" ? "The attack gave up after the last round." : battle.won ? "Their morale broke." : "Your morale broke.";
+  const ran = attacking ? battle.attackerStart - battle.attackerLoss : 0;
+  const ended = why.ended === "GAVE_UP" ? "The attack gave up after the last round." : battle.won ? "Their morale broke." : `Your morale broke.${ran > 0 ? ` ${n(ran)} got away.` : ""}`;
   return `Odds ${odds}% · ${edgeText} · ${luck} (${ours.toFixed(2)} vs ${theirs.toFixed(2)}). ${ended}`;
 };
 

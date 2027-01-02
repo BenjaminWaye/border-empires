@@ -5,6 +5,8 @@ import { fightRegimentBattle, garrisonUnit, parseRegimentBattleReport, regimentB
 const fixed = (value: number) => () => value;
 
 describe("fightRegimentBattle", () => {
+  const militia = garrisonUnit(true);
+  const held = (count: number) => [militia, ...Array.from({ length: count }, (_, i) => ({ id: `r${i}`, strength: 100 }))];
   it("lets the far larger side win and costs the winner less", () => {
     const outcome = fightRegimentBattle({ attackerStrength: 600, defenders: [{ id: "militia", strength: 50 }], frontage: 2, edge: 1 }, fixed(0.5));
     expect(outcome.attackerWon).toBe(true);
@@ -20,14 +22,22 @@ describe("fightRegimentBattle", () => {
     expect(outcome.rounds.length).toBeLessThanOrEqual(30);
   });
 
+  // Round 20 (pt-predator): 338 of 338 lost at 87%, "your morale broke", and nobody had run.
+  it("lets a quarter of a routed attacker get away, and never changes who wins", () => {
+    const outcome = fightRegimentBattle({ attackerStrength: 338, defenders: held(3), frontage: 3, edge: 0.4 }, fixed(0.5));
+    expect(outcome.broke).toBe("ATTACKER");
+    expect(outcome.attackerLoss).toBeCloseTo(338 * 0.75, 0);
+    const counts = outcome.rounds.map((round) => round.attacker);
+    expect(counts.at(-1)).toBeCloseTo(338 * 0.25, 0);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+  });
+
   it("only the front fights: reserves outside the frontage take no losses that round", () => {
     const outcome = fightRegimentBattle({ attackerStrength: 100, defenders: [{ id: "militia", strength: 0 }, { id: "a", strength: 100 }, { id: "b", strength: 100 }, { id: "c", strength: 100 }], frontage: 2, edge: 1 }, fixed(0.5));
     expect(outcome.defenderLosses.c).toBeUndefined();
   });
 
   // Owner 2026-12-27: Extra and Double read "same as normal", which "doesn't sound good".
-  const militia = garrisonUnit(true);
-  const held = (count: number) => [militia, ...Array.from({ length: count }, (_, i) => ({ id: `r${i}`, strength: 100 }))];
   /** The odds at 1:1, 2:1, 3:1 and 4:1 against a fort on open land (0.77), its wall at `wall`. */
   const fortOdds = (count: number, wall: number) =>
     [1, 2, 3, 4].map((ratio) => regimentBattleWinChance({ attackerStrength: ratio * (count + 1) * 100, defenders: held(count), frontage: 3, edge: 0.77 / wall }, 2_000)) as [number, number, number, number];

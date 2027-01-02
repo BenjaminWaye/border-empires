@@ -285,6 +285,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The march towards an unseen rival says it stops short of their land",
     "One march goes up to 24 tiles towards an unseen rival while you have the manpower, and says how far the whole way is",
     "Armies are offered towns nobody holds and rivals' towers as targets",
+    "A march with no fight says what the place does to your food and Integrity",
+    "A beaten attack no longer loses everyone: a quarter of those sent get away and walk home to refill",
+    "Automatic garrisons wait while an army marches, also when a garrison finishes or new land is claimed",
+    "A flag waiting for regiments says Train Regiment when none is at home to call",
+    "A queued garrison says when it waits for manpower instead of a free slot",
     "On the staging server only, to try it out"
   ]
 };
