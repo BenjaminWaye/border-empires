@@ -290,6 +290,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Automatic garrisons wait while an army marches, also when a garrison finishes or new land is claimed",
     "A flag waiting for regiments says Train Regiment when none is at home to call",
     "A queued garrison says when it waits for manpower instead of a free slot",
+    "On phones, the folded tracker no longer shows a cut-off letter beside Next and the regiments button",
     "On the staging server only, to try it out"
   ]
 };

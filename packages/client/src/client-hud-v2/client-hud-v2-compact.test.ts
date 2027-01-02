@@ -52,6 +52,12 @@ describe("compact tracker", () => {
     told(["STATIONED", "STATIONED", "STATIONED"]);
     const shown = trackerSummaryHtml(tracker());
     expect(shown).toContain('data-hud-v2-open="regiments">3 regiments ›</button>');
+    // Round 21 (pt-oldphone): with "Next ›" there too, the folded line was cut to a letter.
+    const both = trackerSummaryHtml(tracker({ food: undefined, nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }] }));
+    expect(both).toContain("Next ›</button>");
+    expect(both).toContain("regiments ›</button>");
+    expect(both).toContain('▸</span></button>');
+    expect(shown).not.toContain('▸</span></button>');
     expect(trackerSummaryHtml(tracker({ afcReady: 1 }))).not.toContain("regiments ›");
     told(["STATIONED", "MARCHING"]);
     expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');

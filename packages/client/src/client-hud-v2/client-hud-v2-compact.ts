@@ -86,11 +86,12 @@ export const trackerSummaryHtml = (input: TrackerInput): string => {
     input.waypoints.length > 0 ? `→ ${input.waypoints.length} queued` : "",
     input.capture ? `${input.capture.battle ? "Battle" : "Expanding"} ${formatRemaining(input.capture.resolvesAt - input.nowMs)}` : ""
   ].filter(Boolean);
-  const line = `<button type="button" class="v2c-track-line${input.slotsPulse ? " v2c-track-pulse" : ""}" data-v2c-tracker-toggle aria-expanded="false" aria-label="Tracker: ${parts.length} items, tap to unfold"><span class="v2c-track-caret" aria-hidden="true">▸</span>${parts.join(" · ")}</button>`;
   // Playtest Run 4 ("what do I do next?"): one tap runs the top next step, the same action as its Tracker row.
   const nextButton = needs === 0 && next && nextAction ? `<button type="button" class="v2c-track-next v2c-track-next-go"${nextAction} title="${esc(next)}">Next ›</button>` : "";
   const army = needs === 0 ? idleArmyCount(input.flags) : 0;
   const armyButton = army > 0 ? `<button type="button" class="v2c-track-next v2c-track-next-go" data-hud-v2-open="regiments">${army} regiment${army === 1 ? "" : "s"} ›</button>` : "";
+  // Beside both buttons a phone has room for the arrow alone: the line was cut to "I" (round 21, pt-oldphone).
+  const line = `<button type="button" class="v2c-track-line${input.slotsPulse ? " v2c-track-pulse" : ""}" data-v2c-tracker-toggle aria-expanded="false" aria-label="Tracker: ${parts.length} items, tap to unfold"><span class="v2c-track-caret" aria-hidden="true">▸</span>${nextButton && armyButton ? "" : parts.join(" · ")}</button>`;
   return line + nextButton + armyButton;
 };
 
