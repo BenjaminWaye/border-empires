@@ -46,22 +46,32 @@ describe("compact tracker", () => {
   });
 
   // Round 19 (pt-warlord): three ready regiments and a full pool on opening, "and not a word about Brassmoor".
-  it("leads to the Regiments page while the whole army is home with a rival to march on", () => {
+  it("always leads to the Regiments page, lit while the whole army is home with a rival to march on", () => {
     const told = (statuses: string[], rival = true): void =>
       void applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: statuses.map((status, i) => ({ id: `r${i}`, homeX: 1, homeY: 1, size: 100, status })), ...(rival ? { nearestRival: { playerId: "foe", direction: "north", tiles: 9 } } : {}) });
     told(["STATIONED", "STATIONED", "STATIONED"]);
     const shown = trackerSummaryHtml(tracker());
-    expect(shown).toContain('data-hud-v2-open="regiments">3 regiments ›</button>');
+    expect(shown).toContain('<button type="button" class="v2c-track-next v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments" aria-label="Regiments: 3">Army 3 ›</button>');
     // Round 21 (pt-oldphone): with "Next ›" there too, the folded line was cut to a letter.
     const both = trackerSummaryHtml(tracker({ food: undefined, nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }] }));
     expect(both).toContain("Next ›</button>");
-    expect(both).toContain("regiments ›</button>");
+    expect(both).toContain("Army 3 ›</button>");
     expect(both).toContain('▸</span></button>');
     expect(shown).not.toContain('▸</span></button>');
-    expect(trackerSummaryHtml(tracker({ afcReady: 1 }))).not.toContain("regiments ›");
+    // A battle's countdown is not folded away for Next.
+    const battle = trackerSummaryHtml(tracker({ nextSteps: [{ title: "Build a farm", sub: "", focus: { x: 1, y: 1 } }], capture: { x: 2, y: 2, resolvesAt: 42_000, battle: true } }));
+    expect(battle).toContain("Battle 42s");
+    expect(battle).toContain("Army 3 ›</button>");
+    // Round 21 (three players): the way to the page came and went with what the regiments did.
+    const steady = 'class="v2c-track-next-go v2c-track-army" data-hud-v2-open="regiments"';
     told(["STATIONED", "MARCHING"]);
-    expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
+    expect(trackerSummaryHtml(tracker())).toContain(steady);
+    told(["TRAINING"]);
+    expect(trackerSummaryHtml(tracker({ afcReady: 1 }))).toContain(steady);
     told(["STATIONED"], false);
+    expect(trackerSummaryHtml(tracker())).toContain(steady);
+    told([]);
+    expect(trackerSummaryHtml(tracker({ flags: [{ x: 1, y: 1, amount: 200, mode: "HOLD", regiments: [{ id: "a" }, { id: "b" }] } as never] }))).toContain("Army 2 ›");
     expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');
     resetClientRegiments();
     expect(trackerSummaryHtml(tracker())).not.toContain('data-hud-v2-open="regiments"');

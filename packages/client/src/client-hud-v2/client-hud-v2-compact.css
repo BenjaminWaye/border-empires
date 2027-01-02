@@ -170,6 +170,7 @@ body.hud-v2-compact .hud-v2-tracker:has(.v2c-track-next-go) .v2c-track-line { fl
   flex: 0 0 auto; min-height: 36px; padding: 4px 10px; border: 0; border-left: 1px solid var(--v2-line); background: transparent;
   font-family: var(--v2-mono); font-size: 11px; white-space: nowrap; cursor: pointer;
 }
+.v2c-track-army:not(.v2c-track-next) { color: var(--v2-soft); }
 body.hud-v2-compact .hud-v2-tracker-row { min-height: var(--v2c-touch); }
 
 /* ---- Bottom corners: lens button left, manpower orb right, above the tab bar ---- */

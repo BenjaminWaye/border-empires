@@ -91,6 +91,12 @@ export const idleArmyCount = (flags: ReadonlyArray<{ regiments?: readonly unknow
   return store.regiments.filter((r) => r.size >= REGIMENT_SIZE && r.forFlagX === undefined).length;
 };
 
+/** Every regiment of yours, those on your flags included; 0 while regiments are off. */
+export const armySize = (flags: ReadonlyArray<{ regiments?: readonly unknown[] | undefined }>): number => {
+  const store = clientRegiments();
+  return store ? store.regiments.length + flags.reduce((sum, flag) => sum + (flag.regiments?.length ?? 0), 0) : 0;
+};
+
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */
 export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders" | "playerNames" | "allies">, className: string): string => {
   const all = regimentsOverview(state);

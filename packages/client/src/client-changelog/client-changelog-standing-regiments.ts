@@ -300,6 +300,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments page no longer suggests a march to land your army already holds",
     "A tile lost or held in battle names the House that attacked it",
     "The guide stops offering First battle once you have fought one",
+    "On phones, an Army button that stays on the map opens the Regiments page",
     "On the staging server only, to try it out"
   ]
 };
