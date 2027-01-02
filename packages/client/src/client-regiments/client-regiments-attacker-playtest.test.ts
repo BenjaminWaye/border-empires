@@ -178,6 +178,19 @@ describe("a flag's Attack… sheet", () => {
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });
 
+  // Round 19: "Against you" stood on a 96% march, and the card for "Dock · House Brassmoor" was titled "(349, 204)".
+  it("is titled with the place, and keeps what is against you behind Details when a win is likely", () => {
+    const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
+    open((state) => {
+      state.playerNames.set(state.tiles.get("2,0")!.ownerId!, "House Brassmoor");
+      state.tiles.set("2,0", { ...state.tiles.get("2,0")!, town: undefined, fort: undefined, dockId: "d1" } as Tile);
+      state.attackPreviewCacheByKey.set("1,4->2,0", { fromKey: "1,4", toKey: "2,0", valid: true, winChance: 0.3, receivedAt: Date.now(), defender: { ...side, infrastructure: [{ label: "Garrisoned tile", mult: 1.3 }] } });
+    });
+    expect(document.querySelector(".effort-confirm-title")?.textContent).toBe("March: Dock · House Brassmoor");
+    expect(notes()).not.toContain("Against you");
+    expect(details()).toContain("Against you: Garrisoned tile");
+  });
+
   // Six-player playtest 2026-12-31 (pt-warlord): the plan said 110 MP and the regiments lost 180 more on a rival's open land.
   it("says how much a rival's open land on the way can wear off the regiments", () => {
     expect((open(), details())).not.toContain("wears your regiments");

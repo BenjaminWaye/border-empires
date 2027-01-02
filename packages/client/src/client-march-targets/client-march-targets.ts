@@ -27,10 +27,16 @@ const prize = (tile: Tile): string | undefined => {
   return tile.dockId ? "Dock" : undefined;
 };
 
-const owned = (state: MarchTargetsState, tile: Tile, what: string): string => {
+const owned = (state: Pick<MarchTargetsState, "playerNames">, tile: Tile, what: string): string => {
   if (isPlanetaryDefenseCampTile(tile)) return what;
   const house = tile.ownerId ? state.playerNames.get(tile.ownerId) : undefined;
   return house ? `${what} · ${house}` : what;
+};
+
+/** "Dock · House Brassmoor" for somebody else's place worth a march, as its button reads; undefined for plain land. */
+export const marchPlaceName = (state: Pick<MarchTargetsState, "me" | "playerNames">, tile: Tile | undefined): string | undefined => {
+  const what = tile?.ownerId && tile.ownerId !== state.me ? prize(tile) : undefined;
+  return tile && what && owned(state, tile, what);
 };
 
 const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =>

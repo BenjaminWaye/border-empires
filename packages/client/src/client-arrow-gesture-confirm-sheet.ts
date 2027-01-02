@@ -25,6 +25,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { marchPlaceName } from "./client-march-targets/client-march-targets.js";
 import { flankLine, goalSupplyLine } from "./client-regiments/client-regiments-tactics.js";
 import { UNEXPLORED_ON_THE_WAY, aboutTimeText, marchArrivalMs, marchCrossesUnexplored, marchLaunchTile } from "./client-march-arrival/client-march-arrival.js";
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
@@ -177,10 +178,15 @@ export const showArrowGestureConfirmSheet = (
   // nine lines of it stood over the first battle, and only the win chance was read (six-player playtest round 19, pt-grandparent).
   const leaving = inRegiments ? tooWornLine(state, state.tiles.get(keyFor(origin.x, origin.y))) : "";
   const garrisoned = marchTarget !== undefined && regimentSizedAttackTarget(state.me, marchTarget);
-  const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), garrisoned && (serverWinChance() ?? 0) < LIKELY_LOSS ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
+  /** A likely loss at this effort, by the odds the card shows; the march preview scores a battle as a plain attack, far too low. */
+  const likelyLoss = (ratio: number): boolean => {
+    const battle = regimentBattleWinChanceAt(keyFor(target.x, target.y), ratio);
+    return garrisoned && (shortHandedOddsLine(keyFor(target.x, target.y), callAt(ratio), battle) !== undefined || (battle ?? serverWinChance() ?? 1) < LIKELY_LOSS);
+  };
+  const regimentNote = (plan: RegimentCallPlan | undefined, ratio: number): string =>
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", campRewardNote(state, [marchTarget]), plan ? leaving || wornWithFresh(wornLine(wornFor(plan), plan.need), freshAtHome(state, origin)) : "", reachLineFor(plan), likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
   const regimentDetails = (plan: RegimentCallPlan | undefined, ratio: number): string =>
-    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && (serverWinChance() ?? 0) >= LIKELY_LOSS ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }), supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
+    sheetNoteLines(garrisoned ? regimentWinCostLine(keyFor(target.x, target.y), ratio) : "", garrisoned && !likelyLoss(ratio) ? marchAgainstLine(serverOdds()?.defender) : "", flankNote, growthLine, integrityLine && attackSheetNotes({ warnings: [integrityLine] }), supplyNote, plan ? REPLACES_LOSSES_LINE : "", wearLine, movesLine);
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -240,9 +246,11 @@ export const showArrowGestureConfirmSheet = (
     if (state.pendingArrowGestureConfirm === pending) state.pendingArrowGestureConfirm = undefined;
     if (state.arrowGesture === gesture) state.arrowGesture = undefined;
   };
+  // Named as on the button that led here: "Dock · House Brassmoor" opened a card for "(349, 204)".
+  const place = inRegiments ? marchPlaceName(state, marchTarget) : undefined;
   handle = showEffortConfirmSheet({
-    title: `${inRegiments ? "March" : "Commit march"} to (${target.x}, ${target.y})`,
-    subtitle: `From (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
+    title: place ? `March: ${place}` : `${inRegiments ? "March" : "Commit march"} to (${target.x}, ${target.y})`,
+    subtitle: `${place ? `To (${target.x}, ${target.y}) from` : "From"} (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
     floor,
     cap: Math.max(floor, state.manpowerCap),
     ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote, preset: openingMarchPreset(keyFor(target.x, target.y), callAt) } : { mode: "slider" as const }),
@@ -262,7 +270,7 @@ export const showArrowGestureConfirmSheet = (
         ? ""
         // In regiments: how many go or are called, and what the claims on the way cost (owner 2026-12-27).
         : inRegiments
-        ? regimentNote(callFor(commitManpower))
+        ? regimentNote(callFor(commitManpower), regimentAttackRatio(commitManpower, floor))
         : sheetNoteLines(
             attackSheetNotes({
               lead: [marchBudgetLine(budgetFor(commitManpower), targetIsFight), ...(poolFits(commitManpower) ? [poolLine(commitManpower)] : []), reachLine],
