@@ -182,6 +182,13 @@ const visibleBattles = (nowMs: number, canSee: boolean): readonly BannerBattle[]
 /** True while a battle the player won is on the banner, and no attack on the player is newer (`lastAttackAt`). */
 export const victoryShowing = (nowMs: number, lastAttackAt = 0): boolean => shownFrom !== undefined && nowMs - shownFrom < bannerMs() && battles.some((b) => b.end !== "lost" && b.at >= lastAttackAt);
 
+/**
+ * On a phone the card waits for the tile sheet to close, and players in a flag's sheet never saw their own win (round 21,
+ * pt-techtree and pt-explorer). One line of it shows on the map left above the sheet meanwhile; the card still comes after.
+ */
+const sheetUnderStrip = (doc: Document, mapShown: boolean): HTMLElement | null =>
+  mapShown && doc.body.classList.contains("hud-v2-compact") && !noticeModalOpen(doc) && !doc.querySelector("#hud-v2-build:not([hidden])") ? doc.querySelector<HTMLElement>("#hud-v2-tile:not([hidden])") : null;
+
 /** The fight to announce now; a battle that ended goes first. */
 const visibleFight = (nowMs: number, canSee: boolean): BannerFight | undefined => {
   if (fight && nowMs >= fight.endsAt) fight = undefined;
@@ -209,8 +216,10 @@ export const syncBattleBanner = (doc: Document, mapShown: boolean, nowMs = Date.
   const canSee = mapShown && !mapSheetOpen(doc) && !noticeModalOpen(doc);
   const host = doc.getElementById("hud-v2-bar")?.parentElement;
   if (!host) return;
-  const list = visibleBattles(nowMs, canSee);
-  const started = list.length > 0 ? undefined : visibleFight(nowMs, canSee);
+  const sheet = canSee ? null : sheetUnderStrip(doc, mapShown);
+  const seen = visibleBattles(nowMs, canSee);
+  const list = sheet ? battles.filter((b) => nowMs - b.at < PLACE_TAKEN_BANNER_MS) : seen;
+  const started = list.length > 0 ? undefined : visibleFight(nowMs, canSee || sheet !== null);
   // A battle and a fight are over in seconds; what the army has to say waits behind them.
   const notice = list.length > 0 || started ? undefined : armyNotice(nowMs, canSee);
   const text = started ? fightBannerText(started) : battleBannerText(list, rankUps) ?? notice;
@@ -228,7 +237,7 @@ export const syncBattleBanner = (doc: Document, mapShown: boolean, nowMs = Date.
   else delete slot.dataset.notice;
   const look = started ? fightLookAt(started, nowMs) : undefined;
   const html = text && last
-    ? `<button type="button" class="battle-banner battle-banner-${text.tone}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span>${fightLookHtml(look)}<span class="battle-banner-detail">${esc(text.detail)}</span></button>`
+    ? `<button type="button" class="battle-banner battle-banner-${text.tone}${sheet ? " battle-banner-strip" : ""}" data-hud-v2-focus-x="${last.x}" data-hud-v2-focus-y="${last.y}"><span class="battle-banner-title">${esc(text.title)}</span><span class="battle-banner-line">${esc(text.line)}</span>${fightLookHtml(look)}<span class="battle-banner-detail">${esc(text.detail)}</span></button>`
     : "";
   if (slot.dataset.html !== html) {
     slot.innerHTML = html;
@@ -238,6 +247,8 @@ export const syncBattleBanner = (doc: Document, mapShown: boolean, nowMs = Date.
   clearTimeout(ticking);
   if (look) ticking = setTimeout(() => syncBattleBanner(doc, mapShown), FIGHT_TICK_MS);
   slot.hidden = html === "";
+  // Never over the sheet: a tall one leaves no room for the line.
+  if (sheet && !slot.hidden && slot.getBoundingClientRect().bottom > sheet.getBoundingClientRect().top) slot.hidden = true;
   // The guide's card waits behind it (client-battle-banner.css): both sit under the top bar on a phone.
   doc.body.classList.toggle("battle-banner-up", !slot.hidden);
 };

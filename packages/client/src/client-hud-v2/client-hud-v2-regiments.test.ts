@@ -89,6 +89,17 @@ describe("the Regiments screen", () => {
     return regimentsScreenParts({ ...state(tiles), ...names, ...extra }, at);
   };
 
+  // Round 21 (pt-techtree, pt-explorer): on this page when their army won, they learned of it minutes later.
+  it("shows the newest battle under the counts, leading to its tile", () => {
+    told(undefined);
+    expect(nextWith([town, afc]).counts).not.toContain("v2r-last-battle");
+    const report = { id: "b", at: NOW, x: 12, y: 9, side: "ATTACKER", won: true, rounds: 3, attackerStart: 200, attackerLoss: 34, defenderStart: 150, defenderLoss: 150, militia: 50, regiments: 1, regimentsLost: 0 };
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [], battles: [report] }, NOW);
+    const { counts } = nextWith([town, afc]);
+    expect(words(counts)).toContain("Victory · lost 34 of 200 (12, 9) ›");
+    expect(counts).toContain('data-v2-regiments-show="12,9"');
+  });
+
   describe("the next step", () => {
     it("marches the ready ones from their home at the nearest target", () => {
       told(undefined);

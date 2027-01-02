@@ -3,9 +3,11 @@
 // counts, what is wrong, the one next step, the armies out, then the homes. Opened from the tracker's Regiments row and
 // the Manpower panel. Send and Train are the commands the town's own card and Build list send.
 import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, type RegimentState } from "@border-empires/shared";
+import { battlePlace } from "../client-battle-banner/client-battle-place.js";
 import { openMarchTo } from "../client-march-interaction/client-march-interaction.js";
 import { marchTargetsCached } from "../client-march-targets/client-march-targets.js";
 import { requestTargetOdds } from "../client-march-targets/client-target-odds.js";
+import { regimentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { onTheWayTo, trainingFor } from "../client-regiments/client-regiments-flag-actions.js";
 import { regimentRecordsHtml } from "../client-regiments/client-regiments-roster.js";
 import { clientRegiments, regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
@@ -37,6 +39,15 @@ const countHtml = (count: number, word: string, note = ""): string => `<div clas
 
 const countsHtml = (all: Overview): string =>
   `<div class="v2r-counts">${countHtml(all.ready, "Ready")}${countHtml(all.onFlags + all.marching.length, "Out")}${countHtml(all.training.length, "Training", `${all.training.length > 1 ? "next " : ""}${endsIn(all.training[0]?.readyAt)}`)}${countHtml(all.refilling, "Healing")}</div>`;
+
+/** The army's newest fight: its card waits behind this page, and two players learned of their win minutes later (round 21, pt-techtree and pt-explorer). */
+const lastBattleHtml = (state: RegimentsScreenState): string => {
+  const battle = clientRegiments()?.battles[0];
+  if (!battle) return "";
+  const tile = state.tiles.get(`${battle.x},${battle.y}`);
+  const place = (tile && battlePlace(tile)) || `(${battle.x}, ${battle.y})`;
+  return `<button type="button" class="v2r-place v2r-last-battle" data-v2-regiments-show="${battle.x},${battle.y}"><span class="v2r-name">${esc(regimentBattleMarkerLabel(battle))}</span><span class="v2r-amt">${esc(place)} ›</span></button>`;
+};
 
 /** They train one at a time: "6 training · 47s" was read as all six ready in 47 seconds (round 21, pt-warlord). */
 const trainingText = (training: readonly RegimentState[]): string => `${training.length} training · ${training.length > 1 ? "next " : ""}${endsIn(training[0]!.readyAt)}`;
@@ -103,7 +114,7 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
   const { next, also } = nextStep(state, all, nowMs);
   return {
     head: `<strong>${all.total}</strong> of ${all.capacity}`,
-    counts: all.total > 0 ? countsHtml(all) : "",
+    counts: (all.total > 0 ? countsHtml(all) : "") + lastBattleHtml(state),
     alert: regimentsAreUnpaid() ? `<p class="v2r-alert">! Out of coin · can't attack</p>` : "",
     next: next ? `<h3 class="v2r-h">Next</h3>${next}` : "",
     flags: section("Flags", all.flags.map((flag) => flagHtml(flag, all, state.serverReach)).join("")),

@@ -94,6 +94,34 @@ describe("the battle banner", () => {
     expect(shown()).toContain("Insurgent camp taken");
   });
 
+  // Round 21 (pt-techtree, pt-explorer): in the flag's sheet when the fight ended, they never saw their own win.
+  it("says it in one line above a phone's tile sheet, and still shows the card after", () => {
+    document.body.classList.add("hud-v2-compact");
+    try {
+      const menu = document.createElement("div");
+      menu.id = "hud-v2-tile";
+      document.body.append(menu);
+      noteBattleEnd(battle(), 1_000);
+      syncBattleBanner(document, true, 2_000);
+      expect(shown()).toContain("Insurgent camp taken");
+      expect(document.querySelector(".battle-banner-strip")).not.toBeNull();
+      syncBattleBanner(document, true, 1_000 + PLACE_TAKEN_BANNER_MS);
+      expect(shown()).toBeUndefined();
+      menu.hidden = true;
+      syncBattleBanner(document, true, 60_000);
+      expect(shown()).toContain("Insurgent camp taken");
+      expect(document.querySelector(".battle-banner-strip")).toBeNull();
+      // A sheet that reaches up to the line has no room for it.
+      menu.hidden = false;
+      menu.getBoundingClientRect = () => ({ top: -1 }) as DOMRect;
+      noteBattleEnd(battle({ x: 50 }), 61_000);
+      syncBattleBanner(document, true, 61_000);
+      expect(shown()).toBeUndefined();
+    } finally {
+      document.body.classList.remove("hud-v2-compact");
+    }
+  });
+
   // Six-player playtest 2027-01-03 (pt-predator): two camps fell while the Attack list was open, and no win was ever seen.
   it("keeps a place taken up longer than plain ground", () => {
     noteBattleEnd(battle(), 1_000);

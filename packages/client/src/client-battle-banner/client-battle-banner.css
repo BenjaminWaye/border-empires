@@ -25,3 +25,8 @@ body.battle-banner-up .onb-root, body.battle-banner-up #scout-report-card, body.
 @media (prefers-reduced-motion: reduce) { .battle-fight i { transition: none; } }
 .battle-fight-standing { display: block; font-size: 15px; }
 .hud-v2-fight { display: grid; gap: 2px; margin: 6px 0; }
+/* One line above an open tile sheet on a phone. */
+.battle-banner-strip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; }
+.battle-banner-strip .battle-banner-title { flex: none; font-size: 16px; }
+.battle-banner-strip .battle-banner-line { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.battle-banner-strip > :not(.battle-banner-title, .battle-banner-line) { display: none; }

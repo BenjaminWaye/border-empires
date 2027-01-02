@@ -303,6 +303,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "On phones, an Army button that stays on the map opens the Regiments page",
     "A long march towards a far rival says it explores the way",
     "March on them, on a rival's page, opens the Regiments page at that rival",
+    "On phones, a battle that starts or ends while a tile's panel is open shows in one line above it",
+    "The Regiments page shows your latest battle",
     "On the staging server only, to try it out"
   ]
 };
