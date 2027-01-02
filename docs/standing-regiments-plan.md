@@ -670,7 +670,7 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   flags with one state each and Call, homes with Train, other targets last. March
   starts from an idle flag, or from the home with the most ready regiments, where
   it raises its own flag.
-  With no enemy a march can reach, the next step is a town with no regiment ("No
+  With no enemy a march can reach and no rival within two marches, the next step is a town with no regiment ("No
   guard yet"), then "All N towns guarded" (round 18: a player at peace scored the
   army 4, with nothing for two regiments to do).
 - **A march over empty land** takes the ready regiments along, as many as its

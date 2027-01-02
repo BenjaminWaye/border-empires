@@ -1,7 +1,7 @@
 // The Regiments screen's one next step. The page named three "nearest" enemies that disagreed (a fort at 256 tiles, a
 // rival at 16, a town at 22), told the player in a sentence to raise a flag, and hid the way there in a row that looked
 // like text (owner 2027-01-01: "takes too long time to understand this page"). Now: one enemy, one button.
-import { REGIMENT_SIZE, type RegimentState } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, REGIMENT_SIZE, type RegimentState } from "@border-empires/shared";
 import { marchTargetsCached, nearestFartherTarget, unreachableTargetCached, targetRewardText, type MarchTarget } from "../client-march-targets/client-march-targets.js";
 import { targetOddsText } from "../client-march-targets/client-target-odds.js";
 import { nearestRival, nearestRivalTooFar, rivalStage } from "../client-regiments/client-regiments-rival.js";
@@ -81,14 +81,20 @@ const trainButton = (state: RegimentsScreenState, home: Point): string => {
   return `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-train="${home.x},${home.y}"${short ? " disabled" : ""}>${short ? `Needs ${REGIMENT_SIZE} MP` : `Train · ${REGIMENT_SIZE} MP`}</button>`;
 };
 
+const townHomes = (all: Overview): Home[] => all.homes.filter((home) => home.kind === "town" && home.active);
+const openTown = (all: Overview): Home | undefined => townHomes(all).find((home) => home.held === 0);
+
+/** Two marches: pt-warlord set off for a rival 36 tiles away, pt-grandparent was sent at one 79 tiles away with no town guarded (round 18). */
+const RIVAL_NEAR_TILES = 2 * MUSTER_MARCH_MAX_DISTANCE_TILES;
+
 /**
  * With nobody to march on, the army's job is its towns: a regiment at home defends the land around it. A player at peace
  * was offered an Insurgent isle no march reaches, and never learned what two regiments were for (six-player playtest
  * round 18, pt-grandparent: army 4).
  */
 const guardBox = (state: RegimentsScreenState, all: Overview): string => {
-  const towns = all.homes.filter((home) => home.kind === "town" && home.active);
-  const open = towns.find((home) => home.held === 0);
+  const towns = townHomes(all);
+  const open = openTown(all);
   if (open) return box(open.label, "", "No guard yet · a regiment here defends the land around it", trainButton(state, open));
   return towns.length > 0 ? box(towns.length === 1 ? `${towns[0]!.label} is guarded` : `All ${towns.length} towns guarded`, "", "No enemy in reach", "") : "";
 };
@@ -119,7 +125,9 @@ export const nextStep = (state: RegimentsScreenState, all: Overview, nowMs: numb
   if (busy) return { next: "", also };
   if (first && from) return { next: box(first.label, tilesText(first.tiles), factsOf(state, from, first, nowMs), marchButton(state, all, from, first, " v2r-btn-wide")), also };
   const rivalStep = rivalBox(state, all, from);
-  if (rival && !rival.overWater) return { next: rivalStep, also };
+  // A rival farther than two marches is no evening's war: an open town comes first, then the long way there.
+  const overLand = rival !== undefined && !rival.overWater;
+  if (overLand && (rival.tiles <= RIVAL_NEAR_TILES || !openTown(all))) return { next: rivalStep, also };
   const guard = guardBox(state, all);
   if (guard) return { next: guard, also: also || (rival ? rivalRow(rival) : "") };
   const blocked = from && view ? unreachableTargetCached(view, from, nowMs) : undefined;

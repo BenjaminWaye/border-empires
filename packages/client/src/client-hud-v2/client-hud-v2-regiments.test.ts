@@ -154,6 +154,19 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([town, afc, isle, ...sea]).next)).toBe("Next Hobble is guarded No enemy in reach");
     });
 
+    // The same player's world on the fixed page: "March 20 tiles that way" at a House 79 tiles off, with every town open.
+    it("guards an open town before the long way to a far rival, and goes that way once all are guarded", () => {
+      const far = (tiles: number) => ({ playerId: "foe", direction: "southwest" as const, tiles, from: { x: 28, y: 28 }, toward: { x: 24, y: 34 } });
+      told(far(79));
+      const open = nextWith([town, afc]);
+      expect(words(open.next)).toContain("Next Hobble No guard yet");
+      expect(words(open.also)).toContain("Lanternholt southwest 79 tiles");
+      told(far(36));
+      expect(words(nextWith([town, afc]).next)).toContain("Next Lanternholt 36 tiles");
+      told(far(79), [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
+      expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* that way$/);
+    });
+
     // Six-player playtest 2027-01-07 (pt-oldphone): one House in range, another the nearest.
     it("lists another near House at the foot, and the same one once", () => {
       told({ playerId: "near", direction: "northwest", tiles: 12, from: { x: 28, y: 28 } });
