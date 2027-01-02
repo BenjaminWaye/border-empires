@@ -763,6 +763,10 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   tile of a trail and four regiments were gone without a fight.
 - **Cut-off land let go** still takes its flag and regiments with it: there is
   no way home.
+- **Friendly land on the way** (2027-01-02, `regiments/regiment-friendly-crossing.ts`): a march with no other step
+  toward its target walks its House's and its allies' land, 2 seconds a tile, and fights on from the far side. Before,
+  an army stood still at the border of a House that had just sworn fealty. It never enters a target that has become an
+  ally's.
 - **Nearest rival** (owner 2027-01-01; `regiments/regiment-nearest-rival.ts`):
   the REGIMENTS push names the nearest rival House, which way it lies and how
   many tiles over land from the border, scouted or not, never the place. With
