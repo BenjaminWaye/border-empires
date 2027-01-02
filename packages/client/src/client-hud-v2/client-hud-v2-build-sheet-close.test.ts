@@ -75,4 +75,15 @@ describe("the Regiment row", () => {
     expect(buildListHtml({ buildings, selection: "train_regiment", category: "military", targetKey: "1,1", placeLabel: "Place", focusLabel: "", focusHighlighted: false, emptyText: "" })).toContain("regiment-pennant");
     expect(buildPlaceHtml({ buildings, selection: "train_regiment", targetKey: "1,1", placeLabel: "Place" })).toContain(">Train</button>");
   });
+
+  // Six-player playtest round 18 (pt-oldphone): the guide said "Build, Military and Regiment", and only Fortify showed.
+  it("leads the Military tab, after a recommended building", () => {
+    const named = (...extra: Partial<TileActionDef>[]) => {
+      const buildings = [{ id: "build_fortification", label: "Fortify", ...extra[0] }, { id: "train_regiment", label: "Regiment" }] as TileActionDef[];
+      const html = buildListHtml({ buildings, selection: undefined, category: "military", targetKey: "1,1", placeLabel: "Place", focusLabel: "", focusHighlighted: false, emptyText: "" });
+      return [...html.matchAll(/data-v2-build-pick="([a-z_]+)"/g)].map((match) => match[1]);
+    };
+    expect(named()).toEqual(["train_regiment", "build_fortification"]);
+    expect(named({ recommended: true })).toEqual(["build_fortification", "train_regiment"]);
+  });
 });

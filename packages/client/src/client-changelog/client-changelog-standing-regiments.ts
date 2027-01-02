@@ -261,6 +261,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Regiments screen starts with your counts and one next step: the nearest enemy and a March button, no flag to raise first",
     "No enemy in sight? Send your army a stage of the way to the nearest rival, from the Regiments screen or Attack",
     "The nearest rival's distance keeps up as you claim land towards it",
+    "Hints and the guide step aside while you choose where an army goes",
+    "Regiment comes first in a town's Military list, and the tracker names the nearest rival while your army is home",
     "On the staging server only, to try it out"
   ]
 };

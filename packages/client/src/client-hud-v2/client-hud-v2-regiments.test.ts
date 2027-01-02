@@ -120,6 +120,16 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([town, afc], { musterFlagLimit: 0 }).next)).toContain("Go to border");
     });
 
+    // Six-player playtest round 18 (pt-grandparent): trained one regiment, and nothing said what for.
+    it("names the rival in the tracker's row while the whole army is home", () => {
+      const near = { playerId: "near", direction: "northwest", tiles: 16, from: { x: 28, y: 28 } };
+      const row = (): string => words(regimentsEntryHtml({ ...state([town, afc]), ...names }, "x"));
+      told(near);
+      expect(row()).toContain("1 ready · Mateo, 16 tiles northwest");
+      told(near, [{ id: "a", homeX: 30, homeY: 30, size: 100, status: "TRAINING" }]);
+      expect(row()).not.toContain("Mateo");
+    });
+
     it("says when the rival is too far, across water, or nobody is known", () => {
       told({ playerId: "foe", direction: "northwest", tiles: 53, from: { x: 28, y: 28 } });
       expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest · too far to march");

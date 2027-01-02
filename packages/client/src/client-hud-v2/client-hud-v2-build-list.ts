@@ -112,7 +112,9 @@ export const buildListHtml = (input: BuildListInput): string => {
   const tabs = cats.map((c) => `<button type="button" role="tab" class="v2t-tab${c.category === category ? " v2t-tab-on" : ""}" aria-selected="${c.category === category}" data-v2-build-category="${c.category}">${recommendedIn.has(c.category) ? "★ " : ""}${esc(BUILDING_CATEGORY_LABELS[c.category].replace(/­/g, ""))} · ${c.count}</button>`).join("");
   // A recommended building leads its tab, marked like the tile menu's "★ Recommended".
   const inTab = input.buildings.filter((b) => buildingActionCategory(b) === category);
-  const rows = [...inTab.filter((b) => b.recommended), ...inTab.filter((b) => !b.recommended)].map((b) => buildRowHtml(b, b.id === input.selection, input.effects)).join("");
+  // Then Regiment: below a greyed Fortify it was out of sight on a phone (six-player playtest round 18, pt-oldphone).
+  const rank = (b: TileActionDef): number => (b.recommended ? 0 : b.id === TRAIN_REGIMENT_ACTION ? 1 : 2);
+  const rows = [...inTab].sort((a, b) => rank(a) - rank(b)).map((b) => buildRowHtml(b, b.id === input.selection, input.effects)).join("");
   const empty = input.buildings.length === 0 && !input.leadHtml ? `<div class="v2s-empty">${esc(input.emptyText)}</div>` : "";
   const lead = input.leadHtml ? `${input.leadHtml}${input.buildings.length > 0 ? `<div class="v2t-h">Build</div>` : ""}` : "";
   return `<div class="v2t-build-head"><span class="v2t-build-title">${esc(input.title ?? "Build")}</span><span class="v2t-focus${input.focusHighlighted ? " v2t-focus-on" : ""}">${esc(input.focusLabel)}</span>${input.closePanel ? buildPanelCloseHtml(input.closePanel) : ""}</div>

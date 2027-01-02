@@ -3,6 +3,7 @@ import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, homedRegimentCount, regimentHomeAt,
 import { noRegimentsLeftText } from "../client-battle-banner/client-army-notice.js";
 import type { MarchTargetsState } from "../client-march-targets/client-march-targets.js";
 import { flagOrderName } from "../client-muster-orders/client-muster-order-name.js";
+import { nearestRivalText } from "../client-regiments/client-regiments-rival.js";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { musterFightIsClaim } from "../client-side-panel-html/client-side-panel-html.js";
@@ -70,9 +71,19 @@ export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles" |
   return [regimentsSummaryText(all), ...places].join(" · ");
 };
 
+/**
+ * With the whole army at home and nobody training, who it could march on: a player trained one, and nothing said what for
+ * (six-player playtest round 18, pt-grandparent).
+ */
+const nobodyOut = (state: Pick<RegimentsScreenState, "playerNames" | "allies">, all: Overview): string => {
+  if (all.ready === 0 || all.onFlags + all.marching.length + all.training.length > 0) return "";
+  const rival = nearestRivalText(state);
+  return rival ? ` · ${rival.replace(" of your border", "")}` : "";
+};
+
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */
-export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders">, className: string): string => {
+export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles" | "launchFlagOrders" | "playerNames" | "allies">, className: string): string => {
   const all = regimentsOverview(state);
   if (!all || (all.capacity === 0 && all.total === 0)) return "";
-  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? noRegimentsLeftText() ?? NO_REGIMENTS_YET : regimentsSummaryText(all)}</span></button>`;
+  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? noRegimentsLeftText() ?? NO_REGIMENTS_YET : esc(regimentsSummaryText(all) + nobodyOut(state, all))}</span></button>`;
 };
