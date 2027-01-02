@@ -44,8 +44,9 @@ const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =
   !state.activeTruces?.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs);
 
 /**
- * The nearest camps, towns, AFCs, forts and docks in march range that a route reaches, nearest first; with none of
- * those, the nearest enemy land. Only what the player's own map shows.
+ * The nearest camps, towns, AFCs, forts and docks in march range that a route reaches, nearest first. The nearest enemy
+ * land joins them when nothing of that House is listed nearer: with a rival's town just taken, only a camp 15 tiles
+ * behind the army was offered, not the land it stood beside (round 19, pt-predator). Only what the player's map shows.
  */
 export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date.now()): MarchTarget[] => {
   const prizes: Array<{ tile: Tile; label: string; tiles: number }> = [];
@@ -60,8 +61,12 @@ export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date
   }
   prizes.sort((a, b) => a.tiles - b.tiles || a.tile.x - b.tile.x || a.tile.y - b.tile.y);
   const out: MarchTarget[] = [];
-  for (const { tile, label, tiles } of [...prizes.slice(0, ROUTES_CHECKED), ...(land ? [land] : [])]) {
-    if (out.length >= MARCH_TARGETS_SHOWN || (tile === land?.tile && out.length > 0)) break;
+  const places = prizes.slice(0, ROUTES_CHECKED);
+  const landAt = land && !places.some(({ tile }) => tile.ownerId === land!.tile.ownerId) ? places.findIndex(({ tiles }) => tiles > land!.tiles) : -1;
+  // Behind every place, it is offered only when no march reaches any of them.
+  const ordered = !land ? places : landAt >= 0 ? [...places.slice(0, landAt), land, ...places.slice(landAt)] : [...places, land];
+  for (const { tile, label, tiles } of ordered) {
+    if (out.length >= MARCH_TARGETS_SHOWN || (landAt < 0 && tile === land?.tile && out.length > 0)) break;
     // The march card's own time, the wait for manpower included: the list said "~4 min" and the card "~3 h 47 min"
     // (six-player playtest 2027-01-01, pt-predator).
     const arrival = marchArrivalText(state, flag, tile, nowMs);

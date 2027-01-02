@@ -278,6 +278,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "With one army out, the Regiments page still names the next target for those ready at home",
     "On phones, an army with nothing to do shows beside the folded tracker",
     "The Regiments page says how long the way to an unseen rival takes, and when it waits for manpower",
+    "The target list offers a rival's land next to your army before a far-off camp",
+    "The march card's time covers every regiment on its way",
     "On the staging server only, to try it out"
   ]
 };

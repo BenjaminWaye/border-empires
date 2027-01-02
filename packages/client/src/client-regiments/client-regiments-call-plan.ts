@@ -33,6 +33,11 @@ export type RegimentCallPlan = {
   open?: boolean;
   /** Until the last of them stands on the flag; 0 when enough are there. */
   readyInMs: number;
+  /**
+   * Until the last of all those on the way stands there, when more come than it takes: "the rest join in 20s" counted
+   * three and two were over a minute off (round 19, pt-predator).
+   */
+  lastInMs?: number;
 };
 
 const NO_TRANSIT: ClientState["musterTransitByCommand"] = new Map();
@@ -85,7 +90,7 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
     shortOfManpower = room > train.length;
     short -= train.length;
   }
-  return { need, here, bound: boundEtas.length, call, inTraining: trainees.length, train, missing: short, shortOfManpower, readyInMs: Math.max(0, ...etas) };
+  return { need, here, bound: boundEtas.length, call, inTraining: trainees.length, train, missing: short, shortOfManpower, readyInMs: Math.max(0, ...etas), lastInMs: Math.max(0, ...etas, ...boundEtas) };
 };
 
 const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
@@ -106,7 +111,7 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
   ].filter(Boolean).join(", ");
   // With some on the flag already, the army sets off and the rest catch up: "at the flag in 2m 12s" under "Reaches … in ~2 min"
   // left it open whether it waits (six-player playtest 2027-01-03, pt-oldphone).
-  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · ${plan.here > 0 ? "the rest join in" : "at the flag in"} ${regimentTimeLeft(plan.readyInMs)}`;
+  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · ${plan.here > 0 ? "the rest join in" : "at the flag in"} ${regimentTimeLeft(plan.lastInMs ?? plan.readyInMs)}`;
 };
 
 /** Holds Go when the regiments can't be raised: "Needs 4 regiments. You can raise 2." */

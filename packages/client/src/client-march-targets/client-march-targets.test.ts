@@ -38,6 +38,16 @@ describe("marchTargets", () => {
     expect(marchTargets(world([{ x: 14, y: 10 }, { x: 9, y: 10 }]), { x: 5, y: 10 }, NOW)).toMatchObject([{ x: 9, y: 10, label: "Land · House Saltmarsh" }]);
   });
 
+  // Round 19 (pt-predator): a rival's town just taken, and the list named only a camp 15 tiles behind.
+  it("puts a rival's land before another enemy's far place, unless something of that rival is listed", () => {
+    const camp = { x: 20, y: 10, ownerId: "ai-2", ...town("Elsewhere") };
+    const labels = (enemies: Parameters<typeof world>[0]): string[] => marchTargets(world(enemies), { x: 5, y: 10 }, NOW).map((t) => t.label);
+    expect(labels([{ x: 7, y: 10 }, camp])).toEqual(["Land · House Saltmarsh", "Elsewhere"]);
+    expect(labels([{ x: 7, y: 10 }, camp, { x: 24, y: 10, ...town("Theirs") }])).toEqual(["Elsewhere", "Theirs · House Saltmarsh"]);
+    // Land farther off than the place adds nothing.
+    expect(labels([{ x: 22, y: 10 }, camp])).toEqual(["Elsewhere"]);
+  });
+
   it("leaves out friends, truces and what a march can't reach", () => {
     const enemy = [{ x: 12, y: 10, ...town("Near") }];
     expect(marchTargets(world(enemy, { allies: ["ai-1"] }), { x: 5, y: 10 }, NOW)).toEqual([]);

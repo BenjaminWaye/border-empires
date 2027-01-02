@@ -213,6 +213,15 @@ describe("what a sheet says about the regiments it calls", () => {
     expect(regimentCallLine(regimentCallPlan(state, FLAG, 1, NOW))).toBe("1 of 1 regiment fights");
   });
 
+  // Round 19 (pt-predator): "the rest join in 20s" with the other two over a minute off.
+  it("gives the time of the last one it counts as on the way, also when fewer are needed", () => {
+    const coming = (id: string, ms: number) => regiment(id, { status: "MARCHING", targetX: 5, targetY: 0, arrivesAt: NOW + ms });
+    push([coming("a", 20_000), coming("b", 130_000)]);
+    const plan = regimentCallPlan(world(1).state, FLAG, 2, NOW);
+    expect(plan.readyInMs).toBe(20_000);
+    expect(regimentCallLine(plan)).toBe("1 regiment on the flag, 2 on the way · the rest join in 2m 10s");
+  });
+
   it("holds Go with what it can raise", () => {
     push([regiment("a")]);
     const { state } = world(0, 150);
