@@ -673,6 +673,9 @@ Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked fo
   With no enemy a march can reach and no rival within two marches, the next step is a town with no regiment ("No
   guard yet"), then "All N towns guarded" (round 18: a player at peace scored the
   army 4, with nothing for two regiments to do).
+- **Nearest rival by dock:** the search for a rival sails from docks the House owns
+  (`regiment-nearest-rival.ts`), so the page offers a march there, or the far shore
+  to take first when that is out of march range. Docks of others are never told.
 - **A march over empty land** takes the ready regiments along, as many as its
   effort says, and trains none (`regiment-march-call.ts`, `regimentMarchCall`).
   Before, "March that way" raised a flag and left the army at home (round 18).

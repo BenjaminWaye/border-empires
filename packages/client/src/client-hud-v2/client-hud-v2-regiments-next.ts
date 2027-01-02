@@ -59,7 +59,7 @@ const stageFrom = (state: RegimentsScreenState, from: Point | undefined, border:
 
 /** The rival as a line at the foot of the page, leading to the border it is measured from. */
 const rivalRow = (rival: NonNullable<ReturnType<typeof nearestRival>>): string => {
-  const words = `<span class="v2r-name">${esc(rival.name)} <small>${rival.direction}${rival.overWater ? " · across water" : ""}</small></span>${rival.overWater ? "" : `<span class="v2r-amt">${tilesText(rival.tiles)}</span>`}`;
+  const words = `<span class="v2r-name">${esc(rival.name)} <small>${rival.direction}${rival.overWater ? " · across water, take a dock to cross" : rival.crossing ? " · by dock" : ""}</small></span>${rival.overWater ? "" : `<span class="v2r-amt">${tilesText(rival.tiles)}</span>`}`;
   return `<li class="v2r-item">${rival.from ? `<button type="button" class="v2r-place" data-v2-regiments-show="${rival.from.x},${rival.from.y}">${words}</button>` : `<div class="v2r-place">${words}</div>`}</li>`;
 };
 
@@ -67,13 +67,16 @@ const rivalBox = (state: RegimentsScreenState, all: Overview, from: Point | unde
   const rival = nearestRival(state);
   if (!rival) return "";
   const where = capital(rival.direction);
-  if (rival.overWater) return box(rival.name, "", `${where} · across water`, "");
+  if (rival.overWater) return box(rival.name, "", `${where} · across water, take a dock to cross`, "");
+  const lies = rival.crossing ? `${where} · by dock` : `${where} of your border`;
   const way = stageFrom(state, from, rival.from);
   if (way && hasFlagFor(state, all, way.start)) {
     const { start, stage } = way;
-    return box(rival.name, tilesText(rival.tiles), `${where} of your border · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
+    return box(rival.name, tilesText(rival.tiles), `${lies} · not in sight yet`, `<button type="button" class="v2r-btn v2r-btn-gold v2r-btn-wide" data-v2-regiments-march="${start.x},${start.y}" data-target-key="${stage.x},${stage.y}">March ${tilesText(stage.tiles)} that way</button>`);
   }
-  return box(rival.name, tilesText(rival.tiles), `${where} of your border · ${nearestRivalTooFar() ? "too far to march" : "not in sight yet"}`, rival.from ? showButton(rival.from, "Go to border ›") : "");
+  // The far shore is out of a march's range from here: taking it brings the army within reach.
+  if (rival.crossing) return box(rival.name, tilesText(rival.tiles), `${lies} · take the far shore first`, showButton(rival.crossing, "Show the far shore ›"));
+  return box(rival.name, tilesText(rival.tiles), `${lies} · ${nearestRivalTooFar() ? "too far to march" : "not in sight yet"}`, rival.from ? showButton(rival.from, "Go to border ›") : "");
 };
 
 const trainButton = (state: RegimentsScreenState, home: Point): string => {

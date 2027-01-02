@@ -103,6 +103,8 @@ export type NearestRival = {
   town?: { direction: CompassDirection; tiles: number };
   /** Empty land some of the way there, for an army to march to; absent with `overWater` or when it is already close. */
   toward?: { x: number; y: number };
+  /** Set when the way there crosses water at one of the House's own docks: the shore it lands on. */
+  crossing?: { x: number; y: number };
 };
 
 const parseRivalTown = (raw: unknown): NearestRival["town"] => {
@@ -125,8 +127,9 @@ const parseNearestRival = (raw: unknown): NearestRival | undefined => {
   if (typeof r.playerId !== "string" || !direction || !isFiniteNumber(r.tiles)) return undefined;
   const from = parseRivalPoint(r.from);
   const toward = parseRivalPoint(r.toward);
+  const crossing = parseRivalPoint(r.crossing);
   const town = parseRivalTown(r.town);
-  return { playerId: r.playerId, ...(typeof r.name === "string" ? { name: r.name } : {}), direction, tiles: r.tiles, ...(r.overWater === true ? { overWater: true as const } : {}), ...(from ? { from } : {}), ...(town ? { town } : {}), ...(toward ? { toward } : {}) };
+  return { playerId: r.playerId, ...(typeof r.name === "string" ? { name: r.name } : {}), direction, tiles: r.tiles, ...(r.overWater === true ? { overWater: true as const } : {}), ...(from ? { from } : {}), ...(town ? { town } : {}), ...(toward ? { toward } : {}), ...(crossing ? { crossing } : {}) };
 };
 
 export type RegimentsPayload = {

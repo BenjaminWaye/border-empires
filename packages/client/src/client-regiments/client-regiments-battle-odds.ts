@@ -59,15 +59,16 @@ export const regimentBattleOddsFor = (toKey: string): RegimentBattleOdds | undef
 export const regimentBattleWinChanceAt = (toKey: string, ratio: number): number | undefined =>
   byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winChance;
 
-/** "A win costs 60–210 strength, a loss up to 200": four wins in five fall between; "" when the target is no battle or the server sent none. */
+/** "A win usually costs 60–210 strength, a loss up to 200": four wins in five fall between; "" when the target is no battle or the server sent none. */
 export const regimentWinCostLine = (toKey: string, ratio: number): string => {
   const scored = byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio);
   const cost = scored?.winCost;
   if (!cost || typeof cost.low !== "number" || typeof cost.high !== "number") return "";
   const [low, high] = [Math.floor(cost.low / 10) * 10, Math.ceil(cost.high / 10) * 10];
   // A 96% attack that lost took both its regiments, and only the win's price had been named (playtest 2027-01-06, pt-warlord).
+  // "Usually": one win in five falls outside the range, and a win at "20-140" took 201 (round 19, pt-predator).
   const loss = `a loss up to ${scored.regiments * REGIMENT_SIZE}`;
-  return low > 0 ? `A win costs ${low}–${high} strength, ${loss}` : `A win costs up to ${high} strength, ${loss}`;
+  return low > 0 ? `A win usually costs ${low}–${high} strength, ${loss}` : `A win usually costs up to ${high} strength, ${loss}`;
 };
 
 /**

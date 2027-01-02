@@ -134,7 +134,7 @@ describe("the Regiments screen", () => {
       told({ playerId: "foe", direction: "northwest", tiles: 53, from: { x: 28, y: 28 } });
       expect(words(nextWith([town, afc]).next)).toContain("53 tiles Northwest of your border · too far to march");
       told({ playerId: "foe", direction: "west", tiles: 60, overWater: true });
-      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt West · across water");
+      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt West · across water, take a dock to cross");
       told(undefined);
       const none = nextWith([afc]).next;
       expect(words(none)).toBe("Next No enemy seen Scout drones find them Go to AFC ›");
@@ -149,7 +149,7 @@ describe("the Regiments screen", () => {
       const open = nextWith([town, afc, isle, ...sea]);
       expect(words(open.next)).toBe("Next Hobble No guard yet · a regiment here defends the land around it Train · 100 MP");
       expect((elementOf(open.next, "[data-v2-regiments-train]") as HTMLElement).dataset.v2RegimentsTrain).toBe("10,10");
-      expect(words(open.also)).toBe("Also near Lanternholt west · across water");
+      expect(words(open.also)).toBe("Also near Lanternholt west · across water, take a dock to cross");
       told(undefined, [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
       expect(words(nextWith([town, afc, isle, ...sea]).next)).toBe("Next Hobble is guarded No enemy in reach");
     });
@@ -165,6 +165,17 @@ describe("the Regiments screen", () => {
       expect(words(nextWith([town, afc]).next)).toContain("Next Lanternholt 36 tiles");
       told(far(79), [{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
       expect(words(nextWith([town, afc]).next)).toMatch(/^Next Lanternholt 79 tiles .* that way$/);
+    });
+
+    // Six-player playtest round 19 (pt-warlord): docks on three islands, and the rival across the water was a dead row.
+    it("sends the army by dock, or shows the far shore when that is out of a march's range", () => {
+      const byDock = (toward: { x: number; y: number }) => ({ playerId: "foe", direction: "north" as const, tiles: 16, from: { x: 28, y: 28 }, toward, crossing: { x: toward.x, y: toward.y + 4 } });
+      told(byDock({ x: 30, y: 14 }));
+      expect(words(nextWith([afc]).next)).toBe("Next Lanternholt 16 tiles North · by dock · not in sight yet March 16 tiles that way");
+      told(byDock({ x: 30, y: 90 }));
+      const far = nextWith([afc]).next;
+      expect(words(far)).toBe("Next Lanternholt 16 tiles North · by dock · take the far shore first Show the far shore ›");
+      expect(far).toContain('data-v2-regiments-show="30,94"');
     });
 
     // Six-player playtest 2027-01-07 (pt-oldphone): one House in range, another the nearest.

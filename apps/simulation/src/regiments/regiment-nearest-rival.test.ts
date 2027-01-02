@@ -43,6 +43,15 @@ describe("the nearest rival", () => {
     expect(findNearestRival(deps, me)).toMatchObject({ playerId: "near", direction: "east", tiles: 20, overWater: true });
   });
 
+  // Six-player playtest round 19 (pt-warlord): three ready regiments, docks on three islands, and "House Brassmoor, across water".
+  it("is reached across water from the House's own dock, as a march sails", () => {
+    const { deps, me } = world({ 10: "me", 12: "me", 40: "near" }, { sea: 20 });
+    const landings = (from: string) => ({ ...deps, dockLandings: (key: string) => (key === from ? ["24,50", "25,50"] : undefined) });
+    expect(findNearestRival(landings("12,50"), me)).toEqual({ playerId: "near", name: "House near", direction: "east", tiles: 16, from: { x: 12, y: 50 }, toward: { x: 36, y: 50 }, crossing: { x: 25, y: 50 } });
+    // A dock that isn't the House's own isn't told.
+    expect(findNearestRival(landings("15,50"), me)).toMatchObject({ playerId: "near", overWater: true });
+  });
+
   it("is undefined when the House is alone", () => {
     const { deps, me } = world({ 10: "me" });
     expect(findNearestRival(deps, me)).toBeUndefined();

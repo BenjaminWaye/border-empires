@@ -79,6 +79,7 @@ export type RegimentsRuntimeDeps = {
   /** The House's tiles (summaryForPlayer.territoryTileKeys): searched for a home with room (regiment-rehome.ts). */
   readonly territoryTileKeys: (playerId: string) => Iterable<string>;
   readonly afcTileKeys: (playerId: string) => Iterable<string>;
+  readonly dockLandings?: (dockTileKey: string) => readonly string[] | undefined;
   /** The House's Coin rates, regiments' upkeep included: whether it can pay them. Absent, it always can. */
   readonly economy?: (player: DomainPlayer) => EconomyRates;
 };

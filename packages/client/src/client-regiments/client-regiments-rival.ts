@@ -6,6 +6,8 @@ import type { ClientState } from "../client-state/client-state.js";
 import { houseDirection } from "../client-ai-envoy/client-ai-envoy-contact.js";
 import { clientRegiments } from "./client-regiments-state.js";
 
+const tilesAway = (tiles: number): string => `${tiles} tile${tiles === 1 ? "" : "s"}`;
+
 type RivalState = Partial<Pick<ClientState, "playerNames" | "allies">>;
 
 /**
@@ -17,6 +19,7 @@ export const nearestRivalText = (state: RivalState, detail?: "town"): string => 
   if (!rival || state.allies?.includes(rival.playerId)) return "";
   const name = state.playerNames?.get(rival.playerId) ?? rival.name ?? "A rival";
   if (rival.overWater) return `${name}, to the ${rival.direction} across water`;
+  if (rival.crossing) return `${name}, ${tilesAway(rival.tiles)} by dock, to the ${rival.direction}`;
   const from = detail && rival.from ? ` at (${rival.from.x}, ${rival.from.y})` : "";
   const town = detail && rival.town ? `. Nearest town: ${rival.town.tiles} tile${rival.town.tiles === 1 ? "" : "s"} ${rival.town.direction}` : "";
   return `${name}, ${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border${from}${town}`;
@@ -49,6 +52,7 @@ export const nearestRivalTooFar = (): boolean => (clientRegiments()?.nearestRiva
  */
 export const unseenHouseWhere = (houseId: string): string => {
   const rival = clientRegiments()?.nearestRival;
+  if (rival?.playerId === houseId && rival.crossing) return `${tilesAway(rival.tiles)} by dock, to the ${rival.direction}`;
   if (rival?.playerId === houseId) return rival.overWater ? `To the ${rival.direction} across water` : `${rival.tiles} tile${rival.tiles === 1 ? "" : "s"} ${rival.direction} of your border`;
   const direction = houseDirection(houseId);
   return direction ? `Somewhere to the ${direction}` : "";

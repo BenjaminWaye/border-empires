@@ -30,6 +30,13 @@ describe("the nearest rival", () => {
     expect(nearestRivalText({})).toBe("House Konrad, to the west across water");
   });
 
+  it("by one of your docks says so, with the distance to march", () => {
+    told({ playerId: "ai-2", name: "House Konrad", direction: "west", tiles: 9, from: { x: 1, y: 1 }, crossing: { x: 90, y: 1 } });
+    expect(nearestRivalText({}, "town")).toBe("House Konrad, 9 tiles by dock, to the west");
+    expect(nearestRival({})).toMatchObject({ crossing: { x: 90, y: 1 } });
+    expect(unseenHouseWhere("ai-2")).toBe("9 tiles by dock, to the west");
+  });
+
   it("has its distance on its profile; another House only its direction", () => {
     told({ playerId: "ai-2", direction: "northeast", tiles: 11 });
     noteHouseDirections({ "ai-2": "north", "ai-3": "south" });
